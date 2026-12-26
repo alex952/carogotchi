@@ -2,7 +2,7 @@
 
 Cola única de los pasos que solo puede hacer una persona, según la sección «Pasos humanos» de `docs/process/epic-loop.md`.
 
-**Historias `built` sin verificar en un entorno real: 1. El tope es 2.** La historia 1.4 sigue en `built`: en `preview` ya se comprobó una parte el 2026-12-26, pero cuenta como una historia sin verificar del todo hasta la prueba en el móvil. Las historias 1.1 y 1.5 se verificaron en `preview` el 2026-12-26: despliegue desde la CI, cabeceras, arranque del Clan y entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo, que no bloquean el loop.
+**Historias `built` sin verificar en un entorno real: 0. El tope es 2.** Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo, que no bloquean el loop.
 
 **Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6) y a poder anular códigos (historia 1.2) y restablecer PIN (historia 1.3).
 
@@ -68,7 +68,7 @@ La comprobación del limitador se trasladó aquí desde la historia 1.1, porque 
 | 3. Unos minutos después del despliegue, repetir la URL de versión del paso 1: ya no debe responder `{"status":"ok"}`, y la dirección normal sí. Si aún responde, desactivarlo a mano (Workers & Pages, `caromagotchi-preview`, Settings, Domains & Routes, Version URLs, Disable) y repetir. Si ni así, nadie puede usar `preview`, porque la versión antigua no tiene esperas ni limitador y escribe en la misma base: parar y avisar al product owner. Comprobado el 2026-12-26: `bec9ba63`, `7e0f284b` y la versión más nueva responden 404 en su URL de versión, y la dirección normal 200 | El bloque A y el panel de Cloudflare | Cerrar el acceso a las versiones antiguas | hecho |
 | 4. Arrancar de nuevo el Clan: pasos 1 a 3 de la historia 1.5 | Sección de la historia 1.5 | Los pasos 5 a 7 | hecho |
 | 5. Comprobar el limitador: se esperan unas 60 respuestas 401 y después 429. La cuenta es aproximada. Medido el 2026-12-26: 90 seguidas, todas 401; después, 240 de 12 en 12 dieron 194 respuestas 401 y 46 respuestas 429, y 120 solo por IPv4 de 8 en 8 dieron 42 y 78, así que antes de rechazar deja pasar varias veces las 60 configuradas | El bloque B | E01-REQ-33 en real | hecho |
-| 6. En un móvil, con Safari y con Chrome: elegir `1234` como PIN nuevo y verlo rechazado; fallar el PIN cinco veces y ver «Prueba en 15 minutos». Si el móvil comparte red con la terminal, esperar un minuto tras el paso 5 | La URL de `preview` | La verificación real de la historia | pendiente |
+| 6. En un móvil, con Safari y con Chrome: elegir `1234` como PIN nuevo y verlo rechazado; fallar el PIN cinco veces y ver «Prueba en 15 minutos». Si el móvil comparte red con la terminal, esperar un minuto tras el paso 5 | La URL de `preview` | La verificación real de la historia | hecho |
 | 7. Leer el registro de seguridad: solo ids, tipo e instante | `pnpm --filter @caromagotchi/api exec wrangler d1 execute DB --env preview --remote --command "SELECT * FROM security_events ORDER BY occurred_at"` | E01-REQ-75 en real | hecho |
 | 8. Borrar el secreto de operador | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview`, y comprobar el 404 como en el paso 6 de la historia 1.5 | Cerrar las rutas de operador | hecho |
 | 9. Comprobar que el limitador no cuesta nada (OKR-5) | Panel de Cloudflare, facturación | Confirmar E01-REQ-33 sin coste | pendiente |
