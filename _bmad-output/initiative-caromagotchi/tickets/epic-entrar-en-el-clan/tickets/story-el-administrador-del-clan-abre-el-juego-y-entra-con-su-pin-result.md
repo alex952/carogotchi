@@ -1,7 +1,7 @@
 ---
 title: "El Administrador del Clan abre el juego y entra con su PIN"
 ticket: "5"
-status: built
+status: done
 interactive: false
 review: "independent"
 baseline_revision: "1fea855"
