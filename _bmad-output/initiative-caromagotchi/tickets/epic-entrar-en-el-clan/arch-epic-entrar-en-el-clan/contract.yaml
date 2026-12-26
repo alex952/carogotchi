@@ -1,0 +1,1760 @@
+openapi: 3.1.0
+info: {title: Caromagotchi – API de E01, version: 1.0.2, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
+    Las reglas que un esquema no expresa están allí. Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es
+    otro, forbidden. Toda respuesta de /api lleva Cache-Control: no-store. x-action es el nombre en http/policy.ts,
+    x-story la historia que crea la ruta y x-codes los códigos posibles por estado. Los ejemplos de petición son
+    válidos: el recorrido de todas las rutas (E01-REQ-93) los usa. El límite por IP de redeem
+    y login es un solo contador de 60 peticiones cada 60 s, por IPv4 completa o prefijo IPv6 /64 (una IPv4 escrita como
+    IPv6 cuenta como IPv4; nunca se usan cabeceras de reenvío); si el limitador falla, internal 500.'}
+x-status: final
+x-updated: '2026-12-26'
+servers:
+- {url: /}
+paths:
+  /api/health:
+    get:
+      operationId: health_read
+      summary: Salud, tras leer D1
+      x-action: health.read
+      x-story: '1.1'
+      x-caller: cualquiera
+      security: []
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status: {const: ok}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/operator/bootstrap:
+    post:
+      operationId: operator_bootstrap
+      summary: Crear Clan, primera Familia, código y Administrador del Clan
+      x-action: operator.bootstrap
+      x-story: '1.5'
+      x-caller: operador
+      x-idempotency: Repetir devuelve state_changed.
+      security:
+      - operatorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [familyName, adminDisplayName, adminAvatarId]
+              properties:
+                familyName: {$ref: '#/components/schemas/DisplayName'}
+                adminDisplayName: {$ref: '#/components/schemas/DisplayName'}
+                adminAvatarId: {$ref: '#/components/schemas/AvatarId'}
+            example: {familyName: Caro Uno, adminDisplayName: Inventado, adminAvatarId: avatar-1}
+      responses:
+        '201':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [familyId, memberId, familyCode, temporaryPin]
+                properties:
+                  familyId: {$ref: '#/components/schemas/Id'}
+                  memberId: {$ref: '#/components/schemas/Id'}
+                  familyCode: {$ref: '#/components/schemas/FamilyCode'}
+                  temporaryPin: {$ref: '#/components/schemas/Pin'}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: state_changed, conflict
+          x-codes: [state_changed, conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/operator/reset-clan-admin:
+    post:
+      operationId: operator_resetClanAdmin
+      summary: PIN temporal nuevo para el Administrador del Clan, con código opcional
+      x-action: operator.resetClanAdmin
+      x-story: '1.5'
+      x-caller: operador
+      x-idempotency: Cada llamada genera otro PIN; vale el último.
+      security:
+      - operatorToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: []
+              properties:
+                issueFamilyCode: {type: boolean, default: false, description: 'true: sustituye o emite el código
+                    de su Familia y lo devuelve.'}
+            example: {}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [temporaryPin]
+                properties:
+                  temporaryPin: {$ref: '#/components/schemas/Pin'}
+                  familyCode: {$ref: '#/components/schemas/FamilyCode'}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: state_changed, conflict
+          x-codes: [state_changed, conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/device-pass/redeem:
+    post:
+      operationId: devicePass_redeem
+      summary: Canjear un Código de Familia
+      x-action: devicePass.redeem
+      x-story: '1.5'
+      x-caller: cualquiera
+      x-idempotency: Repetir crea otro pase y libera el anterior de este navegador.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: {type: string, minLength: 1, maxLength: 64}
+            example: {code: 7k3mq9xw2t}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+          headers:
+            Set-Cookie:
+              description: __Host-device con el pase nuevo; __Host-session con Max-Age=0.
+              schema: {type: string}
+        '401':
+          description: family_code_invalid
+          x-codes: [family_code_invalid]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: conflict
+          x-codes: [conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '429':
+          description: rate_limited
+          x-codes: [rate_limited]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/device-pass/release:
+    post:
+      operationId: devicePass_release
+      summary: '«Otra familia»: borrar la sesión y liberar el pase'
+      x-action: devicePass.release
+      x-story: '1.2'
+      x-caller: cualquiera
+      x-idempotency: Repetir, o llamar sin pase ni sesión, responde 200 sin cambios.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Empty'}
+            example: {}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+          headers:
+            Set-Cookie:
+              description: __Host-session con Max-Age=0. __Host-device se conserva.
+              schema: {type: string}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: conflict
+          x-codes: [conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/profiles:
+    get:
+      operationId: profiles_list
+      summary: Miembros activos de la Familia del pase
+      description: Ordenados por el nombre normalizado, no por antigüedad.
+      x-action: profiles.list
+      x-story: '1.5'
+      x-caller: pase
+      security:
+      - devicePass: []
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [profiles]
+                properties:
+                  profiles:
+                    type: array
+                    items: {$ref: '#/components/schemas/Profile'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+    post:
+      operationId: profiles_create
+      summary: '«Soy nuevo»: crear perfil y abrir sesión'
+      x-action: profiles.create
+      x-story: '1.2'
+      x-caller: pase
+      x-idempotency: Repetir devuelve name_taken, o family_full si ocupó la última plaza.
+      security:
+      - devicePass: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [displayName, avatarId, pin]
+              properties:
+                displayName: {$ref: '#/components/schemas/DisplayName'}
+                avatarId: {$ref: '#/components/schemas/AvatarId'}
+                pin: {$ref: '#/components/schemas/Pin'}
+            example: {displayName: Nuevo, avatarId: avatar-2, pin: '4071'}
+      responses:
+        '201':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+          headers:
+            Set-Cookie:
+              description: __Host-session nueva y __Host-device renovada.
+              schema: {type: string}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: family_full, name_taken, conflict
+          x-codes: [family_full, name_taken, conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed, pin_too_weak
+          x-codes: [validation_failed, pin_too_weak]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/session/login:
+    post:
+      operationId: session_login
+      summary: Entrar con perfil y PIN
+      x-action: session.login
+      x-story: '1.5'
+      x-caller: pase
+      x-idempotency: Repetir con el PIN correcto sustituye la sesión.
+      security:
+      - devicePass: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [memberId, pin]
+              properties:
+                memberId: {$ref: '#/components/schemas/Id'}
+                pin: {$ref: '#/components/schemas/Pin'}
+            example: {memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11, pin: '4071'}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+          headers:
+            Set-Cookie:
+              description: __Host-session nueva y __Host-device renovada.
+              schema: {type: string}
+        '401':
+          description: unauthenticated, pin_incorrect
+          x-codes: [unauthenticated, pin_incorrect]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: conflict
+          x-codes: [conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '423':
+          description: pin_locked
+          x-codes: [pin_locked]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '429':
+          description: rate_limited
+          x-codes: [rate_limited]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/session/logout:
+    post:
+      operationId: session_logout
+      summary: '«Salir»: borrar la sesión y conservar el pase'
+      x-action: session.logout
+      x-story: '1.5'
+      x-caller: cualquiera
+      x-idempotency: Repetir, o llamar sin sesión, responde 200 sin cambios.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Empty'}
+            example: {}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+          headers:
+            Set-Cookie:
+              description: __Host-session con Max-Age=0.
+              schema: {type: string}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/me:
+    get:
+      operationId: me_read
+      summary: Quién soy
+      x-action: me.read
+      x-story: '1.5'
+      x-caller: sesión
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/me/pin/choose:
+    post:
+      operationId: me_choosePin
+      summary: Elegir PIN tras uno temporal
+      x-action: me.choosePin
+      x-story: '1.5'
+      x-caller: sesión con PIN temporal
+      x-idempotency: Repetir devuelve state_changed.
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [newPin]
+              properties:
+                newPin: {$ref: '#/components/schemas/Pin'}
+            example: {newPin: '4071'}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: state_changed, conflict
+          x-codes: [state_changed, conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed, pin_too_weak
+          x-codes: [validation_failed, pin_too_weak]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/me/pin/verify:
+    post:
+      operationId: me_verifyPin
+      summary: '«Escribe tu PIN para seguir»: abre la ventana de 10 minutos'
+      x-action: me.verifyPin
+      x-story: '1.2'
+      x-caller: sesión
+      x-idempotency: Repetir con el PIN correcto renueva la ventana.
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pin]
+              properties:
+                pin: {$ref: '#/components/schemas/Pin'}
+            example: {pin: '4071'}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        '401':
+          description: unauthenticated, pin_incorrect
+          x-codes: [unauthenticated, pin_incorrect]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: conflict
+          x-codes: [conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/me/pin/change:
+    post:
+      operationId: me_changePin
+      summary: Cambiar mi PIN
+      x-action: me.changePin
+      x-story: '1.2'
+      x-caller: sesión
+      x-idempotency: Repetir falla con pin_incorrect, porque el PIN actual ya es otro.
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [currentPin, newPin]
+              properties:
+                currentPin: {$ref: '#/components/schemas/Pin'}
+                newPin: {$ref: '#/components/schemas/Pin'}
+            example: {currentPin: '4071', newPin: '6284'}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        '401':
+          description: unauthenticated, pin_incorrect
+          x-codes: [unauthenticated, pin_incorrect]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: conflict
+          x-codes: [conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed, pin_too_weak
+          x-codes: [validation_failed, pin_too_weak]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/me/profile:
+    post:
+      operationId: me_updateProfile
+      summary: Cambiar mi nombre o avatar
+      x-action: me.updateProfile
+      x-story: '1.2'
+      x-caller: sesión
+      x-idempotency: Repetir da el mismo resultado.
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: []
+              properties:
+                displayName: {$ref: '#/components/schemas/DisplayName'}
+                avatarId: {$ref: '#/components/schemas/AvatarId'}
+              minProperties: 1
+            example: {avatarId: avatar-3}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Me'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: name_taken, conflict
+          x-codes: [name_taken, conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/admin/families:
+    get:
+      operationId: families_listForAdmin
+      summary: Familias con el estado de su código
+      x-action: families.listForAdmin
+      x-story: '1.2'
+      x-caller: clan_admin
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [families]
+                properties:
+                  families:
+                    type: array
+                    items: {$ref: '#/components/schemas/AdminFamily'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/families:
+    post:
+      operationId: families_create
+      summary: Crear Familia y emitir su código
+      x-action: families.create
+      x-story: '1.2'
+      x-caller: clan_admin
+      x-idempotency: Repetir devuelve name_taken; el código perdido se sustituye con familyCode.issue.
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: {$ref: '#/components/schemas/DisplayName'}
+            example: {name: Caro Dos}
+      responses:
+        '201':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [family, familyCode]
+                properties:
+                  family: {$ref: '#/components/schemas/FamilyRef'}
+                  familyCode: {$ref: '#/components/schemas/FamilyCode'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden, pin_required
+          x-codes: [forbidden, pin_required]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: name_taken, conflict
+          x-codes: [name_taken, conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/families/{id}/code/issue:
+    post:
+      operationId: familyCode_issue
+      summary: Emitir código o sustituir el vigente
+      x-action: familyCode.issue
+      x-story: '1.2'
+      x-caller: clan_admin
+      x-idempotency: Cada llamada sustituye el código anterior; vale el último.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      x-malformed-id: not_found
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Empty'}
+            example: {}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [familyCode]
+                properties:
+                  familyCode: {$ref: '#/components/schemas/FamilyCode'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden, pin_required
+          x-codes: [forbidden, pin_required]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: conflict
+          x-codes: [conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/families/{id}/code/annul:
+    post:
+      operationId: familyCode_annul
+      summary: Anular el código y todos los pases de la Familia
+      x-action: familyCode.annul
+      x-story: '1.2'
+      x-caller: clan_admin
+      x-idempotency: Repetir sin código vigente devuelve state_changed.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      x-malformed-id: not_found
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Empty'}
+            example: {}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden, pin_required
+          x-codes: [forbidden, pin_required]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: state_changed, conflict
+          x-codes: [state_changed, conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/families/{id}/sessions/close:
+    post:
+      operationId: familySessions_close
+      summary: Cerrar todas las sesiones de la Familia
+      x-action: familySessions.close
+      x-story: '1.2'
+      x-caller: clan_admin
+      x-idempotency: Repetir da el mismo resultado.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      x-malformed-id: not_found
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Empty'}
+            example: {}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden, pin_required
+          x-codes: [forbidden, pin_required]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: conflict
+          x-codes: [conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/families/{id}/members:
+    get:
+      operationId: familyMembers_list
+      summary: Miembros activos de una Familia
+      x-action: familyMembers.list
+      x-story: '1.2'
+      x-caller: clan_admin o family_admin
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      x-malformed-id: not_found
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [members]
+                properties:
+                  members:
+                    type: array
+                    items: {$ref: '#/components/schemas/AdminMember'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+    post:
+      operationId: familyMembers_add
+      summary: Dar de alta a un Miembro
+      x-action: familyMembers.add
+      x-story: '1.3'
+      x-caller: clan_admin o family_admin
+      x-idempotency: Repetir devuelve name_taken, o family_full si ocupó la última plaza; el PIN perdido se sustituye
+        con member.resetPin.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      x-malformed-id: not_found
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [displayName, avatarId]
+              properties:
+                displayName: {$ref: '#/components/schemas/DisplayName'}
+                avatarId: {$ref: '#/components/schemas/AvatarId'}
+            example: {displayName: Peque, avatarId: avatar-4}
+      responses:
+        '201':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [member, temporaryPin]
+                properties:
+                  member: {$ref: '#/components/schemas/AdminMember'}
+                  temporaryPin: {$ref: '#/components/schemas/Pin'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden, pin_required
+          x-codes: [forbidden, pin_required]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: family_full, name_taken, conflict
+          x-codes: [family_full, name_taken, conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/members/{id}/rename:
+    post:
+      operationId: member_rename
+      summary: Renombrar a un Miembro
+      x-action: member.rename
+      x-story: '1.3'
+      x-caller: clan_admin o family_admin
+      x-idempotency: Repetir da el mismo resultado.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      x-malformed-id: not_found
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [displayName]
+              properties:
+                displayName: {$ref: '#/components/schemas/DisplayName'}
+            example: {displayName: Otro}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminMember'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden, pin_required
+          x-codes: [forbidden, pin_required]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: name_taken, conflict
+          x-codes: [name_taken, conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/members/{id}/reset-pin:
+    post:
+      operationId: member_resetPin
+      summary: Restablecer PIN
+      x-action: member.resetPin
+      x-story: '1.3'
+      x-caller: clan_admin o family_admin
+      x-idempotency: Cada llamada genera otro PIN; vale el último.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      x-malformed-id: not_found
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Empty'}
+            example: {}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemporaryPin'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden, pin_required
+          x-codes: [forbidden, pin_required]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: conflict
+          x-codes: [conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/members/{id}/role:
+    post:
+      operationId: member_setRole
+      summary: Designar o retirar a un Administrador de Familia
+      x-action: member.setRole
+      x-story: '1.2'
+      x-caller: clan_admin
+      x-idempotency: Repetir con el rol que ya tiene devuelve state_changed.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      x-malformed-id: not_found
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [role]
+              properties:
+                role:
+                  type: string
+                  enum: [member, family_admin]
+            example: {role: family_admin}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AdminMember'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden, pin_required
+          x-codes: [forbidden, pin_required]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: state_changed, conflict
+          x-codes: [state_changed, conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/members/{id}/retire:
+    post:
+      operationId: member_retire
+      summary: Retirar a un Miembro
+      x-action: member.retire
+      x-story: '1.3'
+      x-caller: clan_admin o family_admin
+      x-idempotency: Repetir devuelve state_changed.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      x-malformed-id: not_found
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Empty'}
+            example: {}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden, pin_required
+          x-codes: [forbidden, pin_required]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: state_changed, conflict
+          x-codes: [state_changed, conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/members/retired:
+    get:
+      operationId: retiredMembers_list
+      summary: Miembros retirados
+      x-action: retiredMembers.list
+      x-story: '1.3'
+      x-caller: clan_admin
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [members]
+                properties:
+                  members:
+                    type: array
+                    items: {$ref: '#/components/schemas/RetiredMember'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden, pin_required
+          x-codes: [forbidden, pin_required]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/members/{id}/reactivate:
+    post:
+      operationId: member_reactivate
+      summary: Reactivar a un Miembro
+      x-action: member.reactivate
+      x-story: '1.3'
+      x-caller: clan_admin
+      x-idempotency: Repetir devuelve state_changed; el PIN perdido se sustituye con member.resetPin.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {$ref: '#/components/schemas/Id'}
+      x-malformed-id: not_found
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: []
+              properties:
+                displayName: {$ref: '#/components/schemas/DisplayName'}
+            example: {}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TemporaryPin'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden, pin_required
+          x-codes: [forbidden, pin_required]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: state_changed, family_full, name_taken, conflict
+          x-codes: [state_changed, family_full, name_taken, conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+  /api/client-errors:
+    post:
+      operationId: clientErrors_report
+      summary: Error de la web, solo al registro del Worker
+      x-action: clientErrors.report
+      x-story: '1.6'
+      x-caller: sesión
+      x-idempotency: Repetir añade otra línea al registro.
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, appVersion, route]
+              properties:
+                code: {type: string, pattern: '^[A-Za-z0-9_.-]{1,64}$'}
+                appVersion: {type: string, pattern: '^[A-Za-z0-9_.-]{1,40}$'}
+                route: {type: string, pattern: '^/[a-z0-9/:-]{0,80}$', description: 'Patrón de la ruta de la web,
+                    sin parámetros reales.'}
+            example: {code: render_failed, appVersion: abc123, route: /yo}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Empty'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden
+          x-codes: [forbidden]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: __Host-session}
+    devicePass: {type: apiKey, in: cookie, name: __Host-device}
+    operatorToken: {type: http, scheme: bearer, description: 'OPERATOR_TOKEN. Ausente, erróneo o sin configurar:
+        not_found.'}
+  schemas:
+    Id: {type: string, format: uuid}
+    Instant: {type: integer, format: int64, description: Milisegundos UTC.}
+    DisplayName: {type: string, minLength: 1, maxLength: 12, description: 'El servidor normaliza antes de validar
+        (AD-28): NFC, recorte, espacios seguidos en uno y apóstrofo tipográfico en recto. Patrón en contracts: ^[\p{L}\p{N}
+        ''-]+$ con la marca u. La longitud cuenta puntos de código. Se rechaza todo nombre con un punto de código ignorable
+        por defecto (Default_Ignorable_Code_Point, invisible, como U+3164).'}
+    AvatarId:
+      type: string
+      enum: [avatar-1, avatar-2, avatar-3, avatar-4, avatar-5, avatar-6, avatar-7, avatar-8]
+    Role:
+      type: string
+      enum: [member, family_admin, clan_admin]
+    Pin: {type: string, pattern: '^[0-9]{4}$'}
+    FamilyCode: {type: string, pattern: '^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$', description: Código completo.
+        Solo aparece en la respuesta que lo emite.}
+    Empty:
+      type: object
+      additionalProperties: false
+      required: []
+      properties: {}
+    Profile:
+      type: object
+      additionalProperties: false
+      required: [id, displayName, avatarId]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        displayName: {$ref: '#/components/schemas/DisplayName'}
+        avatarId: {$ref: '#/components/schemas/AvatarId'}
+    FamilyRef:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        name: {$ref: '#/components/schemas/DisplayName'}
+    Me:
+      type: object
+      additionalProperties: false
+      required: [id, displayName, avatarId, role, family, mustChoosePin]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        displayName: {$ref: '#/components/schemas/DisplayName'}
+        avatarId: {$ref: '#/components/schemas/AvatarId'}
+        role: {$ref: '#/components/schemas/Role'}
+        family: {$ref: '#/components/schemas/FamilyRef'}
+        mustChoosePin: {type: boolean, description: true mientras el PIN es temporal. La web solo muestra «Elige
+            un PIN nuevo».}
+    AdminMember:
+      type: object
+      additionalProperties: false
+      required: [id, displayName, avatarId, role]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        displayName: {$ref: '#/components/schemas/DisplayName'}
+        avatarId: {$ref: '#/components/schemas/AvatarId'}
+        role: {$ref: '#/components/schemas/Role'}
+    AdminFamily:
+      type: object
+      additionalProperties: false
+      required: [id, name, hasActiveCode, activeMemberCount]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        name: {$ref: '#/components/schemas/DisplayName'}
+        hasActiveCode: {type: boolean}
+        activeMemberCount: {type: integer, minimum: 0, maximum: 12}
+    RetiredMember:
+      type: object
+      additionalProperties: false
+      required: [id, displayName, avatarId, family, retiredAt, codeAnnulledSince]
+      properties:
+        id: {$ref: '#/components/schemas/Id'}
+        displayName: {$ref: '#/components/schemas/DisplayName'}
+        avatarId: {$ref: '#/components/schemas/AvatarId'}
+        family: {$ref: '#/components/schemas/FamilyRef'}
+        retiredAt: {$ref: '#/components/schemas/Instant'}
+        codeAnnulledSince: {type: boolean, description: true si la Familia anuló un código en el instante de la
+            retirada o después.}
+    TemporaryPin:
+      type: object
+      additionalProperties: false
+      required: [temporaryPin]
+      properties:
+        temporaryPin: {$ref: '#/components/schemas/Pin'}
+    ErrorCode:
+      type: string
+      enum: [unauthenticated, forbidden, pin_required, not_found, validation_failed, conflict, state_changed, pin_locked,
+        rate_limited, internal, pin_incorrect, pin_too_weak, family_full, name_taken, family_code_invalid]
+    PinLockedDetails:
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required: [reason, retryAfterSeconds]
+        properties:
+          reason: {const: wait}
+          retryAfterSeconds: {type: integer, minimum: 1}
+      - type: object
+        additionalProperties: false
+        required: [reason, resetBy]
+        properties:
+          reason: {const: reset}
+          resetBy:
+            enum: [family, clan]
+    RateLimitedDetails:
+      type: object
+      additionalProperties: false
+      required: [retryAfterSeconds]
+      properties:
+        retryAfterSeconds: {const: 60}
+    ValidationFailedDetails:
+      type: object
+      additionalProperties: false
+      required: [fields]
+      properties:
+        fields:
+          type: array
+          items: {type: string}
+          description: Nombres de los campos no válidos, nunca sus valores; 10 como máximo. Vacío si el cuerpo no es un
+            objeto JSON o pasa de 4 KiB, que se rechaza con validation_failed.
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, requestId]
+          properties:
+            code: {$ref: '#/components/schemas/ErrorCode'}
+            requestId: {type: string}
+            details: {type: object, description: 'Solo en pin_locked (PinLockedDetails), rate_limited (RateLimitedDetails)
+                y validation_failed (ValidationFailedDetails).'}

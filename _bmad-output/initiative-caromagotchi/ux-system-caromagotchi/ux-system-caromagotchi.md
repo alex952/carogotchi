@@ -2,7 +2,7 @@
 title: "Caromagotchi – Sistema UX"
 template: ux-system
 label: "System UX Design"
-version: 1.0.0
+version: 1.0.1
 category: ux-product
 status: final
 created: "2026-12-26"
@@ -32,7 +32,7 @@ sources:
 
 ## Visual identity and tokens
 
-Consola de bolsillo cálida y original; 16 colores, rejilla de 4 px, sprites de 32×32 y fuentes Pixelify Sans y Atkinson Hyperlegible. Ver [Colors](./DESIGN.md#colors), [Typography](./DESIGN.md#typography) y [Components](./DESIGN.md#components), que incluye el formato de las hojas de sprites y el presupuesto de arte.
+Consola de bolsillo cálida y original; 16 colores, rejilla de 4 px, sprites de 32×32 y fuentes Jersey 20 y Atkinson Hyperlegible (las cifras, siempre en Atkinson Hyperlegible negrita). Ver [Colors](./DESIGN.md#colors), [Typography](./DESIGN.md#typography) y [Components](./DESIGN.md#components), que incluye el formato de las hojas de sprites y el presupuesto de arte.
 
 ## Information architecture
 

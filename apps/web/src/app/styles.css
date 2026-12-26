@@ -1,0 +1,304 @@
+@import "@fontsource/jersey-20/latin-400.css";
+@import "@fontsource/atkinson-hyperlegible/latin-400.css";
+@import "@fontsource/atkinson-hyperlegible/latin-700.css";
+
+/* DESIGN.md: numerals are never in the pixel font. This face holds only 0-9 and leads
+   `--font-pixel`, so a digit inside a name or a heading is covered too. */
+@font-face {
+  font-family: "Caromagotchi Digits";
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2")
+    format("woff2");
+  unicode-range: U+30-39;
+}
+
+/* Tokens of DESIGN.md. Sizes are in rem, so they follow the text size of the system. */
+:root {
+  --ink: #2b2233;
+  --mist: #c9bdb8;
+  --cream: #fff4e0;
+  --paper: #f3dfc1;
+  --sun: #ffd35c;
+  --sea: #2d6a9f;
+  --font-pixel: "Caromagotchi Digits", "Jersey 20", "Courier New", monospace;
+  --font-text: "Atkinson Hyperlegible", system-ui, sans-serif;
+  /* `typography.number`: PIN keys, counters, stats and levels. */
+  --type-number: 700 1.5rem / 1.5rem var(--font-text);
+  --touch-min: 3rem;
+  --touch-action: 4rem;
+  --screen-max: 26.25rem;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem / 1.5rem var(--font-text);
+}
+
+/* The screen takes what the offline band leaves, so the band does not push the keys down. */
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* `typography.display` and `typography.title`: the only places of the pixel font. It has one
+   weight, and its ligatures join letters that a child reads one by one («fi»). */
+h1,
+.title {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  font-variant-ligatures: none;
+  /* Only a word that does not fit in a line of its own breaks. */
+  overflow-wrap: break-word;
+}
+
+h1 {
+  /* With text at 200 % it grows only as far as «Caromagotchi» fits in a line. */
+  font-size: min(2.125rem, 16vw);
+  line-height: 2.5rem;
+}
+
+.title {
+  max-width: 100%;
+  font-size: 1.625rem;
+  line-height: 2rem;
+}
+
+/* Its focus only marks where a screen reader and Tab start. */
+main:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 4px solid var(--sea);
+  outline-offset: 2px;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: var(--screen-max);
+  margin: 0 auto;
+  padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+}
+
+.screen-centred {
+  align-items: center;
+  justify-content: center;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Moves to its own line before it breaks. */
+.row > .title {
+  flex: 1 1 6rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  box-shadow: 0 4px 0 var(--ink);
+  color: var(--ink);
+  font: 700 0.875rem / 1rem var(--font-text);
+  cursor: pointer;
+  /* A double tap on a key is two digits, not a zoom. */
+  touch-action: manipulation;
+}
+
+.button:active,
+.button[aria-disabled="true"] {
+  box-shadow: none;
+}
+
+.button:active {
+  transform: translateY(4px);
+}
+
+.button-primary {
+  background: var(--sun);
+}
+
+.button-key {
+  font: var(--type-number);
+}
+
+.button-profile {
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem;
+}
+
+.button[aria-disabled="true"] {
+  border-style: dashed;
+  background: var(--mist);
+  cursor: default;
+}
+
+.field {
+  width: 100%;
+  min-height: var(--touch-action);
+  border: 4px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  color: var(--ink);
+  /* The text font tells B from 8 and S from 5 better than the pixel one. */
+  font: 700 1.5rem / 1.5rem var(--font-text);
+  /* With text at 200 % it grows only as far as a whole code fits. */
+  font-size: min(1.5rem, 8vw);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.avatar {
+  display: inline-flex;
+  padding: 4px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.card {
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.toast,
+.band {
+  padding: 0.5rem 0.75rem;
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 700;
+}
+
+.band-region {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.band {
+  text-align: center;
+}
+
+/* Keeps its place when empty, so the keys do not move under the finger. */
+.notice {
+  min-height: 2.75rem;
+  /* Air around it when it is brought into view. */
+  scroll-margin-block: 0.75rem;
+  text-align: center;
+}
+
+.profiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.pin-digits {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.pin-digit {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+}
+
+.pin-digit-on {
+  background: var(--ink);
+}
+
+/* At the bottom, within reach of the thumb. */
+.pin-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 5rem));
+  grid-auto-rows: minmax(var(--touch-action), auto);
+  justify-content: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-bottom: 0.5rem;
+}
+
+/* With text at 200 % the columns are narrower than `--touch-min` in rem. On the narrowest screen
+   they still measure more than 64 px. */
+.pin-pad > .button {
+  min-width: 0;
+  padding: 4px 0;
+}
+
+/* With text at 200 % «Borrar» grows only as far as it fits in its key, never under 14 px. */
+.pin-pad > :last-child {
+  font-size: clamp(14px, 7vw, 0.875rem);
+}
+
+/* «0» stays under «8» and «Borrar» under «9». */
+.pin-pad > :nth-child(10) {
+  grid-column: 2;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wobble {
+    animation: wobble 1.8s steps(1) infinite;
+  }
+}
+
+@keyframes wobble {
+  0%,
+  22%,
+  44% {
+    transform: none;
+  }
+  11% {
+    transform: rotate(-6deg);
+  }
+  33% {
+    transform: rotate(6deg);
+  }
+}

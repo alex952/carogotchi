@@ -1,0 +1,92 @@
+# Pasos humanos
+
+Cola única de los pasos que solo puede hacer una persona, según la sección «Pasos humanos» de `docs/process/epic-loop.md`.
+
+**Historias `built` sin verificar en un entorno real: 0. El tope es 2.** Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo, que no bloquean el loop.
+
+**Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6) y a poder anular códigos (historia 1.2) y restablecer PIN (historia 1.3).
+
+Una historia está `built` cuando pasa la fase 5 del loop y `done` cuando además sus pasos humanos están hechos. Al llegar al tope, el loop se detiene y pide al product owner que complete esta lista antes de empezar otra historia.
+
+Los comandos se ejecutan desde la raíz del repositorio. El estado de cada paso es `pendiente` o `hecho`.
+
+## Historia 1.1 – La plataforma portable despliega en preview
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-la-plataforma-portable-despliega-en-preview-result.md`.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Crear la cuenta de Cloudflare en Workers Free con segundo factor, dar acceso al product owner y registrar un subdominio `workers.dev` | Panel de Cloudflare | Todo lo demás de esta historia | hecho |
+| 2. Iniciar sesión con Wrangler | `pnpm --filter @caromagotchi/api exec wrangler login` | Crear la base D1 | hecho |
+| 3. Crear la D1 de `preview` y poner el id que imprime en `apps/api/wrangler.jsonc`, en lugar de `REPLACE_WITH_PREVIEW_D1_DATABASE_ID` | `pnpm --filter @caromagotchi/api exec wrangler d1 create caromagotchi-preview` | El job `preview`: sin el id, `.github/scripts/empty-d1.sh` rechaza `preview` y el despliegue se detiene. El cambio tiene que estar en la rama de la pull request | hecho |
+| 4. Crear un token de API limitado a esta cuenta con `Workers Scripts: Edit` y `D1: Edit` | Panel de Cloudflare | El paso 5 | hecho |
+| 5. Guardar el token como secreto del repositorio | `gh secret set CLOUDFLARE_API_TOKEN` | Vaciar, migrar y desplegar `preview` desde la CI | hecho |
+| 6. Guardar el id de la cuenta como secreto del repositorio (lo muestra `pnpm --filter @caromagotchi/api exec wrangler whoami`) | `gh secret set CLOUDFLARE_ACCOUNT_ID` | Igual que el paso 5 | hecho |
+| 7. Definir el origen de `preview`, sin barra final, con el subdominio del paso 1 | `gh variable set PREVIEW_ORIGIN --body "https://caromagotchi-preview.<subdomain>.workers.dev"` | El despliegue y la comprobación de salud de la CI | hecho |
+| 8. **Antes de abrir o actualizar la pull request con la historia 1.5:** generar `AUTH_PEPPER` (64 caracteres hexadecimales), guardarlo en el gestor de contraseñas y definirlo como secreto de `preview`. Si Wrangler avisa de que el Worker no existe y pregunta si lo crea, responder que sí | `AUTH_PEPPER=$(openssl rand -hex 32)`, `printf %s "$AUTH_PEPPER" \| pbcopy` (para guardarlo) y `printf %s "$AUTH_PEPPER" \| pnpm --filter @caromagotchi/api exec wrangler secret put AUTH_PEPPER --env preview` | El despliegue de la CI: el Worker no arranca sin un `AUTH_PEPPER` válido | hecho |
+| 9. Autorizar el commit, el push y la pull request (el commit de la historia ya existe en la rama `epic/e01-entrar-en-el-clan`) | GitHub. Abrir o actualizar la pull request vacía la D1 compartida de `preview` | La primera ejecución de la CI en GitHub y el primer despliegue | hecho |
+| 10. Después de la ejecución, comprobar las URL de `preview`, la cabecera CSP y que Workers Logs no muestra registros de invocación | `curl -i "$PREVIEW_ORIGIN/"` y `curl -i "$PREVIEW_ORIGIN/api/health"` (con `PREVIEW_ORIGIN` definida en la terminal); panel de Cloudflare | Verificar en real los requisitos marcados `NOT VERIFIED` | pendiente |
+| 11. Abrir una pull request con un test roto y confirmar que `preview` no se despliega | GitHub | Verificar E01-REQ-05 en real | pendiente |
+
+## Historia 1.5 – El Administrador del Clan abre el juego y entra con su PIN
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-el-administrador-del-clan-abre-el-juego-y-entra-con-su-pin-result.md`.
+
+`AUTH_PEPPER` es el paso 8 de la historia 1.1, porque va antes de la pull request. Los pasos siguientes van después de que el job `preview` de la pull request haya terminado (paso 9 de la historia 1.1), en la misma terminal y en este orden. Cada actualización de la pull request vacía la D1 de `preview`, así que hay que repetirlos. La CI no arranca el Clan ni siembra datos.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Generar `OPERATOR_TOKEN`, solo para esta operación (no se guarda) | `OPERATOR_TOKEN=$(openssl rand -hex 32)` | Los pasos 2 y 3 | hecho |
+| 2. Definirlo como secreto de `preview` | `printf %s "$OPERATOR_TOKEN" \| pnpm --filter @caromagotchi/api exec wrangler secret put OPERATOR_TOKEN --env preview` | Las rutas de operador, que sin el secreto responden 404 | hecho |
+| 3. Arrancar el Clan. Guardar `familyCode` y `temporaryPin`: solo se muestran una vez | El `curl` de debajo de la tabla | El Código de Familia y el PIN temporal del Administrador del Clan | hecho |
+| 4. Cargar Familias y Miembros inventados (E01-REQ-151). Imprime sus códigos y PIN una sola vez. Si la terminal es nueva, recuperar antes `AUTH_PEPPER` del gestor de contraseñas | `AUTH_PEPPER="$AUTH_PEPPER" pnpm seed:invented --env preview --remote` | Probar con datos inventados | pendiente |
+| 5. Borrar `OPERATOR_TOKEN` | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview` | Cerrar las rutas de operador | hecho |
+| 6. Repetir el `curl` del paso 3: tiene que responder 404 | El `curl` de debajo de la tabla | Comprobar que las rutas de operador están cerradas | hecho |
+| 7. En un móvil, con Safari y con Chrome: escribir el código, elegir el perfil, escribir el PIN temporal, elegir otro, «Salir» y volver a entrar. Safari no se puede probar en local (WebKit descarta las cookies `__Host-` sobre `http://localhost`) | La URL de `preview` | La verificación real de la historia y de las cookies de sesión y de pase | hecho |
+| 8. Revisión de seguridad del diff de autenticación y sesión antes de fusionar | La pull request en GitHub | La fusión en `main` | hecho |
+
+`curl` de los pasos 3 y 6, con el subdominio `workers.dev` de la cuenta y sin barra final:
+
+```sh
+PREVIEW_ORIGIN="https://caromagotchi-preview.<subdomain>.workers.dev"
+curl --fail-with-body -X POST "$PREVIEW_ORIGIN/api/operator/bootstrap" \
+  -H "Authorization: Bearer $OPERATOR_TOKEN" -H "Origin: $PREVIEW_ORIGIN" \
+  -H 'Content-Type: application/json' \
+  -d '{"familyName":"Caro Uno","adminDisplayName":"Inventado","adminAvatarId":"avatar-1"}'
+```
+
+## Historia 1.4 – El PIN y la sesión resisten a quien no es su dueño
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-el-pin-y-la-sesion-resisten-a-quien-no-es-su-dueno-result.md`.
+
+La comprobación del limitador se trasladó aquí desde la historia 1.1, porque solo se puede hacer cuando el limitador existe. Los pasos van en este orden y en la misma terminal. El push vacía la D1 de `preview`. En las URL, `<subdomain>` es el subdominio `workers.dev` de la cuenta y `<version-id>` son los 8 primeros caracteres del id de una versión.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. **Antes del push:** confirmar que una versión antigua responde en su propia URL, para que el paso 3 pruebe algo. Referencia tomada el 2026-12-26: la versión `bec9ba63` respondió 200 en `/api/health` en su URL de versión | El bloque A de debajo de la tabla | El paso 3 | hecho |
+| 2. Hacer el push y leer el paso `Deploy` del job `preview`. Si Cloudflare rechaza el binding `ENTRY_LIMITER` (Rate Limiting) en Workers Free, **parar** y preguntar al product owner por E01-REQ-33 | GitHub Actions | El despliegue de la historia | hecho |
+| 3. Unos minutos después del despliegue, repetir la URL de versión del paso 1: ya no debe responder `{"status":"ok"}`, y la dirección normal sí. Si aún responde, desactivarlo a mano (Workers & Pages, `caromagotchi-preview`, Settings, Domains & Routes, Version URLs, Disable) y repetir. Si ni así, nadie puede usar `preview`, porque la versión antigua no tiene esperas ni limitador y escribe en la misma base: parar y avisar al product owner. Comprobado el 2026-12-26: `bec9ba63`, `7e0f284b` y la versión más nueva responden 404 en su URL de versión, y la dirección normal 200 | El bloque A y el panel de Cloudflare | Cerrar el acceso a las versiones antiguas | hecho |
+| 4. Arrancar de nuevo el Clan: pasos 1 a 3 de la historia 1.5 | Sección de la historia 1.5 | Los pasos 5 a 7 | hecho |
+| 5. Comprobar el limitador: se esperan unas 60 respuestas 401 y después 429. La cuenta es aproximada. Medido el 2026-12-26: 90 seguidas, todas 401; después, 240 de 12 en 12 dieron 194 respuestas 401 y 46 respuestas 429, y 120 solo por IPv4 de 8 en 8 dieron 42 y 78, así que antes de rechazar deja pasar varias veces las 60 configuradas | El bloque B | E01-REQ-33 en real | hecho |
+| 6. En un móvil, con Safari y con Chrome: elegir `1234` como PIN nuevo y verlo rechazado; fallar el PIN cinco veces y ver «Prueba en 15 minutos». Si el móvil comparte red con la terminal, esperar un minuto tras el paso 5 | La URL de `preview` | La verificación real de la historia | hecho |
+| 7. Leer el registro de seguridad: solo ids, tipo e instante | `pnpm --filter @caromagotchi/api exec wrangler d1 execute DB --env preview --remote --command "SELECT * FROM security_events ORDER BY occurred_at"` | E01-REQ-75 en real | hecho |
+| 8. Borrar el secreto de operador | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview`, y comprobar el 404 como en el paso 6 de la historia 1.5 | Cerrar las rutas de operador | hecho |
+| 9. Comprobar que el limitador no cuesta nada (OKR-5) | Panel de Cloudflare, facturación | Confirmar E01-REQ-33 sin coste | pendiente |
+
+Bloque A, pasos 1 y 3. La lista muestra las 10 versiones más recientes; el paso `Deploy` de una ejecución anterior de la CI imprime también su «Current Version ID». Si en el paso 1 la versión antigua ya no responde `{"status":"ok"}`, anotarlo y seguir.
+
+```sh
+pnpm --filter @caromagotchi/api exec wrangler versions list --env preview
+curl -i "https://<version-id>-caromagotchi-preview.<subdomain>.workers.dev/api/health"
+curl -i "https://caromagotchi-preview.<subdomain>.workers.dev/api/health"   # la dirección normal
+```
+
+Bloque B, paso 5:
+
+```sh
+PREVIEW_ORIGIN="https://caromagotchi-preview.<subdomain>.workers.dev"
+for i in $(seq 1 90); do
+  curl -s -o /dev/null -w '%{http_code}\n' -X POST "$PREVIEW_ORIGIN/api/device-pass/redeem" \
+    -H "Origin: $PREVIEW_ORIGIN" -H 'Content-Type: application/json' -d '{"code":"zzzzzzzzzz"}'
+done | sort | uniq -c
+```

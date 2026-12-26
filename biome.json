@@ -1,0 +1,86 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["apps/**", "packages/**", "e2e/**", "*.json"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "javascript": { "formatter": { "quoteStyle": "single" } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "patterns": [
+              {
+                "group": ["cloudflare:*", "@cloudflare/**", "wrangler", "wrangler/**", "miniflare"],
+                "message": "Cloudflare imports are only allowed in apps/api/src/platform/cloudflare/, build config and tests (AD-22)."
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/*/src/**", "packages/*/src/**"],
+      "linter": { "rules": { "style": { "noProcessEnv": "error" } } }
+    },
+    {
+      "includes": ["apps/api/src/{http,features,store}/**", "packages/*/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "cloudflare:*",
+                      "@cloudflare/**",
+                      "wrangler",
+                      "wrangler/**",
+                      "miniflare"
+                    ],
+                    "message": "Cloudflare imports are only allowed in apps/api/src/platform/cloudflare/, build config and tests (AD-22)."
+                  },
+                  {
+                    "group": ["**/platform/**"],
+                    "message": "Portable modules do not import platform adapters (AD-22)."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/api/src/platform/cloudflare/**",
+        "apps/api/scripts/**",
+        "apps/api/test/**",
+        "apps/*/*.config.ts",
+        "**/*.unit.test.ts"
+      ],
+      "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
+    },
+    {
+      "includes": ["apps/web/src/**", "!apps/web/src/app/api-client.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": { "fetch": "Send requests through the shared API client." }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

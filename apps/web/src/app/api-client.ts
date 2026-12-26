@@ -1,0 +1,59 @@
+import { type RateLimitedDetails, rateLimitedDetailsSchema } from '@caromagotchi/contracts/auth';
+import { type ErrorCode, errorEnvelopeSchema } from '@caromagotchi/contracts/errors';
+
+export class ApiError extends Error {
+  override readonly name = 'ApiError';
+
+  constructor(
+    readonly code: ErrorCode,
+    readonly details?: Record<string, unknown>,
+  ) {
+    super(code);
+  }
+}
+
+type ApiPath = `/api/${string}`;
+
+export function apiGet(path: ApiPath): Promise<unknown> {
+  return send(path);
+}
+
+/** A read that nobody asked for: it does not keep the session alive (AD-14). */
+export function apiRefresh(path: ApiPath): Promise<unknown> {
+  return send(path, { headers: { 'X-Refresh': 'auto' } });
+}
+
+/** The only way the web sends a `POST`. */
+export function apiPost(path: ApiPath, body: unknown, signal?: AbortSignal): Promise<unknown> {
+  return send(path, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    signal,
+  });
+}
+
+async function send(path: ApiPath, init?: RequestInit): Promise<unknown> {
+  const response = await fetch(path, init);
+  if (response.ok) return response.json();
+
+  // A response from the edge may carry no JSON at all.
+  const envelope = errorEnvelopeSchema.safeParse(await response.json().catch(() => null));
+  if (!envelope.success) {
+    // The Worker always sends the envelope, so this refusal is a limit of the edge.
+    if (response.status === 403 || response.status === 429) {
+      throw new ApiError('rate_limited', { retryAfterSeconds: 60 } satisfies RateLimitedDetails);
+    }
+    throw new ApiError('internal');
+  }
+  throw new ApiError(envelope.data.error.code, envelope.data.error.details);
+}
+
+export const isApiError = (error: unknown, ...codes: ErrorCode[]): boolean =>
+  error instanceof ApiError && codes.includes(error.code);
+
+/** The seconds to wait if the answer is a limit of requests. */
+export function rateLimitOf(error: unknown): number | undefined {
+  if (!(error instanceof ApiError) || error.code !== 'rate_limited') return;
+  return rateLimitedDetailsSchema.parse(error.details).retryAfterSeconds;
+}

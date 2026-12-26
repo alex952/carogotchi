@@ -1,0 +1,58 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "caromagotchi",
+  "main": "src/platform/cloudflare/index.ts",
+  "compatibility_date": "2026-12-17",
+  // The deployment lives on workers.dev. Each uploaded version would have a URL of its own there too,
+  // and an old one, without the limits of today, would use the same database.
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "../web/dist/client",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "observability": {
+    "logs": { "enabled": true, "invocation_logs": false }
+  },
+  "vars": { "PUBLIC_ORIGIN": "http://localhost:5173" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "caromagotchi-local",
+      "database_id": "local",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Redeeming a code and logging in share it (E01-REQ-33). Each environment counts apart: a
+  // namespace is shared by every Worker of the account that names it.
+  "ratelimits": [
+    {
+      "name": "ENTRY_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 60, "period": 60 }
+    }
+  ],
+  "env": {
+    // PUBLIC_ORIGIN for preview is passed by CI with `--var`.
+    "preview": {
+      "workers_dev": true,
+      "preview_urls": false,
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "caromagotchi-preview",
+          "database_id": "349664e2-3013-4666-8135-d139ec26eba3",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "ratelimits": [
+        {
+          "name": "ENTRY_LIMITER",
+          "namespace_id": "1002",
+          "simple": { "limit": 60, "period": 60 }
+        }
+      ]
+    }
+  }
+}

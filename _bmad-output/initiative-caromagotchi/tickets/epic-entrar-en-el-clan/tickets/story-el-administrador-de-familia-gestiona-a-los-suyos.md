@@ -6,9 +6,9 @@ parent: epic-entrar-en-el-clan
 covers: ["E01-REQ-63", "E01-REQ-64", "E01-REQ-65", "E01-REQ-66", "E01-REQ-67", "E01-REQ-68", "E01-REQ-69", "E01-REQ-70", "E01-REQ-71", "E01-REQ-72", "E01-REQ-73", "E01-REQ-74", "E01-REQ-82", "E01-REQ-105", "E01-REQ-106", "E01-REQ-107", "E01-REQ-108", "E01-REQ-109", "E01-REQ-110", "E01-REQ-111", "E01-REQ-112", "E01-REQ-113", "E01-REQ-114", "E01-REQ-134", "E01-REQ-135", "E01-REQ-136", "E01-REQ-137", "E01-REQ-138", "E01-REQ-140", "E01-REQ-141", "E01-REQ-147"]
 okrs: [OKR-1]
 invariants: [INV-1, INV-4, INV-6, INV-11]
-context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md"]
+context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml"]
 after: [2]
-refined: false
+refined: true
 hitl: false
 risk: high
 ---
@@ -40,8 +40,8 @@ El Administrador de Familia da de alta, renombra, restablece PIN y retira a los 
 - **E01-REQ-106 – PIN temporal al reactivar:** WHEN el Administrador del Clan reactiva a un Miembro, el Sistema deberá mostrar una sola vez un PIN temporal nuevo con el contador a cero.
 - **E01-REQ-107 – Un solo periodo abierto:** El Sistema deberá impedir con una clave única que un Miembro tenga dos periodos de retirada abiertos.
 - **E01-REQ-108 – Nombre ocupado al reactivar:** IF el nombre del Miembro reactivado ya está en uso, THEN el Sistema deberá responder `name_taken` admitiendo un `displayName` opcional.
-- **E01-REQ-109 – Estado ya cambiado:** IF se retira a un Miembro ya retirado o se reactiva a uno ya activo, THEN el Sistema deberá responder `state_changed`.
-- **E01-REQ-110 – Retirado no encontrado:** IF una acción apunta a un Miembro retirado, salvo la reactivación, THEN el Sistema deberá responder `not_found`, también a los administradores.
+- **E01-REQ-109 – Estado ya cambiado:** IF quien puede gestionar a un Miembro retira a uno ya retirado, o se reactiva a uno ya activo, THEN el Sistema deberá responder `state_changed`.
+- **E01-REQ-110 – Retirado no encontrado:** IF una acción apunta a un Miembro retirado, salvo la reactivación o una retirada por quien puede gestionarlo, THEN el Sistema deberá responder `not_found`, también a los administradores.
 - **E01-REQ-111 – Oculto en las consultas:** WHILE un Miembro está retirado, las consultas públicas del módulo `clan` deberán excluirlo.
 - **E01-REQ-112 – Guarda de actor activo:** WHEN un comando se confirma, el Sistema deberá comprobar con una guarda que el Miembro que actúa sigue activo.
 - **E01-REQ-113 – Lista de retirados:** WHEN el Administrador del Clan abre la lista de retirados, el Sistema deberá mostrar de cada uno avatar, nombre, Familia, fecha y «Código sin cambiar» cuando `codeAnnulledSince` indica que no se ha anulado.
