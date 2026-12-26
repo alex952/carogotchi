@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.1.6
+version: 1.1.7
 category: delivery
 status: final
 created: "2026-12-26"
@@ -12,6 +12,7 @@ sources:
   - ../tickets/story-la-plataforma-portable-despliega-en-preview.md
   - ../tickets/story-el-administrador-del-clan-abre-el-juego-y-entra-con-su-pin.md
   - ../tickets/story-el-pin-y-la-sesion-resisten-a-quien-no-es-su-dueno.md
+  - ../tickets/story-los-avisos-de-entrada-se-entienden-a-la-primera.md
   - ../tickets/story-cada-familia-entra-desde-su-movil.md
   - ../tickets/story-el-administrador-de-familia-gestiona-a-los-suyos.md
   - ../tickets/story-el-juego-abre-en-produccion-con-copias-y-vigilancia.md
@@ -39,7 +40,7 @@ companions:
 
 ## Context and inherited spine
 
-Este documento fija lo que comparten las historias 1.5, 1.4, 1.2, 1.3 y 1.6 de [E01](../epic-entrar-en-el-clan.md): tablas, rutas, permisos, guardas y secretos. La forma exacta de cada petición y respuesta está en [contract.yaml](./contract.yaml); aquí van las reglas que un esquema no expresa.
+Este documento fija lo que comparten las historias 1.5, 1.4, 1.7, 1.2, 1.3 y 1.6 de [E01](../epic-entrar-en-el-clan.md): tablas, rutas, permisos, guardas y secretos. La forma exacta de cada petición y respuesta está en [contract.yaml](./contract.yaml); aquí van las reglas que un esquema no expresa.
 
 - **Capacidades:** acceso y roles (CAP-1) y plataforma web (CAP-8).
 - **OKR:** familias activas (OKR-1), con los instantes de alta y retirada; coste (OKR-5), sin servicios nuevos y con dos o tres HMAC por petición como máximo.
@@ -115,6 +116,7 @@ Las 28 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 
 - **Código mal formado:** `redeem` responde `family_code_invalid`, no `validation_failed`, si el texto normalizado no tiene 10 caracteres del alfabeto.
 - **Qué falta cuando llega `unauthenticated`:** en las rutas de pase (`profiles.*` y `session.login`) falta un pase vigente y la web va a «Código de Familia». En las demás falta la sesión: la web pide `GET /api/profiles` y va al PIN del último perfil si sigue en la lista, o a «Elegir perfil» si no está (E01-REQ-36, E01-REQ-137, E01-REQ-142). La web recuerda solo el id del último perfil, en memoria: tras recargar la página, a «Elegir perfil».
+- **Sesión caducada (historia 1.7):** en una ruta que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión de la cookie existe, su Miembro sigue activo y ha superado un límite de vida ([AD-14](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)). La web guarda ese motivo hasta la pantalla de PIN, aunque entre medias pida `GET /api/profiles`.
 - **«Anular y emitir otro»:** son dos llamadas. Si falla la segunda, la Familia queda sin código y la pantalla ofrece «Emitir código».
 - **Cerrar sesiones de una Familia** incluye la del propio Administrador del Clan si es la suya.
 - **Rescate con código:** `reset-clan-admin` admite `issueFamilyCode: true` y devuelve entonces un código nuevo de la Familia del Administrador del Clan. Sin esa opción, el rescate no sirve a quien se ha quedado también sin código y sin pase: por ejemplo, tras anular el código de su propia Familia, perder el móvil o cambiar el pepper. Sustituir el código conserva los pases ya concedidos.
@@ -156,7 +158,8 @@ El paso 0 se confirma antes de abrir las pistas de pruebas y de implementación.
 |---|---|---|---|
 | 1.5 | `0002_clan_access` | `auth.ts`: canje, perfiles, entrada, `Me`, elegir PIN. `clan.ts`: nombre, avatar, rol y operador | Migración, esquemas, 8 rutas, `authPepper`, `operatorToken`, `Clock`, guardas `statusIs` y `credentialIs`, módulo criptográfico (AD-27) y siembra de Miembro con PIN |
 | 1.4 | `0003_pin_session_security` | `auth.ts`: `details` de `pin_locked` y `rate_limited` | Migración, esquemas, `clientKey`, enlace del limitador y tipos de suceso |
-| 1.2 | Ninguna | `auth.ts`: alta, verificar y cambiar PIN y `details` de `pin_incorrect`. `pin.ts`: regla de PIN débil (AD-27). `clan.ts`: Familias, códigos, rol y lista de Miembros | Esquemas, 12 rutas, guardas `memberActive` y `activeMembersBelow` |
+| 1.7 | Ninguna | `auth.ts`: `details` de `pin_incorrect` y de `unauthenticated`. `pin.ts`: regla de PIN débil (AD-27) | Esquemas y la regla compartida; ninguna ruta nueva |
+| 1.2 | Ninguna | `auth.ts`: alta, verificar y cambiar PIN. `clan.ts`: Familias, códigos, rol y lista de Miembros | Esquemas, 12 rutas, guardas `memberActive` y `activeMembersBelow` |
 | 1.3 | `0004_member_retirements` | `clan.ts`: alta por administrador, renombrar, PIN temporal, retirados y reactivar | Migración, esquemas y 6 rutas |
 | 1.6 | Ninguna | `client-errors.ts` | Esquema, 1 ruta y el SQL de limpieza en un archivo que ejecutan el flujo y la prueba |
 
@@ -416,6 +419,8 @@ stateDiagram-v2
 
 El pase vale si está `active` y `now - last_used_at` es menor que 180 días. Una sesión sigue valiendo aunque su pase esté anulado (AD-12).
 
+Si la fila existe y el Miembro está `active` pero falla uno de los dos límites de tiempo, el actor es anónimo y lleva la marca de sesión caducada, que `policy.ts` no necesita para decidir: solo añade `details` al `unauthenticated` (historia 1.7). Sin fila, porque se cerró o la limpieza la borró, no hay marca. El navegador descarta la cookie a los 365 días de recibirla, así que ese límite casi nunca llega a explicarse.
+
 **Renovar.** Un lote sin guardas pone `last_used_at = now` en la sesión y en el pase si sigue `active`. Así, quien juega a diario no pierde el pase por no volver a la lista de perfiles.
 
 ### Entrada con PIN
@@ -465,7 +470,7 @@ RETURNING role, pin_salt, pin_hmac, pin_temporary, pin_failed_count, pin_locked_
 - **`details`:** con espera, `reason: "wait"` y `retryAfterSeconds` igual a los segundos que faltan, redondeados hacia arriba. Con 10 fallos y sin espera, `reason: "reset"`; `resetBy` es `clan` si el rol es `family_admin` y `family` si es `member`.
 - **Sin fila y sin espera ni bloqueo al releer:** otro intento acertó entre medias. El comando repite la reserva, dentro de los 3 intentos.
 - **Reintento del lote:** no reserva otro intento. Vuelve a leer el perfil y a comprobar el PIN: si el PIN cambió, `pin_incorrect` sin `details`; si el Miembro ya no está activo, `not_found`; si el pase ya no vale, `unauthenticated`.
-- **Aviso antes de la espera (historia 1.2):** si la reserva devuelve fila con `pin_failed_count` 3 o 4 y el PIN es erróneo, `pin_incorrect` lleva `details` `{ "attemptsLeft": 5 - pin_failed_count }`, es decir 2 o 1. El número sale de la misma sentencia atómica que contó el intento. En cualquier otro caso no hay `details`, según la regla de [AD-13](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo).
+- **Aviso antes de la espera (historia 1.7):** si la reserva devuelve fila con `pin_failed_count` 3 o 4 y el PIN es erróneo, `pin_incorrect` lleva `details` `{ "attemptsLeft": 5 - pin_failed_count }`, es decir 2 o 1. El número sale de la misma sentencia atómica que contó el intento. En cualquier otro caso no hay `details`, según la regla de [AD-13](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo).
 - **Corte a mitad:** el intento queda contado. Falla del lado seguro.
 
 **PIN dentro de la sesión** (`me.verifyPin`, `me.changePin`). La reserva es `UPDATE sessions SET pin_failed_count = pin_failed_count + 1, version = version + 1 WHERE id = ? AND pin_failed_count < 5 RETURNING pin_failed_count`. Al quinto fallo, o sin fila devuelta, el servidor borra la sesión y responde `unauthenticated`. Los fallos 1 a 4 responden `pin_incorrect` sin `details`. No toca el contador ni la espera del perfil: un perfil bloqueado solo lo levanta un administrador (E01-REQ-29). `me.changePin` comprueba antes si el PIN nuevo es débil, así que `pin_too_weak` no cuenta como fallo.
@@ -559,7 +564,7 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 
 ### AD-27 – Construcciones criptográficas
 
-- **Binds:** 1.5, 1.4, 1.2, 1.3
+- **Binds:** 1.5, 1.4, 1.7, 1.2, 1.3
 - **Prevents:** dos formas de calcular el mismo HMAC o una comparación que no sea constante.
 - **Rule:** `features/clan` tiene un solo módulo criptográfico con estas construcciones. Todo texto va en UTF-8. La clave HMAC son los 32 bytes que resultan de decodificar los 64 caracteres hexadecimales de `AUTH_PEPPER`, no su texto. Todo hash se guarda en hexadecimal en minúsculas.
 
@@ -579,7 +584,7 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 | PIN `4071`, `memberId` `3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11`, `salt` `00112233445566778899aabbccddeeff` | `4e880131386752216b671247d08078897c7530156c250510792ff1841a88358d` |
 
 - **PIN débil:** son débiles exactamente el mismo dígito cuatro veces; cuatro dígitos que suben o bajan de uno en uno, donde 9→0 y 0→9 también son pasos; cualquier valor de 1900 a 2099; y `1212`, `1122`, `2580`, `0852`, `1313`, `6969` y `1004`. Un PIN temporal nunca lo es.
-- **Una sola regla (historia 1.2):** la regla anterior sale del módulo criptográfico de `features/clan` y pasa a ser una función pura en `packages/contracts/src/pin.ts`, sin copia de la lista en otro sitio. La usan la web, para rechazar al escribir el PIN la primera vez, y el servidor, que sigue siendo quien decide y responde `pin_too_weak`; el sorteo del PIN temporal usa la misma. Va en `packages/contracts` y no en `packages/rules`, que la columna reserva para las reglas de juego y E01 no crea. El comando de siembra ejecuta el módulo criptográfico en Node sin compilar, así que la importación nueva tiene que resolverse también allí.
+- **Una sola regla (historia 1.7):** la regla anterior sale del módulo criptográfico de `features/clan` y pasa a ser una función pura en `packages/contracts/src/pin.ts`, sin copia de la lista en otro sitio. La usan la web, para rechazar al escribir el PIN la primera vez, y el servidor, que sigue siendo quien decide y responde `pin_too_weak`; el sorteo del PIN temporal usa la misma. Va en `packages/contracts` y no en `packages/rules`, que la columna reserva para las reglas de juego y E01 no crea. El comando de siembra ejecuta el módulo criptográfico en Node sin compilar, así que la importación nueva tiene que resolverse también allí.
 - **Comparación:** el PIN se comprueba con `crypto.subtle.verify("HMAC", ...)` sobre el HMAC guardado, nunca comparando textos. El secreto de operador usa la misma función: el servidor firma el valor esperado con el pepper y verifica el recibido. Códigos y tokens se buscan por su hash en un índice único.
 - **Prohibido:** `crypto.subtle.timingSafeEqual`, porque es una extensión de Workers que Web Crypto en Node no tiene.
 - **Verificado el 2026-12-26:** HMAC y SHA-256 en `subtle`, `getRandomValues` y `randomUUID` figuran en [Workers](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/) y en [Node 24](https://nodejs.org/docs/latest-v24.x/api/webcrypto.html). Cloudflare recomienda `verify` [contra ataques de tiempo](https://developers.cloudflare.com/workers/examples/signing-requests/). La documentación leída de Node no afirma que `verify` sea constante.
@@ -685,9 +690,6 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 ## Open questions
 
 - **Retirar a un Miembro ya retirado – respondida el 2026-12-26 por el product owner.** `member.retire` responde `state_changed` a quien podría gestionar a ese Miembro y `not_found` a los demás (ajusta E01-REQ-109 y E01-REQ-110).
-
-- **Sesión caducada o cerrada (historia 1.2, abierta).** El servidor responde `unauthenticated` tanto si la sesión caducó como si se cerró (cambio de rol, cierre de sesiones de la Familia, restablecimiento de PIN o quinto fallo dentro de la sesión), así que la web no puede distinguirlo y E01-REQ-155 pide la línea solo para la caducidad. Decide el product owner antes de construir la 1.2.
-
 
 ## Assumptions
 

@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.5
+version: 1.4.6
 category: delivery
 status: final
 created: "2026-12-26"
@@ -381,6 +381,7 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 - **Rule:**
   - La sesión es un token aleatorio de 256 bits en la cookie `__Host-session` con `HttpOnly`, `Secure`, `SameSite=Strict` y `Path=/`. D1 guarda su SHA-256. La web nunca guarda tokens en `localStorage`.
   - El servidor lee de D1 el rol y el estado del Miembro en cada petición.
+  - En una acción que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión presentada existe, su Miembro sigue activo y ha superado uno de sus límites de vida. En cualquier otro caso no lleva `details`: sin sesión, token desconocido, o sesión cerrada por cambio de rol, cierre de sesiones de la Familia, restablecimiento de PIN, quinto fallo dentro de la sesión, salida o una entrada posterior. No es un oráculo: solo puede recibirlo quien tiene la cookie de esa sesión. Una sesión caducada que la limpieza ya borró no se distingue.
   - En un dispositivo personal, la sesión caduca a los 90 días sin uso y a los 365 de crearse.
   - Un dispositivo es compartido cuando 2 o más Miembros han entrado con su pase en los últimos 30 días. En él, la sesión caduca a los 30 minutos sin uso, también la ya abierta. Un pase que sustituye en el mismo dispositivo a uno anulado o liberado hereda ese historial (AD-12).
   - Solo renuevan la sesión los comandos y la navegación del Miembro. Los refrescos automáticos llevan la cabecera `X-Refresh: auto` y no la renuevan.
@@ -553,7 +554,7 @@ Un corte puntual de Cloudflare no es motivo: migrar tarda más que casi cualquie
 | Ids | UUID v4 en texto, generados en el servidor. Excepciones: `commandId`, transiciones deterministas (AD-3) e ids de contenido |
 | Fechas | Instantes en milisegundos UTC enteros, con sufijo `_at`; días como `clan_day` |
 | Rutas | `GET` para consultas, `POST` para comandos: `/api/carogotchis/{id}/care`. Ningún `GET` escribe datos de juego |
-| Errores | `{ "error": { "code", "requestId", "details?" } }`. Códigos comunes: `unauthenticated` 401, `forbidden` 403, `pin_required` 403, `not_found` 404, `validation_failed` 422, `conflict` 409, `daily_limit_reached` 409, `state_changed` 409, `pin_locked` 423, `rate_limited` 429, `internal` 500. De acceso y membresía: `pin_incorrect` 401, `pin_too_weak` 422, `family_full` 409, `name_taken` 409, `family_code_invalid` 401. `details` de `pin_locked` y `rate_limited`, en AD-13. Un cuerpo de más de 4 KiB responde `validation_failed`; `details.fields` nombra 10 campos como máximo. La web traduce el código a texto |
+| Errores | `{ "error": { "code", "requestId", "details?" } }`. Códigos comunes: `unauthenticated` 401, `forbidden` 403, `pin_required` 403, `not_found` 404, `validation_failed` 422, `conflict` 409, `daily_limit_reached` 409, `state_changed` 409, `pin_locked` 423, `rate_limited` 429, `internal` 500. De acceso y membresía: `pin_incorrect` 401, `pin_too_weak` 422, `family_full` 409, `name_taken` 409, `family_code_invalid` 401. `details` de `pin_incorrect`, `pin_locked` y `rate_limited`, en AD-13; el de `unauthenticated`, en AD-14. Un cuerpo de más de 4 KiB responde `validation_failed`; `details.fields` nombra 10 campos como máximo. La web traduce el código a texto |
 | Acceso a datos | SQL parametrizado, sin ORM. Toda consulta de lista usa índice y `LIMIT` |
 | Paginación | Cursor opaco, 20 elementos por página |
 | Límite por IP | Clave: IPv4 completa o prefijo IPv6 /64; 60 peticiones cada 60 s; si el limitador falla, `internal` 500 (AD-13) |

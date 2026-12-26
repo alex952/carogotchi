@@ -65,7 +65,7 @@ Mockups: [entrada y PIN](./mockups/entrada-pin.html), [Casa](./mockups/casa.html
 
 ## Voice and Tone
 
-Tú, frases de 6 palabras como máximo, cálido y sin culpa. Sin género del jugador («¡Hola!», no «Bienvenido»).
+Tú, frases de 6 palabras como máximo, cálido y sin culpa. Sin género del jugador («¡Hola!», no «Bienvenido»). Excepción aceptada por el product owner (2026-12-26): la pista «No vale 1234, 1111 ni un año».
 
 | Sí | No |
 |---|---|
@@ -133,7 +133,7 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 | Carodex inicial | Carodex | 8 siluetas y contador «0 de 8» |
 | Nadie necesita ayuda | Clan | «¡Todos están bien!» |
 | Familia sin mascotas | Clan | Avatares y «Aún sin Carogotchi» |
-| Sin conexión | Todas | Banda «No hay conexión» con un icono, para que se entienda sin leer; acciones desactivadas con el estilo desactivado de [DESIGN.md](./DESIGN.md#components), sin atenuar la pantalla; reintento automático. La banda no desplaza el teclado de PIN: la pantalla ocupa el alto que queda |
+| Sin conexión | Todas | Banda «No hay conexión» con el icono de píxel de señal tachada ([provisional](./DESIGN.md)), para que se entienda sin leer; acciones desactivadas con el estilo desactivado de [DESIGN.md](./DESIGN.md#components), sin atenuar la pantalla; reintento automático. La banda no desplaza el teclado de PIN: la pantalla ocupa el alto que queda |
 | Error al actuar | Teclas, Interacciones | La tecla se levanta, `toast` «No ha podido ser» y «Reintentar». Nunca se finge el éxito |
 | El estado cambió | Cualquiera | Si otro actuó antes (Objeto ya usado, ya curado): refrescar y explicar en una frase («¡Ya está curado!») |
 | Límite agotado | Visita | Ver [Interacciones](#component-patterns) |
@@ -147,10 +147,10 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 | Entrada en curso o sin respuesta | PIN | «Un momento…», con el teclado y «Atrás» desactivados. Si falla, o a los 10 s sin respuesta: «No ha podido ser», con el teclado vacío y activado, «Atrás» activo y sin «Reintentar». El servidor cuenta cada entrada como intento de PIN antes de comprobarlo, así que la web nunca la reenvía: quien quiera repetir escribe el PIN otra vez y es otro intento. Quien abandona el perfil cierra la sesión que se haya podido abrir, aunque la respuesta llegue tarde, antes de ver «Elegir perfil» |
 | Elegir PIN en curso o sin respuesta | Elegir un PIN nuevo | «Un momento…». A los 10 s, o si falla («No ha podido ser»), «Reintentar», y «Atrás» vuelve a funcionar. Si la primera petición había llegado, la web continúa donde está la sesión |
 | Canje sin éxito por un fallo | Código de Familia | «No ha podido ser» y «Reintentar» |
-| Mensaje que detiene el teclado, o fallo | Elegir PIN, PIN | Al aparecer la espera, el bloqueo, el límite o «No ha podido ser», la pantalla se desplaza sin transición hasta el mensaje, para que con el texto al 200 % se vea por qué el teclado no responde |
+| Mensaje que detiene el teclado, o fallo | Elegir PIN, PIN | Al aparecer la espera, el bloqueo, el límite o «No ha podido ser», la pantalla se desplaza sin transición hasta el mensaje, para que con el texto al 200 % se vea por qué el teclado no responde. El mensaje de PIN erróneo con los intentos que quedan se desplaza a la vista del mismo modo |
 | Cuatro dígitos escritos y un fallo a la vista | Elegir un PIN nuevo | Las teclas de dígitos quedan desactivadas y «Borrar» funciona |
 | Casa provisional (hasta que llegue la mascota) | Casa | Avatar, nombre y «Salir» en la cabecera (pasa a «Yo» cuando exista) y el texto «Estamos preparando el juego. Vuelve pronto.» |
-| Sesión caducada | Cualquiera | Vuelve a PIN del mismo perfil, con la línea «Ha pasado mucho tiempo. Escribe tu PIN otra vez» encima del teclado; al entrar, a la pantalla de origen. El perfil se recuerda solo en memoria: tras recargar la página se llega a «Elegir perfil». Una pantalla abierta lo nota cuando vuelve a verse o vuelve la conexión, con una comprobación que no renueva la sesión. Caduca a los 90 días sin uso (365 como máximo) o, en un dispositivo compartido, a los 30 minutos sin uso ([AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) |
+| Sesión caducada | Cualquiera | Vuelve a PIN del mismo perfil; si el servidor dice que caducó (`details.reason` `expired`), con la línea «Ha pasado mucho tiempo. Escribe tu PIN otra vez» encima del teclado, y si se cerró por otro motivo, sin ella; al entrar, a la pantalla de origen. El perfil se recuerda solo en memoria: tras recargar la página se llega a «Elegir perfil». Una pantalla abierta lo nota cuando vuelve a verse o vuelve la conexión, con una comprobación que no renueva la sesión. Caduca a los 90 días sin uso (365 como máximo) o, en un dispositivo compartido, a los 30 minutos sin uso ([AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) |
 | Miembro retirado | Todas | Él y sus Carogotchis desaparecen de perfiles, listas, Visitas, Carodex de Familia y ranking. Sus entradas del Muro siguen, sin abrir la Visita ni ofrecer «Responder». En su dispositivo, la sesión se cierra y vuelve a Elegir perfil, donde ya no está |
 | Sin permiso | Rutas de administración o datos ajenos | «Aquí no se puede pasar» y botón a Casa (INV-1, INV-7, INV-11) |
 | Foco | Todas | `focus-ring` visible siempre que se navega con teclado |
@@ -263,7 +263,7 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 | UXQ-16 | ¿«✕» y «!» pasan de caracteres de texto a iconos de píxel? | Caracteres de texto | Responsable de UX |
 | UXQ-17 | Tras `rate_limited`, «Reintentar» sigue activo en la carga inicial y en Casa | Aceptado por ahora | Responsable de UX |
 | UXQ-18 | Si el servidor no contesta nunca, «Entrar» del código y «Salir» quedan desactivados, sin «Un momento…» ni otra salida que recargar | Así | Responsable de UX |
-| UXQ-19 | Con el texto al 200 %, «Prueba otra vez», «Muy fácil. Elige otro.» y «No son iguales» pueden quedar por encima de la parte visible | La pantalla no se desplaza, porque el teclado funciona | Responsable de UX |
+| UXQ-19 | Con el texto al 200 %, «Prueba otra vez», «Muy fácil. Elige otro.» y «No son iguales» pueden quedar por encima de la parte visible | La pantalla no se desplaza, porque el teclado funciona, salvo con el PIN erróneo que dice los intentos que quedan (decidido el 2026-12-26) | Responsable de UX |
 | UXQ-20 | ¿Se confirman estos textos y signos puestos al construir: «Pide ayuda a quien lleva tu familia», «menos de un minuto» y «1 minuto». También el icono «!» en espera, bloqueo y límite. ¿Y «Vas muy deprisa. Espera un minuto.» en la carga inicial, Casa y el PIN nuevo cuando limita el borde? | Aceptados por ahora | Responsable de UX |
 | UXQ-21 | La línea de ayuda de un bloqueo casi toca la tarjeta de encima | Así | Responsable de UX |
 | UXQ-22 | La pantalla de carga no tiene título y el foco se queda en `body` | Así | Responsable de UX |

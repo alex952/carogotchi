@@ -224,6 +224,8 @@ Respuesta de trabajo a la pregunta OQ-2 del PRD, **pendiente de confirmación de
 
 **Presupuesto de arte:** 8 especies × 40 fotogramas (8 huevo, 16 cría, 16 adulto) = **320 fotogramas** en 24 hojas. Además, iconos 16×16: 5 cuidados, 4 estadísticas, 5 pestañas, 6 Emotes y unos 9 Objetos (29), más unas 8 capas de efecto.
 
+Además, un icono pequeño de señal tachada para la banda «No hay conexión»: arte provisional, como los demás iconos.
+
 ## Do's and Don'ts
 
 | Sí | No |
