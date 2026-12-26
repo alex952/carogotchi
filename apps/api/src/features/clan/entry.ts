@@ -201,6 +201,7 @@ interface ActiveMember {
   readonly pin_temporary: number;
 }
 
+/** Checks the status again: the Member may have been retired since `resolveAccess` read it. */
 async function readActiveMember(store: Store, id: string): Promise<ActiveMember | undefined> {
   const [member] = await store.query<ActiveMember>(
     `SELECT members.id, members.display_name, members.avatar_id, members.role, members.family_id,

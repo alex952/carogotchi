@@ -4,6 +4,7 @@ import type { BootstrapResponse, ResetClanAdminResponse } from '@caromagotchi/co
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type AppOptions, buildApp, operatorHeaders } from '../../../test/support/app';
 import { resetDatabase } from '../../../test/support/database';
+import { DAY } from '../../../test/support/world';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
 import type { Store } from '../../store/store';
 import { renewAccess } from './access';
@@ -11,7 +12,6 @@ import { renewAccess } from './access';
 // What the acceptance tests cannot see from outside: races and the state each command leaves.
 
 const INPUT = { familyName: 'Caro Uno', adminDisplayName: 'Inventado', adminAvatarId: 'avatar-1' };
-const DAY = 24 * 60 * 60 * 1000;
 
 beforeEach(resetDatabase);
 

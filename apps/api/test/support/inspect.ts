@@ -2,6 +2,7 @@
  * Reads stored state, and recomputes the constructions of AD-27 without using the
  * implementation, so that what D1 holds is checked against the design.
  */
+import { TABLES } from './database';
 import { testEnv } from './env';
 import { TEST_SECRETS } from './secrets';
 
@@ -22,11 +23,9 @@ export async function rowById(table: string, id: string): Promise<Row | undefine
   return (await rows(table)).find((row) => row.id === id);
 }
 
-const DOMAIN_TABLES = ['clans', 'families', 'family_codes', 'members', 'device_passes', 'sessions'];
-
 /** Every domain row, to prove that a denied command wrote nothing. */
 export async function snapshot(): Promise<Record<string, Row[]>> {
-  const entries = await Promise.all(DOMAIN_TABLES.map(async (t) => [t, await rows(t)] as const));
+  const entries = await Promise.all(TABLES.map(async (t) => [t, await rows(t)] as const));
   return Object.fromEntries(entries);
 }
 

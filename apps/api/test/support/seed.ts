@@ -1,12 +1,11 @@
 /** Inserts invented rows straight into D1, for states that no route can reach. */
 import { TEST_NOW } from './clock';
 import { testEnv } from './env';
+import type { Row } from './inspect';
 import { createPepperedCrypto, hashToken, newPinSalt, newToken } from './seams';
 import { TEST_SECRETS } from './secrets';
 
 const peppered = createPepperedCrypto(TEST_SECRETS.AUTH_PEPPER);
-
-type Row = Record<string, string | number | null>;
 
 async function insert<Values extends Row>(table: string, values: Values) {
   const row = { id: crypto.randomUUID() as string, created_at: TEST_NOW, version: 1, ...values };

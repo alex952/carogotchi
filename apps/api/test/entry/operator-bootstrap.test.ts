@@ -10,11 +10,7 @@ import { BOOTSTRAP, bootstrap, expectOk, login } from '../support/world';
 
 beforeEach(resetDatabase);
 
-async function created(response: Response) {
-  const text = await response.text();
-  expect(response.status, `body: ${text}`).toBe(201);
-  return bootstrapResponseSchema.parse(JSON.parse(text));
-}
+const created = (response: Response) => expectOk(response, bootstrapResponseSchema, 201);
 
 describe('POST /api/operator/bootstrap', () => {
   it('E01-REQ-07: creates the Clan, the first Family, its code and the clan admin', async () => {

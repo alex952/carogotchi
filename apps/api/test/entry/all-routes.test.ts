@@ -5,13 +5,22 @@
  */
 import { meSchema, profilesResponseSchema } from '@caromagotchi/contracts/auth';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { operatorHeaders } from '../support/app';
-import { type Browser, newBrowser, ORIGIN } from '../support/browser';
+import { ORIGIN, operatorHeaders } from '../support/app';
+import { type Browser, newBrowser } from '../support/browser';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
 import { snapshot } from '../support/inspect';
 import { registeredRoutes } from '../support/seams';
-import { AN_UNKNOWN_ID, expectOk, seedWorld, withPass, withSession } from '../support/world';
+import {
+  AN_UNKNOWN_ID,
+  CODE_A,
+  expectOk,
+  OTHER_PIN,
+  PIN,
+  seedWorld,
+  withPass,
+  withSession,
+} from '../support/world';
 
 beforeEach(resetDatabase);
 
@@ -71,7 +80,7 @@ const CALLS: Call[] = [
     path: '/api/session/login',
     action: 'session.login',
     caller: 'pass',
-    body: { memberId: AN_UNKNOWN_ID, pin: '4071' },
+    body: { memberId: AN_UNKNOWN_ID, pin: PIN },
     anonymous: [401, 'unauthenticated'],
   },
   {
@@ -94,7 +103,7 @@ const CALLS: Call[] = [
     path: '/api/me/pin/choose',
     action: 'me.choosePin',
     caller: 'session',
-    body: { newPin: '4071' },
+    body: { newPin: PIN },
     anonymous: [401, 'unauthenticated'],
   },
 ];
@@ -155,7 +164,7 @@ describe('every registered route', () => {
     expect(me.id).toBe(world.kid.id);
 
     const before = await snapshot();
-    const response = await phone.post('/api/me/pin/choose', { newPin: '6284' });
+    const response = await phone.post('/api/me/pin/choose', { newPin: OTHER_PIN });
     await expectEnvelope(response, 409, 'state_changed');
     expect((await snapshot()).members).toEqual(before.members);
   });
@@ -175,7 +184,7 @@ describe('every registered route', () => {
     const before = await snapshot();
     const login = await stranger.post('/api/session/login', {
       memberId: world.kid.id,
-      pin: '4071',
+      pin: PIN,
     });
     await expectEnvelope(login, 404, 'not_found');
     expect((await snapshot()).members).toEqual(before.members);
@@ -190,9 +199,9 @@ async function ready(call: Call) {
   await withSession(browser, world.kid, world.codeA.id);
   const body =
     call.action === 'devicePass.redeem'
-      ? { code: '7K3MQ9XW2T' }
+      ? { code: CODE_A }
       : call.action === 'session.login'
-        ? { memberId: world.kid.id, pin: '4071' }
+        ? { memberId: world.kid.id, pin: PIN }
         : call.body;
   const headers: Record<string, string> = {
     'content-type': 'application/json',

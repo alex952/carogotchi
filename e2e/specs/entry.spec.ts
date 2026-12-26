@@ -208,7 +208,7 @@ test.describe('screens that need no Clan', () => {
     await redeemCode(page, INVALID_CODE);
 
     await expect(page.getByText(LABELS.actionFailed)).toBeVisible();
-    await expect(page.getByRole('button', { name: LABELS.retry })).toBeVisible();
+    await expect(retryButton(page)).toBeVisible();
     await expect(codeField(page)).toBeVisible();
     await expect(page.getByText(LABELS.invalidCode)).toHaveCount(0);
   });

@@ -20,20 +20,18 @@ export interface App {
 }
 
 /** Every route that the game serves. */
-export function builtInRoutes({ store }: Pick<AppDependencies, 'store'>): readonly Route[] {
-  return [
-    {
-      method: 'GET',
-      path: '/api/health',
-      action: 'health.read',
-      handler: async () => {
-        await store.ping();
-        return { body: { status: 'ok' } };
-      },
+export const builtInRoutes: readonly Route[] = [
+  {
+    method: 'GET',
+    path: '/api/health',
+    action: 'health.read',
+    handler: async ({ store }) => {
+      await store.ping();
+      return { body: { status: 'ok' } };
     },
-    ...clanRoutes,
-  ];
-}
+  },
+  ...clanRoutes,
+];
 
 export function createApp({ routes = [], ...dependencies }: AppDependencies): App {
   const app = new Hono<HttpEnv>();
@@ -61,7 +59,7 @@ export function createApp({ routes = [], ...dependencies }: AppDependencies): Ap
   };
   app.use(observe);
 
-  const registered = registerRoutes(app, [...builtInRoutes(dependencies), ...routes], {
+  const registered = registerRoutes(app, [...builtInRoutes, ...routes], {
     ...dependencies,
     peppered: createPepperedCrypto(dependencies.config.authPepper),
   });

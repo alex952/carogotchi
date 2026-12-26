@@ -122,6 +122,8 @@ export function Entry() {
     held.current = busy;
   }, []);
 
+  const toProfiles = () => load({ find: findProfiles, show: reset });
+
   if (loading) {
     return (
       <LoadingScreen
@@ -163,7 +165,7 @@ export function Entry() {
             if (next.name === 'home') reset(next);
             else replace(next);
           }}
-          onRejected={() => load({ find: findProfiles, show: reset })}
+          onRejected={toProfiles}
         />
       );
     case 'choose-pin': {
@@ -180,6 +182,6 @@ export function Entry() {
       );
     }
     case 'home':
-      return <HomeScreen me={step.me} onLeft={() => load({ find: findProfiles, show: reset })} />;
+      return <HomeScreen me={step.me} onLeft={toProfiles} />;
   }
 }

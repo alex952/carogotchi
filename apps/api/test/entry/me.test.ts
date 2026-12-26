@@ -6,15 +6,9 @@ import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
 import { update } from '../support/inspect';
-import { expectOk, OTHER_PIN, seedWorld, withSession } from '../support/world';
+import { expectOk, OTHER_PIN, seedWorld, signedIn, withSession } from '../support/world';
 
 beforeEach(resetDatabase);
-
-async function signedIn() {
-  const world = await seedWorld();
-  const phone = newBrowser();
-  return { world, phone, ...(await withSession(phone, world.kid, world.codeA.id)) };
-}
 
 const me = async (browser: Browser) => expectOk(await browser.get('/api/me'), meSchema);
 

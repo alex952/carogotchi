@@ -1,27 +1,13 @@
 import { emptySchema } from '@caromagotchi/contracts/clan';
 import { validationFailedDetailsSchema } from '@caromagotchi/contracts/errors';
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-  Browser,
-  cookie,
-  cookieAttributes,
-  DEVICE,
-  newBrowser,
-  SESSION,
-  setCookies,
-} from '../support/browser';
+import { Browser, cookie, cookieAttributes, DEVICE, SESSION, setCookies } from '../support/browser';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
 import { rowById, rows, snapshotExceptPassRenewal, update } from '../support/inspect';
-import { expectOk, seedWorld, withSession } from '../support/world';
+import { expectOk, signedIn, withSession } from '../support/world';
 
 beforeEach(resetDatabase);
-
-async function signedIn() {
-  const world = await seedWorld();
-  const phone = newBrowser();
-  return { world, phone, ...(await withSession(phone, world.kid, world.codeA.id)) };
-}
 
 describe('POST /api/session/logout', () => {
   it('E01-REQ-35: deletes the session and removes its cookie', async () => {

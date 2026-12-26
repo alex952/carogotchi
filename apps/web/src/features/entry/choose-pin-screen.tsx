@@ -43,7 +43,7 @@ export function ChoosePinScreen({
     try {
       await choosePin({ newPin });
     } catch (error) {
-      if (isApiError(error, 'unauthenticated') || isApiError(error, 'state_changed')) {
+      if (isApiError(error, 'unauthenticated', 'state_changed')) {
         return onRejected();
       }
       throw error;

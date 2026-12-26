@@ -10,7 +10,6 @@ import { builtInRoutes } from '../../src/http/app';
 import { type Action, type Actor, authorise, callerOf, type Resource } from '../../src/http/policy';
 import { createD1Store } from '../../src/platform/cloudflare/d1-store';
 import type { Guard, StatusTable, VersionedTable } from '../../src/store/store';
-import { testEnv } from './env';
 
 export {
   createPepperedCrypto,
@@ -52,7 +51,7 @@ export const guards = {
 
 /** Every route that the app serves, as it registers them (E01-REQ-93). */
 export const registeredRoutes = () =>
-  builtInRoutes({ store: createD1Store(testEnv.DB) }).map(({ method, path, action }) => ({
+  builtInRoutes.map(({ method, path, action }) => ({
     method,
     path,
     action,

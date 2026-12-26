@@ -1,6 +1,6 @@
 /** A browser as the API sees it: it keeps the cookies and sends them back. */
 import { expect } from 'vitest';
-import { type AppOptions, buildApp, ORIGIN } from './app';
+import { type AppOptions, buildApp } from './app';
 
 export const SESSION = '__Host-session';
 export const DEVICE = '__Host-device';
@@ -54,7 +54,7 @@ export class Browser {
     return { ...(sent ? { cookie: sent } : {}), ...extra };
   }
 
-  async #keep(response: Response) {
+  #keep(response: Response) {
     for (const { name, value, attributes } of setCookies(response)) {
       if (attributes.includes('max-age=0') || value === '') this.jar.delete(name);
       else this.jar.set(name, value);
@@ -72,5 +72,3 @@ export class Browser {
 }
 
 export const newBrowser = (options: AppOptions = {}) => new Browser(buildApp(options));
-
-export { ORIGIN };
