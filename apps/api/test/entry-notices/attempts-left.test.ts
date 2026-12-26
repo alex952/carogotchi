@@ -7,7 +7,13 @@ import { Browser, newBrowser } from '../support/browser';
 import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { expectBare } from '../support/entry-notices';
-import { expectedPinHmac, rows, snapshotExceptPassRenewal, update } from '../support/inspect';
+import {
+  expectedPinHmac,
+  rowById,
+  rows,
+  snapshotExceptPassRenewal,
+  update,
+} from '../support/inspect';
 import {
   atPinScreenOf,
   clockOf,
@@ -131,6 +137,27 @@ describe('the warning before the first wait', () => {
     expect(answers[3]?.body).toBe(
       '{"error":{"code":"pin_incorrect","requestId":"-","details":{"attemptsLeft":1}}}',
     );
+  });
+
+  it('E01-REQ-152: the answers that warn write only what the others do: the count of the profile', async () => {
+    const { phone, target } = await atPinScreenOf();
+    const withoutCount = async () => {
+      const all = await snapshotExceptPassRenewal();
+      const members = (all.members ?? []).map(
+        ({ version: _version, pin_failed_count: _count, ...rest }) => rest,
+      );
+      return { ...all, members };
+    };
+    const versionOf = async () => Number((await rowById('members', target.id))?.version);
+    const before = await withoutCount();
+
+    for (let failures = 1; failures <= 4; failures += 1) {
+      const version = await versionOf();
+      await login(phone, target.id, OTHER_PIN);
+      expect((await lockState(target.id)).count).toBe(failures);
+      expect(await versionOf(), `writes of failure ${failures}`).toBe(version + 1);
+      expect(await withoutCount(), `failure ${failures}`).toEqual(before);
+    }
   });
 
   it('E01-REQ-152: the count and so the warning belong to the profile, not to the device', async () => {
@@ -284,6 +311,25 @@ describe('answers that never carry attemptsLeft (E01-REQ-153)', () => {
       expect(guardedBatches()).toBeGreaterThan(0);
       await expectPlain(response);
       expect(await rows('sessions')).toEqual([]);
+    },
+  );
+
+  it.each([0, 1, 2, 3])(
+    'E01-REQ-153, E01-REQ-92: a Member retired while the session is opened, with %i failures before, answers a bare not_found',
+    async (failedCount) => {
+      const world = await seedWorld();
+      await update('members', world.kid.id, { pin_failed_count: failedCount });
+      const { store, guardedBatches } = hookedStore({
+        before: () =>
+          update('members', world.kid.id, { status: 'retired', pin_hmac: null, pin_salt: null }),
+      });
+      const phone = newBrowser({ store });
+      await withPass(phone, world.familyA.id, world.codeA.id);
+
+      const response = await login(phone, world.kid.id, PIN);
+
+      expect(guardedBatches()).toBeGreaterThan(0);
+      await expectBare(response, 404, 'not_found');
     },
   );
 

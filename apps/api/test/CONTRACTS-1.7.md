@@ -110,6 +110,7 @@ Exact texts of `EXPERIENCE.md`:
 
 - The expired-session line stays while the PIN is typed and goes away with the first answer to an attempt. A wrong-PIN, wait, blocked or limit message takes its place: they are never seen together.
 - The line is not seen when the person picks a profile by hand afterwards, after a reload or after going back.
+- Ruled when both tracks met: each step of the entry opens at its top, also with the back and forward of the browser. With text at 200 % at 320 px the title and the hint of «Elige un PIN nuevo» are in view when it opens.
 
 ## Tests of earlier stories that step 3b breaks
 
