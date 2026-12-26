@@ -57,6 +57,7 @@ flowchart TD
 | Mi Familia | Yo, solo Administrador de Familia | Miembros: añadir, renombrar (también sus Carogotchis), restablecer PIN, retirar. Sin acciones de código | E01 |
 | Clan (administración) | Yo, solo Administrador del Clan | Familias, códigos (emitir o sustituir, anular), designar administradores, Miembros retirados (reactivar) | E01 |
 
+- **Nombre del Clan:** donde una pantalla con sesión nombra al Clan (los títulos de «Clan», de Clan (administración) y del Muro del Clan) usa el nombre dado al arrancar el juego; la aplicación no lleva ninguno propio. Las etiquetas «Clan» de pestaña y segmento y frases como «quien lleva el clan» no cambian.
 - **Profundidad:** máximo tres niveles bajo una pestaña y un sheet o diálogo abierto a la vez. «Atrás» (botón visible y gesto del navegador) deshace un nivel y cierra primero el sheet.
 - **Puntos de ruptura:** < 600 px, una columna. 600–1023 px, consola centrada y un panel lateral (Mis Carogotchis y últimas entradas del Muro). ≥ 1024 px, dos paneles (izquierda Mis Carogotchis y Mochila; derecha Muro). Los paneles duplican accesos; nunca son el único camino. La barra de pestañas permanece en la consola. En móvil apaisado, pantalla a la izquierda y teclas a la derecha.
 - **Pasos de la entrada:** cada paso es una entrada del historial del navegador, sin datos (ni nombre, ni código ni PIN): atrás y adelante mueven un nivel. La elección obligada de un PIN no se puede saltar. Desde Casa, o tras recargar la página, atrás sale de la aplicación.

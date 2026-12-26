@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.6
+version: 1.4.7
 category: delivery
 status: final
 created: "2026-12-26"
@@ -399,6 +399,7 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 - **Prevents:** un registro abierto del primer administrador o un Clan sin nadie que pueda entrar.
 - **Rule:**
   - `POST /api/operator/bootstrap` crea el Clan, la primera Familia, su código y el Administrador del Clan con PIN temporal. Solo funciona si no existe un Clan.
+  - El operador da el nombre del Clan en esa llamada (`clanName`, obligatorio). El juego no lleva ningún nombre de Clan ni de Familia integrado.
   - `POST /api/operator/reset-clan-admin` restablece el PIN del Administrador del Clan.
   - Ambas rutas exigen el secreto `OPERATOR_TOKEN` (256 bits) y devuelven 404 si no está configurado. Quien mantiene el juego lo configura para la operación y lo borra al terminar.
   - El primer Administrador de cada Familia crea su perfil con el código como Miembro. Después, el Administrador del Clan lo designa (A-14 del PRD).

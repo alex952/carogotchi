@@ -1,7 +1,7 @@
 ---
 title: "Caromagotchi"
 template: prd
-version: 1.7.1
+version: 1.7.2
 status: final
 created: "2026-12-26"
 updated: "2026-12-26"
@@ -28,9 +28,11 @@ sources:
 
 **Lectores y fuentes.** Este documento es para el product owner, quien diseñe la experiencia, quien defina la arquitectura y los agentes que construyan cada épica. Se basa en el brief del product owner. Las marcas (A-N) remiten a [Assumptions](#assumptions).
 
-**Problema.** El clan Caro está repartido en varias familias y no tiene un juego propio que dé a niños y adultos un motivo pequeño y frecuente para relacionarse entre casas. Quien más lo nota es quien vive lejos del resto: sin un motivo cotidiano, el contacto queda para las ocasiones especiales (A-1).
+**Problema.** Un clan familiar está repartido en varias familias y no tiene un juego propio que dé a niños y adultos un motivo pequeño y frecuente para relacionarse entre casas. Quien más lo nota es quien vive lejos del resto: sin un motivo cotidiano, el contacto queda para las ocasiones especiales (A-1).
 
 **Producto.** Caromagotchi es un juego web privado de mascotas virtuales, con criaturas, nombres y arte originales. Cada Miembro adopta, cuida y colecciona Carogotchis. Lo que lo distingue es que los Carogotchis de familias distintas se visitan, se ayudan y se hacen amigos, y que algunas especies solo nacen de esa amistad.
+
+Cada instalación sirve a un solo clan familiar extenso y privado. El nombre del clan se da al poner el juego en marcha y el juego no está atado a ninguna familia concreta.
 
 | Quién | Qué quiere conseguir |
 |---|---|
@@ -134,7 +136,7 @@ Caromagotchi guarda el registro de todos estos nombres. La última columna indic
 
 | Nombre | Qué es | Estados principales | Lo define |
 |---|---|---|---|
-| **Clan** | La única instancia privada; agrupa a todas las Familias | – | E01 |
+| **Clan** | La única instancia privada de una instalación; agrupa a todas las Familias. Su nombre se da al poner el juego en marcha | – | E01 |
 | **Familia** | Una casa o rama del Clan | – | E01 |
 | **Código de Familia** | Invitación que emite el Administrador del Clan para una Familia | vigente, anulado | E01 |
 | **Miembro** | Persona con perfil, PIN y rol en una sola Familia | activo, retirado (reversible por el Administrador del Clan) | E01 |
@@ -278,6 +280,7 @@ flowchart LR
 
 Saved for this epic:
 - El Administrador del Clan crea Familias y emite sus códigos.
+- El nombre del Clan lo da el operador al arrancarlo; ningún nombre de Clan ni de Familia va fijado en el juego.
 - El Administrador de Familia es un adulto, gestiona a sus Miembros y restablece PIN.
 - Sin correo electrónico ni inicio de sesión social.
 
