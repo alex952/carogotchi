@@ -6,7 +6,7 @@ import { Icon } from './icon';
 
 interface NoticeProps {
   readonly children: ComponentChildren;
-  /** Says why the controls stopped: with large text the person may be too far down to see it. */
+  /** Something to see before going on: with large text the person may be too far down for it. */
   readonly reveal?: boolean;
 }
 
@@ -24,7 +24,7 @@ export function Notice({ children, reveal = false }: NoticeProps) {
   );
 }
 
-export function ErrorCard({ children }: { readonly children: string }) {
+export function ErrorCard({ children }: { readonly children: ComponentChildren }) {
   return (
     <p class="card">
       <span aria-hidden="true">✕</span> {children}

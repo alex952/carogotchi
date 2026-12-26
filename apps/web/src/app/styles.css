@@ -209,7 +209,16 @@ main:focus {
   z-index: 1;
 }
 
+/* One line, also at 320 px with text at 200 %, and no taller than without the icon. */
 .band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 4px;
+}
+
+.hint {
   text-align: center;
 }
 
@@ -219,6 +228,8 @@ main:focus {
   /* Air around it when it is brought into view. */
   scroll-margin-block: 0.75rem;
   text-align: center;
+  /* No last word on a line of its own. */
+  text-wrap: balance;
 }
 
 .profiles {

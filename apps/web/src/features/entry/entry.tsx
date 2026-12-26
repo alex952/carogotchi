@@ -1,6 +1,6 @@
 import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { ApiError, isApiError } from '../../app/api-client';
+import { ApiError, isApiError, isSessionExpired } from '../../app/api-client';
 import { useOnline } from '../../app/use-online';
 import { useReturn } from '../../app/use-return';
 import { useSteps } from '../../app/use-steps';
@@ -14,7 +14,12 @@ import { ProfilesScreen } from './profiles-screen';
 
 type Step =
   | { readonly name: 'code' }
-  | { readonly name: 'profiles'; readonly profiles: Profile[] }
+  | {
+      readonly name: 'profiles';
+      readonly profiles: Profile[];
+      /** Found because the session had expired. */
+      readonly expired: boolean;
+    }
   | { readonly name: 'pin'; readonly profile: Profile }
   | { readonly name: 'choose-pin'; readonly me: Me; readonly repeat: boolean }
   | { readonly name: 'home'; readonly me: Me };
@@ -33,13 +38,13 @@ async function findStart(): Promise<Step> {
     return stepOf(await readMe());
   } catch (error) {
     if (!isApiError(error, 'unauthenticated')) throw error;
-    return findProfiles();
+    return findProfiles(isSessionExpired(error));
   }
 }
 
-async function findProfiles(): Promise<Step> {
+async function findProfiles(expired = false): Promise<Step> {
   try {
-    return { name: 'profiles', profiles: await listProfiles() };
+    return { name: 'profiles', profiles: await listProfiles(), expired };
   } catch (error) {
     if (!isApiError(error, 'unauthenticated')) throw error;
     return { name: 'code' };
@@ -71,13 +76,19 @@ export function Entry() {
   const lastMemberId = useRef<string | undefined>(undefined);
   if ('me' in step) lastMemberId.current = step.me.id;
 
+  /** For the PIN screen, only when this component and not the person goes to it. */
+  const [expired, setExpired] = useState(false);
+  const forgetExpired = useCallback(() => setExpired(false), []);
+
   /** Where a session that ended leaves the person: at the PIN of the same profile, if it is there. */
   const resume = useCallback(
     (found: Step) => {
       reset(found);
       if (found.name !== 'profiles') return;
       const profile = found.profiles.find(({ id }) => id === lastMemberId.current);
-      if (profile) push({ name: 'pin', profile });
+      if (!profile) return;
+      push({ name: 'pin', profile });
+      setExpired(found.expired);
     },
     [reset, push],
   );
@@ -122,11 +133,12 @@ export function Entry() {
   useReturn(async () => {
     if (loading || held.current || !('me' in step)) return;
     const attempt = attempts.current;
-    const isOver = await checkSession().then(
-      () => false,
-      (error) => isApiError(error, 'unauthenticated'),
+    const refusal: unknown = await checkSession().then(
+      () => undefined,
+      (error) => error,
     );
-    if (isOver && attempt === attempts.current) load({ find: findProfiles, show: resume });
+    if (!isApiError(refusal, 'unauthenticated') || attempt !== attempts.current) return;
+    load({ find: () => findProfiles(isSessionExpired(refusal)), show: resume });
   });
 
   const enter = async (request: LoginRequest, signal: AbortSignal): Promise<Me> => {
@@ -191,6 +203,8 @@ export function Entry() {
       return (
         <PinScreen
           profile={step.profile}
+          expired={expired}
+          onMovedOn={forgetExpired}
           login={enter}
           onHold={hold}
           onBack={back}

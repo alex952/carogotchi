@@ -1,3 +1,4 @@
+import { isWeakPin } from '@caromagotchi/contracts/pin';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { BackButton } from '../../app/button';
@@ -35,6 +36,8 @@ export function ChoosePinScreen({
   const first = useRef<string | undefined>(undefined);
   const [different, setDifferent] = useState(false);
   const [weak, setWeak] = useState(false);
+  /** PINs refused before the second time: each one empties the pad. */
+  const [refused, setRefused] = useState(0);
   const { reason: stop, pause } = usePause<PinStop>();
   const { busy, slow, failed, run, retry, cancel, dismiss } = useAction();
 
@@ -74,6 +77,10 @@ export function ChoosePinScreen({
 
   const complete = (pin: string) => {
     if (!repeat) {
+      if (isWeakPin(pin)) {
+        setWeak(true);
+        return setRefused((count) => count + 1);
+      }
       first.current = pin;
       return onFirst();
     }
@@ -93,6 +100,9 @@ export function ChoosePinScreen({
         )
       }
     >
+      <p class="hint">
+        No vale <b>1234</b>, <b>1111</b> ni un año
+      </p>
       <Notice reveal={!!stop || failed || slow}>
         {different && <ErrorCard>No son iguales</ErrorCard>}
         {weak && <WarningCard>Muy fácil. Elige otro.</WarningCard>}
@@ -103,7 +113,7 @@ export function ChoosePinScreen({
       </Notice>
       {repeat && (failed || slow) && <RetryButton onRetry={retry} />}
       <PinPad
-        round={`${repeat} ${!!stop}`}
+        round={`${repeat} ${!!stop} ${refused}`}
         disabled={busy || !!stop}
         onEdit={() => {
           setDifferent(false);
