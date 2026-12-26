@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.2
+version: 1.4.3
 category: delivery
 status: final
 created: "2026-12-26"
@@ -337,7 +337,7 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
 - **Binds:** E01
 - **Prevents:** adivinar un PIN en línea y recuperar los PIN de una copia robada de la base de datos.
 - **Rule:**
-  - El PIN tiene 4 dígitos. El servidor rechaza repeticiones, secuencias, años 1900–2099 y una lista de PIN comunes. Al elegir o cambiar un PIN responde entonces `pin_too_weak`, sin detalles. No cuenta como fallo.
+  - El PIN tiene 4 dígitos. El servidor rechaza exactamente estos PIN débiles: el mismo dígito cuatro veces; cuatro dígitos que suben o bajan de uno en uno, donde 9→0 y 0→9 también son pasos; cualquier valor de 1900 a 2099; y `1212`, `1122`, `2580`, `0852`, `1313`, `6969` y `1004`. Ningún otro lo es. Al elegir o cambiar uno responde entonces `pin_too_weak`, sin detalles. No cuenta como fallo. Un PIN temporal que emite el sistema nunca es débil.
   - D1 guarda `HMAC-SHA-256(AUTH_PEPPER, "pin:v1:" + memberId + salt + PIN)` con un `salt` aleatorio de 128 bits por Miembro. El servidor compara en tiempo constante.
   - `AUTH_PEPPER` es un secreto aleatorio de 256 bits. Vive en los secretos del Worker y en el gestor de contraseñas de quien mantiene el juego, nunca en D1, en el repositorio ni en las copias.
   - Antes de comprobar el PIN, el servidor suma un intento con un `UPDATE ... RETURNING` atómico que solo actúa si no hay espera ni bloqueo. Sin fila devuelta, responde `pin_locked` y no suma nada ni evalúa el PIN: un PIN correcto recibe la misma respuesta que uno erróneo. Un acierto pone el contador a cero.
@@ -351,7 +351,9 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
 | Por perfil | Fallos 6 a 9 | Espera de 60 minutos tras cada uno |
 | Por perfil | 10 fallos seguidos | Bloqueado hasta que un administrador restablezca el PIN |
 | Administrador del Clan | Desde 10 fallos seguidos | Espera de 24 horas tras cada uno, sin bloqueo definitivo |
-| Por IP | 60 peticiones por minuto en canje de código e inicio de sesión | `rate_limited`; contador aproximado de Cloudflare, sin guardar la IP |
+| Por IP | 60 peticiones cada 60 s por cliente, con un solo contador para canje de código e inicio de sesión | `rate_limited`; contador aproximado de Cloudflare, sin guardar la IP |
+
+El cliente del límite por IP es la dirección IPv4 completa o el prefijo /64 de una IPv6; una IPv4 escrita como IPv6 cuenta como IPv4. La dirección es la que entrega el proveedor (en Cloudflare, `CF-Connecting-IP`): nunca se usan cabeceras de reenvío. Cada entorno declara su propio limitador. Si el limitador falla, la petición responde `internal` 500 y no sigue.
 
 **Respuestas de entrada con PIN.** La web decide por `code` y `details`, nunca por el texto ni por el estado HTTP.
 
@@ -551,6 +553,7 @@ Un corte puntual de Cloudflare no es motivo: migrar tarda más que casi cualquie
 | Errores | `{ "error": { "code", "requestId", "details?" } }`. Códigos comunes: `unauthenticated` 401, `forbidden` 403, `pin_required` 403, `not_found` 404, `validation_failed` 422, `conflict` 409, `daily_limit_reached` 409, `state_changed` 409, `pin_locked` 423, `rate_limited` 429, `internal` 500. De acceso y membresía: `pin_incorrect` 401, `pin_too_weak` 422, `family_full` 409, `name_taken` 409, `family_code_invalid` 401. `details` de `pin_locked` y `rate_limited`, en AD-13. Un cuerpo de más de 4 KiB responde `validation_failed`; `details.fields` nombra 10 campos como máximo. La web traduce el código a texto |
 | Acceso a datos | SQL parametrizado, sin ORM. Toda consulta de lista usa índice y `LIMIT` |
 | Paginación | Cursor opaco, 20 elementos por página |
+| Límite por IP | Clave: IPv4 completa o prefijo IPv6 /64; 60 peticiones cada 60 s; si el limitador falla, `internal` 500 (AD-13) |
 | Seguridad web | CSP con `default-src 'self'`, sin scripts en línea ni terceros; fuentes autoalojadas; sin HTML inyectado |
 | Configuración | Secretos solo en el Worker; constantes de juego en `packages/content`; nada configurable en D1 durante el MVP |
 | Preferencias del dispositivo | «Menos movimiento» en `localStorage`; no llega al servidor |
@@ -664,6 +667,7 @@ erDiagram
 - **Deshacer un despliegue:** se publica de nuevo la versión anterior. Funciona porque las migraciones solo añaden (AD-19).
 - **Restaurar datos:** Time Travel sobrescribe la base en su sitio y devuelve un marcador para deshacerlo. Si la cuenta no está accesible, solo queda la última exportación cifrada: hasta 7 días de pérdida.
 - **Dirección:** por defecto, `*.workers.dev`. Un dominio propio exige que su zona DNS esté activa en Cloudflare.
+- **Direcciones por versión:** cada entorno declara `workers_dev: true` y `preview_urls: false` en `wrangler.jsonc`. Sin lo segundo, cada versión subida sigue accesible en una URL pública propia contra la misma base de datos, con los límites que tuviera entonces. Los ids de versión aparecen en los registros de despliegue.
 
 | Límite gratuito | Al agotarlo |
 |---|---|

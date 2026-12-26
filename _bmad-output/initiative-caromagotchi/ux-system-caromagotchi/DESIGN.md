@@ -140,7 +140,7 @@ El color nunca es la única señal: cada estado, rareza y aviso lleva además ic
 - **Cifras** (`number`): toda cifra que muestre la interfaz (teclas de PIN, contadores, estadísticas, niveles y las que aparezcan dentro de un título o un nombre) va en Atkinson Hyperlegible negrita. Motivo: el product owner probó el teclado de PIN el 2026-12-26 y las cifras no se leían en la fuente de píxeles.
 - **Atkinson Hyperlegible** (`body`, `label`): todo lo que se lee. Mínimo 14 px.
 - Ambas fuentes se sirven desde la propia aplicación (licencia OFL), sin peticiones a terceros. [ASSUMPTION: A-UX-1]
-- Tamaños en `rem` equivalentes a los px indicados, para respetar el zoom y el tamaño de texto del sistema hasta 200 %.
+- Tamaños en `rem` equivalentes a los px indicados, para respetar el zoom y el tamaño de texto del sistema hasta 200 %. Excepción: con el texto al 200 % en pantallas estrechas, el título `display`, el campo del código y «Borrar» crecen solo hasta donde caben en una línea; «Borrar», nunca por debajo de 14 px.
 - Sin mayúsculas sostenidas: cuestan más a quien aprende a leer.
 
 ## Layout & Spacing
@@ -178,7 +178,7 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px |
 | `card` | Fila o ficha de Miembro, Carogotchi, entrada del Muro o especie |
 | `sheet` | Sube desde abajo, altura máxima 80 %, título `title` y botón cerrar de 48 px |
-| `pin-key` | Teclado 3×4 propio. Los dígitos escritos se ven como cuadrados rellenos |
+| `pin-key` | Teclado 3×4 propio. Los dígitos escritos se ven como cuadrados rellenos. Tecla desactivada: fondo `mist`, borde discontinuo y sin sombra. Con los cuatro dígitos escritos se desactivan las cifras, no «Borrar» |
 | `toast` | Una línea con icono, sobre la barra de pestañas |
 | `focus-ring` | Contorno de 4 px separado 2 px: `sea` sobre claro, `ink` sobre `coral`, `sun` sobre `night` o `ink` |
 | Rareza | 1 estrella «Común», 2 «Rara», 3 «Muy rara», 2 corazones enlazados «De amistad». Forma, número y palabra, además de color |

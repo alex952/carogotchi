@@ -6,9 +6,10 @@ Caromagotchi es un juego web privado de mascotas virtuales para el clan Caro, co
 
 - La planificación está hecha: PRD, sistema UX, arquitectura y el desglose en diez épicas (E01–E10).
 - La épica E01, «Entrar en el clan», está en curso.
-- En local funciona la entrada del Administrador del Clan: Código de Familia, perfil, PIN, elección de un PIN nuevo y una Casa provisional con «Salir». El operador arranca el Clan y rescata a su Administrador, y `GET /api/health` lee la base de datos.
-- Todavía no existen: esperas, bloqueos y caducidad de sesión (no hay límite de intentos de PIN ni de código), perfiles nuevos, «Yo», la gestión de Familias y Miembros ni los Carogotchis.
-- No hay nada desplegado. Lo que falta por hacer a una persona está en [Pasos humanos](docs/process/pasos-humanos.md).
+- Funciona la entrada del Administrador del Clan: Código de Familia, perfil, PIN, elección de un PIN nuevo y una Casa provisional con «Salir». El operador arranca el Clan y rescata a su Administrador, y `GET /api/health` lee la base de datos.
+- La entrada está protegida: esperas y bloqueo tras PIN erróneos, rechazo de PIN fáciles, límite de peticiones por dirección IP y caducidad de la sesión, más corta en un dispositivo compartido.
+- Todavía no existen: perfiles nuevos, «Yo», la gestión de Familias y Miembros (tampoco anular códigos ni restablecer desde una pantalla un PIN bloqueado) ni los Carogotchis.
+- Hay un entorno `preview`, solo con datos inventados: las historias 1.1 y 1.5 están verificadas allí y la 1.4 todavía no. No hay entorno de producción. Lo que falta por hacer a una persona está en [Pasos humanos](docs/process/pasos-humanos.md).
 
 ## Requisitos
 
@@ -88,4 +89,4 @@ uv run _bmad/method/scripts/tickets.py --project-root . status   # también: nex
 
 ## Despliegue
 
-Los entornos, el despliegue y las copias previstas están descritos en [Structural seed and operations](_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md#structural-seed-and-operations). El flujo de CI ya contempla el despliegue a `preview` en cada pull request; el de producción aún no existe. Antes del primer despliegue, una persona tiene que crear la cuenta, la base de datos, las credenciales y los secretos: los pasos están en [Pasos humanos](docs/process/pasos-humanos.md).
+Los entornos, el despliegue y las copias previstas están descritos en [Structural seed and operations](_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md#structural-seed-and-operations). La CI despliega `preview` en cada pull request, después de vaciar su base de datos; el despliegue a producción aún no existe. Los pasos que necesitan a una persona (cuentas, secretos, arranque del Clan y comprobaciones) están en [Pasos humanos](docs/process/pasos-humanos.md).

@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.1.3
+version: 1.1.4
 category: delivery
 status: final
 created: "2026-12-26"
@@ -114,7 +114,7 @@ Las 28 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 **Reglas que el esquema no expresa**
 
 - **Código mal formado:** `redeem` responde `family_code_invalid`, no `validation_failed`, si el texto normalizado no tiene 10 caracteres del alfabeto.
-- **Qué falta cuando llega `unauthenticated`:** en las rutas de pase (`profiles.*` y `session.login`) falta un pase vigente y la web va a «Código de Familia». En las demás falta la sesión: la web pide `GET /api/profiles` y va al PIN del último perfil si sigue en la lista, o a «Elegir perfil» si no está (E01-REQ-36, E01-REQ-137, E01-REQ-142). La web recuerda solo el id del último perfil.
+- **Qué falta cuando llega `unauthenticated`:** en las rutas de pase (`profiles.*` y `session.login`) falta un pase vigente y la web va a «Código de Familia». En las demás falta la sesión: la web pide `GET /api/profiles` y va al PIN del último perfil si sigue en la lista, o a «Elegir perfil» si no está (E01-REQ-36, E01-REQ-137, E01-REQ-142). La web recuerda solo el id del último perfil, en memoria: tras recargar la página, a «Elegir perfil».
 - **«Anular y emitir otro»:** son dos llamadas. Si falla la segunda, la Familia queda sin código y la pantalla ofrece «Emitir código».
 - **Cerrar sesiones de una Familia** incluye la del propio Administrador del Clan si es la suya.
 - **Rescate con código:** `reset-clan-admin` admite `issueFamilyCode: true` y devuelve entonces un código nuevo de la Familia del Administrador del Clan. Sin esa opción, el rescate no sirve a quien se ha quedado también sin código y sin pase: por ejemplo, tras anular el código de su propia Familia, perder el móvil o cambiar el pepper. Sustituir el código conserva los pases ya concedidos.
@@ -397,12 +397,14 @@ stateDiagram-v2
 
 1. Ruta de operador: comprobar el secreto; si falla, `not_found`. Si acierta, el actor es `{ kind: 'operator' }`.
 2. `POST` sin `Origin` igual a `PUBLIC_ORIGIN`: `forbidden`.
-3. `redeem` y `login`: limitador por IP; si falla, `rate_limited`.
+3. `redeem` y `login`: limitador por IP; si rechaza la petición, `rate_limited`; si el limitador falla, `internal` 500 y la petición no sigue.
 4. Validar el esquema: `validation_failed`. Un cuerpo de más de 4 KiB se rechaza sin interpretarlo, con el mismo código y `details.fields` vacío; `details.fields` nombra 10 campos como máximo.
 5. Salvo en las rutas de operador, resolver el actor desde las cookies; leer el recurso `{id}`.
 6. `authorise`; si niega, el motivo sale en este orden: `unauthenticated`, `forbidden` por rol, `not_found`, `forbidden` por alcance, `pin_required`.
 7. Renovar sesión y pase, salvo con `X-Refresh: auto`.
 8. Ejecutar el comando.
+
+**Límite por IP.** La clave es la dirección IPv4 completa o el prefijo /64 de una IPv6, tomada de `CF-Connecting-IP`; una IPv4 escrita como IPv6 cuenta como IPv4 y nunca se usan cabeceras de reenvío. Son 60 peticiones cada 60 s, con un solo contador para `redeem` y `login`, declarado en cada entorno.
 
 **Cada intento repite los pasos 5 y 6.** Si falla una guarda, el servidor vuelve a resolver el actor, a leer el recurso y a llamar a `authorise`. `versionIs` lleva la versión de la misma lectura que juzgó `authorise`; el comando no relee la fila después. La renovación del paso 7 ocurre una sola vez.
 
@@ -575,6 +577,7 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 | Código `7K3MQ-9XW2T` | `d20edd225dc3f98b9cb7583c2f36a997378be25d0c8d1dc8d4c15819b8df0bd1` |
 | PIN `4071`, `memberId` `3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11`, `salt` `00112233445566778899aabbccddeeff` | `4e880131386752216b671247d08078897c7530156c250510792ff1841a88358d` |
 
+- **PIN débil:** son débiles exactamente el mismo dígito cuatro veces; cuatro dígitos que suben o bajan de uno en uno, donde 9→0 y 0→9 también son pasos; cualquier valor de 1900 a 2099; y `1212`, `1122`, `2580`, `0852`, `1313`, `6969` y `1004`. Un PIN temporal nunca lo es.
 - **Comparación:** el PIN se comprueba con `crypto.subtle.verify("HMAC", ...)` sobre el HMAC guardado, nunca comparando textos. El secreto de operador usa la misma función: el servidor firma el valor esperado con el pepper y verifica el recibido. Códigos y tokens se buscan por su hash en un índice único.
 - **Prohibido:** `crypto.subtle.timingSafeEqual`, porque es una extensión de Workers que Web Crypto en Node no tiene.
 - **Verificado el 2026-12-26:** HMAC y SHA-256 en `subtle`, `getRandomValues` y `randomUUID` figuran en [Workers](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/) y en [Node 24](https://nodejs.org/docs/latest-v24.x/api/webcrypto.html). Cloudflare recomienda `verify` [contra ataques de tiempo](https://developers.cloudflare.com/workers/examples/signing-requests/). La documentación leída de Node no afirma que `verify` sea constante.
@@ -596,7 +599,7 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 
 - **Binds:** 1.5, 1.4, 1.2, 1.3, 1.6
 - **Prevents:** instantes distintos dentro de una petición y pruebas que esperan de verdad.
-- **Rule:** `Clock` es `{ now(): number }`, en milisegundos UTC. `platform` entrega `Date.now`. El servidor lo lee una vez por petición y usa ese valor también en los reintentos. Ningún SQL calcula la hora. E01 guarda instantes y no calcula el Día del Clan: lo crea E02 (AD-9).
+- **Rule:** `Clock` es `{ now(): number }`, en milisegundos UTC. `platform` entrega `Date.now`. El servidor lo lee una vez por petición, después de haber leído el cuerpo, para que un cuerpo que tarda en llegar no atrase la hora de una espera, una sesión o un PIN reciente; usa ese valor también en los reintentos. Ningún SQL calcula la hora. E01 guarda instantes y no calcula el Día del Clan: lo crea E02 (AD-9).
 
 ### AD-31 – Qué significa cada id del registro de seguridad
 
@@ -646,6 +649,15 @@ La caducidad real la decide el servidor. 400 días es el [máximo que admite Chr
 
 El registro no dice **qué** administrador actuó, solo sobre quién y desde qué pase: la columna no permite otro id.
 
+**Riesgos residuales de la historia 1.4** ([resultado](../tickets/story-el-pin-y-la-sesion-resisten-a-quien-no-es-su-dueno-result.md)):
+
+- **Espera o bloqueo sin suceso.** Un PIN correcto en el intento de un umbral se cuenta antes (AD-23). Si después falla el lote, la espera o el bloqueo quedan y `security_events` no dice nada.
+- **Cada lectura autorizada escribe.** Renovar sesión y pase escribe una o dos filas por petición. Queda aplazada una pregunta de diseño: renovar solo cuando `last_used_at` tenga unos minutos.
+- **Dejar fuera a una Familia.** Hasta que se puedan anular códigos y pases (historia 1.2), quien tenga un pase puede bloquear los perfiles ordinarios de una Familia en 4 h 15 min y mantener fuera al Administrador del Clan con un fallo al día.
+- **Miembro bloqueado.** Hasta la ruta de restablecimiento (historia 1.3), solo lo restablece el operador en la base de datos.
+- **PIN elegido sin respuesta.** Si se guardó y la respuesta se perdió, queda ese PIN aunque la persona escriba después otro distinto.
+- **PIN con forma de cumpleaños.** 344 de los 9 763 valores aceptados se leen como una fecha de día y mes; un PIN así no dura en un dispositivo compartido y muy usado.
+
 ## Spine impact and deferred
 
 **Cambios que necesita la columna.** Este documento no la edita.
@@ -662,7 +674,7 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 
 `EXPERIENCE.md` conserva en A-UX-7 que «Otra familia» borra el pase; manda AD-14, como ya anota la épica.
 
-**Aplazado a cada historia:** nombres de archivos y funciones, aspecto de los 8 avatares (`avatar-1` a `avatar-8`), lista exacta de PIN comunes y textos de las pantallas. La lista de PIN comunes incluye como mínimo `1212`, `1122`, `1313`, `2580`, `0852`, `6969` y `1004`; «secuencia» es subir o bajar de uno en uno.
+**Aplazado a cada historia:** nombres de archivos y funciones, aspecto de los 8 avatares (`avatar-1` a `avatar-8`), lista exacta de PIN comunes y textos de las pantallas. La lista exacta de PIN débiles la fijó después el product owner para 1.4 y está en [AD-27](#ad-27--construcciones-criptográficas).
 
 **Fuera de este diseño:** el percentil 95 de CPU (E01-REQ-81), el correo de aviso, la copia cifrada y la factura solo se comprueban en `production`.
 

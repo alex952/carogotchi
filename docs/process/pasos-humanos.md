@@ -2,9 +2,9 @@
 
 Cola única de los pasos que solo puede hacer una persona, según la sección «Pasos humanos» de `docs/process/epic-loop.md`.
 
-**Historias `built` sin verificar en un entorno real: 0. El tope es 2.** Las historias 1.1 y 1.5 se verificaron en `preview` el 2026-12-26: despliegue desde la CI, cabeceras, arranque del Clan y entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo, que no bloquean el loop.
+**Historias `built` sin verificar en un entorno real: 1. El tope es 2.** La historia 1.4 está construida y sin verificar en `preview`. Las historias 1.1 y 1.5 se verificaron en `preview` el 2026-12-26: despliegue desde la CI, cabeceras, arranque del Clan y entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo, que no bloquean el loop.
 
-**Aviso: no dejar que personas reales usen `preview` antes de la historia 1.4.** Hasta entonces, los intentos de adivinar un PIN o un Código de Familia no tienen límite.
+**Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6) y a poder anular códigos (historia 1.2) y restablecer PIN (historia 1.3).
 
 Una historia está `built` cuando pasa la fase 5 del loop y `done` cuando además sus pasos humanos están hechos. Al llegar al tope, el loop se detiene y pide al product owner que complete esta lista antes de empezar otra historia.
 
@@ -57,8 +57,36 @@ curl --fail-with-body -X POST "$PREVIEW_ORIGIN/api/operator/bootstrap" \
 
 ## Historia 1.4 – El PIN y la sesión resisten a quien no es su dueño
 
-Esta sección no cuenta para el tope hasta que la historia 1.4 esté construida: su paso solo se puede hacer cuando exista el limitador.
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-el-pin-y-la-sesion-resisten-a-quien-no-es-su-dueno-result.md`.
 
-| Paso | Comando o lugar | Qué desbloquea | Estado |
+La comprobación del limitador se trasladó aquí desde la historia 1.1, porque solo se puede hacer cuando el limitador existe. Los pasos van en este orden y en la misma terminal. El push vacía la D1 de `preview`. En las URL, `<subdomain>` es el subdominio `workers.dev` de la cuenta y `<version-id>` son los 8 primeros caracteres del id de una versión.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
-| 1. Comprobar que el limitador por IP (binding de Rate Limiting) está disponible en el plan Workers Free (lo asigna el plan de oleadas de la épica) | Panel y documentación de Cloudflare; comando por confirmar al cerrar la historia 1.4 | Confirmar E01-REQ-33 sin coste (OKR-5) | pendiente |
+| 1. **Antes del push:** confirmar que una versión antigua responde en su propia URL, para que el paso 3 pruebe algo. Referencia tomada el 2026-12-26: la versión `bec9ba63` respondió 200 en `/api/health` en su URL de versión | El bloque A de debajo de la tabla | El paso 3 | pendiente |
+| 2. Hacer el push y leer el paso `Deploy` del job `preview`. Si Cloudflare rechaza el binding `ENTRY_LIMITER` (Rate Limiting) en Workers Free, **parar** y preguntar al product owner por E01-REQ-33 | GitHub Actions | El despliegue de la historia | pendiente |
+| 3. Unos minutos después del despliegue, repetir la URL de versión del paso 1: ya no debe responder `{"status":"ok"}`, y la dirección normal sí. Si aún responde, desactivarlo a mano (Workers & Pages, `caromagotchi-preview`, Settings, Domains & Routes, Version URLs, Disable) y repetir. Si ni así, nadie puede usar `preview`, porque la versión antigua no tiene esperas ni limitador y escribe en la misma base: parar y avisar al product owner | El bloque A y el panel de Cloudflare | Cerrar el acceso a las versiones antiguas | pendiente |
+| 4. Arrancar de nuevo el Clan: pasos 1 a 3 de la historia 1.5 | Sección de la historia 1.5 | Los pasos 5 a 7 | pendiente |
+| 5. Comprobar el limitador: se esperan unas 60 respuestas 401 y después 429. La cuenta es aproximada | El bloque B | E01-REQ-33 en real | pendiente |
+| 6. En un móvil, con Safari y con Chrome: elegir `1234` como PIN nuevo y verlo rechazado; fallar el PIN cinco veces y ver «Prueba en 15 minutos». Si el móvil comparte red con la terminal, esperar un minuto tras el paso 5 | La URL de `preview` | La verificación real de la historia | pendiente |
+| 7. Leer el registro de seguridad: solo ids, tipo e instante | `pnpm --filter @caromagotchi/api exec wrangler d1 execute DB --env preview --remote --command "SELECT * FROM security_events ORDER BY occurred_at"` | E01-REQ-75 en real | pendiente |
+| 8. Borrar el secreto de operador | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview`, y comprobar el 404 como en el paso 6 de la historia 1.5 | Cerrar las rutas de operador | pendiente |
+| 9. Comprobar que el limitador no cuesta nada (OKR-5) | Panel de Cloudflare, facturación | Confirmar E01-REQ-33 sin coste | pendiente |
+
+Bloque A, pasos 1 y 3. La lista muestra las 10 versiones más recientes; el paso `Deploy` de una ejecución anterior de la CI imprime también su «Current Version ID». Si en el paso 1 la versión antigua ya no responde `{"status":"ok"}`, anotarlo y seguir.
+
+```sh
+pnpm --filter @caromagotchi/api exec wrangler versions list --env preview
+curl -i "https://<version-id>-caromagotchi-preview.<subdomain>.workers.dev/api/health"
+curl -i "https://caromagotchi-preview.<subdomain>.workers.dev/api/health"   # la dirección normal
+```
+
+Bloque B, paso 5:
+
+```sh
+PREVIEW_ORIGIN="https://caromagotchi-preview.<subdomain>.workers.dev"
+for i in $(seq 1 90); do
+  curl -s -o /dev/null -w '%{http_code}\n' -X POST "$PREVIEW_ORIGIN/api/device-pass/redeem" \
+    -H "Origin: $PREVIEW_ORIGIN" -H 'Content-Type: application/json' -d '{"code":"zzzzzzzzzz"}'
+done | sort | uniq -c
+```
