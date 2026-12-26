@@ -45,7 +45,7 @@ export function PinScreen({
       signal.throwIfAborted();
     } catch (error) {
       if (signal.aborted) throw error;
-      if (isApiError(error, 'unauthenticated') || isApiError(error, 'not_found')) {
+      if (isApiError(error, 'unauthenticated', 'not_found')) {
         return onRejected();
       }
       if (!isApiError(error, 'pin_incorrect')) throw error;

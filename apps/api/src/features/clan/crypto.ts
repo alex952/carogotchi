@@ -75,6 +75,13 @@ export function newTemporaryPin(): string {
   }
 }
 
+/** A temporary PIN for a Member, with what the database keeps of it. */
+export async function drawTemporaryPin(peppered: PepperedCrypto, memberId: string) {
+  const pin = newTemporaryPin();
+  const salt = newPinSalt();
+  return { pin, salt, pinHmac: await peppered.hashPin({ memberId, salt, pin }) };
+}
+
 const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length));
 
 const utf8 = (text: string) => new TextEncoder().encode(text);

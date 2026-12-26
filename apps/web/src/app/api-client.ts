@@ -37,5 +37,5 @@ async function send(path: ApiPath, init?: RequestInit): Promise<unknown> {
   throw new ApiError(envelope.data.error.code, envelope.data.error.details);
 }
 
-export const isApiError = (error: unknown, code: ErrorCode): boolean =>
-  error instanceof ApiError && error.code === code;
+export const isApiError = (error: unknown, ...codes: ErrorCode[]): boolean =>
+  error instanceof ApiError && codes.includes(error.code);

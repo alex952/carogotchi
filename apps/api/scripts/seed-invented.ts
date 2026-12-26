@@ -14,9 +14,8 @@ import path from 'node:path';
 import { unstable_readConfig as readConfig } from 'wrangler';
 import {
   createPepperedCrypto,
+  drawTemporaryPin,
   newFamilyCode,
-  newPinSalt,
-  newTemporaryPin,
 } from '../src/features/clan/crypto.ts';
 import { formatFamilyCode } from '../src/features/clan/family-code.ts';
 import { nameKey } from '../src/features/clan/names.ts';
@@ -90,8 +89,7 @@ console.table(credentials);
 
 async function insertMember(familyId: string, name: string, role: string, index: number) {
   const id = crypto.randomUUID();
-  const salt = newPinSalt();
-  const pin = newTemporaryPin();
+  const { pin, salt, pinHmac } = await drawTemporaryPin(peppered, id);
   insert('members', {
     id,
     family_id: familyId,
@@ -101,7 +99,7 @@ async function insertMember(familyId: string, name: string, role: string, index:
     role,
     status: 'active',
     pin_salt: salt,
-    pin_hmac: await peppered.hashPin({ memberId: id, salt, pin }),
+    pin_hmac: pinHmac,
     pin_temporary: 0,
     created_at: now,
     version: 1,

@@ -6,7 +6,7 @@ import type {
 } from '@caromagotchi/contracts/clan';
 import type { Guard, Statement, Store } from '../../store/store';
 import { ApiError } from '../api-error';
-import { newFamilyCode, newPinSalt, newTemporaryPin, type PepperedCrypto } from './crypto';
+import { drawTemporaryPin, newFamilyCode, type PepperedCrypto } from './crypto';
 import { formatFamilyCode } from './family-code';
 import { nameKey } from './names';
 
@@ -96,35 +96,26 @@ export async function resetClanAdmin(
     },
     { sql: 'DELETE FROM sessions WHERE member_id = ?', params: [admin.id] },
   ];
-  if (!issueFamilyCode) {
-    await store.commitBatch({ guards, statements });
-    return { temporaryPin: pin };
+  const code = issueFamilyCode ? newFamilyCode() : undefined;
+  if (code) {
+    guards.push({
+      name: 'versionIs',
+      table: 'families',
+      id: admin.family_id,
+      version: admin.family_version,
+    });
+    statements.push(
+      {
+        sql: `UPDATE family_codes SET status = 'replaced', ended_at = ?, version = version + 1
+              WHERE family_id = ? AND status = 'active'`,
+        params: [now, admin.family_id],
+      },
+      insertFamilyCode(admin.family_id, await peppered.hashFamilyCode(code), now),
+      { sql: 'UPDATE families SET version = version + 1 WHERE id = ?', params: [admin.family_id] },
+    );
   }
-
-  const code = newFamilyCode();
-  guards.push({
-    name: 'versionIs',
-    table: 'families',
-    id: admin.family_id,
-    version: admin.family_version,
-  });
-  statements.push(
-    {
-      sql: `UPDATE family_codes SET status = 'replaced', ended_at = ?, version = version + 1
-            WHERE family_id = ? AND status = 'active'`,
-      params: [now, admin.family_id],
-    },
-    insertFamilyCode(admin.family_id, await peppered.hashFamilyCode(code), now),
-    { sql: 'UPDATE families SET version = version + 1 WHERE id = ?', params: [admin.family_id] },
-  );
   await store.commitBatch({ guards, statements });
-  return { temporaryPin: pin, familyCode: formatFamilyCode(code) };
-}
-
-async function drawTemporaryPin(peppered: PepperedCrypto, memberId: string) {
-  const pin = newTemporaryPin();
-  const salt = newPinSalt();
-  return { pin, salt, pinHmac: await peppered.hashPin({ memberId, salt, pin }) };
+  return { temporaryPin: pin, ...(code && { familyCode: formatFamilyCode(code) }) };
 }
 
 function insertFamilyCode(familyId: string, codeHmac: string, now: number): Statement {

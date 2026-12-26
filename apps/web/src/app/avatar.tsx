@@ -21,10 +21,14 @@ const HALVES: Record<AvatarId, readonly string[]> = {
   'avatar-8': ['..kk', '.krr', 'krcr', 'rrrr', 'kkkk', '.kpk', '.kpp', '.kkk'],
 };
 
+const ROWS = Object.fromEntries(
+  Object.entries(HALVES).map(([id, half]) => [id, half.map(mirror)]),
+) as Record<AvatarId, string[]>;
+
 export function Avatar({ id }: { readonly id: AvatarId }) {
   return (
     <span class="avatar">
-      <PixelArt rows={HALVES[id].map(mirror)} scale={6} />
+      <PixelArt rows={ROWS[id]} scale={6} />
     </span>
   );
 }

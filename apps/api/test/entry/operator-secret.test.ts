@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { operatorHeaders } from '../support/app';
-import { newBrowser, ORIGIN } from '../support/browser';
+import { ORIGIN, operatorHeaders } from '../support/app';
+import { newBrowser } from '../support/browser';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
 import { snapshot } from '../support/inspect';

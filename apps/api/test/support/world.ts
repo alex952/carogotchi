@@ -1,7 +1,7 @@
 /** Invented Families and Members, seeded straight into D1, and the steps that tests repeat. */
 import { expect } from 'vitest';
 import { operatorHeaders } from './app';
-import { type Browser, DEVICE, SESSION } from './browser';
+import { type Browser, DEVICE, newBrowser, SESSION } from './browser';
 import {
   seedClan,
   seedDevicePass,
@@ -59,6 +59,13 @@ export async function withSession(
   return { pass, session };
 }
 
+/** A new world, and a phone on which the kid of the first Family is signed in. */
+export async function signedIn() {
+  const world = await seedWorld();
+  const phone = newBrowser();
+  return { world, phone, ...(await withSession(phone, world.kid, world.codeA.id)) };
+}
+
 export const login = (browser: Browser, memberId: string, pin: string) =>
   browser.post('/api/session/login', { memberId, pin });
 
@@ -74,8 +81,12 @@ export const bootstrap = (browser: Browser, body: unknown = BOOTSTRAP) =>
 export const resetClanAdmin = (browser: Browser, body: unknown = {}) =>
   browser.post('/api/operator/reset-clan-admin', body, operatorHeaders());
 
-export async function expectOk<T>(response: Response, schema: { parse(value: unknown): T }) {
+export async function expectOk<T>(
+  response: Response,
+  schema: { parse(value: unknown): T },
+  status = 200,
+) {
   const text = await response.text();
-  expect(response.status, `body: ${text}`).toBe(200);
+  expect(response.status, `body: ${text}`).toBe(status);
   return schema.parse(JSON.parse(text));
 }
