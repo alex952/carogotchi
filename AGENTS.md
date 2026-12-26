@@ -1,4 +1,4 @@
-<!-- Verified 2026-12-26 against 0f7aa42. -->
+<!-- Verified 2026-12-26 against bdedbb6. -->
 
 # Caromagotchi
 
@@ -37,6 +37,7 @@ Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pn
 - `pnpm dev` applies local D1 migrations and serves page and API on `http://localhost:5173`.
 - `pnpm dev` and `pnpm preview` first copy `apps/api/.dev.vars.example` (invented secrets) to `apps/api/.dev.vars` if that file does not exist.
 - Outside CI, `pnpm e2e` reuses whatever already listens on 5173: stop dev servers from other worktrees first.
+- `pnpm seed:invented --local` adds invented Families and Members to the local D1 once a Clan exists (`POST /api/operator/bootstrap`, token in `apps/api/.dev.vars`). The only other accepted target is `--env preview --remote`.
 - `pnpm e2e:preview` builds, serves on port 4173 and tests that. Only the built output applies `apps/web/public/_headers`, so it is the only gate on the page's production CSP. It never reuses a running server: stop whatever listens on 4173 first.
 - `pnpm format` rewrites every file in scope, tests included. Do not run it while another agent is editing.
 
@@ -52,6 +53,8 @@ Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pn
 
 ## Known pitfalls
 
+- The browser tests (`pnpm e2e`, `pnpm e2e:preview`) reset the clan admin's PIN and family code in the local database and close that admin's sessions. Do not run them against a dev server someone is using.
+- The Worker does not start without a valid `AUTH_PEPPER`. `pnpm dev` never overwrites an existing `apps/api/.dev.vars`, so add new variables from `.dev.vars.example` by hand.
 - The dev server sends the production CSP (`default-src 'self'`). Link CSS from `apps/web/index.html`: a CSS import from TypeScript is blocked in dev.
 - `pnpm preview` builds with `LOCAL_PREVIEW=1`, which makes `apps/web/vite.config.ts` set `PUBLIC_ORIGIN` to port 4173. A plain `pnpm build` keeps port 5173, so an `Origin` check on `POST` (AD-14) would reject requests if you serve that build locally.
 - `@cloudflare/vite-plugin` stays on 1.x on purpose: 2.x does not read `apps/api/wrangler.jsonc` and Wrangler cannot deploy its output.

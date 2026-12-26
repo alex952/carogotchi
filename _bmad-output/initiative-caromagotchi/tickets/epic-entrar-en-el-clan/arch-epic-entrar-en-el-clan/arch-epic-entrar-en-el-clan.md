@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.1.2
+version: 1.1.3
 category: delivery
 status: final
 created: "2026-12-26"
@@ -120,7 +120,7 @@ Las 28 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 - **Rescate con código:** `reset-clan-admin` admite `issueFamilyCode: true` y devuelve entonces un código nuevo de la Familia del Administrador del Clan. Sin esa opción, el rescate no sirve a quien se ha quedado también sin código y sin pase: por ejemplo, tras anular el código de su propia Familia, perder el móvil o cambiar el pepper. Sustituir el código conserva los pases ya concedidos.
 - **`{id}` mal formado:** responde `not_found`, como uno inexistente.
 - **PIN escrito dos veces:** lo compara la web; el servidor recibe uno.
-- **Listas:** Miembros activos, 12 como máximo. Familias y retirados, `LIMIT 100` sin cursor.
+- **Listas:** Miembros activos, 12 como máximo. Familias y retirados, `LIMIT 100` sin cursor. La lista de perfiles se ordena por `display_name_key` y no por antigüedad, para no revelar quién es el Administrador del Clan.
 - **Orden de los conflictos de alta y reactivación:** primero el estado, después `family_full` y por último `name_taken`.
 
 ### Matriz de permisos
@@ -398,7 +398,7 @@ stateDiagram-v2
 1. Ruta de operador: comprobar el secreto; si falla, `not_found`. Si acierta, el actor es `{ kind: 'operator' }`.
 2. `POST` sin `Origin` igual a `PUBLIC_ORIGIN`: `forbidden`.
 3. `redeem` y `login`: limitador por IP; si falla, `rate_limited`.
-4. Validar el esquema: `validation_failed`.
+4. Validar el esquema: `validation_failed`. Un cuerpo de más de 4 KiB se rechaza sin interpretarlo, con el mismo código y `details.fields` vacío; `details.fields` nombra 10 campos como máximo.
 5. Salvo en las rutas de operador, resolver el actor desde las cookies; leer el recurso `{id}`.
 6. `authorise`; si niega, el motivo sale en este orden: `unauthenticated`, `forbidden` por rol, `not_found`, `forbidden` por alcance, `pin_required`.
 7. Renovar sesión y pase, salvo con `X-Refresh: auto`.
@@ -477,7 +477,7 @@ RETURNING role, pin_salt, pin_hmac, pin_temporary, pin_failed_count, pin_locked_
 | `operator.resetClanAdmin` | `versionIs` del Miembro; con `issueFamilyCode`, también de su Familia | PIN temporal, desbloquear, borrar sus sesiones; con `issueFamilyCode`, lo mismo que `familyCode.issue` en su Familia |
 | `devicePass.redeem` | `statusIs` código `active` | Insertar pase; copiar el historial del pase anterior de la cookie, sea cual sea su estado; pasarlo a `released` si estaba `active`; borrar la sesión de la cookie |
 | `devicePass.release` | Ninguna | Borrar la sesión de la cookie; pasar el pase a `released` si estaba `active` |
-| `session.login` | `statusIs` pase `active`, `credentialIs` | Desbloquear; borrar la sesión de la cookie; insertar sesión; anotar la entrada en `device_pass_members` |
+| `session.login` | `statusIs` pase `active`, `credentialIs` | Desbloquear; borrar la sesión de la cookie y las demás del mismo pase, para que un navegador tenga una sola (AD-14); insertar sesión; anotar la entrada en `device_pass_members` |
 | `profiles.create` | `statusIs` pase `active`, `activeMembersBelow` | Insertar Miembro; sumar 1 a la `version` de la Familia; lo mismo que `login` con la sesión y el historial |
 | `me.choosePin`, `me.changePin` | `credentialIs` | PIN nuevo con sal nueva y `pin_temporary = 0`, sin desbloquear el perfil; borrar las demás sesiones; en la actual, `pin_failed_count = 0` y `pin_verified_at = now` |
 | `me.verifyPin` | `credentialIs` | En la sesión actual, `pin_failed_count = 0` y `pin_verified_at = now` |
@@ -590,7 +590,7 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 
 - **Binds:** 1.5, 1.3
 - **Prevents:** saltarse la elección de PIN con otra ruta.
-- **Rule:** `members.pin_temporary = 1` limita toda sesión del Miembro, leída en cada petición. No existe un tipo de sesión aparte. `me.choosePin` borra las demás sesiones: si un administrador entró antes con el PIN temporal, pierde el acceso.
+- **Rule:** `members.pin_temporary = 1` limita toda sesión del Miembro, leída en cada petición. No existe un tipo de sesión aparte. `me.choosePin` borra las demás sesiones: si un administrador entró antes con el PIN temporal, pierde el acceso. En `policy.ts`, la regla por defecto de una acción con sesión responde `forbidden` mientras el PIN es temporal; las excepciones son explícitas: `me.read` y `me.choosePin`, además de las acciones abiertas a cualquiera y las que solo piden pase.
 
 ### AD-30 – Reloj inyectado
 
@@ -633,7 +633,7 @@ La caducidad real la decide el servidor. 400 días es el [máximo que admite Chr
 | Amenaza | Defensa | Lo que queda |
 |---|---|---|
 | Enumerar códigos | 50 bits, límite por IP, mismo error para inexistente, sustituido, anulado y mal formado | El limitador es aproximado y [cuenta por ubicación](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) |
-| Enumerar perfiles | Pase obligatorio; la lista no lleva rol ni bloqueo; `not_found` uniforme | Quien tiene pase ve los nombres de esa Familia: es la excepción de INV-1 |
+| Enumerar perfiles | Pase obligatorio; la lista no lleva rol ni bloqueo y va ordenada por nombre; `not_found` uniforme | Quien tiene pase ve los nombres de esa Familia: es la excepción de INV-1 |
 | Descubrir administradores | El rol no sale antes de la sesión | Tras 10 fallos, `resetBy` o la espera de 24 horas lo revelan |
 | Bloquear a otro a propósito | Restablecer PIN; el Administrador del Clan solo espera | Posible para quien tenga pase; se corta anulando. Las sesiones abiertas siguen y el PIN dentro de la sesión no se ve afectado |
 | Fijar una sesión | El token nace en el servidor al entrar; nunca se acepta uno del cliente; entrar borra el anterior | – |

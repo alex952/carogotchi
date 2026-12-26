@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.1
+version: 1.4.2
 category: delivery
 status: final
 created: "2026-12-26"
@@ -548,7 +548,7 @@ Un corte puntual de Cloudflare no es motivo: migrar tarda más que casi cualquie
 | Ids | UUID v4 en texto, generados en el servidor. Excepciones: `commandId`, transiciones deterministas (AD-3) e ids de contenido |
 | Fechas | Instantes en milisegundos UTC enteros, con sufijo `_at`; días como `clan_day` |
 | Rutas | `GET` para consultas, `POST` para comandos: `/api/carogotchis/{id}/care`. Ningún `GET` escribe datos de juego |
-| Errores | `{ "error": { "code", "requestId", "details?" } }`. Códigos comunes: `unauthenticated` 401, `forbidden` 403, `pin_required` 403, `not_found` 404, `validation_failed` 422, `conflict` 409, `daily_limit_reached` 409, `state_changed` 409, `pin_locked` 423, `rate_limited` 429, `internal` 500. De acceso y membresía: `pin_incorrect` 401, `pin_too_weak` 422, `family_full` 409, `name_taken` 409, `family_code_invalid` 401. `details` de `pin_locked` y `rate_limited`, en AD-13. La web traduce el código a texto |
+| Errores | `{ "error": { "code", "requestId", "details?" } }`. Códigos comunes: `unauthenticated` 401, `forbidden` 403, `pin_required` 403, `not_found` 404, `validation_failed` 422, `conflict` 409, `daily_limit_reached` 409, `state_changed` 409, `pin_locked` 423, `rate_limited` 429, `internal` 500. De acceso y membresía: `pin_incorrect` 401, `pin_too_weak` 422, `family_full` 409, `name_taken` 409, `family_code_invalid` 401. `details` de `pin_locked` y `rate_limited`, en AD-13. Un cuerpo de más de 4 KiB responde `validation_failed`; `details.fields` nombra 10 campos como máximo. La web traduce el código a texto |
 | Acceso a datos | SQL parametrizado, sin ORM. Toda consulta de lista usa índice y `LIMIT` |
 | Paginación | Cursor opaco, 20 elementos por página |
 | Seguridad web | CSP con `default-src 'self'`, sin scripts en línea ni terceros; fuentes autoalojadas; sin HTML inyectado |
@@ -569,7 +569,7 @@ Versiones publicadas en npm el 2026-12-26. E01 fija las exactas en el archivo de
 | Hono | 5.0.6 |
 | Zod | 4.6.7 |
 | Preact | 11.3.0 |
-| preact-iso (rutas) | 2.12.2 |
+| preact-iso (rutas) | 2.12.2, aplazado: sin instalar hasta que una pantalla necesite URL (los pasos de la entrada usan la History API) |
 | Vite con `@preact/preset-vite` | 8.4.6 con 2.10.6 |
 | `@cloudflare/vite-plugin` | 1.72.4 (línea 1.x) |
 | Wrangler | 4.177.0 |

@@ -6,8 +6,9 @@ Caromagotchi es un juego web privado de mascotas virtuales para el clan Caro, co
 
 - La planificación está hecha: PRD, sistema UX, arquitectura y el desglose en diez épicas (E01–E10).
 - La épica E01, «Entrar en el clan», está en curso.
-- Hoy solo funcionan una página provisional y `GET /api/health`, que lee la base de datos local. Todavía no hay familias, perfiles, PIN ni Carogotchis.
-- No hay nada desplegado.
+- En local funciona la entrada del Administrador del Clan: Código de Familia, perfil, PIN, elección de un PIN nuevo y una Casa provisional con «Salir». El operador arranca el Clan y rescata a su Administrador, y `GET /api/health` lee la base de datos.
+- Todavía no existen: esperas, bloqueos y caducidad de sesión (no hay límite de intentos de PIN ni de código), perfiles nuevos, «Yo», la gestión de Familias y Miembros ni los Carogotchis.
+- No hay nada desplegado. Lo que falta por hacer a una persona está en [Pasos humanos](docs/process/pasos-humanos.md).
 
 ## Requisitos
 
@@ -28,6 +29,17 @@ pnpm dev           # migra y arranca web y API
 ```
 
 La aplicación queda en <http://localhost:5173> y la comprobación de salud en <http://localhost:5173/api/health>.
+
+En una base vacía no hay ningún Clan. Con `pnpm dev` en marcha, se arranca así (imprime el Código de Familia y el PIN temporal):
+
+```sh
+TOKEN=$(sed -n 's/^OPERATOR_TOKEN=//p' apps/api/.dev.vars)
+curl --fail-with-body -X POST http://localhost:5173/api/operator/bootstrap \
+  -H "Authorization: Bearer $TOKEN" -H 'Origin: http://localhost:5173' \
+  -H 'Content-Type: application/json' \
+  -d '{"familyName":"Caro Uno","adminDisplayName":"Inventado","adminAvatarId":"avatar-1"}'
+pnpm seed:invented --local   # opcional: añade Familias y Miembros inventados
+```
 
 ## Comprobaciones
 
@@ -76,4 +88,4 @@ uv run _bmad/method/scripts/tickets.py --project-root . status   # también: nex
 
 ## Despliegue
 
-Los entornos, el despliegue y las copias previstas están descritos en [Structural seed and operations](_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md#structural-seed-and-operations). El flujo de CI ya contempla el despliegue a `preview` en cada pull request; el de producción aún no existe. Antes del primer despliegue, una persona tiene que crear la cuenta, la base de datos y las credenciales: los pasos están en la sección «Human steps» del [resultado de la historia 1.1](_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-la-plataforma-portable-despliega-en-preview-result.md#human-steps).
+Los entornos, el despliegue y las copias previstas están descritos en [Structural seed and operations](_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md#structural-seed-and-operations). El flujo de CI ya contempla el despliegue a `preview` en cada pull request; el de producción aún no existe. Antes del primer despliegue, una persona tiene que crear la cuenta, la base de datos, las credenciales y los secretos: los pasos están en [Pasos humanos](docs/process/pasos-humanos.md).

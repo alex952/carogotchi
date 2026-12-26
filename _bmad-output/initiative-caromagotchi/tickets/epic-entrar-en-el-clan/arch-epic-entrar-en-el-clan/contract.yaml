@@ -1,5 +1,5 @@
 openapi: 3.1.0
-info: {title: Caromagotchi – API de E01, version: 1.0.0, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
+info: {title: Caromagotchi – API de E01, version: 1.0.1, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
     Las reglas que un esquema no expresa están allí. Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es
     otro, forbidden. Toda respuesta de /api lleva Cache-Control: no-store. x-action es el nombre en http/policy.ts,
     x-story la historia que crea la ruta y x-codes los códigos posibles por estado. Los ejemplos de petición son
@@ -284,6 +284,7 @@ paths:
     get:
       operationId: profiles_list
       summary: Miembros activos de la Familia del pase
+      description: Ordenados por el nombre normalizado, no por antigüedad.
       x-action: profiles.list
       x-story: '1.5'
       x-caller: pase
@@ -1627,7 +1628,8 @@ components:
     Instant: {type: integer, format: int64, description: Milisegundos UTC.}
     DisplayName: {type: string, minLength: 1, maxLength: 12, description: 'El servidor normaliza antes de validar
         (AD-28): NFC, recorte, espacios seguidos en uno y apóstrofo tipográfico en recto. Patrón en contracts: ^[\p{L}\p{N}
-        ''-]+$ con la marca u. La longitud cuenta puntos de código.'}
+        ''-]+$ con la marca u. La longitud cuenta puntos de código. Se rechaza todo nombre con un punto de código ignorable
+        por defecto (Default_Ignorable_Code_Point, invisible, como U+3164).'}
     AvatarId:
       type: string
       enum: [avatar-1, avatar-2, avatar-3, avatar-4, avatar-5, avatar-6, avatar-7, avatar-8]
@@ -1738,7 +1740,8 @@ components:
         fields:
           type: array
           items: {type: string}
-          description: Nombres de los campos no válidos, nunca sus valores.
+          description: Nombres de los campos no válidos, nunca sus valores; 10 como máximo. Vacío si el cuerpo no es un
+            objeto JSON o pasa de 4 KiB, que se rechaza con validation_failed.
     Error:
       type: object
       additionalProperties: false

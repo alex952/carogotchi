@@ -89,7 +89,7 @@ components:
 
 # Caromagotchi – Sistema visual
 
-Contrato visual del producto. El comportamiento está en [EXPERIENCE.md](./EXPERIENCE.md). Los mockups de [mockups/](./mockups/) ilustran; si un mockup contradice a `DESIGN.md` o a `EXPERIENCE.md`, mandan los documentos.
+Contrato visual del producto. El comportamiento está en [EXPERIENCE.md](./EXPERIENCE.md). Los mockups de [mockups/](./mockups/) ilustran; si un mockup contradice a `DESIGN.md` o a `EXPERIENCE.md`, mandan los documentos. Los mockups son anteriores al cambio de la fuente de títulos a Jersey 20 (2026-12-26): en tipografía manda la especificación.
 
 ## Brand & Style
 
