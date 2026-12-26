@@ -133,20 +133,24 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 | Carodex inicial | Carodex | 8 siluetas y contador «0 de 8» |
 | Nadie necesita ayuda | Clan | «¡Todos están bien!» |
 | Familia sin mascotas | Clan | Avatares y «Aún sin Carogotchi» |
-| Sin conexión | Todas | Banda «No hay conexión», último estado visto atenuado, acciones desactivadas, reintento automático |
+| Sin conexión | Todas | Banda «No hay conexión», último estado visto atenuado, acciones desactivadas, reintento automático. La banda no desplaza el teclado de PIN: la pantalla ocupa el alto que queda |
 | Error al actuar | Teclas, Interacciones | La tecla se levanta, `toast` «No ha podido ser» y «Reintentar». Nunca se finge el éxito |
 | El estado cambió | Cualquiera | Si otro actuó antes (Objeto ya usado, ya curado): refrescar y explicar en una frase («¡Ya está curado!») |
 | Límite agotado | Visita | Ver [Interacciones](#component-patterns) |
 | Código no válido | Entrada | Icono «✕» y «Ese código no vale. Pide otro.» (`family_code_invalid`). No distingue inexistente de anulado (INV-2) |
 | PIN erróneo | PIN | Los cuadrados se vacían, icono «✕» y «Prueba otra vez» |
 | PIN demasiado fácil (`pin_too_weak`) | Elegir o cambiar PIN | Los cuadrados se vacían, icono «!» y «Muy fácil. Elige otro.» Vuelve al primer paso. No cuenta como PIN erróneo |
-| Espera por fallos | PIN | Tras 5 fallos seguidos: teclado desactivado y «Prueba en 15 minutos». Fallos 6 a 9: «Prueba en 60 minutos». Al abrir la pantalla se ve el teclado normal: el mensaje de espera aparece tras un intento, con el tiempo que queda según la respuesta del servidor y sin cuenta atrás. Administrador del Clan, desde 10 fallos: «Prueba en 24 horas» ([AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo)) |
-| PIN bloqueado | PIN | Tras 10 fallos seguidos: teclado desactivado y «PIN bloqueado. Pide uno nuevo.» Si es administrador: «Pide ayuda a quien lleva el clan». El Administrador del Clan no llega a este estado |
-| Demasiadas peticiones (`rate_limited`) | Código de Familia, PIN | «Vas muy deprisa. Espera un minuto.» No cuenta como PIN erróneo |
+| Espera por fallos | PIN | Tras 5 fallos seguidos: teclado desactivado, icono «!» y «Prueba en 15 minutos». Fallos 6 a 9: «Prueba en 60 minutos». Administrador del Clan, desde 10 fallos: «Prueba en 24 horas». Al abrir la pantalla se ve el teclado normal: el mensaje de espera aparece tras un intento, sin cuenta atrás, con el tiempo que queda según la respuesta del servidor, redondeado hacia arriba: «menos de un minuto» por debajo de 60 s; minutos enteros hasta 60 incluidos («1 minuto», «60 minutos»); horas enteras por encima («2 horas», «24 horas»). Pasada la espera, el teclado se activa solo y el mensaje desaparece ([AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo)) |
+| PIN bloqueado | PIN | Tras 10 fallos seguidos: teclado desactivado, icono «!» y «PIN bloqueado. Pide uno nuevo.» Debajo, una línea de ayuda dice quién lo restablece: «Pide ayuda a quien lleva tu familia» si es un Miembro; «Pide ayuda a quien lleva el clan» si es administrador. El bloqueo no termina solo. El Administrador del Clan no llega a este estado |
+| Demasiadas peticiones (`rate_limited`) | Código de Familia, PIN | «Vas muy deprisa. Espera un minuto.» No cuenta como PIN erróneo. El teclado, o «Entrar», queda desactivado los segundos que diga la respuesta y después se activa solo |
 | PIN temporal | PIN | Tras un restablecimiento, una reactivación o un alta hecha por un administrador, el PIN temporal se escribe en «Escribe tu PIN», como cualquier otro: la lista de perfiles no dice que sea temporal. Al entrar, el servidor obliga a «Elige un PIN nuevo», dos veces. No se puede saltar |
-| Entrada en curso o sin respuesta | PIN | «Un momento…», con el teclado y «Atrás» desactivados. A los 10 s, «Reintentar», y «Atrás» vuelve a funcionar; si falla, «No ha podido ser» y «Reintentar». Quien abandona el perfil cierra la sesión que se haya podido abrir, aunque la respuesta llegue tarde, antes de ver «Elegir perfil» |
+| Entrada en curso o sin respuesta | PIN | «Un momento…», con el teclado y «Atrás» desactivados. Si falla, o a los 10 s sin respuesta: «No ha podido ser», con el teclado vacío y activado, «Atrás» activo y sin «Reintentar». El servidor cuenta cada entrada como intento de PIN antes de comprobarlo, así que la web nunca la reenvía: quien quiera repetir escribe el PIN otra vez y es otro intento. Quien abandona el perfil cierra la sesión que se haya podido abrir, aunque la respuesta llegue tarde, antes de ver «Elegir perfil» |
+| Elegir PIN en curso o sin respuesta | Elegir un PIN nuevo | «Un momento…». A los 10 s, o si falla («No ha podido ser»), «Reintentar», y «Atrás» vuelve a funcionar. Si la primera petición había llegado, la web continúa donde está la sesión |
+| Canje sin éxito por un fallo | Código de Familia | «No ha podido ser» y «Reintentar» |
+| Mensaje que detiene el teclado, o fallo | Elegir PIN, PIN | Al aparecer la espera, el bloqueo, el límite o «No ha podido ser», la pantalla se desplaza sin transición hasta el mensaje, para que con el texto al 200 % se vea por qué el teclado no responde |
+| Cuatro dígitos escritos y un fallo a la vista | Elegir un PIN nuevo | Las teclas de dígitos quedan desactivadas y «Borrar» funciona |
 | Casa provisional (hasta que llegue la mascota) | Casa | Avatar, nombre y «Salir» en la cabecera (pasa a «Yo» cuando exista) y el texto «Estamos preparando el juego. Vuelve pronto.» |
-| Sesión caducada | Cualquiera | Vuelve a PIN del mismo perfil; al entrar, a la pantalla de origen. Caduca a los 90 días sin uso (365 como máximo) o, en un dispositivo compartido, a los 30 minutos sin uso ([AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) |
+| Sesión caducada | Cualquiera | Vuelve a PIN del mismo perfil, sin mensaje propio; al entrar, a la pantalla de origen. El perfil se recuerda solo en memoria: tras recargar la página se llega a «Elegir perfil». Una pantalla abierta lo nota cuando vuelve a verse o vuelve la conexión, con una comprobación que no renueva la sesión. Caduca a los 90 días sin uso (365 como máximo) o, en un dispositivo compartido, a los 30 minutos sin uso ([AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) |
 | Miembro retirado | Todas | Él y sus Carogotchis desaparecen de perfiles, listas, Visitas, Carodex de Familia y ranking. Sus entradas del Muro siguen, sin abrir la Visita ni ofrecer «Responder». En su dispositivo, la sesión se cierra y vuelve a Elegir perfil, donde ya no está |
 | Sin permiso | Rutas de administración o datos ajenos | «Aquí no se puede pasar» y botón a Casa (INV-1, INV-7, INV-11) |
 | Foco | Todas | `focus-ring` visible siempre que se navega con teclado |
@@ -245,6 +249,24 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 | UXQ-7 | Tope de Carogotchis por Miembro (OQ-7) | La tira y el sheet admiten cualquier número | E05 |
 | UXQ-8 | ¿«Jugar» será un minijuego? | Un toque con animación | E02/E04 |
 | UXQ-9 | ¿Se necesita tema oscuro? | No en el MVP | Product owner, tras el lanzamiento |
+
+**Pendientes para el responsable de UX (historias 1.4 y 1.5).** Sin decidir. El valor de trabajo es lo que hace la web hoy.
+
+| ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
+|---|---|---|---|
+| UXQ-10 | «Sin conexión» pide el último estado atenuado y `DESIGN.md` prohíbe las transparencias parciales: ¿cómo se atenúa? | Banda y acciones desactivadas, sin atenuar | Responsable de UX |
+| UXQ-11 | ¿Se avisa antes del quinto fallo, que inicia una espera? | Sin aviso | Responsable de UX |
+| UXQ-12 | ¿El mensaje de espera dice que el PIN ha fallado demasiadas veces? | No lo dice | Responsable de UX |
+| UXQ-13 | ¿Se anuncia el final de una espera? | El teclado se activa en silencio | Responsable de UX |
+| UXQ-14 | Tras una sesión caducada, ¿«Escribe tu PIN» explica por qué? | Sin motivo | Responsable de UX |
+| UXQ-15 | «Muy fácil. Elige otro.» no dice qué hace fácil un PIN y solo aparece tras escribirlo dos veces | Así | Responsable de UX |
+| UXQ-16 | ¿«✕» y «!» pasan de caracteres de texto a iconos de píxel? | Caracteres de texto | Responsable de UX |
+| UXQ-17 | Tras `rate_limited`, «Reintentar» sigue activo en la carga inicial y en Casa | Aceptado por ahora | Responsable de UX |
+| UXQ-18 | Si el servidor no contesta nunca, «Entrar» del código y «Salir» quedan desactivados, sin «Un momento…» ni otra salida que recargar | Así | Responsable de UX |
+| UXQ-19 | Con el texto al 200 %, «Prueba otra vez», «Muy fácil. Elige otro.» y «No son iguales» pueden quedar por encima de la parte visible | La pantalla no se desplaza, porque el teclado funciona | Responsable de UX |
+| UXQ-20 | ¿Se confirman estos textos y signos puestos al construir: «Pide ayuda a quien lleva tu familia», «menos de un minuto» y «1 minuto». También el icono «!» en espera, bloqueo y límite. ¿Y «Vas muy deprisa. Espera un minuto.» en la carga inicial, Casa y el PIN nuevo cuando limita el borde? | Aceptados por ahora | Responsable de UX |
+| UXQ-21 | La línea de ayuda de un bloqueo casi toca la tarjeta de encima | Así | Responsable de UX |
+| UXQ-22 | La pantalla de carga no tiene título y el foco se queda en `body` | Así | Responsable de UX |
 
 ## Assumptions
 
