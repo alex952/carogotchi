@@ -1,27 +1,135 @@
 # Caromagotchi
 
-Caromagotchi es un juego web privado de mascotas virtuales para el clan Caro, con criaturas, nombres y arte originales. Cada miembro adopta, cuida y colecciona Carogotchis, unas mascotas en pixel art, dentro de su familia. Los Carogotchis de familias distintas se visitan, se ayudan y se hacen amigos sin necesidad de coincidir a la vez, y algunas especies solo nacen de esa amistad. No está pensado para personas ajenas al clan.
+<img src="docs/assets/carogotchis.svg" width="656" alt="Ocho Carogotchis en pixel art. Arriba: Musguín, una bola de musgo con dos brotes; Nubelo, una nube con patitas; Rocalín, un canto rodado con flequillo de hierba; y Chispín, una gota de brasa con cresta. Abajo: Caracola, que asoma de su concha; Lunilla, una polilla con antenas de media luna; Trenzo, con dos colas entrelazadas; y Farolete, un farolillo con luz dentro.">
 
-## Estado actual
+Caromagotchi es un juego web de mascotas virtuales para una familia extensa repartida en varias casas, desde los niños hasta los mayores. Cada Miembro adopta, cuida y colecciona Carogotchis, y los de Familias distintas se visitan, se ayudan y se hacen amigos sin necesidad de coincidir a la vez. Algunas especies solo nacen de esa amistad.
 
-- La planificación está hecha: PRD, sistema UX, arquitectura y el desglose en diez épicas (E01–E10).
-- La épica E01, «Entrar en el clan», está en curso.
-- Funciona la entrada del Administrador del Clan: Código de Familia, perfil, PIN, elección de un PIN nuevo y una Casa provisional con «Salir». El operador arranca el Clan y rescata a su Administrador, y `GET /api/health` lee la base de datos.
-- La entrada está protegida: esperas y bloqueo tras PIN erróneos, rechazo de PIN fáciles, límite de peticiones por dirección IP y caducidad de la sesión, más corta en un dispositivo compartido.
-- Todavía no existen: perfiles nuevos, «Yo», la gestión de Familias y Miembros (tampoco anular códigos ni restablecer desde una pantalla un PIN bloqueado) ni los Carogotchis.
-- Hay un entorno `preview`, solo con datos inventados: las historias 1.1 y 1.5 están verificadas allí y la 1.4 todavía no. No hay entorno de producción. Lo que falta por hacer a una persona está en [Pasos humanos](docs/process/pasos-humanos.md).
+Es un juego privado, con criaturas, nombres y arte originales: no está pensado para personas ajenas al clan.
 
-## Requisitos
+## Cómo se juega
+
+**El cuidado de cada día.** Cada Carogotchi tiene hambre, higiene, felicidad y energía, que cambian con el paso del tiempo. Se le da de comer, se le baña, se juega con él, se le manda a dormir y se le cura cuando enferma. Al jugar y cuidar se ganan Objetos (comida, juguetes y medicinas), y las rachas e hitos de cuidado traen Huevos nuevos.
+
+**Crecer y coleccionar.** Un Carogotchi nace como huevo, eclosiona en cría y con buenos cuidados llega a adulto. Cada Especie descubierta queda en el Carodex de quien la consigue, y la Familia ve su colección reunida.
+
+<img src="docs/assets/ciclo-de-vida.svg" width="492" alt="Las tres etapas de Musguín, de izquierda a derecha: un huevo con manchas verdes, una cría pequeña con un brote y un adulto con dos brotes.">
+
+**Estar bien, triste, enfermo o dormido.** El estado se reconoce sin leer, por la postura, la cara y lo que rodea a la mascota, no solo por el color.
+
+<img src="docs/assets/estados.svg" width="492" alt="Musguín en cuatro estados: bien, erguido y sonriente; triste, con los brotes caídos bajo una nube de lluvia; enfermo, con manta y termómetro; y dormido, de noche y con los ojos cerrados.">
+
+**Entre casas.** Ahí está el corazón del juego:
+
+- Se visitan Carogotchis de la propia Familia o de otra, se les ayuda, se les envían Regalos y se les dejan Emotes, con límites diarios.
+- Dos Carogotchis tienen Citas y suben su Amistad. Cuando son de Familias distintas, esa Amistad da un **huevo de amistad** a cada dueño.
+- El Muro cuenta qué pasa en la Familia y en el Clan, con un ranking amistoso entre Familias. Al volver, cada uno ve quién cuidó de los suyos.
+
+La aplicación se organiza en cinco pestañas: **Casa**, **Mochila**, **Clan**, **Muro** y **Carodex**.
+
+**Lo que el juego no hace, a propósito:**
+
+- Ningún Carogotchi muere: por mucho tiempo que pase, se recupera con cuidados.
+- Sin dinero real, publicidad ni monetización.
+- Sin registro público: se entra solo con la invitación de una Familia.
+- Sin chat ni texto libre entre Miembros, solo Emotes predefinidos.
+- Sin mercado de intercambio: un Regalo no se negocia.
+- Sin aplicaciones nativas de tienda ni criaturas copiadas de otros productos.
+- Datos personales mínimos: de cada persona, solo su nombre visible y su avatar.
+
+### Las especies
+
+El catálogo de lanzamiento es provisional, nombres incluidos.
+
+| Rareza | Especies |
+|---|---|
+| Común | Musguín, Nubelo, Rocalín |
+| Rara | Chispín, Caracola |
+| Muy rara | Lunilla |
+| De amistad | Trenzo, Farolete |
+
+## Cómo está organizado
+
+Un único **Clan** agrupa varias **Familias**. Cada **Miembro** pertenece a una sola Familia y cuida sus propios Carogotchis.
+
+```mermaid
+flowchart TD
+    CLAN["Clan"] --> FA["Familia Los Olivos"]
+    CLAN --> FB["Familia Las Dunas"]
+    FA --> MA["Miembros"]
+    FB --> MB["Miembros"]
+    MA --> CA["Carogotchis"]
+    MB --> CB["Carogotchis"]
+    CA -. "visitas, ayudas y amistad" .- CB
+```
+
+| Rol | Qué hace |
+|---|---|
+| Administrador del Clan | Pone en marcha el juego, crea las Familias, emite sus códigos y designa a sus administradores |
+| Administrador de Familia | Un adulto que da acceso a los suyos y resuelve un PIN olvidado |
+| Miembro | Cuida, colecciona y visita |
+
+Para entrar en un dispositivo nuevo se escribe el **Código de Familia**, se elige el perfil y se marca un **PIN personal** de cuatro cifras. Nadie puede cambiar el Carogotchi de otra persona salvo mediante las interacciones del juego, y un Administrador de Familia solo gestiona a su propia Familia.
+
+## Mapa del producto
+
+El producto se divide en diez épicas. Las ocho primeras forman la primera versión y las dos últimas quedan para más adelante.
+
+```mermaid
+flowchart LR
+    E01["E01 Entrar en el clan"] --> E02["E02 Cuidar"]
+    E02 --> E03["E03 Escena pixel art"]
+    E02 --> E04["E04 Objetos"]
+    E02 --> E05["E05 Colección"]
+    E04 --> E06["E06 Visitar y ayudar"]
+    E05 --> E07["E07 Amistad"]
+    E06 --> E07
+    E06 --> E08["E08 Vida del clan"]
+    E01 -.-> E09["E09 Instalable"]
+    E07 -.-> E10["E10 En directo"]
+    classDef later stroke-dasharray: 5 5
+    class E09,E10 later
+```
+
+| Épica | Qué aporta | Alcance |
+|---|---|---|
+| E01 Entrar en el clan | Familias, perfiles, PIN, roles y la base web para móvil | Primera versión |
+| E02 Cuidar un Carogotchi | Estadísticas, cuidados, enfermedad y etapas de vida | Primera versión |
+| E03 Escena pixel art | Mascotas animadas en una pantalla con aire de consola portátil | Primera versión |
+| E04 Objetos y mochila | Ganar, guardar y usar comida, juguetes y medicinas | Primera versión |
+| E05 Colección y Carodex | Huevos nuevos, especies con rareza y álbum | Primera versión |
+| E06 Visitar y ayudar | Visitas, Ayudas, Regalos y Emotes | Primera versión |
+| E07 Amistad | Citas, niveles de Amistad y huevos de amistad | Primera versión |
+| E08 Vida del clan | Muro de la Familia y del Clan y ranking | Primera versión |
+| E09 Instalable | Icono en la pantalla de inicio (PWA) | Más adelante |
+| E10 En directo | Presencia y Citas en directo | Más adelante |
+
+## Cómo está hecho
+
+Es una web en español, pensada primero para el móvil y jugable en tableta y ordenador. Un solo Worker de Cloudflare sirve la web y la API desde el mismo origen y guarda los datos en D1.
+
+```mermaid
+flowchart LR
+    NAV["Navegador con la web"] -->|"mismo origen"| WORKER["Un Worker: web y API"]
+    WORKER --> DB[("Base de datos D1")]
+    SHARED["Paquetes compartidos: contratos y reglas"] -.-> NAV
+    SHARED -.-> WORKER
+```
+
+- **Reglas puras y compartidas:** el estado de un Carogotchi se calcula a partir de lo último guardado, el tiempo transcurrido y las reglas de su especie. No hay procesos de fondo y el mismo instante da siempre el mismo resultado.
+- **Denegado por defecto:** toda ruta declara qué permiso exige y se autoriza en un único sitio.
+- **Portable:** lo específico de Cloudflare está aislado. AWS es la reserva designada y no se construye mientras no haga falta ([decisión de alojamiento](_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md)).
+- **Tecnología:** TypeScript y pnpm workspaces; Preact y Vite en la web; Hono, Cloudflare Workers y D1 en la API; Zod para los contratos; Vitest, Playwright y Biome para las comprobaciones.
+- **Diseño:** una consola de bolsillo cálida con una [paleta única de 16 colores](_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md), Jersey 20 para los títulos y Atkinson Hyperlegible para el texto y las cifras. Los sprites son de 32×32, con contorno de un píxel, y se amplían solo a escala entera.
+
+## Empezar a desarrollar
+
+Hace falta:
 
 - Node.js 24 (ver [.node-version](.node-version)).
-- pnpm 12.31.0 (fijado en [package.json](package.json)).
+- pnpm, en la versión fijada en [package.json](package.json).
 - [uv](https://docs.astral.sh/uv/), solo para consultar los tickets.
 
-No hace falta cuenta de Cloudflare ni ningún secreto para trabajar en local.
-
-## Primeros pasos
-
-Todos los comandos se ejecutan desde la raíz del repositorio.
+Para trabajar en local no se necesita cuenta de Cloudflare ni ningún secreto. Todos los comandos se ejecutan desde la raíz del repositorio.
 
 ```sh
 pnpm install       # instala las dependencias
@@ -29,7 +137,7 @@ pnpm db:migrate    # aplica las migraciones a la base D1 local
 pnpm dev           # migra y arranca web y API
 ```
 
-La aplicación queda en <http://localhost:5173> y la comprobación de salud en <http://localhost:5173/api/health>.
+La aplicación queda en <http://localhost:5173> y la comprobación de salud en <http://localhost:5173/api/health>. Para entrar en local usa Chromium o Firefox: WebKit (Safari) descarta las cookies de sesión sobre `http`.
 
 En una base vacía no hay ningún Clan. Con `pnpm dev` en marcha, se arranca así (imprime el Código de Familia y el PIN temporal):
 
@@ -38,55 +146,55 @@ TOKEN=$(sed -n 's/^OPERATOR_TOKEN=//p' apps/api/.dev.vars)
 curl --fail-with-body -X POST http://localhost:5173/api/operator/bootstrap \
   -H "Authorization: Bearer $TOKEN" -H 'Origin: http://localhost:5173' \
   -H 'Content-Type: application/json' \
-  -d '{"familyName":"Caro Uno","adminDisplayName":"Inventado","adminAvatarId":"avatar-1"}'
+  -d '{"familyName":"Los Olivos","adminDisplayName":"Inventado","adminAvatarId":"avatar-1"}'
 pnpm seed:invented --local   # opcional: añade Familias y Miembros inventados
 ```
 
-## Comprobaciones
+Las comprobaciones:
 
 ```sh
 pnpm lint          # Biome: formato y reglas, sin modificar archivos
 pnpm typecheck     # genera los tipos del Worker y comprueba todos los proyectos
-pnpm test          # pruebas unitarias y de integración de la API y de los contratos (Vitest, D1 local)
+pnpm test          # pruebas unitarias y de integración (Vitest, D1 local)
 ```
 
-Las pruebas de extremo a extremo usan Playwright en tamaño móvil y de escritorio. La primera vez hay que instalar el navegador:
+Las pruebas de navegador usan Playwright en tamaño móvil y de escritorio. La primera vez hay que instalar el navegador:
 
 ```sh
 pnpm --filter @caromagotchi/e2e exec playwright install chromium
-pnpm e2e           # arranca pnpm dev si no hay nada escuchando en el puerto 5173
+pnpm e2e           # contra el servidor de desarrollo, que arranca si no hay nada en el puerto 5173
+pnpm e2e:preview   # construye la versión compilada, la sirve en el puerto 4173 y la prueba
 ```
 
-Para probar la versión compilada, `pnpm e2e:preview` la construye, la sirve en <http://localhost:4173> y lanza las pruebas contra ella.
+Las pruebas de navegador modifican la base local (entre otras cosas, el PIN y el código del Administrador del Clan): no las lances contra un servidor que alguien esté usando.
 
 ## Estructura del repositorio
 
 ```text
-apps/            aplicaciones: web (Preact) y api (Worker de Cloudflare con Hono y D1)
-packages/        código compartido: hoy solo contracts, los esquemas comunes
+apps/            aplicaciones: web (Preact) y api (Worker con Hono y D1)
+packages/        código compartido entre web y API
 e2e/             pruebas de navegador con Playwright
-docs/            proceso de trabajo
+docs/            proceso de trabajo y gráficos de este documento
 _bmad-output/    documentos de producto, diseño, arquitectura y tickets
 _bmad/           configuración y scripts del método BMad
-.github/         integración continua y despliegue a preview
+.github/         integración continua y despliegue
 ```
 
-## Dónde está el plan
+## Cómo se construye
+
+Cada épica sigue el mismo [loop de seis fases](docs/process/epic-loop.md): se cierran las dudas de arquitectura, se divide en historias, cada historia se implementa y se prueba en dos pistas aisladas a partir de unos contratos comunes, pasa por el navegador y la revisión, y la épica se cierra con la aprobación del product owner. Las decisiones de producto son del product owner.
+
+El plan:
 
 - [Requisitos de producto (PRD)](_bmad-output/initiative-caromagotchi/prd-caromagotchi/prd-caromagotchi.md)
-- [Sistema UX](_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/ux-system-caromagotchi.md), con el [diseño visual](_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md) y la [experiencia](_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md)
-- [Maquetas](_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/)
-- [Columna de arquitectura](_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md)
-- [Decisión de alojamiento](_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md): Cloudflare como principal y AWS como reserva designada, sin construir
+- [Sistema UX](_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/ux-system-caromagotchi.md), con el [diseño visual](_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md), la [experiencia](_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md) y las [maquetas](_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/)
+- [Columna de arquitectura](_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md), que incluye entornos, despliegue y copias
 - [Árbol de tickets](_bmad-output/initiative-caromagotchi/tickets/)
-- [Loop por épica](docs/process/epic-loop.md), las seis fases que sigue cada épica
 
-Para ver el estado de los tickets:
+El avance se consulta en el árbol de tickets y en las pull requests del repositorio:
 
 ```sh
 uv run _bmad/method/scripts/tickets.py --project-root . status   # también: next, trace
 ```
 
-## Despliegue
-
-Los entornos, el despliegue y las copias previstas están descritos en [Structural seed and operations](_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md#structural-seed-and-operations). La CI despliega `preview` en cada pull request, después de vaciar su base de datos; el despliegue a producción aún no existe. Los pasos que necesitan a una persona (cuentas, secretos, arranque del Clan y comprobaciones) están en [Pasos humanos](docs/process/pasos-humanos.md).
+Los pasos que necesitan a una persona (cuentas, secretos y comprobaciones) se apuntan en [Pasos humanos](docs/process/pasos-humanos.md). Quien trabaje con agentes de código debe leer antes [AGENTS.md](AGENTS.md).
