@@ -1,4 +1,5 @@
 /** How long a session lasts, on a personal device and on a shared one (AD-14, AD-24). */
+import { unauthenticatedDetailsSchema } from '@caromagotchi/contracts/auth';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Browser, DEVICE, newBrowser, SESSION, setCookies } from '../support/browser';
 import { TEST_NOW } from '../support/clock';
@@ -28,7 +29,7 @@ const expectAlive = async (browser: Browser, where: string) =>
 
 async function expectExpired(response: Response) {
   const { error } = await expectEnvelope(response, 401, 'unauthenticated');
-  expect(error.details).toBeUndefined();
+  expect(unauthenticatedDetailsSchema.parse(error.details)).toEqual({ reason: 'expired' });
 }
 
 /** A phone with a session of the kid whose timestamps the test chooses. */
@@ -241,7 +242,7 @@ describe('X-Refresh (E01-REQ-55)', () => {
 });
 
 describe('an expired session (E01-REQ-36)', () => {
-  it('E01-REQ-36: answers as one that does not exist, without touching cookies or rows', async () => {
+  it('E01-REQ-36, E01-REQ-161: differs from one that does not exist only in the reason, without touching cookies or rows', async () => {
     const { phone } = await shared();
     const nobody = new Browser(phone.app, {
       [SESSION]: 'A'.repeat(43),
@@ -253,7 +254,18 @@ describe('an expired session (E01-REQ-36)', () => {
     const expired = await me(phone);
     await expectExpired(expired.clone());
     expect(setCookies(expired)).toEqual([]);
-    expect(await visibleAnswer(expired)).toEqual(await visibleAnswer(await me(nobody)));
+    const told = await visibleAnswer(expired);
+    const unknown = await visibleAnswer(await me(nobody));
+    expect(unknown.body).toBe('{"error":{"code":"unauthenticated","requestId":"-"}}');
+    expect(JSON.parse(told.body)).toEqual({
+      error: { code: 'unauthenticated', requestId: '-', details: { reason: 'expired' } },
+    });
+    // Apart from the body and its length, nothing tells them apart.
+    const rest = ({ body: _body, headers, ...answer }: typeof told) => ({
+      ...answer,
+      headers: headers.filter(([name]) => name !== 'content-length'),
+    });
+    expect(rest(told)).toEqual(rest(unknown));
     expect(await snapshot()).toEqual(before);
   });
 
