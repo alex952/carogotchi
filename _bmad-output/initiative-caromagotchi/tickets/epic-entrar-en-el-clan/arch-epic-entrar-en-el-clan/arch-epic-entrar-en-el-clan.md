@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.1.4
+version: 1.1.5
 category: delivery
 status: final
 created: "2026-12-26"
@@ -651,6 +651,7 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 
 **Riesgos residuales de la historia 1.4** ([resultado](../tickets/story-el-pin-y-la-sesion-resisten-a-quien-no-es-su-dueno-result.md)):
 
+- **El limitador por IP no es un techo exacto.** En Workers Free el enlace funciona (pregunta respondida el 2026-12-26), pero medido en `preview` desde un cliente dejó pasar 90 peticiones seguidas y solo rechazó con ráfagas en paralelo (46 respuestas 429 de 240 con 12 a la vez y 78 de 120 por IPv4 con 8 a la vez), con 60 cada 60 s configuradas. E01-REQ-33 se cumple en su clase, no como cifra exacta; la adivinación de un PIN la acota el bloqueo por perfil.
 - **Espera o bloqueo sin suceso.** Un PIN correcto en el intento de un umbral se cuenta antes (AD-23). Si después falla el lote, la espera o el bloqueo quedan y `security_events` no dice nada.
 - **Cada lectura autorizada escribe.** Renovar sesión y pase escribe una o dos filas por petición. Queda aplazada una pregunta de diseño: renovar solo cuando `last_used_at` tenga unos minutos.
 - **Dejar fuera a una Familia.** Hasta que se puedan anular códigos y pases (historia 1.2), quien tenga un pase puede bloquear los perfiles ordinarios de una Familia en 4 h 15 min y mantener fuera al Administrador del Clan con un fallo al día.

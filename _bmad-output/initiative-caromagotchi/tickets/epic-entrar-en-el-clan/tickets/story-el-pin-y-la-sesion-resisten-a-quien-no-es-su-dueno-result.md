@@ -9,14 +9,14 @@ baseline_revision: "2d6b912"
 
 # Story 1.4 – build result
 
-The two tracks have converged, and the findings of an independent security review and of an exploratory browser QA are applied (see «Review fixes»). Every gate passes. No finding of high or medium severity is open in the code; the effect of F1 on Cloudflare can only be checked after a deploy.
+The two tracks have converged, and the findings of an independent security review and of an exploratory browser QA are applied (see «Review fixes»). Every gate passes. No finding of high or medium severity is open in the code. The effect of F1, the binding of the limiter and the operator flow were checked on `preview` on 2026-12-26 (see «Verification & AC Proof»).
 
 Contracts commit: `3db3cc4`. Implementation: `e25014e`. Acceptance tests: `167da9d`. Convergence: `c6fc8c3`. The review fixes are the commit after it.
 
 ## Open items
 
-1. Everything that needs `preview` or a real phone is NOT VERIFIED (see below).
-2. F1 needs a check on Cloudflare after the next deploy (human step 3).
+1. The phone test, the cost check in the dashboard and the seeding of invented families on `preview` are not done (see «NOT VERIFIED»).
+2. F1 is verified closed on Cloudflare (human step 3). The limiter of Cloudflare counts approximately (see «Residual risks»).
 3. The security review of the diff that the story asks for is done. Its fixes have not been reviewed by anybody else.
 
 ## Convergence
@@ -57,7 +57,7 @@ Each covering test was run against the old behaviour, by reverting or mutating t
 
 | Finding | Result | What changed | Covering test |
 |---|---|---|---|
-| F1, high: old versions of the Worker answer on URLs of their own | Fixed in the configuration; its effect is NOT VERIFIED | `preview_urls: false` and `workers_dev: true` in `wrangler.jsonc`, at the top level and in `preview`. Both keys are inherited. The configuration that the build generates for the deploy carries them | `node/worker-config.test`: no environment serves its old versions |
+| F1, high: old versions of the Worker answer on URLs of their own | Fixed; verified closed on `preview` | `preview_urls: false` and `workers_dev: true` in `wrangler.jsonc`, at the top level and in `preview`. Both keys are inherited. The configuration that the build generates for the deploy carries them | `node/worker-config.test`: no environment serves its old versions |
 | F2, medium: a stalled body backdates the clock | Fixed | `runRoute` reads the clock once, after the body | `stalled-body.test`: the wait, nine stalled logins, the shared session and the recent PIN |
 | F3, low: a wait without an event | Not changed: residual risk | – | – |
 | F4, low: four mutants survive | Tests added; the code was right | – | `rate-limit.test`: a limiter that fails, a forwarded address. `ladder.test`: choosing a PIN «sin desbloquear el perfil». `weak-pin.test`: a rejected PIN is not a recent one |
@@ -83,6 +83,7 @@ The Family code keeps «Reintentar». Redeeming counts only against the limit pe
 
 - **A wait or a block without an event (F3).** A right PIN on the attempt of a threshold is counted first (AD-23). If the batch that opens the session then fails, the wait or the block stands and `security_events` says nothing. Writing the event when a batch fails would be another write on a store that has just failed, and it would be false or repeated when the batch did commit and only its answer was lost. The cost is an owner locked without a trace.
 - **Anybody with a device pass can lock a Family out.** Ten wrong PINs, spread over the waits, block an ordinary profile in 4 h 15 min. One failure a day keeps the clan admin out. It lasts until codes and passes can be annulled, in story 1.2.
+- **The limiter is several times more permissive than configured.** On `preview`, from one client, 90 sequential requests were all let through and it began to refuse only in parallel bursts, against a configured 60 per 60 s. It refuses bursts but is not an exact ceiling, so E01-REQ-33 is met in kind only. The PIN lockout ladder remains the control that bounds PIN guessing; the guessing of Family codes rests on their 50 bits.
 - **A PIN chosen without an answer.** If the server saved the first PIN, its answer was lost and the person goes back and writes another one, the first one stays: the web receives `state_changed` and opens Casa without saying so. The design is silent about it.
 
 ### Simplification
@@ -114,24 +115,37 @@ Deferred, because they are outside the story, change behaviour or gain little:
 | ID | Implementation | Evidence | Result |
 |---|---|---|---|
 | E01-REQ-25 | `isWeakPin` and `newTemporaryPin` in `crypto.ts`, `choosePin` | `crypto.unit`: exactly the ruled list among the 10,000 PINs; unit; Journey | Pass |
-| E01-REQ-28, 84 | Reservation in `entry.ts` | Unit: failures 1 to 10; Journey: five real failures | Pass |
+| E01-REQ-28, E01-REQ-84 | Reservation in `entry.ts` | Unit: failures 1 to 10; Journey: five real failures | Pass |
 | E01-REQ-29 | same | Unit, `member` and `family_admin`; still blocked after 100 days | Pass |
 | E01-REQ-30 | same | Unit: failures 10, 11 and 12, and the instant in which the wait ends | Pass |
 | E01-REQ-31 | same | Unit: the right PIN is refused, nothing is counted | Pass |
 | E01-REQ-32 | same | Unit: 9 at once give 4 `pin_incorrect`, 5 `pin_locked` and one event | Pass |
-| E01-REQ-33 | `rate-limiter.ts`, `client-key.ts`, `wrangler.jsonc` | `rate-limiter.unit` against the local simulation; `client-key.unit`; `session-login.test` | Pass locally. Real limiter NOT VERIFIED |
-| E01-REQ-34, 85 | `session-lifetime.ts` | `session-lifetime.unit`, to the millisecond | Pass |
+| E01-REQ-33 | `rate-limiter.ts`, `client-key.ts`, `wrangler.jsonc` | `rate-limiter.unit` against the local simulation; `client-key.unit`; `session-login.test` | Pass locally. On `preview` it limits, but only approximately: met in kind, not as an exact ceiling |
+| E01-REQ-34, E01-REQ-85 | `session-lifetime.ts` | `session-lifetime.unit`, to the millisecond | Pass |
 | E01-REQ-36 | `entry.tsx` (`resume`), `use-return.ts` | Journey: from Casa and from the choice of PIN | Pass |
 | E01-REQ-54 | `login`, `access.ts`, `session-lifetime.ts` | Unit: two Members, the edge of 30 days, no revival after 31 days | Pass |
 | E01-REQ-55 | `pipeline.ts` | Unit: neither session nor pass is renewed | Pass |
 | E01-REQ-62 | `families.create` in `policy.ts` | Unit with a test route: 10 minutes, 1 ms more, and each role | Pass |
 | E01-REQ-75 | `security-log.ts`, `login`, `operator.ts` | Unit: one event for each wait, block, start and rescue, ids only | Pass |
-| E01-REQ-86, 87 | `login`, `pin-lockout.ts` | Unit; `pin-lockout.unit` | Pass |
+| E01-REQ-86, E01-REQ-87 | `login`, `pin-lockout.ts` | Unit; `pin-lockout.unit` | Pass |
 | E01-REQ-92 | `credentialIs` in the batch of `login` | Unit: retired between the check and the batch | Pass |
 | E01-REQ-97 | `pin-stop.tsx`, `choose-pin-screen.tsx`, `code-screen.tsx` | Journey: every text, mostly with injected answers | Pass |
 | E01-REQ-100 | `reservePinAttempt` | `session-login.test` | Pass |
 | E01-REQ-129 | `pin-screen.tsx` | Journey: the pad opens normal and the wait comes from the answer | Pass |
 | E01-REQ-130 | `api-client.ts` | Journey, injected: 403 and 429 without envelope; a 403 with it is not a limit | Pass |
+| INV-1 | `session-lifetime.ts`, `pipeline.ts` | `pin-session/session-lifetime.test`: an expired session is refused by every route that needs a session (E01-REQ-36) | Pass |
+| INV-6 | `security-log.ts`, `client-key.ts` | `pin-session/security-log.test`: the stored rows hold no PIN, code, name or address; `pin-session/rate-limit.test`: the address is stored and logged nowhere | Pass |
+| INV-10 | Reservation in `entry.ts`, `credentialIs` in the batch of `login` | `pin-session/concurrency.test`: simultaneous attempts are counted on the server; `pin-session/login-commit.test`: a Member retired or a PIN changed before the commit opens nothing | Pass |
+
+Checks on `preview`, 2026-12-26:
+
+After CI deployed commit `895d847`; the `gates` and `preview` jobs passed.
+
+| Check | Observed |
+|---|---|
+| Version URLs (F1) | Before the deploy, version `bec9ba63` answered 200 on `/api/health` at its own version URL. After it, with `preview_urls: false`, `bec9ba63`, `7e0f284b` and the newest version answer 404 on their version URLs, and the main `workers.dev` address answers 200. Verified closed |
+| Limiter binding on Workers Free (E01-REQ-33) | Cloudflare accepted it at deploy and it limits, approximately. From one client, to `POST /api/device-pass/redeem`: 90 sequential requests, all 401; then 240 with 12 in parallel, 194 answers 401 and 46 answers 429; then 120 over IPv4 only with 8 in parallel, 42 answers 401 and 78 answers 429, under a key apart from the IPv6 /64 one |
+| Operator flow and security log (E01-REQ-75) | A temporary operator token was set, the Clan bootstrapped (201), the token deleted and the same call then answered 404. `security_events` held exactly one row, of type `clan_bootstrapped` |
 
 Before the convergence, fourteen rules were broken one at a time in the API code. Each made a unit test fail; the one of the rescue event did so only after its test was added.
 
@@ -139,10 +153,11 @@ The acceptance tests in `apps/api/test/pin-session/` and `e2e/specs/pin-session.
 
 ## NOT VERIFIED
 
-- The real limiter of Cloudflare, that the Free plan accepts its binding, and that `CF-Connecting-IP` arrives as expected. An offline `wrangler deploy --dry-run` for `preview` lists the binding.
+- The phone test on `preview` with Safari and with Chrome: a weak PIN refused, and five wrong PINs and then «Prueba en 15 minutos».
+- That the limiter shows no cost in the Cloudflare dashboard (a person has to look).
+- The seeding of invented families on `preview`, which needs the pepper that the product owner holds.
 - The waits, the block and the short session on `preview`.
 - Safari, real phones and the timers of a phone that sleeps.
-- That the URLs of the old versions stop answering (F1).
 - A screen reader on the new messages. Text at 200 % is tested only in Chromium, for the messages of a stopped pad and of a failure.
 
 ## Deferred
