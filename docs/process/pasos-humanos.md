@@ -2,7 +2,7 @@
 
 Cola única de los pasos que solo puede hacer una persona, según la sección «Pasos humanos» de `docs/process/epic-loop.md`.
 
-**Historias `built` sin verificar en un entorno real: 0. El tope es 2.** Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo, que no bloquean el loop.
+**Historias `built` sin verificar en un entorno real: 1 (la 1.7). El tope es 2.** Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo, que no bloquean el loop.
 
 **Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6) y a poder anular códigos (historia 1.2) y restablecer PIN (historia 1.3).
 
@@ -90,3 +90,18 @@ for i in $(seq 1 90); do
     -H "Origin: $PREVIEW_ORIGIN" -H 'Content-Type: application/json' -d '{"code":"zzzzzzzzzz"}'
 done | sort | uniq -c
 ```
+
+## Historia 1.7 – Los avisos de entrada se entienden a la primera
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-los-avisos-de-entrada-se-entienden-a-la-primera-result.md`.
+
+Los pasos 2 a 6 van en este orden. El push vacía la D1 de `preview`. En el móvil se usan solo datos inventados.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Reconocer lo que revela `attemptsLeft`, o pedir otra respuesta. Recomendación del orquestador: aceptar | Las «Notes» de la épica E01 y el apartado «Residual risks» del archivo de resultado | Cerrar la decisión provisional | pendiente |
+| 2. Hacer el push y esperar a que termine el job `preview` | GitHub Actions | El despliegue de la historia | pendiente |
+| 3. Arrancar de nuevo el Clan: pasos 1 a 3 de la historia 1.5. Hasta que se construya la historia 1.8, quitar `clanName` del `curl`, porque el arranque lo rechaza | Sección de la historia 1.5 | Los pasos 4 y 5 | pendiente |
+| 4. En un móvil, con Safari y con Chrome: entrar con el PIN temporal, escribir `1234` como PIN nuevo y ver «Muy fácil. Elige otro.» a la primera, con la pista a la vista. Elegir otro y «Salir». Fallar el PIN cuatro veces y leer «Te quedan 2 intentos» y «Te queda 1 intento». Activar el modo avión y ver la banda con su icono, sin nada atenuado | La URL de `preview` | La verificación real de la historia | pendiente |
+| 5. Con el texto del sistema al máximo: entrar con el PIN elegido en el paso 4 (pone a cero los fallos), «Salir» y repetir las cuatro entradas erróneas. Las teclas del PIN no se mueven | La URL de `preview` | La verificación real con texto grande | pendiente |
+| 6. Borrar el secreto de operador | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview`, y comprobar el 404 como en el paso 6 de la historia 1.5 | Cerrar las rutas de operador | pendiente |

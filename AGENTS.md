@@ -1,4 +1,4 @@
-<!-- Verified 2026-12-26 against c014ab7. -->
+<!-- Verified 2026-12-27 against fcfebe4. -->
 
 # Caromagotchi
 
@@ -53,7 +53,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 
 ## Known pitfalls
 
-- The browser tests (`pnpm e2e`, `pnpm e2e:preview`) reset the clan admin's PIN and family code in the local database and close that admin's sessions; they also start waits, expire sessions and add blocked profiles there. Do not run them against a dev server someone is using.
+- The browser tests (`pnpm e2e`, `pnpm e2e:preview`) reset the clan admin's PIN and family code in the local database and close that admin's sessions; they also start waits, expire sessions and add a second profile and blocked profiles there. Do not run them against a dev server someone is using.
 - The Worker does not start without a valid `AUTH_PEPPER`. `pnpm dev` never overwrites an existing `apps/api/.dev.vars`, so add new variables from `.dev.vars.example` by hand.
 - The dev server sends the production CSP (`default-src 'self'`). Link CSS from `apps/web/index.html`: a CSS import from TypeScript is blocked in dev.
 - `pnpm preview` builds with `LOCAL_PREVIEW=1`, which makes `apps/web/vite.config.ts` set `PUBLIC_ORIGIN` to port 4173. A plain `pnpm build` keeps port 5173, so an `Origin` check on `POST` (AD-14) would reject requests if you serve that build locally.
@@ -62,5 +62,8 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 - Biome checks Markdown only under `apps/`, `packages/` and `e2e/`, so a hand-edited table there can fail `pnpm lint`. Format the touched file with `pnpm exec biome format --write <file>`.
 - WebKit (Safari) drops `__Host-` cookies over plain `http://localhost`: test local sign-in in Chromium or Firefox and check Safari on `preview`.
 - The web never re-sends a login, neither by itself nor with «Reintentar»: the API counts each one as a PIN attempt before checking it. Do not add a retry to it. Choosing a PIN and redeeming a family code do keep «Reintentar».
+- The PIN digits and pad are `position: sticky` at the bottom of the window (`.pin-dock` in `apps/web/src/app/styles.css`), except in windows less than 480 px high. A browser test that scrolls to something must allow for the pad covering it, and nothing that appears or goes away may move a key.
+- Browser tests check that a PIN message is in view with `expectInView` (`e2e/support/pin-session.ts`), which also fails when something covers the message.
+- The weak PIN rule lives only in `packages/contracts/src/pin.ts`, used by the web, the API and `pnpm seed:invented`. That file imports nothing, because the seeding script loads it in plain Node.
 - Keep `preview_urls: false` and `workers_dev: true` in every environment of `apps/api/wrangler.jsonc`: otherwise each uploaded version stays reachable on its own public URL against the same database. The repository and its CI logs are public, and deploy logs print version ids.
 - The local limiter allows 60 sign-in requests (`redeem` and `login` together) per minute per client address. The browser tests send a distinct invented address per test for that reason (`useOwnAddress` in `e2e/support/client.ts`). A new environment in `wrangler.jsonc` needs its own `ratelimits` entry.

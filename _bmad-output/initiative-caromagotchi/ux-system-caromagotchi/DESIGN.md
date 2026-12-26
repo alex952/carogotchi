@@ -3,7 +3,7 @@ name: Caromagotchi
 description: Consola de mascotas de bolsillo, cálida y juguetona, en pixel art original con una paleta única de 16 colores.
 status: final
 created: "2026-12-26"
-updated: "2026-12-26"
+updated: "2026-12-27"
 colors:
   ink: '#2B2233'
   night: '#4A3B5C'
@@ -140,7 +140,7 @@ El color nunca es la única señal: cada estado, rareza y aviso lleva además ic
 - **Cifras** (`number`): toda cifra que muestre la interfaz (teclas de PIN, contadores, estadísticas, niveles y las que aparezcan dentro de un título o un nombre) va en Atkinson Hyperlegible negrita. Motivo: el product owner probó el teclado de PIN el 2026-12-26 y las cifras no se leían en la fuente de píxeles.
 - **Atkinson Hyperlegible** (`body`, `label`): todo lo que se lee. Mínimo 14 px.
 - Ambas fuentes se sirven desde la propia aplicación (licencia OFL), sin peticiones a terceros. [ASSUMPTION: A-UX-1]
-- Tamaños en `rem` equivalentes a los px indicados, para respetar el zoom y el tamaño de texto del sistema hasta 200 %. Excepción: con el texto al 200 % en pantallas estrechas, el título `display`, el campo del código y «Borrar» crecen solo hasta donde caben en una línea; «Borrar», nunca por debajo de 14 px.
+- Tamaños en `rem` equivalentes a los px indicados, para respetar el zoom y el tamaño de texto del sistema hasta 200 %. Excepción: con el texto al 200 % en pantallas estrechas, el título `display`, el campo del código y «Borrar» crecen solo hasta donde caben en una línea; «Borrar», nunca por debajo de 14 px, y el interlineado del título encoge con sus letras. Otra excepción, en px y no en `rem`: el alto de las teclas de PIN (64 px) y el relleno de las tarjetas de mensaje (8 px arriba y abajo, 12 px a los lados), para que con texto grande quede sitio para las palabras. Motivo: con el texto al 200 %, un mensaje que desaparecía hacía que las teclas se movieran bajo el dedo ([Teclado de PIN](./EXPERIENCE.md#component-patterns)). Una tecla de PIN solo crece si su cifra no cabe.
 - Sin mayúsculas sostenidas: cuestan más a quien aprende a leer.
 
 ## Layout & Spacing
@@ -179,7 +179,7 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px |
 | `card` | Fila o ficha de Miembro, Carogotchi, entrada del Muro o especie |
 | `sheet` | Sube desde abajo, altura máxima 80 %, título `title` y botón cerrar de 48 px |
-| `pin-key` | Teclado 3×4 propio. Los dígitos escritos se ven como cuadrados rellenos. Tecla desactivada: fondo `mist`, borde discontinuo y sin sombra. Con los cuatro dígitos escritos se desactivan las cifras, no «Borrar» |
+| `pin-key` | Teclado 3×4 propio. Los dígitos escritos se ven como cuadrados rellenos. Tecla desactivada: fondo `mist`, borde discontinuo y sin sombra. Con los cuatro dígitos escritos se desactivan las cifras, no «Borrar». Alto de tecla de 64 px fijos, no en `rem`. Los cuadrados y el teclado van fijos abajo sobre fondo `paper`; en una ventana de menos de 480 px de alto se desplazan con la página |
 | `toast` | Una línea con icono, sobre la barra de pestañas |
 | `focus-ring` | Contorno de 4 px separado 2 px: `sea` sobre claro, `ink` sobre `coral`, `sun` sobre `night` o `ink` |
 | Rareza | 1 estrella «Común», 2 «Rara», 3 «Muy rara», 2 corazones enlazados «De amistad». Forma, número y palabra, además de color |
@@ -225,7 +225,7 @@ Respuesta de trabajo a la pregunta OQ-2 del PRD, **pendiente de confirmación de
 
 **Presupuesto de arte:** 8 especies × 40 fotogramas (8 huevo, 16 cría, 16 adulto) = **320 fotogramas** en 24 hojas. Además, iconos 16×16: 5 cuidados, 4 estadísticas, 5 pestañas, 6 Emotes y unos 9 Objetos (29), más unas 8 capas de efecto.
 
-Además, un icono pequeño de señal tachada para la banda «No hay conexión»: arte provisional, como los demás iconos.
+Además, un icono de señal tachada para la banda «No hay conexión»: cuatro barras que suben, en `cream`, y una cruz aparte en la esquina que dejan libre, en `coral`, sobre la rejilla de 16 px y a ×2. No crece con el tamaño del texto. Arte provisional, como los demás iconos.
 
 ## Do's and Don'ts
 

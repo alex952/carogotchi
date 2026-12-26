@@ -2,11 +2,11 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.8
+version: 1.4.9
 category: delivery
 status: final
 created: "2026-12-26"
-updated: "2026-12-26"
+updated: "2026-12-27"
 sources:
   - ../initiative-caromagotchi.md
   - ../prd-caromagotchi/prd-caromagotchi.md
@@ -367,7 +367,7 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 | Bloqueado hasta un restablecimiento, incluido el fallo que lo causa | `pin_locked` 423 | `{ "reason": "reset", "resetBy": "family" \| "clan" }` |
 | Límite por IP | `rate_limited` 429 | `{ "retryAfterSeconds": 60 }`; se comprueba antes que nada y no menciona perfil |
 
-- `attemptsLeft` va solo en la respuesta de `session.login` a un PIN erróneo ya contado en la reserva: vale 2 tras el tercer fallo seguido y 1 tras el cuarto, calculado con el contador que devuelve la reserva. Tras los dos primeros no va. Desde el quinto, cada fallo inicia ya una espera o un bloqueo y responde `pin_locked`, así que no queda nada que avisar, tampoco al terminar una espera. No va nunca durante una espera o un bloqueo (`pin_locked`), con un perfil inexistente, retirado o de otra Familia (`not_found`), en el PIN escrito dentro de una sesión, ni en ninguna otra respuesta, incluido el `pin_incorrect` de un PIN cambiado mientras se abría la sesión. No revela nada nuevo: quien tiene el dispositivo puede contar sus propios fallos.
+- `attemptsLeft` va solo en la respuesta de `session.login` a un PIN erróneo ya contado en la reserva: vale 2 tras el tercer fallo seguido y 1 tras el cuarto, calculado con el contador que devuelve la reserva. Tras los dos primeros no va. Desde el quinto, cada fallo inicia ya una espera o un bloqueo y responde `pin_locked`, así que no queda nada que avisar, tampoco al terminar una espera. No va nunca durante una espera o un bloqueo (`pin_locked`), con un perfil inexistente, retirado o de otra Familia (`not_found`), en el PIN escrito dentro de una sesión, ni en ninguna otra respuesta, incluido el `pin_incorrect` de un PIN cambiado mientras se abría la sesión. Revela a quien tenga un pase válido de la Familia y envíe un PIN erróneo si ese perfil acumula exactamente tres o cuatro fallos seguidos, sumados los de todos los dispositivos y personas, y, comparando respuestas en el tiempo, si alguien entró bien entre medias; no revela el rol, ni quién falló ni cuándo.
 - `resetBy` vale `clan` si el perfil es de un administrador, para que la web indique a quién pedir ayuda. Es `family` en los demás.
 - No hay consulta del estado de bloqueo. El cliente conoce la espera que queda solo por la respuesta a un intento; un intento hecho durante el bloqueo no cuenta. Al abrir la pantalla de PIN, la web muestra el teclado normal.
 
@@ -382,7 +382,7 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 - **Rule:**
   - La sesión es un token aleatorio de 256 bits en la cookie `__Host-session` con `HttpOnly`, `Secure`, `SameSite=Strict` y `Path=/`. D1 guarda su SHA-256. La web nunca guarda tokens en `localStorage`.
   - El servidor lee de D1 el rol y el estado del Miembro en cada petición.
-  - En una acción que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión presentada existe, su Miembro sigue activo y ha superado uno de sus límites de vida. En cualquier otro caso no lleva `details`: sin sesión, token desconocido, o sesión cerrada por cambio de rol, cierre de sesiones de la Familia, restablecimiento de PIN, quinto fallo dentro de la sesión, salida o una entrada posterior. No es un oráculo: solo puede recibirlo quien tiene la cookie de esa sesión. Una sesión caducada que la limpieza ya borró no se distingue.
+  - En una acción que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión presentada existe, su Miembro sigue activo y ha superado uno de sus límites de vida. En cualquier otro caso no lleva `details`: sin sesión, token desconocido, o sesión cerrada por cambio de rol, cierre de sesiones de la Familia, restablecimiento de PIN, quinto fallo dentro de la sesión, salida o una entrada posterior. No es un oráculo: solo puede recibirlo quien tiene la cookie de esa sesión, que con él sabe que la sesión sigue existiendo, que su Miembro está activo y que ha pasado algún límite y, al repetir la petición, cuándo se borra o se retira al Miembro. Una sesión caducada que la limpieza ya borró no se distingue.
   - En un dispositivo personal, la sesión caduca a los 90 días sin uso y a los 365 de crearse.
   - Un dispositivo es compartido cuando 2 o más Miembros han entrado con su pase en los últimos 30 días. En él, la sesión caduca a los 30 minutos sin uso, también la ya abierta. Un pase que sustituye en el mismo dispositivo a uno anulado o liberado hereda ese historial (AD-12).
   - Solo renuevan la sesión los comandos y la navegación del Miembro. Los refrescos automáticos llevan la cabecera `X-Refresh: auto` y no la renuevan.

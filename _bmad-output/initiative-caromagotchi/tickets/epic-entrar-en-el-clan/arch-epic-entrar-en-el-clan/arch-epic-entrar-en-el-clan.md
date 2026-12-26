@@ -2,11 +2,11 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.3.0
+version: 1.4.0
 category: delivery
 status: final
 created: "2026-12-26"
-updated: "2026-12-26"
+updated: "2026-12-27"
 sources:
   - ../epic-entrar-en-el-clan.md
   - ../tickets/story-la-plataforma-portable-despliega-en-preview.md
@@ -120,7 +120,7 @@ Las 29 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 - **Cambiar el nombre del Clan (historia 1.2):** `POST /api/clan/rename`, solo del Administrador del Clan y con PIN reciente. La web vuelve a leer `Me` o usa el `clanName` de la respuesta.
 - **Código mal formado:** `redeem` responde `family_code_invalid`, no `validation_failed`, si el texto normalizado no tiene 10 caracteres del alfabeto.
 - **Qué falta cuando llega `unauthenticated`:** en las rutas de pase (`profiles.*` y `session.login`) falta un pase vigente y la web va a «Código de Familia». En las demás falta la sesión: la web pide `GET /api/profiles` y va al PIN del último perfil si sigue en la lista, o a «Elegir perfil» si no está (E01-REQ-36, E01-REQ-137, E01-REQ-142). La web recuerda solo el id del último perfil, en memoria: tras recargar la página, a «Elegir perfil».
-- **Sesión caducada (historia 1.7):** en una ruta que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión de la cookie existe, su Miembro sigue activo y ha superado un límite de vida ([AD-14](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)). La web guarda ese motivo hasta la pantalla de PIN, aunque entre medias pida `GET /api/profiles`.
+- **Sesión caducada (historia 1.7):** en una ruta que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión de la cookie existe, su Miembro sigue activo y ha superado un límite de vida ([AD-14](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)). La web guarda ese motivo hasta la pantalla de PIN, aunque entre medias pida `GET /api/profiles`. Solo lo enseña si la sesión que caducó es seguro la que esa pestaña confirmó por última vez: las pestañas de un navegador se avisan en memoria (`BroadcastChannel`, sin guardar nada) al canjear un código, probar un PIN o salir, y si otra lo ha hecho no hay línea hasta que esta vuelva a entrar o se recargue.
 - **«Anular y emitir otro»:** son dos llamadas. Si falla la segunda, la Familia queda sin código y la pantalla ofrece «Emitir código».
 - **Cerrar sesiones de una Familia** incluye la del propio Administrador del Clan si es la suya.
 - **Rescate con código:** `reset-clan-admin` admite `issueFamilyCode: true` y devuelve entonces un código nuevo de la Familia del Administrador del Clan. Sin esa opción, el rescate no sirve a quien se ha quedado también sin código y sin pase: por ejemplo, tras anular el código de su propia Familia, perder el móvil o cambiar el pepper. Sustituir el código conserva los pases ya concedidos.
@@ -673,6 +673,12 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 - **Miembro bloqueado.** Hasta la ruta de restablecimiento (historia 1.3), solo lo restablece el operador en la base de datos.
 - **PIN elegido sin respuesta.** Si se guardó y la respuesta se perdió, queda ese PIN aunque la persona escriba después otro distinto.
 - **PIN con forma de cumpleaños.** 344 de los 9 763 valores aceptados se leen como una fecha de día y mes; un PIN así no dura en un dispositivo compartido y muy usado.
+
+**Riesgos residuales de la historia 1.7** ([resultado](../tickets/story-los-avisos-de-entrada-se-entienden-a-la-primera-result.md)):
+
+- **Lo que dice `attemptsLeft`.** Quien tenga un pase válido de la Familia y envíe un PIN erróneo para un perfil activo sabe si ese perfil acumula exactamente tres o cuatro fallos seguidos, sumados los de todos los dispositivos y personas (sin `details` son uno o dos, o el PIN cambió durante el intento), y, comparando respuestas en el tiempo, si alguien entró bien entre medias. No revela el rol, ni quién falló ni cuándo. Antes ya se podían hacer cuatro intentos en silencio por cada entrada del dueño. El reconocimiento del product owner está pendiente ([Notes de la épica](../epic-entrar-en-el-clan.md#notes)).
+- **Lo que dice `reason: "expired"`.** Solo quien tiene la cookie de esa sesión sabe que la sesión sigue existiendo, que su Miembro está activo y que ha pasado algún límite y, al repetir la petición, cuándo se borra o se retira al Miembro. Dura hasta que se borra la fila; la limpieza semanal llega con la historia 1.6.
+- **Otra pestaña.** Tras un canje, un intento de PIN o una salida en otra pestaña no se ve la línea, aunque la sesión caducada fuera la propia: sin certeza, no hay línea.
 
 ## Spine impact and deferred
 

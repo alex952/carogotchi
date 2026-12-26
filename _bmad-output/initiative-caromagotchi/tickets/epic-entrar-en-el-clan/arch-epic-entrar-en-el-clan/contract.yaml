@@ -1,15 +1,15 @@
 openapi: 3.1.0
-info: {title: Caromagotchi – API de E01, version: 1.2.0, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
+info: {title: Caromagotchi – API de E01, version: 1.2.1, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
     Las reglas que un esquema no expresa están allí. Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es
     otro, forbidden. Toda respuesta de /api lleva Cache-Control: no-store. x-action es el nombre en http/policy.ts,
     x-story la historia que crea la ruta y x-codes los códigos posibles por estado. Los ejemplos de petición son
     válidos: el recorrido de todas las rutas (E01-REQ-93) los usa. El límite por IP de redeem
     y login es un solo contador de 60 peticiones cada 60 s, por IPv4 completa o prefijo IPv6 /64 (una IPv4 escrita como
     IPv6 cuenta como IPv4; nunca se usan cabeceras de reenvío); si el limitador falla, internal 500. En una ruta que
-    exige sesión, unauthenticated lleva details (UnauthenticatedDetails) solo si la sesión de la cookie existe y ha
-    superado un límite de vida.'}
+    exige sesión, unauthenticated lleva details (UnauthenticatedDetails) solo si la sesión de la cookie existe, su
+    Miembro sigue activo y ha superado un límite de vida.'}
 x-status: final
-x-updated: '2026-12-26'
+x-updated: '2026-12-27'
 servers:
 - {url: /}
 paths:
