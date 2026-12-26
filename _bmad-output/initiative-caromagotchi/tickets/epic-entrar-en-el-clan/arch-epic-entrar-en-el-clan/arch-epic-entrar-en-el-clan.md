@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.2.0
+version: 1.3.0
 category: delivery
 status: final
 created: "2026-12-26"
@@ -13,6 +13,7 @@ sources:
   - ../tickets/story-el-administrador-del-clan-abre-el-juego-y-entra-con-su-pin.md
   - ../tickets/story-el-pin-y-la-sesion-resisten-a-quien-no-es-su-dueno.md
   - ../tickets/story-los-avisos-de-entrada-se-entienden-a-la-primera.md
+  - ../tickets/story-el-clan-tiene-el-nombre-que-le-pone-quien-lo-instala.md
   - ../tickets/story-cada-familia-entra-desde-su-movil.md
   - ../tickets/story-el-administrador-de-familia-gestiona-a-los-suyos.md
   - ../tickets/story-el-juego-abre-en-produccion-con-copias-y-vigilancia.md
@@ -64,7 +65,7 @@ Leído en este worktree el 2026-12-26, con la historia 1.1 aún en construcción
 | Costura de 1.1 | Lo que ya hace | Lo que amplía esta épica |
 |---|---|---|
 | `packages/contracts/src/errors.ts` | Todos los códigos y su estado HTTP, `details` opcional | Nada: E01 no añade códigos |
-| `apps/api/src/http/policy.ts` | `authorise(actor, action, resource): boolean`, deniega por defecto | Las 27 acciones que faltan y el motivo de cada negativa (AD-26) |
+| `apps/api/src/http/policy.ts` | `authorise(actor, action, resource): boolean`, deniega por defecto | Las 28 acciones que faltan y el motivo de cada negativa (AD-26) |
 | `apps/api/src/http/routes.ts` | Registra rutas con `action`; sin ella no arranca | Resolución del recurso `{id}` antes de decidir |
 | `apps/api/src/http/app.ts` | Actor siempre anónimo, registro sin datos personales, CSP | Comprobación de `Origin`, resolución del actor, `Cache-Control: no-store` en `/api` |
 | `apps/api/src/http/platform-ports.ts` | `AppConfig.publicOrigin`, `RateLimiter.limit(key)` | `authPepper`, `operatorToken` opcional, `Clock` y `clientKey(request)` |
@@ -79,7 +80,7 @@ Consecuencia directa: **ninguna ruta responde 204**. Las que no devuelven datos 
 
 ### Rutas
 
-Las 28 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre en `policy.ts`, `x-codes` los códigos posibles y `example` una petición válida para el recorrido de todas las rutas (E01-REQ-93).
+Las 29 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre en `policy.ts`, `x-codes` los códigos posibles y `example` una petición válida para el recorrido de todas las rutas (E01-REQ-93).
 
 | Ruta | Acción | Quién | Historia |
 |---|---|---|---|
@@ -97,6 +98,7 @@ Las 28 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 | `POST /api/me/profile` | `me.updateProfile` | Sesión | 1.2 |
 | `POST /api/me/pin/verify` | `me.verifyPin` | Sesión | 1.2 |
 | `POST /api/me/pin/change` | `me.changePin` | Sesión | 1.2 |
+| `POST /api/clan/rename` | `clan.rename` | Administrador del Clan | 1.2 |
 | `GET /api/admin/families` | `families.listForAdmin` | Administrador del Clan | 1.2 |
 | `POST /api/families` | `families.create` | Administrador del Clan | 1.2 |
 | `POST /api/families/{id}/code/issue` | `familyCode.issue` | Administrador del Clan | 1.2 |
@@ -114,7 +116,8 @@ Las 28 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 
 **Reglas que el esquema no expresa**
 
-- **Nombre del Clan (historia 1.2):** `bootstrap` exige `clanName`, con la regla de `DisplayName` y la normalización de AD-28, lo guarda en `clans.name` y lo devuelve. La web lo recibe en `clanName` de `Me`; no hay ninguna ruta nueva y ninguna respuesta sin sesión lo lleva (INV-1). El código no tiene ningún nombre de Clan propio. La columna ya existe: no hay migración.
+- **Nombre del Clan (historia 1.8):** `bootstrap` exige `clanName`, con la regla de `GroupName` (AD-28), lo guarda en `clans.name` y lo devuelve. La web lo recibe en `clanName` de `Me`; ninguna respuesta sin sesión lo lleva (INV-1). El código no tiene ningún nombre de Clan propio. La columna ya existe y no limita la longitud: no hay migración.
+- **Cambiar el nombre del Clan (historia 1.2):** `POST /api/clan/rename`, solo del Administrador del Clan y con PIN reciente. La web vuelve a leer `Me` o usa el `clanName` de la respuesta.
 - **Código mal formado:** `redeem` responde `family_code_invalid`, no `validation_failed`, si el texto normalizado no tiene 10 caracteres del alfabeto.
 - **Qué falta cuando llega `unauthenticated`:** en las rutas de pase (`profiles.*` y `session.login`) falta un pase vigente y la web va a «Código de Familia». En las demás falta la sesión: la web pide `GET /api/profiles` y va al PIN del último perfil si sigue en la lista, o a «Elegir perfil» si no está (E01-REQ-36, E01-REQ-137, E01-REQ-142). La web recuerda solo el id del último perfil, en memoria: tras recargar la página, a «Elegir perfil».
 - **Sesión caducada (historia 1.7):** en una ruta que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión de la cookie existe, su Miembro sigue activo y ha superado un límite de vida ([AD-14](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)). La web guarda ese motivo hasta la pantalla de PIN, aunque entre medias pida `GET /api/profiles`.
@@ -140,6 +143,7 @@ Todo lo que no aparece se deniega. «Propia» es la Familia del actor. Una celda
 | `familyMembers.add` | `unauthenticated` | `forbidden` | Propia; otra, `forbidden` | Todas | Sí |
 | `member.rename`, `member.resetPin`, `member.retire` | `unauthenticated` | `forbidden` | Rol `member` de la propia; otro caso, `forbidden` | Cualquiera menos sí mismo | Sí |
 | `member.setRole` | `unauthenticated` | `forbidden` | `forbidden` | Cualquiera menos sí mismo | Sí |
+| `clan.rename` | `unauthenticated` | `forbidden` | `forbidden` | Sí | Sí |
 | `families.listForAdmin` | `unauthenticated` | `forbidden` | `forbidden` | Sí | No |
 | `retiredMembers.list` | `unauthenticated` | `forbidden` | `forbidden` | Sí | Sí |
 | `member.reactivate` | `unauthenticated` | `forbidden` | `forbidden` | Retirados; un activo, `state_changed` | Sí |
@@ -160,7 +164,8 @@ El paso 0 se confirma antes de abrir las pistas de pruebas y de implementación.
 | 1.5 | `0002_clan_access` | `auth.ts`: canje, perfiles, entrada, `Me`, elegir PIN. `clan.ts`: nombre, avatar, rol y operador | Migración, esquemas, 8 rutas, `authPepper`, `operatorToken`, `Clock`, guardas `statusIs` y `credentialIs`, módulo criptográfico (AD-27) y siembra de Miembro con PIN |
 | 1.4 | `0003_pin_session_security` | `auth.ts`: `details` de `pin_locked` y `rate_limited` | Migración, esquemas, `clientKey`, enlace del limitador y tipos de suceso |
 | 1.7 | Ninguna | `auth.ts`: `details` de `pin_incorrect` y de `unauthenticated`. `pin.ts`: regla de PIN débil (AD-27) | Esquemas y la regla compartida; ninguna ruta nueva |
-| 1.2 | Ninguna | `auth.ts`: alta, verificar y cambiar PIN. `clan.ts`: Familias, códigos, rol y lista de Miembros | Esquemas, 12 rutas, guardas `memberActive` y `activeMembersBelow` |
+| 1.8 | Ninguna | `clan.ts`: `GroupName` y `clanName` en el arranque. `auth.ts`: `clanName` en `Me` | Esquemas; ninguna ruta nueva |
+| 1.2 | Ninguna | `auth.ts`: alta, verificar y cambiar PIN. `clan.ts`: Familias, códigos, rol, lista de Miembros y nombre del Clan | Esquemas, 13 rutas, guardas `memberActive` y `activeMembersBelow` |
 | 1.3 | `0004_member_retirements` | `clan.ts`: alta por administrador, renombrar, PIN temporal, retirados y reactivar | Migración, esquemas y 6 rutas |
 | 1.6 | Ninguna | `client-errors.ts` | Esquema, 1 ruta y el SQL de limpieza en un archivo que ejecutan el flujo y la prueba |
 
@@ -323,7 +328,7 @@ El número es el previsto; vale el siguiente libre al escribirla (AD-19). Si una
 
 | Columna o índice | Regla |
 |---|---|
-| `clans.name` | El `clanName` que da el operador al arrancar, normalizado (AD-28). Sin migración de datos: no existe base de producción |
+| `clans.name` | El `clanName` que da el operador al arrancar, o el que pone después el Administrador del Clan, normalizado (AD-28), de 1 a 24 caracteres como `families.name`. Sin migración de datos: no existe base de producción |
 | `clans.singleton` | Siempre 1. Su clave única hace imposible un segundo Clan aunque dos arranques coincidan |
 | `members_active_name` | Nombres distintos entre los activos de una Familia. Un nombre retirado queda libre |
 | `members_one_clan_admin` | Un solo Administrador del Clan |
@@ -493,6 +498,7 @@ RETURNING role, pin_salt, pin_hmac, pin_temporary, pin_failed_count, pin_locked_
 | `me.verifyPin` | `credentialIs` | En la sesión actual, `pin_failed_count = 0` y `pin_verified_at = now` |
 | `session.logout` | Ninguna | Borrar la sesión de la cookie |
 | `me.updateProfile` | `memberActive`, `versionIs` del Miembro | Cambiar nombre o avatar |
+| `clan.rename` | `actor` | Cambiar `clans.name` y sumar 1 a su `version`; anotar `clan_renamed` |
 | `families.create` | `actor` | Insertar Familia y código |
 | `familyCode.issue` | `actor`, `versionIs` de la Familia | Código vigente a `replaced`; insertar otro; sumar 1 a la Familia |
 | `familyCode.annul` | `actor`, `versionIs` de la Familia | Código a `annulled`; todos los pases de la Familia a `annulled`, conservando `ended_at` si lo tenían; sumar 1 a la Familia |
@@ -593,9 +599,9 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 
 ### AD-28 – Normalización de nombres y códigos
 
-- **Binds:** 1.5, 1.2, 1.3, E02
+- **Binds:** 1.5, 1.8, 1.2, 1.3, E02
 - **Prevents:** dos perfiles que se leen igual o un código correcto rechazado por cómo se escribe.
-- **Rule:** El esquema compartido normaliza el nombre: NFC, sin espacios en los extremos, espacios seguidos en uno y `’` en `'`. Después exige de 1 a 12 puntos de código de `\p{L}`, `\p{N}`, espacio, guion o apóstrofo. El servidor guarda el nombre normalizado. Para el código, el servidor quita espacios y guiones, pasa a mayúsculas y lee `O` como `0` e `I` y `L` como `1`, como define Base32 de Crockford.
+- **Rule:** El esquema compartido normaliza el nombre: NFC, sin espacios en los extremos, espacios seguidos en uno y `’` en `'`. Después exige puntos de código de `\p{L}`, `\p{N}`, espacio, guion o apóstrofo: de 1 a 12 en nombres de Miembro y de Carogotchi y de 1 a 24 en nombres de Clan y de Familia (E01-REQ-166). El servidor guarda el nombre normalizado. Para el código, el servidor quita espacios y guiones, pasa a mayúsculas y lee `O` como `0` e `I` y `L` como `1`, como define Base32 de Crockford.
 - **Enmienda del 2026-12-26 (revisión de seguridad de 1.5):** el esquema rechaza todo nombre con un punto de código que Unicode marca como ignorable por defecto (`Default_Ignorable_Code_Point`, como U+3164, U+115F o U+1160), y con ello el que quedaría vacío sin ellos: cuentan como letras, pero no se ven.
 
 ### AD-29 – La sesión con PIN temporal se limita por el estado del Miembro
@@ -614,12 +620,12 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 
 - **Binds:** 1.4, 1.2, 1.3
 - **Prevents:** filas que unos leen como «quién lo hizo» y otros como «a quién».
-- **Rule:** `member_id` es el Miembro **afectado** y `family_id`, su Familia o la Familia gestionada. `device_pass_id` es el pase desde el que llegó la petición. Un dato que no aplica queda en `NULL`. Los tipos forman una lista cerrada en `features/clan`.
+- **Rule:** `member_id` es el Miembro **afectado** y `family_id`, su Familia o la Familia gestionada. `device_pass_id` es el pase desde el que llegó la petición. Un dato que no aplica queda en `NULL`; en `clan_renamed`, `member_id` y `family_id`. Los tipos forman una lista cerrada en `features/clan`.
 
 | Historia | Tipos |
 |---|---|
 | 1.4 | `pin_wait_started`, `pin_blocked`, `clan_bootstrapped`, `clan_admin_pin_reset` |
-| 1.2 | `family_created`, `family_code_issued`, `family_code_annulled`, `family_sessions_closed`, `member_role_changed`, `member_joined` |
+| 1.2 | `family_created`, `family_code_issued`, `family_code_annulled`, `family_sessions_closed`, `member_role_changed`, `member_joined`, `clan_renamed` |
 | 1.3 | `member_added`, `member_renamed`, `member_pin_reset`, `member_retired`, `member_reactivated` |
 
 ### Secretos y cookies
