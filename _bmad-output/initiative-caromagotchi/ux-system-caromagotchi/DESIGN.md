@@ -23,17 +23,17 @@ colors:
   grape: '#7B4FA6'
 typography:
   display:
-    fontFamily: "'Pixelify Sans', 'Courier New', monospace"
-    fontSize: 28px
-    fontWeight: 700
-    lineHeight: 32px
+    fontFamily: "'Jersey 20', 'Courier New', monospace"
+    fontSize: 34px
+    fontWeight: 400
+    lineHeight: 40px
   title:
-    fontFamily: "'Pixelify Sans', 'Courier New', monospace"
-    fontSize: 20px
-    fontWeight: 600
-    lineHeight: 24px
+    fontFamily: "'Jersey 20', 'Courier New', monospace"
+    fontSize: 26px
+    fontWeight: 400
+    lineHeight: 32px
   number:
-    fontFamily: "'Pixelify Sans', 'Courier New', monospace"
+    fontFamily: "'Atkinson Hyperlegible', system-ui, sans-serif"
     fontSize: 24px
     fontWeight: 700
     lineHeight: 24px
@@ -89,7 +89,7 @@ components:
 
 # Caromagotchi – Sistema visual
 
-Contrato visual del producto. El comportamiento está en [EXPERIENCE.md](./EXPERIENCE.md). Los mockups de [mockups/](./mockups/) ilustran; si un mockup contradice a `DESIGN.md` o a `EXPERIENCE.md`, mandan los documentos.
+Contrato visual del producto. El comportamiento está en [EXPERIENCE.md](./EXPERIENCE.md). Los mockups de [mockups/](./mockups/) ilustran; si un mockup contradice a `DESIGN.md` o a `EXPERIENCE.md`, mandan los documentos. Los mockups son anteriores al cambio de la fuente de títulos a Jersey 20 (2026-12-26): en tipografía manda la especificación.
 
 ## Brand & Style
 
@@ -134,10 +134,13 @@ El color nunca es la única señal: cada estado, rareza y aviso lleva además ic
 
 ## Typography
 
-- **Pixelify Sans** (`display`, `title`, `number`): títulos, nombres, contadores y teclas de PIN. Nunca por debajo de 20 px ni en párrafos.
+- **Jersey 20** (`display`, `title`): títulos, nombres y etiquetas cortas, nunca cifras. Nunca por debajo de 20 px ni en párrafos. Tiene un solo grosor (400). Motivo: el product owner la eligió el 2026-12-26 tras una comparación, porque Pixelify Sans confundía C con O y B con G. Es más estrecha y parece más pequeña: `display` pasa de 28 a 34 px y `title` de 20 a 26 px.
+- **I y l en Jersey 20:** la «I» mayúscula y la «l» minúscula casi no se distinguen. No se usa en códigos, PIN ni nada que haya que copiar; eso va en Atkinson Hyperlegible.
+- **Sin ligaduras** en la fuente de títulos (`font-variant-ligatures: none`): la ligadura «fi» hacía leer «Elegir perAl» en lugar de «Elegir perfil».
+- **Cifras** (`number`): toda cifra que muestre la interfaz (teclas de PIN, contadores, estadísticas, niveles y las que aparezcan dentro de un título o un nombre) va en Atkinson Hyperlegible negrita. Motivo: el product owner probó el teclado de PIN el 2026-12-26 y las cifras no se leían en la fuente de píxeles.
 - **Atkinson Hyperlegible** (`body`, `label`): todo lo que se lee. Mínimo 14 px.
 - Ambas fuentes se sirven desde la propia aplicación (licencia OFL), sin peticiones a terceros. [ASSUMPTION: A-UX-1]
-- Tamaños en `rem` equivalentes a los px indicados, para respetar el zoom y el tamaño de texto del sistema hasta 200 %.
+- Tamaños en `rem` equivalentes a los px indicados, para respetar el zoom y el tamaño de texto del sistema hasta 200 %. Excepción: con el texto al 200 % en pantallas estrechas, el título `display`, el campo del código y «Borrar» crecen solo hasta donde caben en una línea; «Borrar», nunca por debajo de 14 px.
 - Sin mayúsculas sostenidas: cuestan más a quien aprende a leer.
 
 ## Layout & Spacing
@@ -175,7 +178,7 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px |
 | `card` | Fila o ficha de Miembro, Carogotchi, entrada del Muro o especie |
 | `sheet` | Sube desde abajo, altura máxima 80 %, título `title` y botón cerrar de 48 px |
-| `pin-key` | Teclado 3×4 propio. Los dígitos escritos se ven como cuadrados rellenos |
+| `pin-key` | Teclado 3×4 propio. Los dígitos escritos se ven como cuadrados rellenos. Tecla desactivada: fondo `mist`, borde discontinuo y sin sombra. Con los cuatro dígitos escritos se desactivan las cifras, no «Borrar» |
 | `toast` | Una línea con icono, sobre la barra de pestañas |
 | `focus-ring` | Contorno de 4 px separado 2 px: `sea` sobre claro, `ink` sobre `coral`, `sun` sobre `night` o `ink` |
 | Rareza | 1 estrella «Común», 2 «Rara», 3 «Muy rara», 2 corazones enlazados «De amistad». Forma, número y palabra, además de color |

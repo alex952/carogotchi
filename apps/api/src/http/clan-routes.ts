@@ -1,0 +1,114 @@
+import {
+  choosePinRequestSchema,
+  loginRequestSchema,
+  redeemRequestSchema,
+} from '@caromagotchi/contracts/auth';
+import {
+  bootstrapRequestSchema,
+  emptySchema,
+  resetClanAdminRequestSchema,
+} from '@caromagotchi/contracts/clan';
+import {
+  choosePin,
+  listProfiles,
+  login,
+  logout,
+  readMe,
+  redeemFamilyCode,
+  reservePinAttempt,
+} from '../features/clan/entry';
+import { bootstrapClan, resetClanAdmin } from '../features/clan/operator';
+import { ApiError } from './errors';
+import type { Route } from './pipeline';
+import type { Actor } from './policy';
+
+/** Infers the input of the handler from the schema beside it; the table forgets both. */
+const route = <Input, Reserved>(definition: Route<Input, Reserved>): Route => definition;
+
+export const clanRoutes: readonly Route[] = [
+  route({
+    method: 'POST',
+    path: '/api/operator/bootstrap',
+    action: 'operator.bootstrap',
+    schema: bootstrapRequestSchema,
+    handler: async (call) => ({ status: 201, body: await bootstrapClan(call, call.input) }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/operator/reset-clan-admin',
+    action: 'operator.resetClanAdmin',
+    schema: resetClanAdminRequestSchema,
+    handler: async (call) => ({ body: await resetClanAdmin(call, call.input) }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/device-pass/redeem',
+    action: 'devicePass.redeem',
+    schema: redeemRequestSchema,
+    rateLimited: true,
+    handler: async (call) => {
+      const device = await redeemFamilyCode(call, call.input.code);
+      return { body: {}, cookies: { device, session: null } };
+    },
+  }),
+  route({
+    method: 'GET',
+    path: '/api/profiles',
+    action: 'profiles.list',
+    handler: async ({ store, actor }) => ({
+      body: await listProfiles(store, passOf(actor).familyId),
+    }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/session/login',
+    action: 'session.login',
+    schema: loginRequestSchema,
+    rateLimited: true,
+    reserve: ({ store, actor, input, now }) =>
+      reservePinAttempt(store, passOf(actor), input.memberId, now),
+    handler: async (call) => {
+      const { me, sessionToken } = await login(call, passOf(call.actor), call.input, call.reserved);
+      // The same pass again, so that its cookie lasts as long as it is used.
+      return { body: me, cookies: { session: sessionToken, device: call.tokens.device } };
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/api/session/logout',
+    action: 'session.logout',
+    schema: emptySchema,
+    handler: async ({ store, tokens }) => {
+      await logout(store, tokens);
+      return { body: {}, cookies: { session: null } };
+    },
+  }),
+  route({
+    method: 'GET',
+    path: '/api/me',
+    action: 'me.read',
+    handler: async ({ store, actor }) => ({ body: await readMe(store, memberOf(actor).memberId) }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/me/pin/choose',
+    action: 'me.choosePin',
+    schema: choosePinRequestSchema,
+    handler: async (call) => {
+      await choosePin(call, memberOf(call.actor).memberId, call.input.newPin);
+      return { body: {} };
+    },
+  }),
+];
+
+// The policy has already refused whoever lacks these; the checks give the compiler its proof.
+
+function passOf(actor: Actor) {
+  if (actor.kind === 'operator' || !actor.pass) throw new ApiError('unauthenticated');
+  return actor.pass;
+}
+
+function memberOf(actor: Actor) {
+  if (actor.kind !== 'member') throw new ApiError('unauthenticated');
+  return actor;
+}

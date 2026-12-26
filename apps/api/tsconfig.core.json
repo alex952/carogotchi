@@ -1,0 +1,7 @@
+{
+  // No Cloudflare types here: this is what keeps them out of `http`, `features` and `store`.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["es2024", "dom", "dom.iterable"] },
+  "include": ["src/http", "src/features", "src/store"],
+  "exclude": ["src/**/*.unit.test.ts"]
+}

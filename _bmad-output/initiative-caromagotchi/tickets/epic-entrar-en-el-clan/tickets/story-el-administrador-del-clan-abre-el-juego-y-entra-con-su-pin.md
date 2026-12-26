@@ -3,12 +3,12 @@ id: 5
 type: story
 title: "El Administrador del Clan abre el juego y entra con su PIN"
 parent: epic-entrar-en-el-clan
-covers: ["E01-REQ-07", "E01-REQ-08", "E01-REQ-09", "E01-REQ-10", "E01-REQ-11", "E01-REQ-14", "E01-REQ-16", "E01-REQ-19", "E01-REQ-20", "E01-REQ-21", "E01-REQ-22", "E01-REQ-23", "E01-REQ-24", "E01-REQ-26", "E01-REQ-27", "E01-REQ-35", "E01-REQ-39", "E01-REQ-41", "E01-REQ-83", "E01-REQ-88", "E01-REQ-89", "E01-REQ-90", "E01-REQ-91", "E01-REQ-93", "E01-REQ-94", "E01-REQ-95", "E01-REQ-96", "E01-REQ-98", "E01-REQ-99", "E01-REQ-139", "E01-REQ-142", "E01-REQ-144", "E01-REQ-145"]
+covers: ["E01-REQ-07", "E01-REQ-08", "E01-REQ-09", "E01-REQ-10", "E01-REQ-11", "E01-REQ-14", "E01-REQ-16", "E01-REQ-19", "E01-REQ-20", "E01-REQ-21", "E01-REQ-22", "E01-REQ-23", "E01-REQ-24", "E01-REQ-26", "E01-REQ-27", "E01-REQ-35", "E01-REQ-39", "E01-REQ-41", "E01-REQ-83", "E01-REQ-88", "E01-REQ-89", "E01-REQ-90", "E01-REQ-91", "E01-REQ-93", "E01-REQ-94", "E01-REQ-95", "E01-REQ-96", "E01-REQ-98", "E01-REQ-99", "E01-REQ-139", "E01-REQ-142", "E01-REQ-144", "E01-REQ-145", "E01-REQ-151"]
 okrs: []
 invariants: [INV-1, INV-6, INV-10]
-context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md"]
+context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml"]
 after: [1]
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
@@ -56,11 +56,19 @@ El operador arranca el Clan y su Administrador entra desde el móvil con código
 - **E01-REQ-142 – Entrada solo con pase:** IF llega un inicio de sesión sin un pase de dispositivo vigente, THEN el Sistema deberá rechazarlo y la web deberá volver a «Código de Familia».
 - **E01-REQ-144 – Pepper fuera de los datos:** El Sistema deberá guardar `AUTH_PEPPER` solo en los secretos del Worker y en el gestor de contraseñas de quien mantiene el juego.
 - **E01-REQ-145 – Comparación constante:** El Sistema deberá comparar el HMAC del PIN en tiempo constante.
+- **E01-REQ-151 – Datos inventados en `preview`:** WHEN el operador ejecuta el comando de siembra tras arrancar el Clan en `preview`, el comando de siembra deberá cargar Familias y Miembros inventados.
 
 ## Invariants & Boundaries
 
 - Binding invariants: `INV-1` (Acceso solo del clan), `INV-6` (Datos personales mínimos), `INV-10` (Estado compartido único)
 - Must not change: Las reglas de portabilidad y las costuras de la historia 1.
+
+## Tasks
+
+- [ ] Antes de maquetar las pantallas de entrada, contrastar `_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html` con los textos actuales de `EXPERIENCE.md#state-patterns` para los estados de código no válido y de espera por fallos. Si difieren, manda la especificación. Contraste hecho el 2026-12-26:
+  - Código no válido (`codigo-error`): coincide, «✕» y «Ese código no vale. Pide otro.».
+  - Espera y bloqueo (`bloqueado`): difiere. El mockup usa un solo estado con «Descansa un rato o pide ayuda». Se construyen los textos de la especificación: «Prueba en 15 minutos», «Prueba en 60 minutos», «Prueba en 24 horas», «PIN bloqueado. Pide uno nuevo.» y «Pide ayuda a quien lleva el clan», con el teclado desactivado. Los pone en pantalla la historia 4.
+  - El botón «No lo recuerdo» del mockup no está en la especificación: no se construye.
 
 ## Verification
 
@@ -72,6 +80,7 @@ El operador arranca el Clan y su Administrador entra desde el móvil con código
 | E01-REQ-144, 145, 23, 24, 26, 27, 83 | Contador sembrado distinto de cero; PIN temporal; dos escrituras distintas y una válida; inspeccionar D1, repositorio y código | Solo deja elegir PIN; «No son iguales»; entra con el contador a 0; D1 sin PIN ni pepper; comparación en tiempo constante | Pruebas de API y app en móvil |
 | E01-REQ-35, 88, 89, 90, 91 | Entrar, inspeccionar cookies, D1 y almacenamiento; cambiar rol y estado en D1 con la sesión abierta; «Salir» | Cookies `__Host-`; solo hash; sin tokens en `localStorage`; la petición siguiente refleja el cambio; conserva el pase | Pruebas de API e inspección |
 | E01-REQ-39, 41, 94, 95, 96, 98, 99 | Recorrido en móvil y teclado, sin red, con respuesta lenta y con error forzado | Pantallas de `EXPERIENCE.md`, sin regresión de la CSP ni de los registros de la historia 1 | Humo de Playwright e inspección |
+| E01-REQ-151 | `preview` desplegado y migrado por la CI, Clan arrancado a mano y comando de siembra | La D1 de `preview` queda con datos inventados, ninguno real; la CI no arranca el Clan ni publica credenciales | Ejecución del comando de siembra y consulta a D1 |
 
 Verify: En preview, tras el arranque, el Administrador del Clan canjea el código en un móvil, cambia su PIN temporal, sale y vuelve a entrar.
 
@@ -91,6 +100,8 @@ Verify: En preview, tras el arranque, el Administrador del Clan canjea el códig
 ## Notes
 
 - Comprobación adicional (riesgo alto): revisión de seguridad del diff de autenticación y sesión antes de fusionar.
-- Pasos de persona (`hitl`): secretos `AUTH_PEPPER` y `OPERATOR_TOKEN` en `preview`.
+- Pasos de persona (`hitl`): secreto `AUTH_PEPPER` en `preview` antes de abrir la pull request; `OPERATOR_TOKEN` solo durante el arranque del Clan, y borrarlo después; comando de siembra; prueba en un móvil y en Safari sobre `preview`.
 - Assumption: en E01 la pantalla tras entrar es una Casa provisional con la cabecera; la barra de 5 pestañas llega con las épicas que la llenan.
 - Assumption: hay 8 avatares predefinidos hechos con la paleta de DESIGN.md.
+- La CI no arranca el Clan ni tiene el token de operador: solo despliega y migra la D1 recreada. El operador arranca el Clan a mano y después ejecuta el comando de siembra (E01-REQ-151). Producción se arranca también a mano (Decision en la épica).
+- WebKit descarta las cookies `__Host-` sobre `http://localhost`: en local se prueba con Chromium o Firefox y Safari se comprueba en `preview`.

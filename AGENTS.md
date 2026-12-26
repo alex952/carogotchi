@@ -1,0 +1,66 @@
+<!-- Verified 2026-12-26 against c014ab7. -->
+
+# Caromagotchi
+
+Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pnpm workspace in TypeScript with a Preact web app, a Hono API on one Cloudflare Worker with D1 and shared contracts in `packages/`. Planning lives in `_bmad-output/initiative-caromagotchi/`.
+
+## Policy
+
+- Work in one git worktree per task under `.claude/worktrees/`, never in the main checkout.
+- Planning documents are the source of truth. Never edit them to fit an implementation: escalate the mismatch.
+- Product documents and UI text are in Spanish. Code identifiers and comments are in English with UK spelling.
+- In prose, use no em dashes and no Oxford commas.
+- Never log or store personal data beyond what AD-16 allows: no bodies, cookies, names, PINs, family codes, IP addresses or `User-Agent`. Tests and `preview` use invented data only.
+- Migrations in `apps/api/migrations/` only add (AD-19). Removing or renaming takes two deploys.
+- Opening or updating a pull request from this repository empties the shared `preview` database and redeploys `preview` once the gates pass (`.github/workflows/ci.yml`).
+
+## Where things are
+
+- Any architecture, API, data or module boundary change: `_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md` (AD-n decisions, consistency conventions).
+- E01 routes, tables, permissions or secrets: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/` (design is `final`; shapes in `contract.yaml`).
+- Scope or behaviour: `_bmad-output/initiative-caromagotchi/prd-caromagotchi/prd-caromagotchi.md`.
+- UI components, colours or type: `_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md`.
+- Screens, flows, states or Spanish copy: `_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md` and `mockups/` beside it.
+- Hosting or portability to AWS: `_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md`.
+- Starting or closing an epic or story: `docs/process/epic-loop.md`. Steps only a person can do are queued in `docs/process/pasos-humanos.md`.
+  - A contracts-first commit comes before the two tracks split. The test track works in its own worktree and never reads implementation source. Each track formats only its own files. One commit per story.
+  - No provisional answers to product questions: batch them for the product owner. Only one agent at a time edits the coupled planning documents (PRD, UX system, architecture spine, epic design).
+- Writing API tests: `apps/api/test/README.md`.
+- Tickets: the tree is `_bmad-output/initiative-caromagotchi/tickets/`. Query it from the repo root with `uv run _bmad/method/scripts/tickets.py --project-root . status` (also `next` and `trace`).
+
+## Running and verifying
+
+- Node 24 (`.node-version`) and the pnpm version pinned in `package.json`.
+- Gates, as in CI: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm e2e` (dev server) and `pnpm e2e:preview` (built output).
+- `pnpm test` runs only the Vitest suite in `apps/api`; it does not include Playwright.
+- `pnpm typecheck` first regenerates `apps/api/worker-configuration.d.ts` (ignored by git) from `apps/api/wrangler.jsonc`.
+- `pnpm dev` applies local D1 migrations and serves page and API on `http://localhost:5173`.
+- `pnpm dev` and `pnpm preview` first copy `apps/api/.dev.vars.example` (invented secrets) to `apps/api/.dev.vars` if that file does not exist.
+- Outside CI, `pnpm e2e` reuses whatever already listens on 5173: stop dev servers from other worktrees first.
+- `pnpm seed:invented --local` adds invented Families and Members to the local D1 once a Clan exists (`POST /api/operator/bootstrap`, token in `apps/api/.dev.vars`). The only other accepted target is `--env preview --remote`.
+- `pnpm e2e:preview` builds, serves on port 4173 and tests that. Only the built output applies `apps/web/public/_headers`, so it is the only gate on the page's production CSP. It never reuses a running server: stop whatever listens on 4173 first.
+- `pnpm format` rewrites every file in scope, tests included. Do not run it while another agent is editing.
+
+## Conventions that differ from defaults
+
+- Cloudflare APIs and types are imported only in `apps/api/src/platform/cloudflare/`, build config and tests. Biome enforces the imports (AD-22).
+- No platform types in `packages/*`, `apps/api/src/http`, `features` or `store`. Use standard web APIs there.
+- Reach the database only through `query` and `commitBatch` with named guards. Never write to `batch_guard` outside the D1 adapter.
+- Build one Zod-validated `AppConfig` in `platform`. Nothing else reads `env` or `process.env`.
+- Every `POST` from the web goes through `apps/web/src/app/api-client.ts`; `fetch` is denied elsewhere in `apps/web/src`.
+- Every API route declares a policy `action` and is authorised only by `apps/api/src/http/policy.ts`.
+- Write SQL in the portable subset listed under AD-22 (for example `ON CONFLICT`, `STRICT` tables, no SQL date or JSON functions).
+
+## Known pitfalls
+
+- The browser tests (`pnpm e2e`, `pnpm e2e:preview`) reset the clan admin's PIN and family code in the local database and close that admin's sessions; they also start waits, expire sessions and add blocked profiles there. Do not run them against a dev server someone is using.
+- The Worker does not start without a valid `AUTH_PEPPER`. `pnpm dev` never overwrites an existing `apps/api/.dev.vars`, so add new variables from `.dev.vars.example` by hand.
+- The dev server sends the production CSP (`default-src 'self'`). Link CSS from `apps/web/index.html`: a CSS import from TypeScript is blocked in dev.
+- `pnpm preview` builds with `LOCAL_PREVIEW=1`, which makes `apps/web/vite.config.ts` set `PUBLIC_ORIGIN` to port 4173. A plain `pnpm build` keeps port 5173, so an `Origin` check on `POST` (AD-14) would reject requests if you serve that build locally.
+- `@cloudflare/vite-plugin` stays on 1.x on purpose: 2.x does not read `apps/api/wrangler.jsonc` and Wrangler cannot deploy its output.
+- The BMad v7 skills are in `.claude/skills/` of the main checkout (untracked, so absent from worktrees). The Skill tool is fine unless the machine still has an old global copy in `~/.claude/skills`, which shadows them: then read `.claude/skills/<name>/SKILL.md` from the main checkout.
+- Biome checks Markdown only under `apps/`, `packages/` and `e2e/`, so a hand-edited table there can fail `pnpm lint`. Format the touched file with `pnpm exec biome format --write <file>`.
+- WebKit (Safari) drops `__Host-` cookies over plain `http://localhost`: test local sign-in in Chromium or Firefox and check Safari on `preview`.
+- The web never re-sends a login, neither by itself nor with «Reintentar»: the API counts each one as a PIN attempt before checking it. Do not add a retry to it. Choosing a PIN and redeeming a family code do keep «Reintentar».
+- Keep `preview_urls: false` and `workers_dev: true` in every environment of `apps/api/wrangler.jsonc`: otherwise each uploaded version stays reachable on its own public URL against the same database. The repository and its CI logs are public, and deploy logs print version ids.
+- The local limiter allows 60 sign-in requests (`redeem` and `login` together) per minute per client address. The browser tests send a distinct invented address per test for that reason (`useOwnAddress` in `e2e/support/client.ts`). A new environment in `wrangler.jsonc` needs its own `ratelimits` entry.

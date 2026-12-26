@@ -6,7 +6,7 @@ covers: ["CAP-1", "CAP-8"]
 okrs: [OKR-1, OKR-5]
 invariants: [INV-1, INV-2, INV-4, INV-6, INV-10, INV-11]
 sources: ["_bmad-output/initiative-caromagotchi/prd-caromagotchi/prd-caromagotchi.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md"]
-companions: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md"]
+companions: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml"]
 after: []
 refined: true
 risk: high
@@ -45,7 +45,7 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 - **E01-REQ-01 – Un solo Worker:** El Sistema deberá servir la web y `/api/*` desde un único Worker en el mismo origen.
 - **E01-REQ-02 (OKR-5) – Coste cero:** El Sistema deberá usar D1 como único almacén, sin más servicios de pago que el plan Workers Free.
 - **E01-REQ-03 – Puertas de pull request:** WHEN alguien abre o actualiza una pull request, la integración continua deberá ejecutar lint, comprobación de tipos, pruebas de API contra D1 local y el recorrido de humo en tamaño móvil.
-- **E01-REQ-04 – Previsualización:** WHEN las puertas de una pull request pasan, la integración continua deberá desplegar el entorno `preview` con una base D1 recreada con datos inventados.
+- **E01-REQ-04 – Previsualización:** WHEN las puertas de una pull request pasan, la integración continua deberá desplegar el entorno `preview` con una base D1 recreada.
 - **E01-REQ-05 – Puerta fallida:** IF una puerta de integración continua falla, THEN la integración continua deberá detener el despliegue.
 - **E01-REQ-06 – Migraciones que solo añaden:** WHEN la integración continua despliega, la integración continua deberá aplicar antes las migraciones SQL numeradas, que solo añaden tablas, columnas o índices.
 - **E01-REQ-07 – Arranque del Clan:** WHEN el operador llama a `POST /api/operator/bootstrap` con `OPERATOR_TOKEN` válido y no existe un Clan, el Sistema deberá crear el Clan, la primera Familia, su Código de Familia y el Administrador del Clan con PIN temporal.
@@ -98,7 +98,7 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 - **E01-REQ-54 – Dispositivo compartido:** WHILE 2 o más Miembros han entrado con el mismo pase en los últimos 30 días, el Sistema deberá caducar a los 30 minutos sin uso las sesiones de ese dispositivo, incluidas las ya abiertas.
 - **E01-REQ-55 – Refresco automático:** IF una petición lleva `X-Refresh: auto`, THEN el Sistema deberá dejar sin renovar la sesión.
 - **E01-REQ-56 – Un perfil por navegador:** WHEN alguien entra con otro perfil en el mismo navegador, el Sistema deberá cerrar la sesión anterior.
-- **E01-REQ-57 – Otra familia:** WHEN una persona toca «Otra familia», el Sistema deberá borrar la sesión y el pase de dispositivo.
+- **E01-REQ-57 – Otra familia:** WHEN una persona toca «Otra familia», el Sistema deberá borrar la sesión de ese navegador.
 - **E01-REQ-58 – Mis datos:** WHEN un Miembro cambia en «Yo» su nombre visible o su avatar, el Sistema deberá guardar el cambio y mostrarlo en la lista de perfiles.
 - **E01-REQ-59 – Cambiar mi PIN:** WHEN un Miembro cambia su PIN tras escribir el actual, el Sistema deberá conservar solo la sesión en curso.
 - **E01-REQ-60 – PIN dentro de la sesión:** IF un Miembro falla 5 veces seguidas el PIN pedido dentro de una sesión, THEN el Sistema deberá cerrar esa sesión.
@@ -150,8 +150,8 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 - **E01-REQ-106 – PIN temporal al reactivar:** WHEN el Administrador del Clan reactiva a un Miembro, el Sistema deberá mostrar una sola vez un PIN temporal nuevo con el contador a cero.
 - **E01-REQ-107 – Un solo periodo abierto:** El Sistema deberá impedir con una clave única que un Miembro tenga dos periodos de retirada abiertos.
 - **E01-REQ-108 – Nombre ocupado al reactivar:** IF el nombre del Miembro reactivado ya está en uso, THEN el Sistema deberá responder `name_taken` admitiendo un `displayName` opcional.
-- **E01-REQ-109 – Estado ya cambiado:** IF se retira a un Miembro ya retirado o se reactiva a uno ya activo, THEN el Sistema deberá responder `state_changed`.
-- **E01-REQ-110 – Retirado no encontrado:** IF una acción apunta a un Miembro retirado, salvo la reactivación, THEN el Sistema deberá responder `not_found`, también a los administradores.
+- **E01-REQ-109 – Estado ya cambiado:** IF quien puede gestionar a un Miembro retira a uno ya retirado, o se reactiva a uno ya activo, THEN el Sistema deberá responder `state_changed`.
+- **E01-REQ-110 – Retirado no encontrado:** IF una acción apunta a un Miembro retirado, salvo la reactivación o una retirada por quien puede gestionarlo, THEN el Sistema deberá responder `not_found`, también a los administradores.
 - **E01-REQ-111 – Oculto en las consultas:** WHILE un Miembro está retirado, las consultas públicas del módulo `clan` deberán excluirlo.
 - **E01-REQ-112 – Guarda de actor activo:** WHEN un comando se confirma, el Sistema deberá comprobar con una guarda que el Miembro que actúa sigue activo.
 - **E01-REQ-113 – Lista de retirados:** WHEN el Administrador del Clan abre la lista de retirados, el Sistema deberá mostrar de cada uno avatar, nombre, Familia, fecha y «Código sin cambiar» cuando `codeAnnulledSince` indica que no se ha anulado.
@@ -173,7 +173,7 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 - **E01-REQ-129 – Sin consulta de bloqueo:** La web deberá mostrar la espera a partir de la respuesta de un intento, sin consultar el estado de bloqueo.
 - **E01-REQ-130 – 429 del borde:** IF `/api` responde 403 o 429 sin el envoltorio de error, THEN la web deberá tratarlo como `rate_limited`.
 - **E01-REQ-131 – Fila ancla de la Familia:** WHEN un lote ocupa una plaza de una Familia, el Sistema deberá incrementar en ese lote la `version` de la fila de la Familia junto a la guarda de 12 activos.
-- **E01-REQ-132 – Pase anulado y dispositivo compartido:** WHEN se canjea un código nuevo en un dispositivo con la cookie de un pase anulado, el Sistema deberá heredar su historial de dispositivo compartido.
+- **E01-REQ-132 – Historial de dispositivo compartido:** WHEN se canjea un código en un dispositivo con la cookie de un pase anulado o liberado, el Sistema deberá dar al pase nuevo el historial de dispositivo compartido del anterior.
 - **E01-REQ-133 – Código visible una vez:** WHILE una Familia tiene un código vigente, la web deberá mostrar al Administrador del Clan «Código activo» sin el código.
 - **E01-REQ-134 – Sesiones al cambiar credencial:** WHEN se restablece el PIN, se retira o se reactiva a un Miembro, el Sistema deberá borrar todas sus sesiones en el mismo lote.
 - **E01-REQ-135 – Plaza al reactivar:** WHEN se reactiva a un Miembro, el Sistema deberá comprobar en el mismo lote, anclado en la fila de la Familia, que está retirado, que hay plaza y que el nombre está libre.
@@ -190,15 +190,18 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 - **E01-REQ-146 – Registro de administración de Familias:** WHEN se crea una Familia, se emite o anula un código, se cierran sus sesiones o se designa un administrador, el Sistema deberá anotarlo en el registro de seguridad solo con ids, tipo e instante.
 - **E01-REQ-147 – Registro de administración de Miembros:** WHEN se da de alta, renombra, restablece, retira o reactiva a un Miembro, el Sistema deberá anotarlo en el registro de seguridad solo con ids, tipo e instante.
 - **E01-REQ-148 – Salud:** WHEN se llama a `GET /api/health`, el Sistema deberá responder tras leer D1.
+- **E01-REQ-149 – Pase liberado:** WHEN una persona toca «Otra familia», el Sistema deberá marcar como liberado, sin borrarlo, el pase de dispositivo.
+- **E01-REQ-150 – Pase liberado sin acceso:** IF una petición presenta un pase liberado, THEN el Sistema deberá tratarla como la de un dispositivo sin pase vigente.
+- **E01-REQ-151 – Datos inventados en `preview`:** WHEN el operador ejecuta el comando de siembra tras arrancar el Clan en `preview`, el comando de siembra deberá cargar Familias y Miembros inventados.
 
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
 | **S1** | La plataforma portable despliega en preview | E01-REQ-01, E01-REQ-02, E01-REQ-03, E01-REQ-04, E01-REQ-05, E01-REQ-06, E01-REQ-12, E01-REQ-13, E01-REQ-17, E01-REQ-18, E01-REQ-38, E01-REQ-40, E01-REQ-116, E01-REQ-117, E01-REQ-118, E01-REQ-119, E01-REQ-120, E01-REQ-121, E01-REQ-122, E01-REQ-123, E01-REQ-124, E01-REQ-125, E01-REQ-126, E01-REQ-127, E01-REQ-128, E01-REQ-143, E01-REQ-148 | INV-6, INV-10 | OKR-5 |
-| **S5** | El Administrador del Clan abre el juego y entra con su PIN | E01-REQ-07, E01-REQ-08, E01-REQ-09, E01-REQ-10, E01-REQ-11, E01-REQ-14, E01-REQ-16, E01-REQ-19, E01-REQ-20, E01-REQ-21, E01-REQ-22, E01-REQ-23, E01-REQ-24, E01-REQ-26, E01-REQ-27, E01-REQ-35, E01-REQ-39, E01-REQ-41, E01-REQ-83, E01-REQ-88, E01-REQ-89, E01-REQ-90, E01-REQ-91, E01-REQ-93, E01-REQ-94, E01-REQ-95, E01-REQ-96, E01-REQ-98, E01-REQ-99, E01-REQ-139, E01-REQ-142, E01-REQ-144, E01-REQ-145 | INV-1, INV-6, INV-10 |  |
+| **S5** | El Administrador del Clan abre el juego y entra con su PIN | E01-REQ-07, E01-REQ-08, E01-REQ-09, E01-REQ-10, E01-REQ-11, E01-REQ-14, E01-REQ-16, E01-REQ-19, E01-REQ-20, E01-REQ-21, E01-REQ-22, E01-REQ-23, E01-REQ-24, E01-REQ-26, E01-REQ-27, E01-REQ-35, E01-REQ-39, E01-REQ-41, E01-REQ-83, E01-REQ-88, E01-REQ-89, E01-REQ-90, E01-REQ-91, E01-REQ-93, E01-REQ-94, E01-REQ-95, E01-REQ-96, E01-REQ-98, E01-REQ-99, E01-REQ-139, E01-REQ-142, E01-REQ-144, E01-REQ-145, E01-REQ-151 | INV-1, INV-6, INV-10 |  |
 | **S4** | El PIN y la sesión resisten a quien no es su dueño | E01-REQ-25, E01-REQ-28, E01-REQ-29, E01-REQ-30, E01-REQ-31, E01-REQ-32, E01-REQ-33, E01-REQ-34, E01-REQ-36, E01-REQ-54, E01-REQ-55, E01-REQ-62, E01-REQ-75, E01-REQ-84, E01-REQ-85, E01-REQ-86, E01-REQ-87, E01-REQ-92, E01-REQ-97, E01-REQ-100, E01-REQ-129, E01-REQ-130 | INV-1, INV-6, INV-10 |  |
-| **S2** | Cada Familia entra desde su móvil | E01-REQ-15, E01-REQ-37, E01-REQ-42, E01-REQ-43, E01-REQ-44, E01-REQ-45, E01-REQ-46, E01-REQ-47, E01-REQ-48, E01-REQ-49, E01-REQ-50, E01-REQ-51, E01-REQ-52, E01-REQ-53, E01-REQ-56, E01-REQ-57, E01-REQ-58, E01-REQ-59, E01-REQ-60, E01-REQ-61, E01-REQ-101, E01-REQ-102, E01-REQ-103, E01-REQ-104, E01-REQ-131, E01-REQ-132, E01-REQ-133, E01-REQ-146 | INV-1, INV-2, INV-4, INV-6, INV-10 | OKR-1 |
+| **S2** | Cada Familia entra desde su móvil | E01-REQ-15, E01-REQ-37, E01-REQ-42, E01-REQ-43, E01-REQ-44, E01-REQ-45, E01-REQ-46, E01-REQ-47, E01-REQ-48, E01-REQ-49, E01-REQ-50, E01-REQ-51, E01-REQ-52, E01-REQ-53, E01-REQ-56, E01-REQ-57, E01-REQ-58, E01-REQ-59, E01-REQ-60, E01-REQ-61, E01-REQ-101, E01-REQ-102, E01-REQ-103, E01-REQ-104, E01-REQ-131, E01-REQ-132, E01-REQ-133, E01-REQ-146, E01-REQ-149, E01-REQ-150 | INV-1, INV-2, INV-4, INV-6, INV-10 | OKR-1 |
 | **S3** | El Administrador de Familia gestiona a los suyos | E01-REQ-63, E01-REQ-64, E01-REQ-65, E01-REQ-66, E01-REQ-67, E01-REQ-68, E01-REQ-69, E01-REQ-70, E01-REQ-71, E01-REQ-72, E01-REQ-73, E01-REQ-74, E01-REQ-82, E01-REQ-105, E01-REQ-106, E01-REQ-107, E01-REQ-108, E01-REQ-109, E01-REQ-110, E01-REQ-111, E01-REQ-112, E01-REQ-113, E01-REQ-114, E01-REQ-134, E01-REQ-135, E01-REQ-136, E01-REQ-137, E01-REQ-138, E01-REQ-140, E01-REQ-141, E01-REQ-147 | INV-1, INV-4, INV-6, INV-11 | OKR-1 |
 | **S6** | El juego abre en producción con copias y vigilancia | E01-REQ-76, E01-REQ-77, E01-REQ-78, E01-REQ-79, E01-REQ-80, E01-REQ-81, E01-REQ-115 | INV-6 | OKR-5 |
 
@@ -209,6 +212,96 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 - La factura del proveedor es 0 € y el percentil 95 de CPU es de 5 ms o menos (OKR-5).
 - Cada Miembro tiene Familia e instantes de alta y retirada consultables para OKR-1.
 - Una copia semanal se ha restaurado en local antes de abrir el juego (INV-6).
+
+## Plan de oleadas
+
+Análisis de la fase 2 de `docs/process/epic-loop.md`, 2026-12-26. El orden y las dependencias mandan en `tickets/tickets.toml`; esta sección añade propiedad de archivos, pistas y pasos de persona.
+
+### Grafo y orden
+
+```mermaid
+flowchart LR
+  S1["1.1 Plataforma"] --> S5["1.5 Arranque y entrada"] --> S4["1.4 PIN y sesión"] --> S2["1.2 Familias"] --> S3["1.3 Gestión de Miembros"] --> S6["1.6 Producción"]
+```
+
+Sin ciclos: `tickets.py status` da una sola cadena, `1.1 → 1.5 → 1.4 → 1.2 → 1.3 → 1.6`, sin `order_conflict` ni prerrequisitos sin declarar.
+
+**E01 es una cadena.** Hay seis oleadas de una historia y ninguna pareja de historias se ejecuta en paralelo. Las historias 1.5 a 1.3 escriben además en `packages/contracts`, `apps/api/src/features/clan`, `apps/api/migrations` y `apps/web`. El paralelismo está dentro de cada historia.
+
+### Historias de contrato
+
+No hay una sola:
+
+- **1.1** crea las costuras de plataforma: envoltorio de error, `authorise`, contrato de almacén, `commitBatch`, guardas, `AppConfig`, `RateLimiter` y cliente de API.
+- **1.5** crea los contratos y tablas de dominio que amplían 1.4, 1.2 y 1.3: `auth.ts`, `clan.ts` y las primeras tablas de `clan`.
+
+### Cómo trabajan las dos pistas
+
+- **Paso 0 de cada historia (pista de implementación, se confirma antes de abrir las dos pistas).** Fija migraciones, esquemas de `packages/contracts`, rutas registradas con su `action` (sin lógica), puertos y forma de controlar el reloj y sembrar datos. La columna de arquitectura deja columnas, índices y esquemas de petición a cada épica y `arch-epic-entrar-en-el-clan` los fija para E01; el paso 0 los lleva a código. Sin este paso, la pista de tests no puede sembrar D1 ni llamar a las rutas. En 1.1 el paso 0 crea también el esqueleto del repositorio, todas las dependencias (incluidas las de test) y los scripts.
+- **Pista de tests.** Posee `apps/api/test/**`, `e2e/**`, `apps/api/vitest.config.ts` y `e2e/playwright.config.ts`. Escribe desde las cláusulas EARS. Playwright localiza por rol accesible y texto de `EXPERIENCE.md`.
+- **Pista de implementación.** Posee `apps/*/src/**`, `apps/api/migrations/**`, `apps/web/public/**`, `packages/**`, `.github/**` y el resto de la configuración compartida: `package.json` (raíz y paquetes), `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `tsconfig*.json`, `biome.json`, `wrangler.jsonc` y `vite.config.ts`. Sus pruebas unitarias, si las hay, van junto al código como `*.unit.test.ts`.
+- **Cruces.** La pista de tests no toca `package.json` ni `src/`; si necesita una dependencia, un script o un puerto de prueba, lo pide. La pista de implementación no edita los tests de aceptación.
+- Tras el paso 0, la implementación puede dividirse en API (`apps/api`) y web (`apps/web`).
+
+`packages/rules` y `packages/content` no se crean en E01 (ver Boundaries); sus puertas de CI llegan con E02.
+
+### Oleadas
+
+| Oleada | Historia | Tras | Riesgo |
+| --- | --- | --- | --- |
+| 1 | 1.1 La plataforma portable despliega en preview | – | Alto: fija las costuras de autorización, atomicidad y portabilidad de todas las épicas |
+| 2 | 1.5 El Administrador del Clan abre el juego y entra con su PIN | 1.1 | Alto: secretos, operador, sesiones y primeras migraciones de datos de menores |
+| 3 | 1.4 El PIN y la sesión resisten a quien no es su dueño | 1.5 | Alto: bloqueo, intentos simultáneos y caducidad de sesión |
+| 4 | 1.2 Cada Familia entra desde su móvil | 1.4 | Alto: permisos, alta, códigos, pases, guarda de actor activo y carreras por la última plaza |
+| 5 | 1.3 El Administrador de Familia gestiona a los suyos | 1.2 | Alto: alcance entre Familias, retirada, reactivación y comprobación de la guarda de actor activo en todos los comandos |
+| 6 | 1.6 El juego abre en producción con copias y vigilancia | 1.3 | Alto: datos reales, copias, borrado de caducados y migración de producción |
+
+Todas son de riesgo alto: implementación en Opus (fase 3 del loop) y revisión de seguridad del diff donde la historia la pide.
+
+### Archivos y contratos por historia
+
+| Historia | Carpetas y archivos que crea (C) o amplía (A) | Contratos que crea | Contratos que consume |
+| --- | --- | --- | --- |
+| 1.1 | C: raíz del monorepo; `apps/api/src/{http,store,platform/cloudflare}`, `apps/api/migrations`, `apps/api/wrangler.jsonc`; `apps/web` (página provisional y `src/app`); `packages/contracts`; `.github/workflows/ci.yml` con `preview` | `contracts/src/errors.ts`, `http/policy.ts`, `http/platform-ports.ts`, `store/store.ts`, `store/commit-batch.ts`, `batch_guard` | Ninguno |
+| 1.5 | C: `apps/api/src/features/clan`, rutas de operador y acceso en `http`, `apps/web/src/features/entry`, teclado de PIN y avatares en `apps/web`. A: `migrations`, `platform/cloudflare`, `src/app`, comando de siembra de datos inventados para `preview` | `contracts/src/auth.ts`, `contracts/src/clan.ts`; tablas de Clan, Familia, código, Miembro, sesión y pase | Los de 1.1 |
+| 1.4 | A: `features/clan`, `http` (sesión, límite), `platform/cloudflare` (limitador), `wrangler.jsonc`, `migrations`, `apps/web/src/{app,features/entry}` | Respuestas de bloqueo en `auth.ts`, contador y caducidad, tabla y función del registro de seguridad | `auth.ts`, `RateLimiter`, `commitBatch`, `policy.ts` |
+| 1.2 | C: `apps/web/src/features/{me,admin-clan}`. A: `features/clan`, `http`, `store` (guarda `memberActive`), `migrations`, `contracts`, `apps/web/src/{app,features/entry}` | Familias, códigos, perfil nuevo, «Yo», PIN en sesión (`pin_required` en la web) y pase liberado | `auth.ts`, `clan.ts`, sesión y registro de seguridad de 1.4 |
+| 1.3 | C: `apps/web/src/features/admin-family`. A: `features/clan`, `http`, `migrations`, `contracts/src/clan.ts`, `apps/web/src/features/admin-clan` | Alta, renombrado, restablecimiento, `member_retirements`, retirada, reactivación y lista de retirados | Los anteriores; diálogos y pantallas de 1.2 |
+| 1.6 | C: `.github/workflows/{deploy,backup,health}.yml`, captura y envío de errores en `apps/web/src/app`, `POST /api/client-errors`. A: `wrangler.jsonc` (`production`), `contracts` | Esquema de errores de la web, flujos de despliegue, copia, limpieza y vigilancia | `AppConfig`, `/api/health`, sesión, tablas de sesión y pase |
+
+Las migraciones toman el siguiente número libre al escribirlas (AD-19); al ser una cadena no hay colisiones.
+
+Datos que una historia usa antes de que exista la historia que los cambia en pantalla:
+
+- El paso 0 de 1.5 incluye en la tabla de Miembro el estado (`active`, `retired`) y el contador de fallos de PIN. Así 1.5 cubre E01-REQ-83 y 1.4 cubre E01-REQ-92 y E01-REQ-100 sembrando datos; el comando de retirada llega en 1.3.
+- El rescate del operador nace en 1.5 sin anotación; 1.4 crea el registro de seguridad y la añade (E01-REQ-75).
+- El bloqueo de 1.4 solo se levanta desde la pantalla a partir de 1.3 (E01-REQ-65).
+
+### Dónde viven los tests de aceptación
+
+| Historia | Vitest (pista de tests) | Playwright (pista de tests) | Pista de implementación |
+| --- | --- | --- | --- |
+| 1.1 | `apps/api/test/platform/**`; `apps/api/test/node/**` (regla de Biome y configuración, en Node) | `e2e/specs/platform-smoke.spec.ts` | Archivos de la fila 1.1 |
+| 1.5 | `apps/api/test/entry/**` (incluye el recorrido de todas las rutas) | `e2e/specs/entry.spec.ts` | Archivos de la fila 1.5 |
+| 1.4 | `apps/api/test/pin-session/**` | `e2e/specs/pin-session.spec.ts` | Archivos de la fila 1.4 |
+| 1.2 | `apps/api/test/families/**` | `e2e/specs/families.spec.ts` | Archivos de la fila 1.2 |
+| 1.3 | `apps/api/test/members/**` (incluye las carreras) | `e2e/specs/members.spec.ts` | Archivos de la fila 1.3 |
+| 1.6 | `apps/api/test/operations/**` | `e2e/specs/operations.spec.ts` | Archivos de la fila 1.6 |
+
+Los ayudantes compartidos (`apps/api/test/support/**`, `e2e/support/**`) son de la pista de tests. Las tablas o rutas que solo existen para probar (dos comandos sobre la misma fila en 1.1, acción de administración en 1.4) viven en `apps/api/test`, no en `migrations` ni en `src`.
+
+### Pasos de persona y verificación local
+
+| Historia | Solo una persona | Un agente construye y verifica en local |
+| --- | --- | --- |
+| 1.1 | Cuenta de Cloudflare Free con segundo factor y acceso del product owner, D1 de `preview`, token de CI (Workers y D1) como secreto del repositorio; autorizar `push` y pull request; comprobar `preview` y el limitador por IP en el plan | Worker, web, `/api/health` sobre D1 local, costuras, regla de Biome, CSP y registros. CI y despliegue solo se comprueban de verdad en GitHub |
+| 1.5 | `AUTH_PEPPER` en `preview` antes de abrir la pull request (y en el gestor de contraseñas), `OPERATOR_TOKEN` solo durante el arranque del Clan, comando de siembra, prueba en un móvil y en Safari sobre `preview` | Operador, entrada, sesión y pantallas con secretos de prueba y D1 local |
+| 1.4 | Tras el push: comprobar que las versiones antiguas ya no responden, arrancar de nuevo el Clan y probar el limitador y un móvil en `preview` ([pasos humanos](../../../../docs/process/pasos-humanos.md)) | Todo, con reloj controlado y limitador falso. El limitador real de Cloudflare solo se comprueba desplegado |
+| 1.2 | Prueba con dos móviles y un dispositivo compartido | Todo lo demás, con varios contextos de navegador |
+| 1.3 | Ninguno obligatorio | Todo |
+| 1.6 | D1 `production` en `eu`, secretos, clave `age`, fusión en `main`, arranque, borrado de `OPERATOR_TOKEN`, correo de aviso, restauración de una copia, p95 de CPU y factura | Flujos, ruta de errores, limpieza y ensayo de exportar y restaurar con datos inventados y una clave de prueba |
+
+La CI vacía y recrea la D1 de `preview` en cada pull request: tras cada despliegue hay que repetir a mano el arranque del Clan y la siembra antes de probar.
 
 ## Boundaries
 
@@ -226,6 +319,8 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 - design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md
 - experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#information-architecture
 - architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-1, AD-4, AD-5, AD-11 a AD-20, AD-22; AD-21 sin construir)
+- architecture – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md (AD-23 a AD-31)
+- contract – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml
 - mockup – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html
 - decision – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md
 
@@ -249,3 +344,24 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 - Assumption: un secreto de operador erróneo se deniega sin cambiar datos; el código de respuesta lo elige quien construye.
 - Assumption: el Administrador del Clan puede quitar el cargo a un Administrador de Familia, además de designarlo.
 - Assumption: las acciones de Carodex, cuidado y Carogotchi de la tabla de AD-11 las registra cada épica dueña.
+- Decision: 2026-12-26 – product owner: aprueba las seis historias de E01 (`refined: true`) y pide empezar la construcción.
+- Decision: 2026-12-26 – product owner: «Otra familia» no borra el pase de dispositivo; cierra la sesión y marca el pase como liberado, y el siguiente pase canjeado en ese dispositivo hereda su historial de dispositivo compartido, como con los anulados, porque si no una tableta compartida perdería esa condición y tendría la sesión larga de un dispositivo personal («AD-14 – Sesiones opacas y dispositivo compartido»).
+- Source conflict: A-UX-7 de EXPERIENCE.md dice que el pase se borra al tocar «Otra familia»; manda la Decision anterior y AD-14. Pendiente de corregir por UX.
+- Decision: 2026-12-26 – product owner: retirar a un Miembro ya retirado responde `state_changed` a quien puede gestionarlo y `not_found` a los demás, porque quien lo gestiona necesita saber que ya está hecho y nadie más debe saber que existe (ajusta E01-REQ-109 y E01-REQ-110).
+- Decision: 2026-12-26 – product owner (confirmada): el rescate `reset-clan-admin` puede emitir un Código de Familia (`issueFamilyCode`) como excepción de emergencia a que solo el Administrador del Clan maneja códigos, porque sin pase vigente ni código no podría volver a entrar (A-E01-12).
+- Decision: 2026-12-26 – product owner: la reserva del intento de PIN es la única escritura fuera de `commitBatch`, como excepción declarada a E01-REQ-17, porque una sola sentencia atómica devuelve la fila y un lote no (AD-23).
+- Decision: 2026-12-26 – product owner: el límite por IP y el 404 de las rutas de operador van antes de validar el esquema, como excepción al orden de AD-4, porque AD-13 y AD-15 exigen que se comprueben primero.
+- Decision: 2026-12-26 – product owner: la guarda `memberActive` llega en la historia 1.2 y no en la 1.3, porque el cambio de rol ya compite con comandos en vuelo (AD-25); la 1.3 comprueba que todos la llevan (E01-REQ-112).
+- Decision: 2026-12-26 – product owner: `@cloudflare/vite-plugin` se queda en la línea 1.x, porque Wrangler no puede desplegar la salida de la 2.x y el diseño de despliegue depende de ello.
+- Decision: 2026-12-26 – el sembrado de datos inventados de `preview` pasa de E01-REQ-04 (historia 1.1) a E01-REQ-151 (historia 1.5), porque la 1.1 no tiene tablas de dominio.
+- Decision: 2026-12-26 – product owner: la CI no arranca el Clan en `preview` ni tiene el token de operador; solo despliega y migra la D1 recreada. El Clan se arranca a mano por el endpoint de operador (el operador pone `OPERATOR_TOKEN` en `preview` para la operación y lo borra después) y las Familias y los Miembros inventados de E01-REQ-151 los inserta un comando de siembra que el operador ejecuta tras ese arranque. Ningún resumen de job de la CI recibe credenciales.
+- Decision: 2026-12-26 – product owner: WebKit descarta las cookies `__Host-` sobre `http://localhost` sin TLS y se acepta; el desarrollo local y las pruebas automáticas en navegador usan Chromium o Firefox y Safari se comprueba en `preview`.
+- Decision: 2026-12-26 – un Miembro sin cargo que intenta una acción de administración recibe `forbidden`, porque no tiene la acción en la matriz de permisos; el `not_found` uniforme es para quien tiene la acción y apunta a un Miembro que no puede ver (inexistente o retirado), y fuera de su alcance sigue recibiendo `forbidden` (E01-REQ-66), porque manda la matriz de permisos de `arch-epic-entrar-en-el-clan`.
+- Decision: 2026-12-26 – product owner: el rechazo de PIN débiles es «moderado» y concreta E01-REQ-25: el mismo dígito cuatro veces; cuatro dígitos que suben o bajan de uno en uno, donde 9→0 y 0→9 son pasos; 1900 a 2099; y 1212, 1122, 2580, 0852, 1313, 6969 y 1004. Un PIN temporal nunca es débil («AD-13»).
+- Decision: 2026-12-26 – product owner: la espera se muestra sin cuenta atrás, redondeada hacia arriba («menos de un minuto» por debajo de 60 s, minutos hasta 60 incluidos, horas enteras por encima); el teclado se activa solo al pasar, y un bloqueo añade quién lo restablece («State Patterns» de EXPERIENCE.md).
+- Decision: 2026-12-26 – product owner: una entrada con PIN nunca se reenvía; si falla o no contesta en 10 s, «No ha podido ser» con el teclado vacío y sin «Reintentar», porque cada entrada cuenta como intento antes de comprobarse. Es una excepción a E01-REQ-99; elegir PIN y canjear el código conservan «Reintentar».
+- Decision: 2026-12-26 – al construir 1.4: los mensajes que detienen el teclado y los de fallo se desplazan a la vista; con cuatro dígitos y un fallo solo funciona «Borrar»; la banda sin conexión no mueve el teclado.
+- Decision: 2026-12-26 – una sesión caducada vuelve al PIN del mismo perfil, recordado solo en memoria (tras recargar, «Elegir perfil»), y se detecta al volver a verse la página o volver la conexión, sin renovar la sesión (concreta E01-REQ-36).
+- Decision: 2026-12-26 – el límite por IP cuenta por IPv4 completa o prefijo IPv6 /64, con un solo contador de 60 peticiones cada 60 s para canje y entrada que falla cerrado con 500 (concreta E01-REQ-33).
+- Decision: 2026-12-26 – el reloj de una petición se lee una vez, después de leer su cuerpo («AD-30»).
+- Decision: 2026-12-26 – cada entorno desactiva las URL por versión (`preview_urls: false`, `workers_dev: true`), porque una versión antigua seguiría accesible contra la misma base de datos.

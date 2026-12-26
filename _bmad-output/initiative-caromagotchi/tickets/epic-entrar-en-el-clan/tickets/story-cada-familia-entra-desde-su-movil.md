@@ -3,12 +3,12 @@ id: 2
 type: story
 title: "Cada Familia entra desde su móvil"
 parent: epic-entrar-en-el-clan
-covers: ["E01-REQ-15", "E01-REQ-37", "E01-REQ-42", "E01-REQ-43", "E01-REQ-44", "E01-REQ-45", "E01-REQ-46", "E01-REQ-47", "E01-REQ-48", "E01-REQ-49", "E01-REQ-50", "E01-REQ-51", "E01-REQ-52", "E01-REQ-53", "E01-REQ-56", "E01-REQ-57", "E01-REQ-58", "E01-REQ-59", "E01-REQ-60", "E01-REQ-61", "E01-REQ-101", "E01-REQ-102", "E01-REQ-103", "E01-REQ-104", "E01-REQ-131", "E01-REQ-132", "E01-REQ-133", "E01-REQ-146"]
+covers: ["E01-REQ-15", "E01-REQ-37", "E01-REQ-42", "E01-REQ-43", "E01-REQ-44", "E01-REQ-45", "E01-REQ-46", "E01-REQ-47", "E01-REQ-48", "E01-REQ-49", "E01-REQ-50", "E01-REQ-51", "E01-REQ-52", "E01-REQ-53", "E01-REQ-56", "E01-REQ-57", "E01-REQ-58", "E01-REQ-59", "E01-REQ-60", "E01-REQ-61", "E01-REQ-101", "E01-REQ-102", "E01-REQ-103", "E01-REQ-104", "E01-REQ-131", "E01-REQ-132", "E01-REQ-133", "E01-REQ-146", "E01-REQ-149", "E01-REQ-150"]
 okrs: [OKR-1]
 invariants: [INV-1, INV-2, INV-4, INV-6, INV-10]
-context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md"]
+context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml"]
 after: [4]
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
@@ -38,7 +38,7 @@ El Administrador del Clan crea Familias, reparte sus códigos y designa administ
 - **E01-REQ-52 (OKR-1) – Alta medible:** WHEN se crea un Miembro, el Sistema deberá guardar su Familia y el instante de alta para calcular las Familias activas.
 - **E01-REQ-53 – Designar administradores:** WHEN el Administrador del Clan designa o retira a un Administrador de Familia, el Sistema deberá cambiar su rol.
 - **E01-REQ-56 – Un perfil por navegador:** WHEN alguien entra con otro perfil en el mismo navegador, el Sistema deberá cerrar la sesión anterior.
-- **E01-REQ-57 – Otra familia:** WHEN una persona toca «Otra familia», el Sistema deberá borrar la sesión y el pase de dispositivo.
+- **E01-REQ-57 – Otra familia:** WHEN una persona toca «Otra familia», el Sistema deberá borrar la sesión de ese navegador.
 - **E01-REQ-58 – Mis datos:** WHEN un Miembro cambia en «Yo» su nombre visible o su avatar, el Sistema deberá guardar el cambio y mostrarlo en la lista de perfiles.
 - **E01-REQ-59 – Cambiar mi PIN:** WHEN un Miembro cambia su PIN tras escribir el actual, el Sistema deberá conservar solo la sesión en curso.
 - **E01-REQ-60 – PIN dentro de la sesión:** IF un Miembro falla 5 veces seguidas el PIN pedido dentro de una sesión, THEN el Sistema deberá cerrar esa sesión.
@@ -48,9 +48,11 @@ El Administrador del Clan crea Familias, reparte sus códigos y designa administ
 - **E01-REQ-103 – Sin permiso en la web:** IF una persona abre una ruta sin permiso, THEN la web deberá mostrar «Aquí no se puede pasar» con un botón a Casa.
 - **E01-REQ-104 – Movimiento reducido:** WHILE está activo «Menos movimiento» o `prefers-reduced-motion`, la web deberá mostrar las pantallas sin bucles ni transiciones.
 - **E01-REQ-131 – Fila ancla de la Familia:** WHEN un lote ocupa una plaza de una Familia, el Sistema deberá incrementar en ese lote la `version` de la fila de la Familia junto a la guarda de 12 activos.
-- **E01-REQ-132 – Pase anulado y dispositivo compartido:** WHEN se canjea un código nuevo en un dispositivo con la cookie de un pase anulado, el Sistema deberá heredar su historial de dispositivo compartido.
+- **E01-REQ-132 – Historial de dispositivo compartido:** WHEN se canjea un código en un dispositivo con la cookie de un pase anulado o liberado, el Sistema deberá dar al pase nuevo el historial de dispositivo compartido del anterior.
 - **E01-REQ-133 – Código visible una vez:** WHILE una Familia tiene un código vigente, la web deberá mostrar al Administrador del Clan «Código activo» sin el código.
 - **E01-REQ-146 – Registro de administración de Familias:** WHEN se crea una Familia, se emite o anula un código, se cierran sus sesiones o se designa un administrador, el Sistema deberá anotarlo en el registro de seguridad solo con ids, tipo e instante.
+- **E01-REQ-149 – Pase liberado:** WHEN una persona toca «Otra familia», el Sistema deberá marcar como liberado, sin borrarlo, el pase de dispositivo.
+- **E01-REQ-150 – Pase liberado sin acceso:** IF una petición presenta un pase liberado, THEN el Sistema deberá tratarla como la de un dispositivo sin pase vigente.
 
 ## Invariants & Boundaries
 
@@ -67,11 +69,11 @@ El Administrador del Clan crea Familias, reparte sus códigos y designa administ
 | E01-REQ-52 | Crear un Miembro y consultar su fila | Familia e instante de alta guardados | Prueba de API |
 | E01-REQ-146 | Crear una Familia, emitir, anular, cerrar sesiones y designar | Cada operación anotada solo con ids, tipo e instante | Consulta a D1 |
 | E01-REQ-37, 53 | Designar un Administrador de Familia con sesión abierta | Rol cambiado y sesiones borradas; vuelve a escribir su PIN | Pruebas de API |
-| E01-REQ-132, 56, 57 | Cambiar de perfil; «Otra familia»; anular en un dispositivo compartido y canjear el código nuevo | Sesión anterior cerrada; sin sesión ni pase; sigue siendo compartido | Pruebas de API con reloj controlado |
+| E01-REQ-132, 56, 57, 149, 150 | Cambiar de perfil; «Otra familia» en un dispositivo compartido; pedir la lista de perfiles, un alta y una entrada con el pase liberado; canjear otro código; repetirlo tras anular | Sesión anterior cerrada; sin sesión; el pase sigue en D1 marcado como liberado y no da acceso; el dispositivo sigue siendo compartido | Pruebas de API con reloj controlado y consulta a D1 |
 | E01-REQ-104, 58, 59, 60, 61 | Cambiar nombre, avatar y PIN; 5 fallos al escribir el PIN actual; activar «Menos movimiento» | Cambios visibles; queda solo la sesión actual o se cierra; preferencia local y sin transiciones | App y pruebas de API |
 | E01-REQ-102 | Acción de administración 11 minutos después del PIN | Teclado «Escribe tu PIN para seguir» y la acción continúa | Prueba de API y app |
 
-Verify: Con dos Familias creadas, dos personas crean perfil en sus móviles con sus códigos; un dispositivo compartido sigue siéndolo tras anular su código y canjear el nuevo; anular deja fuera los pases.
+Verify: Con dos Familias creadas, dos personas crean perfil en sus móviles con sus códigos; un dispositivo compartido sigue siéndolo tras anular su código y canjear el nuevo, y también tras «Otra familia»; anular deja fuera los pases.
 
 ## References
 
@@ -92,4 +94,5 @@ Verify: Con dos Familias creadas, dos personas crean perfil en sus móviles con 
 - Decision: 2026-12-26 – product owner: un pase anulado se marca y no se borra, para que el dispositivo siga contando como compartido (AD-14).
 - Decision: 2026-12-26 – product owner: el pase nuevo hereda el historial leyendo la cookie del pase anulado al escribir el código nuevo («AD-12 – Código de Familia y pase de dispositivo»).
 - Decision: 2026-12-26 – product owner: un Miembro cambia su PIN desde «Yo» («Information Architecture» de EXPERIENCE.md).
+- Decision: 2026-12-26 – product owner: «Otra familia» libera el pase en lugar de borrarlo, para que el dispositivo siga contando como compartido («AD-14 – Sesiones opacas y dispositivo compartido»).
 - Los avatares son el conjunto predefinido de la historia 5.

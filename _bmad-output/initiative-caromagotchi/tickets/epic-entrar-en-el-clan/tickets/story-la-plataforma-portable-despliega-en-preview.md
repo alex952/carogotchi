@@ -8,7 +8,7 @@ okrs: [OKR-5]
 invariants: [INV-6, INV-10]
 context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md"]
 after: []
-refined: false
+refined: true
 hitl: true
 risk: high
 ---
@@ -26,7 +26,7 @@ Un único Worker sirve en `preview` una página provisional y `/api/health` sobr
 - **E01-REQ-01 – Un solo Worker:** El Sistema deberá servir la web y `/api/*` desde un único Worker en el mismo origen.
 - **E01-REQ-02 (OKR-5) – Coste cero:** El Sistema deberá usar D1 como único almacén, sin más servicios de pago que el plan Workers Free.
 - **E01-REQ-03 – Puertas de pull request:** WHEN alguien abre o actualiza una pull request, la integración continua deberá ejecutar lint, comprobación de tipos, pruebas de API contra D1 local y el recorrido de humo en tamaño móvil.
-- **E01-REQ-04 – Previsualización:** WHEN las puertas de una pull request pasan, la integración continua deberá desplegar el entorno `preview` con una base D1 recreada con datos inventados.
+- **E01-REQ-04 – Previsualización:** WHEN las puertas de una pull request pasan, la integración continua deberá desplegar el entorno `preview` con una base D1 recreada.
 - **E01-REQ-05 – Puerta fallida:** IF una puerta de integración continua falla, THEN la integración continua deberá detener el despliegue.
 - **E01-REQ-06 – Migraciones que solo añaden:** WHEN la integración continua despliega, la integración continua deberá aplicar antes las migraciones SQL numeradas, que solo añaden tablas, columnas o índices.
 - **E01-REQ-12 – Autorización única:** El Sistema deberá decidir todo permiso en una única función `authorise(actor, action, resource)` que deniega por defecto, con el actor tomado de la sesión.
@@ -82,3 +82,4 @@ Verify: La página provisional y `/api/health` responden en `preview` tras aplic
 
 - Comprobación adicional (riesgo alto): revisión de las reglas de importación y de las guardas antes de fusionar.
 - Pasos de persona (`hitl`): cuenta de Cloudflare en plan Free con segundo factor y acceso del product owner, D1 de `preview` y token de CI limitado a Workers y D1.
+- El sembrado de datos inventados en `preview` queda para la historia 1.5 (E01-REQ-151), porque en esta historia no existen tablas de dominio.

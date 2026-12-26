@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+  - e2e
+minimumReleaseAgeExclude:
+  - hono@5.0.6
+allowBuilds:
+  esbuild: true
+  workerd: true
+  sharp: true
