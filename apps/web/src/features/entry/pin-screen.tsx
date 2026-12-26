@@ -1,6 +1,12 @@
-import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
+import {
+  type LoginRequest,
+  type Me,
+  type PinIncorrectDetails,
+  type Profile,
+  pinIncorrectDetailsSchema,
+} from '@caromagotchi/contracts/auth';
 import { useLayoutEffect, useState } from 'preact/hooks';
-import { isApiError } from '../../app/api-client';
+import { ApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
 import { BackButton } from '../../app/button';
 import { ErrorCard, FailureToast, Notice } from '../../app/notice';
@@ -12,6 +18,10 @@ import { type PinStop, PinStopNotice, pinStopOf } from './pin-stop';
 
 interface PinScreenProps {
   readonly profile: Profile;
+  /** The person is here because the session expired, and has not been told anything else since. */
+  readonly expired: boolean;
+  /** An attempt is over, or the person leaves: the expired session is no longer news. */
+  readonly onMovedOn: () => void;
   readonly login: (request: LoginRequest, signal: AbortSignal) => Promise<Me>;
   /** Whether leaving has to wait for the login. */
   readonly onHold: (held: boolean) => void;
@@ -23,6 +33,8 @@ interface PinScreenProps {
 
 export function PinScreen({
   profile,
+  expired,
+  onMovedOn,
   login,
   onHold,
   onBack,
@@ -31,7 +43,7 @@ export function PinScreen({
 }: PinScreenProps) {
   /** Attempts that did not enter, for whatever reason: each one empties the pad. */
   const [attempts, setAttempts] = useState(0);
-  const [wrong, setWrong] = useState(false);
+  const [wrong, setWrong] = useState<Partial<PinIncorrectDetails>>();
   const { reason: stop, pause } = usePause<PinStop>();
   // The server may have counted a login whose answer is lost, so nothing sends the same PIN again:
   // the person writes it, knowing that it is another attempt.
@@ -42,6 +54,8 @@ export function PinScreen({
     return () => onHold(false);
   }, [busy, onHold]);
 
+  useLayoutEffect(() => onMovedOn, [onMovedOn]);
+
   const enter = async (pin: string, signal: AbortSignal) => {
     let me: Me;
     try {
@@ -49,14 +63,14 @@ export function PinScreen({
       signal.throwIfAborted();
     } catch (error) {
       setAttempts((count) => count + 1);
+      onMovedOn();
       if (signal.aborted) throw error;
-      if (isApiError(error, 'unauthenticated', 'not_found')) {
-        return onRejected();
-      }
+      if (!(error instanceof ApiError)) throw error;
+      if (error.code === 'unauthenticated' || error.code === 'not_found') return onRejected();
       const stopped = pinStopOf(error);
       if (stopped) pause(...stopped);
-      else if (isApiError(error, 'pin_incorrect')) setWrong(true);
-      else throw error;
+      else if (error.code !== 'pin_incorrect') throw error;
+      else setWrong(pinIncorrectDetailsSchema.safeParse(error.details).data ?? {});
       return;
     }
     onEntered(me);
@@ -73,8 +87,9 @@ export function PinScreen({
         </div>
       }
     >
-      <Notice reveal={!!stop || failed}>
-        {wrong && <ErrorCard>Prueba otra vez</ErrorCard>}
+      <Notice reveal={!!stop || failed || !!wrong?.attemptsLeft}>
+        {expired && <p>Ha pasado mucho tiempo. Escribe tu PIN otra vez</p>}
+        {wrong && <WrongPinCard {...wrong} />}
         {stop && <PinStopNotice stop={stop} />}
         {failed && <FailureToast />}
         {busy && <p>Un momento…</p>}
@@ -83,11 +98,31 @@ export function PinScreen({
         round={attempts}
         disabled={busy || !!stop}
         onEdit={() => {
-          setWrong(false);
+          setWrong(undefined);
           dismiss();
         }}
         onComplete={(pin) => run((signal) => enter(pin, signal))}
       />
     </Screen>
   );
+}
+
+/** Only the server counts: without its number, nothing is said about the attempts that are left. */
+function WrongPinCard({ attemptsLeft }: Partial<PinIncorrectDetails>) {
+  switch (attemptsLeft) {
+    case 2:
+      return (
+        <ErrorCard>
+          Prueba otra vez. Te quedan <b>2</b> intentos
+        </ErrorCard>
+      );
+    case 1:
+      return (
+        <ErrorCard>
+          Prueba otra vez. Te queda <b>1</b> intento
+        </ErrorCard>
+      );
+    default:
+      return <ErrorCard>Prueba otra vez</ErrorCard>;
+  }
 }

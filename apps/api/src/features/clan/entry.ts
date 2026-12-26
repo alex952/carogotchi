@@ -11,6 +11,7 @@ import {
   PIN_WAIT_MS,
   type PinLockState,
   pinLockOf,
+  pinWarningOf,
   WAITING_FAILURES,
 } from './pin-lockout';
 import { recordSecurityEvent } from './security-log';
@@ -156,15 +157,16 @@ export async function login(
   if (!member || member.family_id !== pass.familyId) throw new ApiError('not_found');
   const { pin_salt: salt, pin_hmac: pinHmac } = member;
   if (!(await peppered.verifyPin({ memberId, salt, pin }, pinHmac))) {
+    // With another PIN by now, this one was not refused because of what the reservation counted.
+    const isSamePin = attempt.pinHmac === pinHmac;
     const lock = pinLockOf(attempt, now);
     if (lock) {
       const type = lock.reason === 'wait' ? 'pin_wait_started' : 'pin_blocked';
       const event = { type, memberId, familyId: pass.familyId, devicePassId: pass.id } as const;
       await store.commitBatch({ guards: [], statements: [recordSecurityEvent(event, now)] });
-      // With another PIN by now, this one was not refused because of the wait.
-      if (attempt.pinHmac === pinHmac) throw new ApiError('pin_locked', lock);
+      if (isSamePin) throw new ApiError('pin_locked', lock);
     }
-    throw new ApiError('pin_incorrect');
+    throw new ApiError('pin_incorrect', isSamePin ? pinWarningOf(attempt) : undefined);
   }
 
   const sessionToken = newToken();

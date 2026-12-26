@@ -37,6 +37,9 @@ beforeEach(resetDatabase);
 const errorOf = async (response: Response) =>
   (await response.json<{ error: { code: string; details?: unknown } }>()).error;
 
+/** The details of the failures 1 to 4 in a row. */
+const WARNINGS = [undefined, undefined, { attemptsLeft: 2 }, { attemptsLeft: 1 }];
+
 const wait = (retryAfterSeconds: number) => ({
   code: 'pin_locked',
   details: { reason: 'wait', retryAfterSeconds },
@@ -64,6 +67,7 @@ describe('the ladder', () => {
     );
 
     expect(errors.slice(0, 4).map(({ code }) => code)).toEqual(Array(4).fill('pin_incorrect'));
+    expect(errors.slice(0, 4).map(({ details }) => details)).toEqual(WARNINGS);
     expect(errors.slice(4)).toMatchObject([
       wait(900),
       ...Array(4).fill(wait(3600)),
@@ -112,7 +116,11 @@ describe('attempts at once', () => {
       ).map(errorOf),
     );
 
-    expect(errors.filter(({ code }) => code === 'pin_incorrect')).toHaveLength(4);
+    const told = errors.filter(({ code }) => code === 'pin_incorrect');
+    expect(told).toHaveLength(4);
+    // Each one reports the count of its own reservation, in whatever order they answer.
+    const texts = (all: unknown[]) => all.map((details) => JSON.stringify(details) ?? '').sort();
+    expect(texts(told.map(({ details }) => details))).toEqual(texts(WARNINGS));
     expect(errors.filter(({ code }) => code === 'pin_locked')).toHaveLength(5);
     expect(await rowById('members', world.kid.id)).toMatchObject({
       pin_failed_count: 5,
@@ -155,6 +163,24 @@ describe('attempts at once', () => {
     expect((await rowById('members', memberId))?.pin_locked_until).toBe(TEST_NOW + 15 * MINUTE);
     expect((await securityEvents()).map(({ type }) => type)).toEqual(['pin_wait_started']);
   });
+
+  it.each([2, 3])(
+    'a PIN changed during the login does not warn, with %i failures before it',
+    async (failedCount) => {
+      let memberId = '';
+      const { store } = hookedStore({
+        before: () => update('members', memberId, { pin_hmac: 'f'.repeat(64) }),
+      });
+      const { phone, seed } = await atPinScreen(store);
+      memberId = (await seed('member', failedCount)).id;
+
+      expect(await errorOf(await login(phone, memberId, PIN))).toEqual({
+        code: 'pin_incorrect',
+        requestId: expect.any(String),
+      });
+      expect((await rowById('members', memberId))?.pin_failed_count).toBe(failedCount + 1);
+    },
+  );
 
   it('opens no session for a Member retired between the check and the batch', async () => {
     let memberId = '';
