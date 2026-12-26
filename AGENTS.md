@@ -2,7 +2,7 @@
 
 # Caromagotchi
 
-Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pnpm workspace in TypeScript with a Preact web app, a Hono API on one Cloudflare Worker with D1 and shared contracts in `packages/`. Planning lives in `_bmad-output/initiative-caromagotchi/`.
+Private web game for one extended family (a "clan"): collectable pixel-art pets (Carogotchis). pnpm workspace in TypeScript with a Preact web app, a Hono API on one Cloudflare Worker with D1 and shared contracts in `packages/`. Planning lives in `_bmad-output/initiative-caromagotchi/`.
 
 ## Policy
 
