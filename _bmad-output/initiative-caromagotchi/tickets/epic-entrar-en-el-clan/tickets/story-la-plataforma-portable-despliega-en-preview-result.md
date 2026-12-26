@@ -1,7 +1,7 @@
 ---
 title: "La plataforma portable despliega en preview"
 ticket: "1"
-status: built
+status: done
 interactive: false
 review: "independent"
 baseline_revision: "dfee4d379c858815d570fdd432c887e0afd9e922"

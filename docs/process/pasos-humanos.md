@@ -2,9 +2,7 @@
 
 Cola única de los pasos que solo puede hacer una persona, según la sección «Pasos humanos» de `docs/process/epic-loop.md`.
 
-**Historias `built` sin verificar en un entorno real: 2 (historias 1.1 y 1.5). El tope es 2.**
-
-**El tope está alcanzado: el loop se detiene aquí y no empieza otra historia hasta que esta lista esté hecha.**
+**Historias `built` sin verificar en un entorno real: 0. El tope es 2.** Las historias 1.1 y 1.5 se verificaron en `preview` el 2026-12-26: despliegue desde la CI, cabeceras, arranque del Clan y entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo, que no bloquean el loop.
 
 **Aviso: no dejar que personas reales usen `preview` antes de la historia 1.4.** Hasta entonces, los intentos de adivinar un PIN o un Código de Familia no tienen límite.
 
@@ -38,14 +36,14 @@ Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tic
 
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
-| 1. Generar `OPERATOR_TOKEN`, solo para esta operación (no se guarda) | `OPERATOR_TOKEN=$(openssl rand -hex 32)` | Los pasos 2 y 3 | pendiente |
-| 2. Definirlo como secreto de `preview` | `printf %s "$OPERATOR_TOKEN" \| pnpm --filter @caromagotchi/api exec wrangler secret put OPERATOR_TOKEN --env preview` | Las rutas de operador, que sin el secreto responden 404 | pendiente |
-| 3. Arrancar el Clan. Guardar `familyCode` y `temporaryPin`: solo se muestran una vez | El `curl` de debajo de la tabla | El Código de Familia y el PIN temporal del Administrador del Clan | pendiente |
+| 1. Generar `OPERATOR_TOKEN`, solo para esta operación (no se guarda) | `OPERATOR_TOKEN=$(openssl rand -hex 32)` | Los pasos 2 y 3 | hecho |
+| 2. Definirlo como secreto de `preview` | `printf %s "$OPERATOR_TOKEN" \| pnpm --filter @caromagotchi/api exec wrangler secret put OPERATOR_TOKEN --env preview` | Las rutas de operador, que sin el secreto responden 404 | hecho |
+| 3. Arrancar el Clan. Guardar `familyCode` y `temporaryPin`: solo se muestran una vez | El `curl` de debajo de la tabla | El Código de Familia y el PIN temporal del Administrador del Clan | hecho |
 | 4. Cargar Familias y Miembros inventados (E01-REQ-151). Imprime sus códigos y PIN una sola vez. Si la terminal es nueva, recuperar antes `AUTH_PEPPER` del gestor de contraseñas | `AUTH_PEPPER="$AUTH_PEPPER" pnpm seed:invented --env preview --remote` | Probar con datos inventados | pendiente |
-| 5. Borrar `OPERATOR_TOKEN` | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview` | Cerrar las rutas de operador | pendiente |
-| 6. Repetir el `curl` del paso 3: tiene que responder 404 | El `curl` de debajo de la tabla | Comprobar que las rutas de operador están cerradas | pendiente |
-| 7. En un móvil, con Safari y con Chrome: escribir el código, elegir el perfil, escribir el PIN temporal, elegir otro, «Salir» y volver a entrar. Safari no se puede probar en local (WebKit descarta las cookies `__Host-` sobre `http://localhost`) | La URL de `preview` | La verificación real de la historia y de las cookies de sesión y de pase | pendiente |
-| 8. Revisión de seguridad del diff de autenticación y sesión antes de fusionar | La pull request en GitHub | La fusión en `main` | pendiente |
+| 5. Borrar `OPERATOR_TOKEN` | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview` | Cerrar las rutas de operador | hecho |
+| 6. Repetir el `curl` del paso 3: tiene que responder 404 | El `curl` de debajo de la tabla | Comprobar que las rutas de operador están cerradas | hecho |
+| 7. En un móvil, con Safari y con Chrome: escribir el código, elegir el perfil, escribir el PIN temporal, elegir otro, «Salir» y volver a entrar. Safari no se puede probar en local (WebKit descarta las cookies `__Host-` sobre `http://localhost`) | La URL de `preview` | La verificación real de la historia y de las cookies de sesión y de pase | hecho |
+| 8. Revisión de seguridad del diff de autenticación y sesión antes de fusionar | La pull request en GitHub | La fusión en `main` | hecho |
 
 `curl` de los pasos 3 y 6, con el subdominio `workers.dev` de la cuenta y sin barra final:
 
