@@ -1,7 +1,17 @@
-@import "@fontsource/pixelify-sans/latin-600.css";
-@import "@fontsource/pixelify-sans/latin-700.css";
+@import "@fontsource/jersey-20/latin-400.css";
 @import "@fontsource/atkinson-hyperlegible/latin-400.css";
 @import "@fontsource/atkinson-hyperlegible/latin-700.css";
+
+/* DESIGN.md: numerals are never in the pixel font. This face holds only 0-9 and leads
+   `--font-pixel`, so a digit inside a name or a heading is covered too. */
+@font-face {
+  font-family: "Caromagotchi Digits";
+  font-weight: 400;
+  font-display: swap;
+  src: url("@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2")
+    format("woff2");
+  unicode-range: U+30-39;
+}
 
 /* Tokens of DESIGN.md. Sizes are in rem, so they follow the text size of the system. */
 :root {
@@ -11,8 +21,10 @@
   --paper: #f3dfc1;
   --sun: #ffd35c;
   --sea: #2d6a9f;
-  --font-pixel: "Pixelify Sans", "Courier New", monospace;
+  --font-pixel: "Caromagotchi Digits", "Jersey 20", "Courier New", monospace;
   --font-text: "Atkinson Hyperlegible", system-ui, sans-serif;
+  /* `typography.number`: PIN keys, counters, stats and levels. */
+  --type-number: 700 1.5rem / 1.5rem var(--font-text);
   --touch-min: 3rem;
   --touch-action: 4rem;
   --screen-max: 26.25rem;
@@ -30,9 +42,26 @@ body {
   font: 400 1rem / 1.5rem var(--font-text);
 }
 
+/* `typography.display` and `typography.title`: the only places of the pixel font. It has one
+   weight, and its ligatures join letters that a child reads one by one («fi»). */
+h1,
+.title {
+  font-family: var(--font-pixel);
+  font-weight: 400;
+  font-variant-ligatures: none;
+  /* Only a word that does not fit in a line of its own breaks. */
+  overflow-wrap: break-word;
+}
+
 h1 {
-  font: 700 1.75rem / 2rem var(--font-pixel);
-  overflow-wrap: anywhere;
+  font-size: 2.125rem;
+  line-height: 2.5rem;
+}
+
+.title {
+  max-width: 100%;
+  font-size: 1.625rem;
+  line-height: 2rem;
 }
 
 /* Its focus only marks where a screen reader and Tab start. */
@@ -43,11 +72,6 @@ main:focus {
 :focus-visible {
   outline: 4px solid var(--sea);
   outline-offset: 2px;
-}
-
-.title {
-  font: 600 1.25rem / 1.5rem var(--font-pixel);
-  overflow-wrap: anywhere;
 }
 
 .screen {
@@ -117,7 +141,7 @@ main:focus {
 }
 
 .button-key {
-  font: 700 1.5rem / 1.5rem var(--font-pixel);
+  font: var(--type-number);
 }
 
 .button-profile {
@@ -142,6 +166,8 @@ main:focus {
   color: var(--ink);
   /* The text font tells B from 8 and S from 5 better than the pixel one. */
   font: 700 1.5rem / 1.5rem var(--font-text);
+  /* With text at 200 % it grows only as far as a whole code fits. */
+  font-size: min(1.5rem, 8vw);
   text-align: center;
   text-transform: uppercase;
 }
@@ -221,9 +247,11 @@ main:focus {
   padding-bottom: 0.5rem;
 }
 
-/* With text at 200 % the columns are narrow. */
+/* With text at 200 % the columns are narrower than `--touch-min` in rem. On the narrowest screen
+   they still measure more than 64 px. */
 .pin-pad > .button {
-  padding: 4px;
+  min-width: 0;
+  padding: 4px 0;
 }
 
 /* «0» stays under «8» and «Borrar» under «9». */

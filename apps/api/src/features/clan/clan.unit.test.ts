@@ -6,6 +6,7 @@ import { type AppOptions, buildApp, operatorHeaders } from '../../../test/suppor
 import { resetDatabase } from '../../../test/support/database';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
 import type { Store } from '../../store/store';
+import { renewAccess } from './access';
 
 // What the acceptance tests cannot see from outside: races and the state each command leaves.
 
@@ -199,6 +200,25 @@ describe('device pass', () => {
   });
 });
 
+describe('renewal', () => {
+  it.each(['annulled', 'released'])(
+    'does not touch a pass that was %s meanwhile',
+    async (status) => {
+      await redeemed();
+      const pass = await one<{ id: string; familyId: string }>(
+        'SELECT id, family_id AS familyId FROM device_passes',
+      );
+      await run(`UPDATE device_passes SET status = '${status}', ended_at = 1`);
+      const read = () => one('SELECT status, last_used_at, version FROM device_passes');
+      const before = await read();
+
+      await renewAccess(createD1Store(env.DB), { pass }, Date.UTC(2030, 0));
+
+      expect(await read()).toEqual(before);
+    },
+  );
+});
+
 describe('login', () => {
   const failures = () => one<{ n: number }>('SELECT pin_failed_count AS n FROM members');
   const wrong = (pin: string) => (pin === '0000' ? '0001' : '0000');
@@ -261,8 +281,9 @@ describe('login', () => {
 
 describe('choose PIN', () => {
   it('keeps only the session that chooses, and the old PIN stops working', async () => {
-    const { login, app, temporaryPin } = await redeemed();
-    const other = cookieOf(await login());
+    const { login, app, temporaryPin, familyCode } = await redeemed();
+    const tablet = cookieOf(await app.post('/api/device-pass/redeem', { code: familyCode }));
+    const other = cookieOf(await login(temporaryPin, tablet));
     const mine = cookieOf(await login());
     const newPin = temporaryPin === '4071' ? '4072' : '4071';
 

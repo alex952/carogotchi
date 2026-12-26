@@ -103,8 +103,7 @@ async function insertMember(familyId: string, name: string, role: string, index:
     pin_salt: salt,
     pin_hmac: await peppered.hashPin({ memberId: id, salt, pin }),
     pin_temporary: 0,
-    // One after another, because the profile list follows this order.
-    created_at: now + index,
+    created_at: now,
     version: 1,
   });
   return pin;

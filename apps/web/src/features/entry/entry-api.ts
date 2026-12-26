@@ -16,8 +16,8 @@ export const listProfiles = async (): Promise<Profile[]> =>
 
 export const redeemCode = (request: RedeemRequest) => apiPost('/api/device-pass/redeem', request);
 
-export const login = async (request: LoginRequest): Promise<Me> =>
-  meSchema.parse(await apiPost('/api/session/login', request));
+export const login = async (request: LoginRequest, signal: AbortSignal): Promise<Me> =>
+  meSchema.parse(await apiPost('/api/session/login', request, signal));
 
 export const logout = () => apiPost('/api/session/logout', {});
 

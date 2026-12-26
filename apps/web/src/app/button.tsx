@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { Icon } from './icon';
 import { useOnline } from './use-online';
 
 interface ButtonProps {
@@ -36,5 +37,14 @@ export function Button({
     >
       {children}
     </button>
+  );
+}
+
+export function BackButton({ onClick, disabled }: Pick<ButtonProps, 'onClick' | 'disabled'>) {
+  return (
+    <Button worksOffline disabled={disabled} onClick={onClick}>
+      <Icon name="back" />
+      Atrás
+    </Button>
   );
 }

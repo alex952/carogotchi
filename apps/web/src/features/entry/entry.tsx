@@ -1,37 +1,42 @@
-import type { Me, Profile } from '@caromagotchi/contracts/auth';
+import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { isApiError } from '../../app/api-client';
+import { ApiError, isApiError } from '../../app/api-client';
 import { useOnline } from '../../app/use-online';
+import { useSteps } from '../../app/use-steps';
 import { ChoosePinScreen } from './choose-pin-screen';
 import { CodeScreen } from './code-screen';
-import { listProfiles, readMe } from './entry-api';
+import { listProfiles, login, logout, readMe } from './entry-api';
 import { HomeScreen } from './home-screen';
 import { LoadingScreen } from './loading-screen';
 import { PinScreen } from './pin-screen';
 import { ProfilesScreen } from './profiles-screen';
 
-type View =
-  | { readonly name: 'loading'; readonly attempt: number; readonly failed: boolean }
+type Step =
   | { readonly name: 'code' }
   | { readonly name: 'profiles'; readonly profiles: Profile[] }
-  | { readonly name: 'pin'; readonly profile: Profile; readonly profiles: Profile[] }
-  | { readonly name: 'choose-pin'; readonly me: Me }
+  | { readonly name: 'pin'; readonly profile: Profile }
+  | { readonly name: 'choose-pin'; readonly me: Me; readonly repeat: boolean }
   | { readonly name: 'home'; readonly me: Me };
 
-const viewOf = (me: Me): View =>
-  me.mustChoosePin ? { name: 'choose-pin', me } : { name: 'home', me };
+interface Search {
+  readonly find: () => Promise<Step>;
+  readonly show: (found: Step) => void;
+}
+
+const stepOf = (me: Me): Step =>
+  me.mustChoosePin ? { name: 'choose-pin', me, repeat: false } : { name: 'home', me };
 
 /** Only the server knows whether the session cookie is worth anything, and then the pass. */
-async function findStart(): Promise<View> {
+async function findStart(): Promise<Step> {
   try {
-    return viewOf(await readMe());
+    return stepOf(await readMe());
   } catch (error) {
     if (!isApiError(error, 'unauthenticated')) throw error;
     return findProfiles();
   }
 }
 
-async function findProfiles(): Promise<View> {
+async function findProfiles(): Promise<Step> {
   try {
     return { name: 'profiles', profiles: await listProfiles() };
   } catch (error) {
@@ -41,77 +46,140 @@ async function findProfiles(): Promise<View> {
 }
 
 export function Entry() {
-  const [view, setView] = useState<View>({ name: 'loading', attempt: 0, failed: false });
+  /** Covers the step while the next one is not known. */
+  const [loading, setLoading] = useState<{ attempt: number; failed: boolean } | undefined>({
+    attempt: 0,
+    failed: false,
+  });
+  /** An action is on its way: leaving now would not stop it. */
+  const held = useRef(false);
+  /** A login left and nobody refused it: this browser may have its session without knowing. */
+  const unsettled = useRef(false);
+
+  const mayMove = (from: Step, to: Step): boolean => {
+    if (loading || held.current) return false;
+    if (from.name === 'pin' && unsettled.current) {
+      abandonLogin();
+      return false;
+    }
+    // Choosing a PIN cannot be skipped. Casa needs no rule: it is always the only step.
+    return from.name !== 'choose-pin' || to.name === 'choose-pin';
+  };
+  const { step, push, replace, reset, back } = useSteps<Step>({ name: 'code' }, mayMove);
+
   const attempts = useRef(0);
-  const lastFind = useRef(findStart);
+  const last = useRef<Search>({ find: findStart, show: reset });
   const online = useOnline();
 
-  const load = useCallback(async (find: () => Promise<View>) => {
-    lastFind.current = find;
+  const load = useCallback(async (search: Search) => {
+    last.current = search;
     attempts.current += 1;
     const attempt = attempts.current;
+    setLoading({ attempt, failed: false });
+    const found = await search.find().catch(() => undefined);
     // «Reintentar» does not stop a slow request, so a late answer of an older one is ignored.
-    const show = (next: View) => {
-      if (attempt === attempts.current) setView(next);
-    };
-    show({ name: 'loading', attempt, failed: false });
-    show(await find().catch((): View => ({ name: 'loading', attempt, failed: true })));
+    if (attempt !== attempts.current) return;
+    if (!found) return setLoading({ attempt, failed: true });
+    setLoading(undefined);
+    search.show(found);
   }, []);
 
   useEffect(() => {
-    load(findStart);
+    load(last.current);
   }, [load]);
 
-  const failed = view.name === 'loading' && view.failed;
+  const failed = loading?.failed ?? false;
   // Only the return of the connection retries by itself; any other failure waits for the person.
   const wasOnline = useRef(online);
   useEffect(() => {
     const returned = online && !wasOnline.current;
     wasOnline.current = online;
-    if (returned && failed) load(lastFind.current);
+    if (returned && failed) load(last.current);
   }, [online, failed, load]);
 
-  switch (view.name) {
-    case 'loading':
+  const enter = async (request: LoginRequest, signal: AbortSignal): Promise<Me> => {
+    unsettled.current = true;
+    try {
+      return await login(request, signal);
+    } catch (error) {
+      if (error instanceof ApiError && error.code !== 'internal') unsettled.current = false;
+      throw error;
+    }
+  };
+
+  /** Nobody can choose another profile until the session that may exist is closed. */
+  const abandonLogin = () =>
+    load({
+      find: async () => {
+        await logout();
+        unsettled.current = false;
+        return findProfiles();
+      },
+      show: reset,
+    });
+
+  const hold = useCallback((busy: boolean) => {
+    held.current = busy;
+  }, []);
+
+  if (loading) {
+    return (
+      <LoadingScreen
+        key={loading.attempt}
+        failed={loading.failed}
+        onRetry={() => load(last.current)}
+      />
+    );
+  }
+  switch (step.name) {
+    case 'code':
       return (
-        <LoadingScreen
-          key={view.attempt}
-          failed={view.failed}
-          onRetry={() => load(lastFind.current)}
+        <CodeScreen
+          onRedeemed={() =>
+            load({
+              find: findProfiles,
+              show: (found) => (found.name === 'profiles' ? push(found) : reset(found)),
+            })
+          }
         />
       );
-    case 'code':
-      return <CodeScreen onRedeemed={() => load(findProfiles)} />;
-    case 'profiles': {
-      const { profiles } = view;
+    case 'profiles':
       return (
         <ProfilesScreen
-          profiles={profiles}
-          onPick={(profile) => setView({ name: 'pin', profile, profiles })}
+          profiles={step.profiles}
+          onPick={(profile) => push({ name: 'pin', profile })}
         />
       );
-    }
-    case 'pin': {
-      const { profiles } = view;
+    case 'pin':
       return (
         <PinScreen
-          profile={view.profile}
-          onBack={() => setView({ name: 'profiles', profiles })}
-          onEntered={(me) => setView(viewOf(me))}
-          onRejected={() => load(findProfiles)}
+          profile={step.profile}
+          login={enter}
+          onHold={hold}
+          onBack={back}
+          onEntered={(me) => {
+            unsettled.current = false;
+            const next = stepOf(me);
+            if (next.name === 'home') reset(next);
+            else replace(next);
+          }}
+          onRejected={() => load({ find: findProfiles, show: reset })}
         />
       );
-    }
     case 'choose-pin': {
-      const { me } = view;
+      const { me } = step;
       return (
         <ChoosePinScreen
-          onChosen={() => setView({ name: 'home', me: { ...me, mustChoosePin: false } })}
-          onRejected={() => load(findStart)}
+          repeat={step.repeat}
+          onHold={hold}
+          onFirst={() => push({ ...step, repeat: true })}
+          onBack={back}
+          onChosen={() => reset({ name: 'home', me: { ...me, mustChoosePin: false } })}
+          onRejected={() => load({ find: findStart, show: reset })}
         />
       );
     }
     case 'home':
-      return <HomeScreen me={view.me} onLeft={() => load(findProfiles)} />;
+      return <HomeScreen me={step.me} onLeft={() => load({ find: findProfiles, show: reset })} />;
   }
 }

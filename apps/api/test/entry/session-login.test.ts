@@ -132,7 +132,8 @@ describe('POST /api/session/login', () => {
 
   it('E01-REQ-83: the right PIN puts the failure counter back to zero', async () => {
     const { world, phone } = await atPinScreen();
-    await update('members', world.kid.id, { pin_failed_count: 4 });
+    // A wait that is already over.
+    await update('members', world.kid.id, { pin_failed_count: 4, pin_locked_until: TEST_NOW - 1 });
 
     expect((await login(phone, world.kid.id, PIN)).status).toBe(200);
 
@@ -296,6 +297,29 @@ describe('POST /api/session/login', () => {
 
     expect((await rows('sessions')).map((s) => s.member_id)).toEqual([world.admin.id]);
   });
+
+  it.each([
+    ['without a session', false],
+    ['with the same old session', true],
+  ])(
+    'E01-REQ-23: two logins at once in one browser, %s, leave one session (AD-14)',
+    async (_name, signedIn) => {
+      const { world, phone } = await atPinScreen();
+      if (signedIn) await login(phone, world.kid.id, PIN);
+      const cookies = Object.fromEntries(phone.jar);
+      const tabs = [new Browser(phone.app, cookies), new Browser(phone.app, cookies)] as const;
+
+      const responses = await Promise.all([
+        login(tabs[0], world.kid.id, PIN),
+        login(tabs[1], world.admin.id, PIN),
+      ]);
+
+      expect(responses.map((r) => r.status)).toEqual([200, 200]);
+      expect(await rows('sessions')).toHaveLength(1);
+      const reads = await Promise.all(tabs.map((tab) => tab.get('/api/me')));
+      expect(reads.map((r) => r.status).sort()).toEqual([200, 401]);
+    },
+  );
 
   it('E01-REQ-23: never adopts a session token sent by the client', async () => {
     const { world, phone } = await atPinScreen();

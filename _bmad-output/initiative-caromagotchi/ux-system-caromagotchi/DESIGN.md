@@ -23,17 +23,17 @@ colors:
   grape: '#7B4FA6'
 typography:
   display:
-    fontFamily: "'Pixelify Sans', 'Courier New', monospace"
-    fontSize: 28px
-    fontWeight: 700
-    lineHeight: 32px
+    fontFamily: "'Jersey 20', 'Courier New', monospace"
+    fontSize: 34px
+    fontWeight: 400
+    lineHeight: 40px
   title:
-    fontFamily: "'Pixelify Sans', 'Courier New', monospace"
-    fontSize: 20px
-    fontWeight: 600
-    lineHeight: 24px
+    fontFamily: "'Jersey 20', 'Courier New', monospace"
+    fontSize: 26px
+    fontWeight: 400
+    lineHeight: 32px
   number:
-    fontFamily: "'Pixelify Sans', 'Courier New', monospace"
+    fontFamily: "'Atkinson Hyperlegible', system-ui, sans-serif"
     fontSize: 24px
     fontWeight: 700
     lineHeight: 24px
@@ -134,7 +134,10 @@ El color nunca es la única señal: cada estado, rareza y aviso lleva además ic
 
 ## Typography
 
-- **Pixelify Sans** (`display`, `title`, `number`): títulos, nombres, contadores y teclas de PIN. Nunca por debajo de 20 px ni en párrafos.
+- **Jersey 20** (`display`, `title`): títulos, nombres y etiquetas cortas, nunca cifras. Nunca por debajo de 20 px ni en párrafos. Tiene un solo grosor (400). Motivo: el product owner la eligió el 2026-12-26 tras una comparación, porque Pixelify Sans confundía C con O y B con G. Es más estrecha y parece más pequeña: `display` pasa de 28 a 34 px y `title` de 20 a 26 px.
+- **I y l en Jersey 20:** la «I» mayúscula y la «l» minúscula casi no se distinguen. No se usa en códigos, PIN ni nada que haya que copiar; eso va en Atkinson Hyperlegible.
+- **Sin ligaduras** en la fuente de títulos (`font-variant-ligatures: none`): la ligadura «fi» hacía leer «Elegir perAl» en lugar de «Elegir perfil».
+- **Cifras** (`number`): toda cifra que muestre la interfaz (teclas de PIN, contadores, estadísticas, niveles y las que aparezcan dentro de un título o un nombre) va en Atkinson Hyperlegible negrita. Motivo: el product owner probó el teclado de PIN el 2026-12-26 y las cifras no se leían en la fuente de píxeles.
 - **Atkinson Hyperlegible** (`body`, `label`): todo lo que se lee. Mínimo 14 px.
 - Ambas fuentes se sirven desde la propia aplicación (licencia OFL), sin peticiones a terceros. [ASSUMPTION: A-UX-1]
 - Tamaños en `rem` equivalentes a los px indicados, para respetar el zoom y el tamaño de texto del sistema hasta 200 %.

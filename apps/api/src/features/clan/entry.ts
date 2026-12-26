@@ -53,11 +53,12 @@ export async function redeemFamilyCode(
   return token;
 }
 
+/** By name: the order of creation would tell who the clan admin is. */
 export async function listProfiles(store: Store, familyId: string): Promise<ProfilesResponse> {
   const rows = await store.query<{ id: string; display_name: string; avatar_id: AvatarId }>(
     `SELECT id, display_name, avatar_id FROM members
      WHERE family_id = ? AND status = 'active'
-     ORDER BY created_at, id
+     ORDER BY display_name_key
      LIMIT ${MAX_ACTIVE_MEMBERS}`,
     [familyId],
   );
@@ -116,6 +117,8 @@ export async function login(
         params: [memberId],
       },
       ...(await deleteCookieSession(tokens)),
+      // One session per browser (AD-14), also when two logins started without a cookie to close.
+      { sql: 'DELETE FROM sessions WHERE device_pass_id = ?', params: [pass.id] },
       {
         sql: `INSERT INTO sessions (id, token_hash, member_id, device_pass_id, created_at,
                                     last_used_at, pin_verified_at, version)

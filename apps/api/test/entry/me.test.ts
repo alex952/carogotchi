@@ -1,12 +1,12 @@
 import { meSchema } from '@caromagotchi/contracts/auth';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { operatorHeaders } from '../support/app';
 import { Browser, DEVICE, newBrowser, SESSION } from '../support/browser';
 import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
 import { update } from '../support/inspect';
-import { expectOk, seedWorld, withSession } from '../support/world';
+import { expectOk, OTHER_PIN, seedWorld, withSession } from '../support/world';
 
 beforeEach(resetDatabase);
 
@@ -78,12 +78,52 @@ describe('GET /api/me', () => {
     await expectEnvelope(await phone.get('/api/me'), 401, 'unauthenticated');
   });
 
+  // `/api/me` looks for the Member again by itself: another route shows that access already does.
+  it('E01-REQ-91: a Member retired in D1 has no session on any route', async () => {
+    const world = await seedWorld();
+    const handler = vi.fn(() => ({ body: {} }));
+    const route = { method: 'GET', path: '/api/test/session', action: 'me.read', handler } as const;
+    const phone = newBrowser({ routes: [route] });
+    await withSession(phone, world.kid, world.codeA.id);
+    expect((await phone.get(route.path)).status).toBe(200);
+
+    await update('members', world.kid.id, { status: 'retired', pin_hmac: null, pin_salt: null });
+
+    await expectEnvelope(await phone.get(route.path), 401, 'unauthenticated');
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
   it('E01-REQ-91, E01-REQ-24: a PIN made temporary in D1 limits the open session', async () => {
     const { world, phone } = await signedIn();
 
     await update('members', world.kid.id, { pin_temporary: 1 });
 
     expect((await me(phone)).mustChoosePin).toBe(true);
+  });
+
+  it('E01-REQ-24: a temporary PIN allows only to read who it is, choose another and leave', async () => {
+    const world = await seedWorld();
+    const handler = vi.fn(() => ({ body: {} }));
+    // The action of a story to come: it has the rule that every session action has by default.
+    const route = {
+      method: 'POST',
+      path: '/api/test/session',
+      action: 'me.updateProfile',
+      handler,
+    } as const;
+    const phone = newBrowser({ routes: [route] });
+    await withSession(phone, world.kid, world.codeA.id);
+    await update('members', world.kid.id, { pin_temporary: 1 });
+
+    await expectEnvelope(await phone.post(route.path), 403, 'forbidden');
+    expect(handler).not.toHaveBeenCalled();
+
+    expect((await me(phone)).mustChoosePin).toBe(true);
+    expect((await phone.post('/api/me/pin/choose', { newPin: OTHER_PIN })).status).toBe(200);
+    expect((await phone.post(route.path)).status).toBe(200);
+    await update('members', world.kid.id, { pin_temporary: 1 });
+    expect((await phone.post('/api/session/logout')).status).toBe(200);
+    await expectEnvelope(await phone.post(route.path), 401, 'unauthenticated');
   });
 
   it('E01-REQ-23: annulling the pass does not close the open session', async () => {

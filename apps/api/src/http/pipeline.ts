@@ -141,13 +141,41 @@ async function requireQuota(
   throw new ApiError('rate_limited', { retryAfterSeconds: 60 } satisfies RateLimitedDetails);
 }
 
+/** Many times the largest request of the contract. */
+const MAX_BODY_BYTES = 4096;
+
+/** More than any request of the contract has. The rest are unknown keys that the caller made up. */
+const MAX_INVALID_FIELDS = 10;
+
 async function readInput(request: Request, schema: ZodType): Promise<unknown> {
-  const body: unknown = await request.json().catch(() => undefined);
-  const parsed = schema.safeParse(body);
+  const parsed = schema.safeParse(await readJson(request));
   if (parsed.success) return parsed.data;
   throw new ApiError('validation_failed', {
     fields: invalidFields(parsed.error),
   } satisfies ValidationFailedDetails);
+}
+
+/** `undefined`, which no schema accepts, when the body is too long or is not JSON. */
+async function readJson(request: Request): Promise<unknown> {
+  if (Number(request.headers.get('Content-Length')) > MAX_BODY_BYTES || !request.body) return;
+  // The header may be missing or false, so what arrives is counted too.
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = '';
+  for (let read = await reader.read(); !read.done; read = await reader.read()) {
+    size += read.value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return;
+    }
+    text += decoder.decode(read.value, { stream: true });
+  }
+  try {
+    return JSON.parse(text + decoder.decode());
+  } catch {
+    return;
+  }
 }
 
 /** Top-level names only. Empty when the body as a whole is not a JSON object. */
@@ -155,7 +183,7 @@ function invalidFields({ issues }: ZodError): string[] {
   const names = issues.flatMap((issue) =>
     issue.code === 'unrecognized_keys' ? issue.keys : issue.path.slice(0, 1).map(String),
   );
-  return [...new Set(names)];
+  return [...new Set(names)].slice(0, MAX_INVALID_FIELDS);
 }
 
 const PIN_FRESH_MS = 10 * 60 * 1000;

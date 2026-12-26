@@ -245,7 +245,7 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 
 Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera confirmación.
 
-- **A-UX-1 – Fuentes:** Pixelify Sans y Atkinson Hyperlegible, autoalojadas.
+- **A-UX-1 – Fuentes:** Jersey 20 y Atkinson Hyperlegible, autoalojadas.
 - **A-UX-2 – Especies:** nombres, siluetas y reparto 3 comunes, 2 raras, 1 muy rara y 2 de amistad.
 - **A-UX-3 – Sin sonido** ni vibración en el MVP.
 - **A-UX-4 – Etiquetas:** «Comida», «Limpieza», «Alegría», «Energía», en 5 segmentos.

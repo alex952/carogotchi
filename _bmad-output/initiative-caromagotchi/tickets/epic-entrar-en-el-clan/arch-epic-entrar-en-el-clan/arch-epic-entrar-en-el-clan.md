@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.1.1
+version: 1.1.2
 category: delivery
 status: final
 created: "2026-12-26"
@@ -584,6 +584,7 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 - **Binds:** 1.5, 1.2, 1.3, E02
 - **Prevents:** dos perfiles que se leen igual o un código correcto rechazado por cómo se escribe.
 - **Rule:** El esquema compartido normaliza el nombre: NFC, sin espacios en los extremos, espacios seguidos en uno y `’` en `'`. Después exige de 1 a 12 puntos de código de `\p{L}`, `\p{N}`, espacio, guion o apóstrofo. El servidor guarda el nombre normalizado. Para el código, el servidor quita espacios y guiones, pasa a mayúsculas y lee `O` como `0` e `I` y `L` como `1`, como define Base32 de Crockford.
+- **Enmienda del 2026-12-26 (revisión de seguridad de 1.5):** el esquema rechaza todo nombre con un punto de código que Unicode marca como ignorable por defecto (`Default_Ignorable_Code_Point`, como U+3164, U+115F o U+1160), y con ello el que quedaría vacío sin ellos: cuentan como letras, pero no se ven.
 
 ### AD-29 – La sesión con PIN temporal se limita por el estado del Miembro
 

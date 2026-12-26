@@ -50,16 +50,34 @@ export async function tabTo(page: Page, target: Locator) {
   await expect(target, 'reachable with Tab').toBeFocused();
 }
 
+/** Both reads of a visit without a session and without a pass. */
+export const FIRST_VISIT = ['/api/me', '/api/profiles'];
+
 /**
- * Collects console errors and uncaught exceptions. Chromium itself logs every 401 answer, and
- * the flow has expected ones (no pass yet, wrong code, wrong PIN): only those are ignored.
+ * Collects console errors and uncaught exceptions. Chromium itself logs every 401 answer:
+ * `expect401` says which paths may give one from then on, until the next call. None at first.
  */
-export function watchConsole(page: Page): string[] {
+export function watchConsole(page: Page) {
   const errors: string[] = [];
+  let expected: readonly string[] = [];
   page.on('console', (message) => {
-    const expected = /^Failed to load resource: .*status of 401\b/.test(message.text());
-    if (message.type() === 'error' && !expected) errors.push(message.text());
+    if (message.type() !== 'error') return;
+    const { url } = message.location();
+    const is401 = /^Failed to load resource: .*status of 401\b/.test(message.text());
+    if (is401 && expected.includes(new URL(url).pathname)) return;
+    errors.push(`${message.text()} ${url}`);
   });
   page.on('pageerror', (error) => errors.push(error.message));
-  return errors;
+  return {
+    errors,
+    expect401: (...paths: string[]) => {
+      expected = paths;
+    },
+  };
+}
+
+/** What the browser setting for text at 200 % does: every `rem` is worth double. */
+export async function doubleTextSize(page: Page) {
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send('Page.setFontSizes', { fontSizes: { standard: 32 } });
 }

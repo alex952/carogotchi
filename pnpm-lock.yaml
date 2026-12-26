@@ -225,7 +225,7 @@ importers:
       '@fontsource/atkinson-hyperlegible':
         specifier: 6.0.0
         version: 6.0.0
-      '@fontsource/pixelify-sans':
+      '@fontsource/jersey-20':
         specifier: 6.0.0
         version: 6.0.0
       preact:
@@ -669,8 +669,8 @@ packages:
   '@fontsource/atkinson-hyperlegible@6.0.0':
     resolution: {integrity: sha512-50jlNlsmF3ty63hiY88tL/ECFBXuPYOSxZQEOxOP6nZpGqF9F+yFCPzaetFqyApQzczAkS5p0UDPuYVTOgUWhg==}
 
-  '@fontsource/pixelify-sans@6.0.0':
-    resolution: {integrity: sha512-S/RBjutc/BphF1RreSKTKEVsaXadVdfmXqcyqiz6Z8+poy9X1dZfF57NkBMvu0JucjM9ItG6cnCObQcATNc1iQ==}
+  '@fontsource/jersey-20@6.0.0':
+    resolution: {integrity: sha512-vrzKXj+yUylIC0m0ANmR8WQYDjYtdtIBvXar6B2Hb10ns7/7GKO0UWzYY7DkAeMYoB8dGTgEyroRVxPS6E6oQw==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2055,7 +2055,7 @@ snapshots:
 
   '@fontsource/atkinson-hyperlegible@6.0.0': {}
 
-  '@fontsource/pixelify-sans@6.0.0': {}
+  '@fontsource/jersey-20@6.0.0': {}
 
   '@img/colour@1.1.0': {}
 

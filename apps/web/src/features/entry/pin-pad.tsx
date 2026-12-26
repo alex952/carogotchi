@@ -6,16 +6,29 @@ const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 
 interface PinPadProps {
   readonly disabled: boolean;
+  /** A new value empties the pad, which stays on the page: the focus and its live region too. */
+  readonly round: unknown;
   /** The first key of a new PIN, or «Borrar»: what was said about the previous one is over. */
   readonly onEdit: () => void;
-  /** With the fourth digit. The pad keeps the PIN until it is erased or `key` changes. */
+  /** With the fourth digit. The pad keeps the PIN until it is erased or `round` changes. */
   readonly onComplete: (pin: string) => void;
 }
 
-export function PinPad({ disabled, onEdit, onComplete }: PinPadProps) {
+export function PinPad({ disabled, round, onEdit, onComplete }: PinPadProps) {
   // In a ref too, because two fast keys can arrive before the next render.
   const pin = useRef('');
   const [count, setCount] = useState(0);
+  const keys = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    pin.current = '';
+    setCount(0);
+  }, [round]);
+
+  // «Atrás» and «Reintentar» go away when they are used, and the focus with them.
+  useLayoutEffect(() => {
+    if (document.activeElement === document.body) keys.current?.querySelector('button')?.focus();
+  });
 
   const update = (next: string) => {
     pin.current = next;
@@ -51,7 +64,7 @@ export function PinPad({ disabled, onEdit, onComplete }: PinPadProps) {
           <span key={index} class={index < count ? 'pin-digit pin-digit-on' : 'pin-digit'} />
         ))}
       </div>
-      <div class="pin-pad">
+      <div ref={keys} class="pin-pad">
         {DIGITS.map((digit) => (
           <Button key={digit} variant="key" disabled={disabled} onClick={() => press(digit)}>
             {digit}

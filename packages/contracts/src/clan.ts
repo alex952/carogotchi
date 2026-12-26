@@ -7,7 +7,8 @@ export const displayNameSchema = z
   .string()
   .transform((name) => name.normalize('NFC').trim().replace(/ +/g, ' ').replaceAll('’', "'"))
   // One to twelve code points: with the `u` flag a character outside the BMP counts as one.
-  .pipe(z.string().regex(/^[\p{L}\p{N} '-]{1,12}$/u));
+  // Some letters are invisible, such as U+3164: a name could look empty or like another one.
+  .pipe(z.string().regex(/^(?:(?!\p{Default_Ignorable_Code_Point})[\p{L}\p{N} '-]){1,12}$/u));
 
 export const avatarIdSchema = z.enum([
   'avatar-1',

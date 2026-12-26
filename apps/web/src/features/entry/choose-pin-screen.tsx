@@ -1,5 +1,6 @@
-import { useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
+import { BackButton } from '../../app/button';
 import { ErrorCard, FailureToast, Notice, RetryButton } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
@@ -7,16 +8,36 @@ import { choosePin } from './entry-api';
 import { PinPad } from './pin-pad';
 
 interface ChoosePinScreenProps {
+  /** The PIN is being written for the second time. */
+  readonly repeat: boolean;
+  /** Whether leaving has to wait for the answer. */
+  readonly onHold: (held: boolean) => void;
+  /** Written once: on to the second time. */
+  readonly onFirst: () => void;
+  /** From the second time to the first. */
+  readonly onBack: () => void;
   readonly onChosen: () => void;
   /** The session is gone, or the PIN was already chosen elsewhere. */
   readonly onRejected: () => void;
 }
 
-export function ChoosePinScreen({ onChosen, onRejected }: ChoosePinScreenProps) {
+export function ChoosePinScreen({
+  repeat,
+  onHold,
+  onFirst,
+  onBack,
+  onChosen,
+  onRejected,
+}: ChoosePinScreenProps) {
   /** What was written the first time; the server only receives a PIN written twice. */
-  const [first, setFirst] = useState<string>();
+  const first = useRef<string | undefined>(undefined);
   const [different, setDifferent] = useState(false);
   const { busy, failed, run, retry, dismiss } = useAction();
+
+  useLayoutEffect(() => {
+    onHold(busy);
+    return () => onHold(false);
+  }, [busy, onHold]);
 
   const save = async (newPin: string) => {
     try {
@@ -31,22 +52,34 @@ export function ChoosePinScreen({ onChosen, onRejected }: ChoosePinScreenProps) 
   };
 
   const complete = (pin: string) => {
-    if (first === undefined) return setFirst(pin);
-    if (first === pin) return run(() => save(pin));
-    setFirst(undefined);
+    if (!repeat) {
+      first.current = pin;
+      return onFirst();
+    }
+    if (first.current === pin) return run(() => save(pin));
     setDifferent(true);
+    onBack();
   };
 
   return (
-    <Screen title="Elige un PIN nuevo">
+    <Screen
+      title="Elige un PIN nuevo"
+      before={
+        repeat && (
+          <div class="row">
+            <BackButton disabled={busy} onClick={onBack} />
+          </div>
+        )
+      }
+    >
       <Notice>
         {different && <ErrorCard>No son iguales</ErrorCard>}
-        {failed && <FailureToast />}
-        {first !== undefined && !failed && <p>Otra vez</p>}
+        {repeat && failed && <FailureToast />}
+        {repeat && !failed && !different && <p>Otra vez</p>}
       </Notice>
-      {failed && <RetryButton onRetry={retry} />}
+      {repeat && failed && <RetryButton onRetry={retry} />}
       <PinPad
-        key={first === undefined ? 'first' : 'second'}
+        round={repeat}
         disabled={busy}
         onEdit={() => {
           setDifferent(false);
