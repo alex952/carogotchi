@@ -6,7 +6,7 @@ Cola única de los pasos que solo puede hacer una persona, según la sección «
 
 **Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6) y a poder anular códigos (historia 1.2) y restablecer PIN (historia 1.3).
 
-Una historia está `built` cuando pasa la fase 5 del loop y `done` cuando además sus pasos humanos están hechos. Al llegar al tope, el loop se detiene y pide al product owner que complete esta lista antes de empezar otra historia.
+Una historia está `built` cuando pasa la fase 6 del loop y `done` cuando además sus pasos humanos están hechos. Al llegar al tope, el loop se detiene y pide al product owner que complete esta lista antes de empezar otra historia.
 
 Los comandos se ejecutan desde la raíz del repositorio. El estado de cada paso es `pendiente` o `hecho`.
 
