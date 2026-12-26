@@ -7,6 +7,8 @@ Written from the requirements, without reading the implementation.
 - `entry/` holds the tests of story 1.5. Its contracts are in [CONTRACTS-1.5.md](./CONTRACTS-1.5.md).
 - `pin-session/` holds the tests of story 1.4. Its contracts are in [CONTRACTS-1.4.md](./CONTRACTS-1.4.md) and its helpers in `support/pin-session.ts`.
 - `entry-notices/` holds the tests of story 1.7. Its contracts are in [CONTRACTS-1.7.md](./CONTRACTS-1.7.md) and its helpers in `support/entry-notices.ts`.
+- The browser tests of story 1.7 are in `e2e/specs/entry-notices.spec.ts`, with their checks in
+  `e2e/support/entry-notices.ts`. `node/weak-pin-single-rule.test.ts` looks for a second list.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
@@ -90,3 +92,25 @@ Written from the requirements, without reading the implementation.
 | E01-REQ-36         | An open screen notices an expired session when a person comes back to it on a real phone | The browser tests simulate visibility, focus and reconnection                   |
 | E01-REQ-34, 54, 88 | Sessions on real phones and on Safari over `preview`                                     | `__Host-` cookies do not work over plain http in WebKit                         |
 | E01-REQ-97         | A screen reader announces the wait, the block and the weak PIN                           | Only the live region and the disabled state are checked                         |
+
+## Not automatable locally – story 1.7
+
+| Requirement           | What a person or a deployed environment must check                                                | Reason                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| E01-REQ-154, 157      | On a phone on `preview`, the third wrong PIN says how many are left and `1234` is refused at once | `__Host-` cookies do not work over plain http in WebKit                         |
+| E01-REQ-155           | The line on a real phone after a session expired on its own                                       | The browser tests change the local database and simulate the return to the app  |
+| E01-REQ-159           | The crossed-out signal icon is understood without reading                                         | A person judges the drawing; only its presence and `aria-hidden` are tested     |
+| E01-REQ-159           | The band on a real phone that loses its connection                                                | The browser tests simulate it                                                   |
+| E01-REQ-154, 155, 156 | A screen reader announces the new messages                                                        | Only the live region of the warning is checked                                  |
+| E01-REQ-158           | The rule of the web has no second list written another way                                        | The scan looks for quoted common PINs; a review of the code settles it          |
+| E01-REQ-160           | Nothing looks dimmed                                                                              | Opacity, filters and covering elements are tested, not colours of every element |
+
+## Deferred to a later story – story 1.7
+
+| Requirement or behaviour                                                       | Story    | Reason                                         |
+| ------------------------------------------------------------------------------ | -------- | ---------------------------------------------- |
+| E01-REQ-156, 157 on «Soy nuevo» and «Cambiar PIN»                              | 1.2      | Those screens do not exist yet                 |
+| E01-REQ-153, no `attemptsLeft` for a PIN written inside a session              | 1.2      | `me.verifyPin` and `me.changePin` do not exist |
+| E01-REQ-161, sessions closed by a role change, the Family or the fifth failure | 1.2, 1.3 | Only the deleted row they leave is tested      |
+| E01-REQ-161, a session deleted by the weekly clean-up                          | 1.6      | Only the deleted row it leaves is tested       |
+| E01-REQ-159, 160 on screens after Casa                                         | 1.2      | Those screens do not exist yet                 |

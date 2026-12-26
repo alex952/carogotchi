@@ -25,7 +25,20 @@ export const LABELS = {
   pinsDiffer: 'No son iguales',
   /** State Patterns, «PIN erróneo». */
   wrongPin: 'Prueba otra vez',
-  /** State Patterns, «PIN demasiado fácil». The icon is «!»; the pad goes back to the first step. */
+  /**
+   * State Patterns, «PIN erróneo»: from the third failure, what `attemptsLeft` of the answer says
+   * (E01-REQ-154).
+   */
+  attemptsLeft: (left: 1 | 2) =>
+    left === 2 ? 'Prueba otra vez. Te quedan 2 intentos' : 'Prueba otra vez. Te queda 1 intento',
+  /** State Patterns, «Sesión caducada»: the line above the pad (E01-REQ-155). */
+  expiredSession: 'Ha pasado mucho tiempo. Escribe tu PIN otra vez',
+  /** Component Patterns, «Elegir un PIN nuevo»: the hint of the screen (E01-REQ-156). */
+  weakPinHint: 'No vale 1234, 1111 ni un año',
+  /**
+   * State Patterns, «PIN demasiado fácil»: the PIN is refused at the first writing. The icon is «!»
+   * and the pad stays at that step.
+   */
   weakPin: 'Muy fácil. Elige otro.',
   /**
    * State Patterns, «Espera por fallos»: the sentence, with the time that is left. The wording of
@@ -67,7 +80,7 @@ export const LABELS = {
   back: 'Atrás',
   /** Information Architecture, surface «Elegir perfil o crear». */
   chooseProfile: 'Elegir perfil',
-  /** State Patterns, «Sin conexión». */
+  /** State Patterns, «Sin conexión». The band also carries an icon (E01-REQ-159). */
   offline: 'No hay conexión',
   /** State Patterns, «Error al actuar». */
   actionFailed: 'No ha podido ser',

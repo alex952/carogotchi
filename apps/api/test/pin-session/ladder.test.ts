@@ -12,8 +12,8 @@ import {
   clockOf,
   consequenceOf,
   expectBlocked,
-  expectIncorrect,
   expectWait,
+  expectWrongPin,
   failPin,
   HOUR,
   lockState,
@@ -62,7 +62,7 @@ describe('the ladder, failure by failure', () => {
         ).toEqual([]);
 
         if (consequence === null) {
-          await expectIncorrect(response, where);
+          await expectWrongPin(response, failures, where);
           expect(await lockState(target.id), where).toEqual({ count: failures, lockedUntil: null });
         } else if (consequence === 'block') {
           await expectBlocked(response, resetBy(role));
@@ -208,7 +208,9 @@ describe('what ends the count', () => {
       expect(await lockState(target.id)).toEqual({ count: 0, lockedUntil: null });
 
       const again = await failPin(phone, target, PIN, 5);
-      for (const response of again.slice(0, 4)) await expectIncorrect(response);
+      for (const [index, response] of again.slice(0, 4).entries()) {
+        await expectWrongPin(response, index + 1);
+      }
       await expectWait(again[4] as Response, 900);
     },
   );

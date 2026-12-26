@@ -106,10 +106,10 @@ Exact texts of `EXPERIENCE.md`:
 - **Offline band.** The icon is an `svg` inside the `role="status"` region that holds «No hay conexión», with `aria-hidden="true"` because the text already says it. It is provisional art: check that it is there and visible, not its drawing.
 - **Offline actions.** `aria-disabled="true"`, no shadow, `mist` background and dashed border. «Atrás» keeps working, because it changes nothing outside the screen. Nothing is dimmed: no `opacity` under 1 and no `filter` on the screen or above it. The keys of the PIN pad do not move when the band appears.
 
-**OPEN**, with the product owner or UX:
+**RULED** after the contracts commit, before both tracks met:
 
-- When the expired-session line goes away (with the first key, with the first answer or never), and whether it is seen together with «Prueba otra vez» or a wait.
-- Whether the line is seen if the person picks a profile by hand after an expired session: after a reload, or going back and choosing the same one or another.
+- The expired-session line stays while the PIN is typed and goes away with the first answer to an attempt. A wrong-PIN, wait, blocked or limit message takes its place: they are never seen together.
+- The line is not seen when the person picks a profile by hand afterwards, after a reload or after going back.
 
 ## Tests of earlier stories that step 3b breaks
 

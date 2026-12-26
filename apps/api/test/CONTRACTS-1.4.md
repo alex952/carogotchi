@@ -54,7 +54,8 @@ For E01-REQ-62, register a test route with the action `families.create` (`Route`
 
 | Situation                                           | Status and code       | `details`                                      |
 | --------------------------------------------------- | --------------------- | ---------------------------------------------- |
-| Wrong PIN, failures 1 to 4                          | 401 `pin_incorrect`   | None                                           |
+| Wrong PIN, failures 1 and 2                         | 401 `pin_incorrect`   | None                                           |
+| Wrong PIN, failures 3 and 4 (since story 1.7)       | 401 `pin_incorrect`   | `{ "attemptsLeft": 2 }`, then 1                |
 | Wrong PIN that starts a wait, or any PIN during one | 423 `pin_locked`      | `{ "reason": "wait", "retryAfterSeconds": n }` |
 | Failure 10, or any PIN while blocked, of a `member` | 423 `pin_locked`      | `{ "reason": "reset", "resetBy": "family" }`   |
 | The same, of a `family_admin`                       | 423 `pin_locked`      | `{ "reason": "reset", "resetBy": "clan" }`     |
@@ -92,7 +93,7 @@ During a wait or a block nothing is counted and no row of `members` changes. The
 
 - A device is shared when its pass has 2 or more rows in `device_pass_members` with `last_entered_at >= sessions.last_used_at - 30 days`. It counts back from the last use of the session, not from now, and exactly 30 days counts.
 - Login writes the row of its Member and pass, or updates `last_entered_at`, in the batch that opens the session.
-- An expired session answers 401 `unauthenticated` without `details`, like one that does not exist. The cookies and their `Max-Age` do not change.
+- An expired session answers 401 `unauthenticated` with `details` `{ "reason": "expired" }` (since story 1.7, CONTRACTS-1.7.md). One that does not exist has no `details`. The cookies and their `Max-Age` do not change.
 - A request with `X-Refresh: auto` renews neither the session nor the pass. Any other authorised request renews both. **PINNED**: only the exact value `auto` counts.
 - Inheriting the history of an annulled or released pass (E01-REQ-132) is of story 1.2. In 1.4 a new pass starts without rows.
 
@@ -119,17 +120,17 @@ During a wait or a block nothing is counted and no row of `members` changes. The
 
 Found by role and text. The messages about a PIN or a code go in the live region of the screen (`role="status"`), between the title and the pad.
 
-| State              | Screen                                | Text                                 | The rest                                                                   |
-| ------------------ | ------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------- |
-| Wrong PIN          | «Escribe tu PIN»                      | «Prueba otra vez»                    | Icon «✕», empty pad                                                        |
-| Wait of 15 minutes | «Escribe tu PIN»                      | «Prueba en 15 minutos»               | Pad disabled, no countdown                                                 |
-| Wait of 60 minutes | «Escribe tu PIN»                      | «Prueba en 60 minutos»               | Same                                                                       |
-| Wait of 24 hours   | «Escribe tu PIN»                      | «Prueba en 24 horas»                 | Same                                                                       |
-| Blocked, `family`  | «Escribe tu PIN»                      | «PIN bloqueado. Pide uno nuevo.»     | Then «Pide ayuda a quien lleva tu familia»; pad disabled                   |
-| Blocked, `clan`    | «Escribe tu PIN»                      | «PIN bloqueado. Pide uno nuevo.»     | Then «Pide ayuda a quien lleva el clan»; pad disabled                      |
-| `rate_limited`     | «Código de Familia», «Escribe tu PIN» | «Vas muy deprisa. Espera un minuto.» | Not a wrong PIN; pad or «Entrar» disabled for `retryAfterSeconds`          |
-| `pin_too_weak`     | «Elige un PIN nuevo»                  | «Muy fácil. Elige otro.»             | Icon «!», empty pad, back to the first writing                             |
-| Expired session    | Any                                   | None of its own                      | «Escribe tu PIN» of the same profile, and after it the screen it came from |
+| State              | Screen                                | Text                                                         | The rest                                                                   |
+| ------------------ | ------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Wrong PIN          | «Escribe tu PIN»                      | «Prueba otra vez»                                            | Icon «✕», empty pad                                                        |
+| Wait of 15 minutes | «Escribe tu PIN»                      | «Prueba en 15 minutos»                                       | Pad disabled, no countdown                                                 |
+| Wait of 60 minutes | «Escribe tu PIN»                      | «Prueba en 60 minutos»                                       | Same                                                                       |
+| Wait of 24 hours   | «Escribe tu PIN»                      | «Prueba en 24 horas»                                         | Same                                                                       |
+| Blocked, `family`  | «Escribe tu PIN»                      | «PIN bloqueado. Pide uno nuevo.»                             | Then «Pide ayuda a quien lleva tu familia»; pad disabled                   |
+| Blocked, `clan`    | «Escribe tu PIN»                      | «PIN bloqueado. Pide uno nuevo.»                             | Then «Pide ayuda a quien lleva el clan»; pad disabled                      |
+| `rate_limited`     | «Código de Familia», «Escribe tu PIN» | «Vas muy deprisa. Espera un minuto.»                         | Not a wrong PIN; pad or «Entrar» disabled for `retryAfterSeconds`          |
+| `pin_too_weak`     | «Elige un PIN nuevo»                  | «Muy fácil. Elige otro.»                                     | Icon «!», empty pad, back to the first writing                             |
+| Expired session    | Any                                   | The line of CONTRACTS-1.7.md above the pad (since story 1.7) | «Escribe tu PIN» of the same profile, and after it the screen it came from |
 
 - Opening the PIN screen always shows the normal pad and asks nothing about the lock: the message comes with the answer to an attempt.
 - A 403 or 429 of `/api` without the error envelope is `rate_limited` for the web. A 403 with the envelope keeps its code.
