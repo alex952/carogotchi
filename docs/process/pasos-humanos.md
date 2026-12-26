@@ -18,11 +18,11 @@ Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tic
 
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
-| 1. Crear la cuenta de Cloudflare en Workers Free con segundo factor, dar acceso al product owner y registrar un subdominio `workers.dev` | Panel de Cloudflare | Todo lo demás de esta historia | pendiente |
+| 1. Crear la cuenta de Cloudflare en Workers Free con segundo factor, dar acceso al product owner y registrar un subdominio `workers.dev` | Panel de Cloudflare | Todo lo demás de esta historia | hecho |
 | 2. Iniciar sesión con Wrangler | `pnpm --filter @caromagotchi/api exec wrangler login` | Crear la base D1 | hecho |
 | 3. Crear la D1 de `preview` y poner el id que imprime en `apps/api/wrangler.jsonc`, en lugar de `REPLACE_WITH_PREVIEW_D1_DATABASE_ID` | `pnpm --filter @caromagotchi/api exec wrangler d1 create caromagotchi-preview` | El job `preview`: sin el id, `.github/scripts/empty-d1.sh` rechaza `preview` y el despliegue se detiene. El cambio tiene que estar en la rama de la pull request | hecho |
-| 4. Crear un token de API limitado a esta cuenta con `Workers Scripts: Edit` y `D1: Edit` | Panel de Cloudflare | El paso 5 | pendiente |
-| 5. Guardar el token como secreto del repositorio | `gh secret set CLOUDFLARE_API_TOKEN` | Vaciar, migrar y desplegar `preview` desde la CI | pendiente |
+| 4. Crear un token de API limitado a esta cuenta con `Workers Scripts: Edit` y `D1: Edit` | Panel de Cloudflare | El paso 5 | hecho |
+| 5. Guardar el token como secreto del repositorio | `gh secret set CLOUDFLARE_API_TOKEN` | Vaciar, migrar y desplegar `preview` desde la CI | hecho |
 | 6. Guardar el id de la cuenta como secreto del repositorio (lo muestra `pnpm --filter @caromagotchi/api exec wrangler whoami`) | `gh secret set CLOUDFLARE_ACCOUNT_ID` | Igual que el paso 5 | hecho |
 | 7. Definir el origen de `preview`, sin barra final, con el subdominio del paso 1 | `gh variable set PREVIEW_ORIGIN --body "https://caromagotchi-preview.<subdomain>.workers.dev"` | El despliegue y la comprobación de salud de la CI | hecho |
 | 8. **Antes de abrir o actualizar la pull request con la historia 1.5:** generar `AUTH_PEPPER` (64 caracteres hexadecimales), guardarlo en el gestor de contraseñas y definirlo como secreto de `preview`. Si Wrangler avisa de que el Worker no existe y pregunta si lo crea, responder que sí | `AUTH_PEPPER=$(openssl rand -hex 32)`, `printf %s "$AUTH_PEPPER" \| pbcopy` (para guardarlo) y `printf %s "$AUTH_PEPPER" \| pnpm --filter @caromagotchi/api exec wrangler secret put AUTH_PEPPER --env preview` | El despliegue de la CI: el Worker no arranca sin un `AUTH_PEPPER` válido | hecho |
