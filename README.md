@@ -182,7 +182,7 @@ _bmad/           configuración y scripts del método BMad
 
 ## Cómo se construye
 
-Cada épica sigue el mismo [loop de seis fases](docs/process/epic-loop.md): se cierran las dudas de arquitectura, se divide en historias, cada historia se implementa y se prueba en dos pistas aisladas a partir de unos contratos comunes, pasa por el navegador y la revisión, y la épica se cierra con la aprobación del product owner. Las decisiones de producto son del product owner.
+Cada épica sigue el mismo [loop de siete fases](docs/process/epic-loop.md): se cierran las dudas de arquitectura, se divide en historias, cada historia se implementa y se prueba en dos pistas aisladas a partir de unos contratos comunes, pasa por el navegador y la revisión, y la épica se cierra con la aprobación del product owner. Las decisiones de producto son del product owner.
 
 El plan:
 
