@@ -1,0 +1,14 @@
+{
+  "name": "@caromagotchi/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "^24.19.5",
+    "typescript": "7.1.2"
+  }
+}

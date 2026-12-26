@@ -1,0 +1,24 @@
+{
+  "name": "caromagotchi",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "lint": "biome ci .",
+    "format": "biome check --write .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --if-present test",
+    "db:migrate": "pnpm --filter @caromagotchi/api db:migrate",
+    "dev": "pnpm db:migrate && pnpm --filter @caromagotchi/web dev",
+    "build": "pnpm --filter @caromagotchi/web build",
+    "preview": "pnpm db:migrate && LOCAL_PREVIEW=1 pnpm build && pnpm --filter @caromagotchi/web preview",
+    "e2e": "pnpm --filter @caromagotchi/e2e e2e",
+    "e2e:preview": "E2E_TARGET=preview pnpm e2e"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  }
+}

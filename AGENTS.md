@@ -1,0 +1,55 @@
+<!-- Verified 2026-12-26 against dfee4d3 plus the uncommitted E01 story 1.1 work. -->
+
+# Caromagotchi
+
+Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pnpm workspace in TypeScript with a Preact web app, a Hono API on one Cloudflare Worker with D1 and shared contracts in `packages/`. Planning lives in `_bmad-output/initiative-caromagotchi/`.
+
+## Policy
+
+- Work in one git worktree per task under `.claude/worktrees/`, never in the main checkout.
+- Planning documents are the source of truth. Never edit them to fit an implementation: escalate the mismatch.
+- Product documents and UI text are in Spanish. Code identifiers and comments are in English with UK spelling.
+- In prose, use no em dashes and no Oxford commas.
+- Never log or store personal data beyond what AD-16 allows: no bodies, cookies, names, PINs, family codes, IP addresses or `User-Agent`. Tests and `preview` use invented data only.
+- Migrations in `apps/api/migrations/` only add (AD-19). Removing or renaming takes two deploys.
+- Opening or updating a pull request from this repository empties the shared `preview` database and redeploys `preview` once the gates pass (`.github/workflows/ci.yml`).
+
+## Where things are
+
+- Any architecture, API, data or module boundary change: `_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md` (AD-n decisions, consistency conventions).
+- E01 routes, tables, permissions or secrets: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/` (design is `final`; shapes in `contract.yaml`).
+- Scope or behaviour: `_bmad-output/initiative-caromagotchi/prd-caromagotchi/prd-caromagotchi.md`.
+- UI components, colours or type: `_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md`.
+- Screens, flows, states or Spanish copy: `_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md` and `mockups/` beside it.
+- Hosting or portability to AWS: `_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md`.
+- Starting or closing an epic or story: `docs/process/epic-loop.md`.
+- Writing API tests: `apps/api/test/README.md`.
+- Tickets: the tree is `_bmad-output/initiative-caromagotchi/tickets/`. Query it from the repo root with `uv run _bmad/method/scripts/tickets.py --project-root . status` (also `next` and `trace`).
+
+## Running and verifying
+
+- Node 24 (`.node-version`) and the pnpm version pinned in `package.json`.
+- Gates, as in CI: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm e2e` (dev server) and `pnpm e2e:preview` (built output).
+- `pnpm test` runs only the Vitest suite in `apps/api`; it does not include Playwright.
+- `pnpm typecheck` first regenerates `apps/api/worker-configuration.d.ts` (ignored by git) from `apps/api/wrangler.jsonc`.
+- `pnpm dev` applies local D1 migrations and serves page and API on `http://localhost:5173`.
+- Outside CI, `pnpm e2e` reuses whatever already listens on 5173: stop dev servers from other worktrees first.
+- `pnpm e2e:preview` builds, serves on port 4173 and tests that. Only the built output applies `apps/web/public/_headers`, so it is the only gate on the page's production CSP. It never reuses a running server: stop whatever listens on 4173 first.
+- `pnpm format` rewrites every file in scope, tests included. Do not run it while another agent is editing.
+
+## Conventions that differ from defaults
+
+- Cloudflare APIs and types are imported only in `apps/api/src/platform/cloudflare/`, build config and tests. Biome enforces the imports (AD-22).
+- No platform types in `packages/*`, `apps/api/src/http`, `features` or `store`. Use standard web APIs there.
+- Reach the database only through `query` and `commitBatch` with named guards. Never write to `batch_guard` outside the D1 adapter.
+- Build one Zod-validated `AppConfig` in `platform`. Nothing else reads `env` or `process.env`.
+- Every `POST` from the web goes through `apps/web/src/app/api-client.ts`; `fetch` is denied elsewhere in `apps/web/src`.
+- Every API route declares a policy `action` and is authorised only by `apps/api/src/http/policy.ts`.
+- Write SQL in the portable subset listed under AD-22 (for example `ON CONFLICT`, `STRICT` tables, no SQL date or JSON functions).
+
+## Known pitfalls
+
+- The dev server sends the production CSP (`default-src 'self'`). Link CSS from `apps/web/index.html`: a CSS import from TypeScript is blocked in dev.
+- `pnpm preview` builds with `LOCAL_PREVIEW=1`, which makes `apps/web/vite.config.ts` set `PUBLIC_ORIGIN` to port 4173. A plain `pnpm build` keeps port 5173, so an `Origin` check on `POST` (AD-14) would reject requests if you serve that build locally.
+- `@cloudflare/vite-plugin` stays on 1.x on purpose: 2.x does not read `apps/api/wrangler.jsonc` and Wrangler cannot deploy its output.
+- Read BMad skills from `.claude/skills/<name>/SKILL.md` in the main checkout (untracked, so absent from worktrees). The Skill tool can load a different global copy.

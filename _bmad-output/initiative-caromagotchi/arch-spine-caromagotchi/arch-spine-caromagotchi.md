@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.2.0
+version: 1.4.0
 category: delivery
 status: final
 created: "2026-12-26"
@@ -205,6 +205,8 @@ sequenceDiagram
 
 *Un comando de principio a fin.*
 
+**Enmienda de E01** ([«Orden de una petición» de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#orden-de-una-petición)): la comprobación del secreto de operador (404), la de `Origin` y el límite por IP van antes de validar el esquema.
+
 ### AD-5 – Lote atómico con guardas de versión
 
 - **Binds:** E01, E02, E04, E05, E06, E07
@@ -219,6 +221,8 @@ sequenceDiagram
   - Una Cita protege las versiones de los dos Carogotchis en el mismo lote.
   - Un `UPDATE ... WHERE version = ?` sin guarda no basta: afectar a 0 filas no detiene el resto del lote.
 - **Why:** D1 no ofrece transacciones interactivas. El patrón se probó en local con 10 comandos simultáneos y límite 3: 3 aceptados, 7 rechazados y ningún cambio perdido.
+
+**Enmienda de E01** ([AD-23 de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#ad-23--la-reserva-de-un-intento-de-pin-es-la-única-escritura-fuera-de-commitbatch)): la reserva de un intento de PIN (AD-13) es la única escritura fuera de `commitBatch`.
 
 ### AD-6 – Comandos idempotentes y límites dentro del lote
 
@@ -309,6 +313,8 @@ sequenceDiagram
 
 Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de juego. Las acciones de administración exigen haber escrito el PIN en los últimos 10 minutos; si no, el servidor devuelve `pin_required`. Un Miembro retirado y sus Carogotchis responden `not_found` a toda acción, también para los administradores; la única excepción es la fila de la lista de retirados.
 
+**Enmienda de E01** ([«Open questions» de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#open-questions), resuelta por el product owner): retirar a un Miembro ya retirado responde `state_changed` a quien puede gestionarlo y `not_found` a los demás (AD-20).
+
 ### AD-12 – Código de Familia y pase de dispositivo
 
 - **Binds:** E01, E09
@@ -361,6 +367,8 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
 
 - **Why:** con 10 000 combinaciones, ninguna función de derivación lenta resiste a quien tenga la base de datos y el pepper, y el plan gratuito limita la CPU a 10 ms. Protegen el secreto fuera de la base de datos y el bloqueo en línea: 10 intentos sobre 10 000 dan un 0,1 % con un PIN al azar. Un PIN elegido por una persona es más fácil de acertar. El Administrador del Clan no tiene a nadie por encima, así que un bloqueo definitivo dejaría que un niño lo expulsara. No hay contador por dispositivo: canjear de nuevo el código lo pondría a cero.
 
+**Enmienda de E01** ([AD-23 de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#ad-23--la-reserva-de-un-intento-de-pin-es-la-única-escritura-fuera-de-commitbatch)): el `UPDATE ... RETURNING` de la reserva no pasa por `commitBatch`; es la única excepción a AD-5.
+
 ### AD-14 – Sesiones opacas y dispositivo compartido
 
 - **Binds:** E01, E09, E10
@@ -369,11 +377,13 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
   - La sesión es un token aleatorio de 256 bits en la cookie `__Host-session` con `HttpOnly`, `Secure`, `SameSite=Strict` y `Path=/`. D1 guarda su SHA-256. La web nunca guarda tokens en `localStorage`.
   - El servidor lee de D1 el rol y el estado del Miembro en cada petición.
   - En un dispositivo personal, la sesión caduca a los 90 días sin uso y a los 365 de crearse.
-  - Un dispositivo es compartido cuando 2 o más Miembros han entrado con su pase en los últimos 30 días. En él, la sesión caduca a los 30 minutos sin uso, también la ya abierta. Un pase que sustituye a uno anulado en el mismo dispositivo hereda ese historial (AD-12).
+  - Un dispositivo es compartido cuando 2 o más Miembros han entrado con su pase en los últimos 30 días. En él, la sesión caduca a los 30 minutos sin uso, también la ya abierta. Un pase que sustituye en el mismo dispositivo a uno anulado o liberado hereda ese historial (AD-12).
   - Solo renuevan la sesión los comandos y la navegación del Miembro. Los refrescos automáticos llevan la cabecera `X-Refresh: auto` y no la renuevan.
-  - Un navegador tiene una sola sesión. Entrar con otro perfil cierra la anterior. «Salir» borra la sesión y conserva el pase; «Otra familia» borra ambos.
+  - Un navegador tiene una sola sesión. Entrar con otro perfil cierra la anterior. «Salir» borra la sesión y conserva el pase. «Otra familia» borra la sesión y marca el pase como liberado, sin borrarlo: no da acceso a nada, pero el siguiente pase canjeado en ese dispositivo hereda su historial, como con los anulados.
   - Restablecer el PIN, cambiar el rol, retirar o reactivar al Miembro borra todas sus sesiones en el mismo lote. Iniciar sesión incluye una guarda de Miembro activo, para que una entrada simultánea a la retirada no deje una sesión viva. Cambiar el PIN propio conserva solo la actual.
   - El servidor rechaza todo `POST` cuya cabecera `Origin` no sea la propia.
+
+**Enmienda de E01** ([AD-24 de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#ad-24--el-dispositivo-compartido-se-mide-desde-el-último-uso-de-la-sesión)): los 30 días de un dispositivo compartido se cuentan desde el último uso de la sesión, no desde el instante actual.
 
 ### AD-15 – Arranque y rescate por el operador
 
@@ -385,6 +395,8 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
   - Ambas rutas exigen el secreto `OPERATOR_TOKEN` (256 bits) y devuelven 404 si no está configurado. Quien mantiene el juego lo configura para la operación y lo borra al terminar.
   - El primer Administrador de cada Familia crea su perfil con el código como Miembro. Después, el Administrador del Clan lo designa (A-14 del PRD).
 - **Why:** un perfil de administrador sin PIN esperando dueño podría reclamarlo cualquiera que tenga el código.
+
+**Enmienda de E01, provisional, pendiente de confirmación del product owner** ([A-E01-12 de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#assumptions)): `reset-clan-admin` puede emitir además un Código de Familia (`issueFamilyCode`), como excepción de emergencia a AD-12.
 
 ### AD-16 – Datos personales mínimos también en registros
 
@@ -460,6 +472,8 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
 - **Why:** con `last_updated_at + Δ`, el tiempo pendiente al reactivar es el mismo que había al retirar, menos de un minuto. Así `advance` sigue siendo la única regla de tiempo y no necesita conocer las retiradas (INV-9). Guardar las transiciones al retirar evita que cambien de fecha después. Un PIN temporal cuesta lo mismo que un alta y deja sin valor un PIN que otros pudieran conocer.
 - **Reparto:** E01 crea los dos comandos, los periodos y las guardas. E02 añade al lote los pasos de `care` y E05 el de la racha, con sentencias que construye cada módulo dueño.
 
+**Enmienda de E01** ([«Open questions» de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#open-questions), resuelta por el product owner): «ya retirado» responde `state_changed` solo a quien puede gestionar al Miembro; los demás reciben `not_found`.
+
 ### AD-21 – AWS como alojamiento de reserva
 
 - **Binds:** E01, E09, E10
@@ -479,6 +493,8 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
 | Capacidad retirada o ausente | D1, la jurisdicción `eu` o los Durable Objects que necesita E10 dejan de estar disponibles en un plan admisible |
 
 Un corte puntual de Cloudflare no es motivo: migrar tarda más que casi cualquier corte.
+
+**Nota de E01** ([AD-23 de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#ad-23--la-reserva-de-un-intento-de-pin-es-la-única-escritura-fuera-de-commitbatch)): `RETURNING` en DSQL sigue sin verificar. Si falta, la reserva del intento de PIN pasa a una transacción con `SELECT ... FOR UPDATE`.
 
 ### AD-22 – Portabilidad entre plataformas
 
@@ -553,11 +569,13 @@ Versiones publicadas en npm el 2026-12-26. E01 fija las exactas en el archivo de
 | Preact | 11.3.0 |
 | preact-iso (rutas) | 2.12.2 |
 | Vite con `@preact/preset-vite` | 8.4.6 con 2.10.6 |
-| `@cloudflare/vite-plugin` | 2.2.3 |
+| `@cloudflare/vite-plugin` | 1.72.4 (línea 1.x) |
 | Wrangler | 4.177.0 |
 | Vitest con `@cloudflare/vitest-plugin` | 5.1.2 con 1.13.2 |
 | Playwright | 1.66.1 |
 | Biome (lint y formato) | 2.6.12 |
+
+`@cloudflare/vite-plugin` se queda en 1.x porque Wrangler no puede desplegar la salida de la 2.x, y el despliegue depende de Wrangler.
 
 `@cloudflare/vitest-pool-workers` está obsoleto; lo sustituye `@cloudflare/vitest-plugin`.
 
@@ -737,6 +755,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Envoltorio de error, códigos y `details` | Definido aquí (Consistency conventions y AD-13) | E01 | `packages/contracts/src/errors.ts` |
 | Sesión, pase, entrada, elección de PIN y respuestas de bloqueo (`auth`) | Reglas y respuestas aquí (AD-12 a AD-14); esquema en E01 | E01 | `packages/contracts/src/auth.ts` |
 | Administración de Clan y Familias | Reglas aquí; esquema en E01 | E01 | `packages/contracts/src/clan.ts` |
+| Rutas de acceso y administración | Definido en E01 | E01 | `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml` |
 | Retirada, reactivación y lista de retirados | Reglas aquí (AD-20); esquema en E01 | E01; amplían el lote E02 y E05 | `packages/contracts/src/clan.ts` |
 | Política `authorise` y tabla de acciones | Definido aquí | E01 | `apps/api/src/http/policy.ts` |
 | `commitBatch`, guardas y recibos | Definido aquí | E01 (guardas), E02 (recibos) | `apps/api/src/store/commit-batch.ts` |
