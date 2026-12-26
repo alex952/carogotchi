@@ -2,7 +2,7 @@
 export interface SessionLife {
   readonly createdAt: number;
   readonly lastUsedAt: number;
-  /** Members who entered with its pass in the 30 days before `lastUsedAt`; two make it shared. */
+  /** Members who entered with its pass in `SHARED_DEVICE_WINDOW_MS` before `lastUsedAt`; two make it shared. */
   readonly deviceMembers: number;
 }
 
@@ -12,6 +12,8 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 const MAX_AGE_MS = 365 * DAY_MS;
 const UNUSED_PERSONAL_MS = 90 * DAY_MS;
 const UNUSED_SHARED_MS = 30 * MINUTE_MS;
+/** Counted back from the last use of the session, not from now (AD-24). */
+export const SHARED_DEVICE_WINDOW_MS = 30 * DAY_MS;
 
 export function isSessionAlive(
   { createdAt, lastUsedAt, deviceMembers }: SessionLife,

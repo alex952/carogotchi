@@ -130,11 +130,13 @@ export function Entry() {
   });
 
   const enter = async (request: LoginRequest, signal: AbortSignal): Promise<Me> => {
+    // A refusal settles its own login, not an earlier one that nobody answered.
+    const before = unsettled.current;
     unsettled.current = true;
     try {
       return await login(request, signal);
     } catch (error) {
-      if (error instanceof ApiError && error.code !== 'internal') unsettled.current = false;
+      if (error instanceof ApiError && error.code !== 'internal') unsettled.current = before;
       throw error;
     }
   };

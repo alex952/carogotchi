@@ -1,10 +1,7 @@
 /** Fresh credentials of the clan admin, obtained as the operator does (CONTRACTS-1.5.md). */
-import { execFileSync } from 'node:child_process';
-import path from 'node:path';
 import { type APIRequestContext, type APIResponse, expect } from '@playwright/test';
+import { localRow } from './database';
 import { localOperatorToken } from './operator-token';
-
-const API = path.resolve(import.meta.dirname, '../../apps/api');
 
 /** Invented names of the Clan that these tests start on an empty database. */
 const FAMILY_NAME = 'Caro Uno';
@@ -29,13 +26,7 @@ let knownAdminName: string | undefined;
  */
 function adminName(): string {
   if (knownAdminName) return knownAdminName;
-  const sql = "SELECT display_name FROM members WHERE role = 'clan_admin'";
-  const output = execFileSync(
-    path.join(API, 'node_modules/.bin/wrangler'),
-    ['d1', 'execute', 'DB', '--local', '--json', '--command', sql],
-    { cwd: API, encoding: 'utf8' },
-  );
-  const name: unknown = JSON.parse(output)[0]?.results[0]?.display_name;
+  const name = localRow("SELECT display_name FROM members WHERE role = 'clan_admin'")?.display_name;
   if (typeof name !== 'string') throw new Error('no clan admin in the local database');
   knownAdminName = name;
   return name;

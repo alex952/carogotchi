@@ -1,22 +1,11 @@
 /** Steps and checks of the browser tests of story 1.4. */
 import { expect, type Page } from '@playwright/test';
-import type { Credentials } from './clan';
-import { DIGITS, eraseKey, key, profile, redeemCode, typePin } from './entry';
+import { DIGITS, key, typePin } from './entry';
 import { LABELS } from './labels';
-
-export const heading = (page: Page, name: string) =>
-  page.getByRole('heading', { name, exact: true });
 
 /** The live region of the screen, where the messages about a PIN or a code go. */
 export const message = (page: Page, text: string | RegExp) =>
   page.getByRole('status').filter({ hasText: text });
-
-export async function openPinPad(page: Page, credentials: Credentials, name?: string) {
-  await page.goto('/');
-  await redeemCode(page, credentials.familyCode);
-  await profile(page, name ?? credentials.adminName).click();
-  await expect(eraseKey(page)).toBeVisible();
-}
 
 /** Types a PIN and returns once the page has its answer. */
 export async function attemptPin(page: Page, pin: string) {
@@ -124,20 +113,47 @@ export async function expectIcon(page: Page, text: string, glyph: string) {
     .toBe(true);
 }
 
+/** Whole and without scrolling: what the person has in front of them. */
+export async function expectInView(page: Page, text: string | RegExp) {
+  await expect(message(page, text)).toBeInViewport({ ratio: 1 });
+}
+
+/** The label of a key does not touch its border. */
+export async function expectLabelInsideKey(page: Page, name: string) {
+  const { room, size } = await key(page, name).evaluate((button) => {
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    const label = range.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    const style = getComputedStyle(button);
+    const border = Number.parseFloat(style.borderLeftWidth);
+    return {
+      room: Math.min(label.left - box.left, box.right - label.right) - border,
+      size: Number.parseFloat(style.fontSize),
+    };
+  });
+  expect(room, `room between «${name}» and the border of its key`).toBeGreaterThanOrEqual(2);
+  // DESIGN.md, Typography: «Mínimo 14 px».
+  expect(size).toBeGreaterThanOrEqual(14);
+}
+
+/** The server deals with the request and the page never learns the answer. */
+export const loseAnswers = (page: Page, path: string) =>
+  page.route(`**${path}`, async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+
 /** A login answer that the page receives without the server having seen the attempt. */
 export const answerPinLocked = (page: Page, retryAfterSeconds: number) =>
   page.route('**/api/session/login', (route) =>
-    route.fulfill({
-      status: 423,
-      json: {
-        error: {
-          code: 'pin_locked',
-          requestId: 'invented',
-          details: { reason: 'wait', retryAfterSeconds },
-        },
-      },
-    }),
+    route.fulfill(pinLocked({ reason: 'wait', retryAfterSeconds })),
   );
+
+export const pinLocked = (details: object) => ({
+  status: 423,
+  json: { error: { code: 'pin_locked', requestId: 'invented', details } },
+});
 
 export const RATE_LIMITED = {
   status: 429,

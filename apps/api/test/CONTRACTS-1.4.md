@@ -105,7 +105,7 @@ During a wait or a block nothing is counted and no row of `members` changes. The
 | `clan_bootstrapped`    | `operator.bootstrap`                             | The clan admin | The first Family | `NULL`           |
 | `clan_admin_pin_reset` | `operator.resetClanAdmin`                        | The clan admin | Its Family       | `NULL`           |
 
-`occurred_at` is the instant of the request. An attempt during a wait or a block records nothing, nor does one that the operator route refuses. **PINNED**: `member_id` of `clan_bootstrapped` is the clan admin just created. **RULED**: a rescue with `issueFamilyCode` records only `clan_admin_pin_reset`; `family_code_issued` arrives with story 1.2.
+`occurred_at` is the instant of the request, like every other time of this file: the one at which its body has arrived whole, not the one at which it was opened (AD-30). An attempt during a wait or a block records nothing, nor does one that the operator route refuses. **PINNED**: `member_id` of `clan_bootstrapped` is the clan admin just created. **RULED**: a rescue with `issueFamilyCode` records only `clan_admin_pin_reset`; `family_code_issued` arrives with story 1.2.
 
 ## Limit per IP address
 
@@ -135,6 +135,9 @@ Found by role and text. The messages about a PIN or a code go in the live region
 - A 403 or 429 of `/api` without the error envelope is `rate_limited` for the web. A 403 with the envelope keeps its code.
 - An expired session: `GET /api/me` answers `unauthenticated`, then `GET /api/profiles`. If the last profile is in the list, its PIN; if not, «Elegir perfil»; without a pass, «Código de Familia».
 - A pad is disabled when its keys carry `aria-disabled="true"`.
+- **RULED** after the browser QA: a login is never sent again, neither by itself nor with «Reintentar». When it fails, or has no answer in 10 seconds, the screen says «No ha podido ser», empties the pad and enables it: the person writes the PIN again, and that is another attempt. `EXPERIENCE.md` still offers «Reintentar» here («Entrada en curso o sin respuesta»): noted for UX. Every other action keeps it.
+- Choosing a PIN keeps «Reintentar», after a failure or 10 seconds without an answer, and then «Atrás» works. If the first request had arrived, the second answers `state_changed` and the web goes on to where the session is.
+- A digit that would do nothing, because the pad already holds four, is disabled like the rest of a stopped pad.
 - **RULED**: the time left is `retryAfterSeconds` rounded up, in the sentence «Prueba en …», without a countdown:
 
   | Seconds left   | Text                                      |

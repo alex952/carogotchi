@@ -6,7 +6,7 @@ import { Browser, newBrowser, SESSION, setCookies } from '../support/browser';
 import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
-import { rows, snapshotExceptPassRenewal } from '../support/inspect';
+import { rowById, rows, snapshotExceptPassRenewal, update } from '../support/inspect';
 import {
   atPinScreenOf,
   clockOf,
@@ -32,6 +32,7 @@ import {
   OTHER_PIN,
   PIN,
   resetClanAdmin,
+  signedIn,
   THIRD_PIN,
   withPass,
 } from '../support/world';
@@ -225,6 +226,32 @@ describe('what ends the count', () => {
     expect(await lockState(target.id)).toEqual({ count: 0, lockedUntil: null });
     expect((await login(phone, target.id, temporaryPin)).status).toBe(200);
   });
+
+  // «Lotes de cada comando»: `me.choosePin` stores the «PIN nuevo con sal nueva y
+  // `pin_temporary = 0`, sin desbloquear el perfil». AD-13: «Un acierto pone el contador a cero».
+  it.each([
+    ['four failures', 4, null],
+    ['a wait', 5, TEST_NOW + 15 * MINUTE],
+    ['a block', 10, null],
+  ])(
+    'E01-REQ-28, E01-REQ-29, AD-13: choosing a PIN «sin desbloquear el perfil» leaves %s as it was',
+    async (_name, count, lockedUntil) => {
+      const { world, phone } = await signedIn();
+      await update('members', world.kid.id, {
+        pin_temporary: 1,
+        pin_failed_count: count,
+        pin_locked_until: lockedUntil,
+      });
+
+      expect((await phone.post('/api/me/pin/choose', { newPin: OTHER_PIN })).status).toBe(200);
+
+      expect((await rowById('members', world.kid.id))?.pin_temporary, 'it is stored').toBe(0);
+      expect(await lockState(world.kid.id)).toEqual({ count, lockedUntil });
+      const attempt = await login(phone, world.kid.id, THIRD_PIN);
+      if (count === 10) await expectBlocked(attempt, 'family');
+      else await expectWait(attempt, 900);
+    },
+  );
 
   it('E01-REQ-29: a seeded blocked state (ten failures, no wait) is blocked, and one reset to zero is not', async () => {
     // The reset of a member arrives with story 1.3: only the state it leaves is checked here.

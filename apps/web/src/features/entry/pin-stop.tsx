@@ -1,9 +1,5 @@
-import {
-  type PinLockedDetails,
-  pinLockedDetailsSchema,
-  rateLimitedDetailsSchema,
-} from '@caromagotchi/contracts/auth';
-import { ApiError } from '../../app/api-client';
+import { type PinLockedDetails, pinLockedDetailsSchema } from '@caromagotchi/contracts/auth';
+import { ApiError, rateLimitOf } from '../../app/api-client';
 import { RateLimitedCard, WarningCard } from '../../app/notice';
 
 /** Why the PIN pad takes no digits for now. */
@@ -11,11 +7,9 @@ export type PinStop = PinLockedDetails | { readonly reason: 'rate' };
 
 /** The stop that an answer asks for and its seconds; nothing if it is any other answer. */
 export function pinStopOf(error: unknown): readonly [PinStop, number] | undefined {
-  if (!(error instanceof ApiError)) return;
-  if (error.code === 'rate_limited') {
-    return [{ reason: 'rate' }, rateLimitedDetailsSchema.parse(error.details).retryAfterSeconds];
-  }
-  if (error.code !== 'pin_locked') return;
+  const limit = rateLimitOf(error);
+  if (limit !== undefined) return [{ reason: 'rate' }, limit];
+  if (!(error instanceof ApiError) || error.code !== 'pin_locked') return;
   const lock = pinLockedDetailsSchema.parse(error.details);
   return [lock, lock.reason === 'wait' ? lock.retryAfterSeconds : Number.POSITIVE_INFINITY];
 }

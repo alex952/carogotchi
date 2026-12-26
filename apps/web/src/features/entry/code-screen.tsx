@@ -1,6 +1,6 @@
 import type { TargetedSubmitEvent } from 'preact';
 import { useRef, useState } from 'preact/hooks';
-import { isApiError } from '../../app/api-client';
+import { isApiError, rateLimitOf } from '../../app/api-client';
 import { Button } from '../../app/button';
 import { Icon } from '../../app/icon';
 import { ErrorCard, FailureToast, Notice, RateLimitedCard, RetryButton } from '../../app/notice';
@@ -8,7 +8,6 @@ import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
 import { usePause } from '../../app/use-pause';
 import { redeemCode } from './entry-api';
-import { pinStopOf } from './pin-stop';
 
 export function CodeScreen({ onRedeemed }: { readonly onRedeemed: () => void }) {
   const [invalid, setInvalid] = useState(false);
@@ -20,8 +19,8 @@ export function CodeScreen({ onRedeemed }: { readonly onRedeemed: () => void }) 
     try {
       await redeemCode({ code });
     } catch (error) {
-      const stopped = pinStopOf(error);
-      if (stopped) return pause(true, stopped[1]);
+      const limit = rateLimitOf(error);
+      if (limit !== undefined) return pause(true, limit);
       if (!isApiError(error, 'family_code_invalid')) throw error;
       setInvalid(true);
       field.current?.focus();

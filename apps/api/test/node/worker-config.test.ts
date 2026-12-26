@@ -4,6 +4,8 @@ import { exists, parseJsonc, read, walk } from '../support/repo';
 interface Config {
   [key: string]: unknown;
   main?: string;
+  workers_dev?: boolean;
+  preview_urls?: boolean;
   assets?: unknown;
   d1_databases?: unknown[];
   observability?: { logs?: { invocation_logs?: boolean } };
@@ -74,6 +76,17 @@ describe('wrangler configuration', () => {
     }
     const namespaces = limits.flat().map((limit) => limit.namespace_id);
     expect(new Set(namespaces).size).toBe(namespaces.length);
+  });
+
+  it('E01-REQ-28, E01-REQ-33: no environment serves its old versions on a URL of their own', () => {
+    // An old version may lack the waits and the limiter, and it writes to the same database.
+    expect(config().preview_urls, 'the value that a new environment inherits').toBe(false);
+    for (const [name, env] of environments()) {
+      expect(env.preview_urls ?? config().preview_urls, `environment ${name}`).toBe(false);
+    }
+    // Without the key, Wrangler leaves the setting of a deployed Worker as it is.
+    expect(config().env?.preview?.preview_urls, 'said for preview itself').toBe(false);
+    expect(config().env?.preview?.workers_dev, 'preview is deployed on workers.dev').toBe(true);
   });
 
   it('E01-REQ-128: automatic invocation logs are switched off everywhere', () => {

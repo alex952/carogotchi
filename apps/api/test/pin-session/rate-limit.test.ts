@@ -153,6 +153,28 @@ describe('a limited request', () => {
   });
 });
 
+describe('a limiter that fails', () => {
+  it('E01-REQ-33: lets nobody through: 500, and nothing is counted, checked or stored', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { phone, target } = await atPinScreenOf();
+    vi.spyOn(phone.app.limiter, 'limit').mockRejectedValue(new Error('invented failure'));
+    const before = await snapshot();
+    const verify = vi.spyOn(crypto.subtle, 'verify');
+
+    for (const response of [
+      await login(phone, target.id, PIN),
+      await login(phone, target.id, OTHER_PIN),
+      await redeem(phone, CODE_A),
+    ]) {
+      await expectEnvelope(response.clone(), 500, 'internal');
+      expect(setCookies(response)).toEqual([]);
+    }
+
+    expect(verify).not.toHaveBeenCalled();
+    expect(await snapshot()).toEqual(before);
+  });
+});
+
 /**
  * The real Worker with the local simulation of the Cloudflare binding, which counts in fixed
  * minutes of the machine. 121 requests always put 61 in one of them if they take under a minute.
@@ -166,21 +188,25 @@ describe('the client key of the Worker', () => {
     return `2001:db8:${group(hex, 0)}:${group(hex, 4)}`;
   };
 
-  const send = (address: string, path = '/api/session/login') =>
-    callWorker(path, {
+  const send = (address: string, forwarded: Record<string, string> = {}) =>
+    callWorker('/api/session/login', {
       method: 'POST',
       headers: {
         origin: testEnv.PUBLIC_ORIGIN,
         'content-type': 'application/json',
         'CF-Connecting-IP': address,
+        ...forwarded,
       },
       // Invalid on purpose: the limit comes before the schema, so this is cheap.
       body: '{}',
     });
 
-  async function sendUntilLimited(address: (i: number) => string) {
+  async function sendUntilLimited(
+    address: (i: number) => string,
+    forwarded?: (i: number) => Record<string, string>,
+  ) {
     for (let i = 0; i < 121; i += 1) {
-      const response = await send(address(i));
+      const response = await send(address(i), forwarded?.(i));
       if (response.status === 429) return { response, sent: i + 1 };
       await response.arrayBuffer();
     }
@@ -219,6 +245,26 @@ describe('the client key of the Worker', () => {
     const sibling = (Number.parseInt(fourth, 16) ^ 1).toString(16);
     await expectEnvelope(await send(`2001:db8:${third}:${sibling}::1`), 422, 'validation_failed');
     await expectEnvelope(await send(`${prefix()}::1`), 422, 'validation_failed');
+  }, 60_000);
+
+  it('E01-REQ-33: a forwarded address that the client writes never changes who it is', async () => {
+    const claiming = (address: string) => ({
+      'X-Forwarded-For': address,
+      'X-Real-IP': address,
+      'True-Client-IP': address,
+      Forwarded: `for="[${address}]"`,
+    });
+    const address = `${prefix()}::1`;
+
+    const limited = await sendUntilLimited(
+      () => address,
+      () => claiming(`${prefix()}::1`),
+    );
+
+    expect(limited, 'a new forwarded address each time escapes the limit').toBeDefined();
+    await expectLimited(await send(address, claiming(`${prefix()}::1`)));
+    // Nor can anybody spend the requests of another client by claiming to be it.
+    await expectEnvelope(await send(`${prefix()}::1`, claiming(address)), 422, 'validation_failed');
   }, 60_000);
 
   it('E01-REQ-33, E01-REQ-38: stores the address nowhere and logs it nowhere', async () => {

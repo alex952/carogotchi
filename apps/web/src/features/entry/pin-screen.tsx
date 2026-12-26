@@ -3,7 +3,7 @@ import { useLayoutEffect, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
 import { BackButton } from '../../app/button';
-import { ErrorCard, FailureToast, Notice, RetryButton } from '../../app/notice';
+import { ErrorCard, FailureToast, Notice } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
 import { usePause } from '../../app/use-pause';
@@ -29,18 +29,18 @@ export function PinScreen({
   onEntered,
   onRejected,
 }: PinScreenProps) {
-  /** PINs that were refused, for whatever reason: each one empties the pad. */
-  const [refusals, setRefusals] = useState(0);
+  /** Attempts that did not enter, for whatever reason: each one empties the pad. */
+  const [attempts, setAttempts] = useState(0);
   const [wrong, setWrong] = useState(false);
   const { reason: stop, pause } = usePause<PinStop>();
-  const { busy, slow, failed, error, run, retry, dismiss } = useAction();
+  // The server may have counted a login whose answer is lost, so nothing sends the same PIN again:
+  // the person writes it, knowing that it is another attempt.
+  const { busy, failed, run, dismiss } = useAction({ givesUp: true });
 
-  // A login that never answers must not lock the person in.
-  const held = busy && !slow;
   useLayoutEffect(() => {
-    onHold(held);
+    onHold(busy);
     return () => onHold(false);
-  }, [held, onHold]);
+  }, [busy, onHold]);
 
   const enter = async (pin: string, signal: AbortSignal) => {
     let me: Me;
@@ -48,6 +48,7 @@ export function PinScreen({
       me = await login({ memberId: profile.id, pin }, signal);
       signal.throwIfAborted();
     } catch (error) {
+      setAttempts((count) => count + 1);
       if (signal.aborted) throw error;
       if (isApiError(error, 'unauthenticated', 'not_found')) {
         return onRejected();
@@ -56,7 +57,6 @@ export function PinScreen({
       if (stopped) pause(...stopped);
       else if (isApiError(error, 'pin_incorrect')) setWrong(true);
       else throw error;
-      setRefusals((count) => count + 1);
       return;
     }
     onEntered(me);
@@ -67,21 +67,20 @@ export function PinScreen({
       title="Escribe tu PIN"
       before={
         <div class="row">
-          <BackButton disabled={held} onClick={onBack} />
+          <BackButton disabled={busy} onClick={onBack} />
           <Avatar id={profile.avatarId} />
           <span class="title">{profile.displayName}</span>
         </div>
       }
     >
-      <Notice>
+      <Notice reveal={!!stop || failed}>
         {wrong && <ErrorCard>Prueba otra vez</ErrorCard>}
         {stop && <PinStopNotice stop={stop} />}
-        {failed && <FailureToast error={error} />}
+        {failed && <FailureToast />}
         {busy && <p>Un momento…</p>}
       </Notice>
-      {(failed || slow) && <RetryButton onRetry={retry} />}
       <PinPad
-        round={refusals}
+        round={attempts}
         disabled={busy || !!stop}
         onEdit={() => {
           setWrong(false);

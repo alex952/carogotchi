@@ -1,12 +1,24 @@
 import type { ComponentChildren } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { isApiError } from './api-client';
 import { Button } from './button';
 import { Icon } from './icon';
 
+interface NoticeProps {
+  readonly children: ComponentChildren;
+  /** Says why the controls stopped: with large text the person may be too far down to see it. */
+  readonly reveal?: boolean;
+}
+
 /** Always on the page, because a live region only announces what changes inside it. */
-export function Notice({ children }: { readonly children: ComponentChildren }) {
+export function Notice({ children, reveal = false }: NoticeProps) {
+  const region = useRef<HTMLDivElement>(null);
+  // At once, without a transition: there is no motion to reduce.
+  useLayoutEffect(() => {
+    if (reveal) region.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [reveal]);
   return (
-    <div class="notice" role="status">
+    <div ref={region} class="notice" role="status">
       {children}
     </div>
   );

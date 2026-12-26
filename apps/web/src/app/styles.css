@@ -36,10 +36,16 @@
 }
 
 body {
-  min-height: 100dvh;
   background: var(--paper);
   color: var(--ink);
   font: 400 1rem / 1.5rem var(--font-text);
+}
+
+/* The screen takes what the offline band leaves, so the band does not push the keys down. */
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
 }
 
 /* `typography.display` and `typography.title`: the only places of the pixel font. It has one
@@ -54,7 +60,8 @@ h1,
 }
 
 h1 {
-  font-size: 2.125rem;
+  /* With text at 200 % it grows only as far as «Caromagotchi» fits in a line. */
+  font-size: min(2.125rem, 16vw);
   line-height: 2.5rem;
 }
 
@@ -78,8 +85,9 @@ main:focus {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  flex: 1 0 auto;
+  width: 100%;
   max-width: var(--screen-max);
-  min-height: 100dvh;
   margin: 0 auto;
   padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
     max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
@@ -208,6 +216,8 @@ main:focus {
 /* Keeps its place when empty, so the keys do not move under the finger. */
 .notice {
   min-height: 2.75rem;
+  /* Air around it when it is brought into view. */
+  scroll-margin-block: 0.75rem;
   text-align: center;
 }
 
@@ -252,6 +262,11 @@ main:focus {
 .pin-pad > .button {
   min-width: 0;
   padding: 4px 0;
+}
+
+/* With text at 200 % «Borrar» grows only as far as it fits in its key, never under 14 px. */
+.pin-pad > :last-child {
+  font-size: clamp(14px, 7vw, 0.875rem);
 }
 
 /* «0» stays under «8» and «Borrar» under «9». */

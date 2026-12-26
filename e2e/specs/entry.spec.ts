@@ -2,6 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { type Credentials, freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
+  backButton,
   chooseTwice,
   codeField,
   DIGITS,
@@ -9,12 +10,14 @@ import {
   enterButton,
   eraseKey,
   FIRST_VISIT,
+  heading,
   home,
   key,
   pinOtherThan,
   profile,
   reachPinPad,
   redeemCode,
+  retryButton,
   tabTo,
   typePin,
   watchConsole,
@@ -25,10 +28,6 @@ test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as stri
 
 const sessionCookie = async (page: Page) =>
   (await page.context().cookies()).find((c) => c.name === '__Host-session');
-
-const title = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
-const backButton = (page: Page) => page.getByRole('button', { name: LABELS.back });
-const retryButton = (page: Page) => page.getByRole('button', { name: LABELS.retry });
 
 /** Another profile beside the real ones, only in the answer that this page receives. */
 const NEIGHBOUR = 'WWWWWWWWWWWW';
@@ -435,10 +434,10 @@ test.describe('the clan admin', () => {
     // Time for the browser to go back and for the page to undo it.
     await page.waitForTimeout(300);
     await expect(eraseKey(page)).toBeVisible();
-    await expect(title(page, LABELS.chooseProfile)).toHaveCount(0);
+    await expect(heading(page, LABELS.chooseProfile)).toHaveCount(0);
     release();
 
-    await expect(title(page, LABELS.chooseNewPin)).toBeVisible();
+    await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
   });
 
   for (const [how, leave] of [
@@ -457,21 +456,23 @@ test.describe('the clan admin', () => {
       await page.clock.runFor(11_000);
 
       await leave(page);
-      await expect(title(page, LABELS.chooseProfile)).toBeVisible();
+      await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
       await profile(page, NEIGHBOUR).click();
       await expect(eraseKey(page)).toBeVisible();
       release();
       await page.waitForTimeout(300);
 
       await expect(page.getByText(NEIGHBOUR)).toBeVisible();
-      await expect(title(page, LABELS.chooseNewPin)).toHaveCount(0);
+      await expect(heading(page, LABELS.chooseNewPin)).toHaveCount(0);
       expect(await sessionCookie(page)).toBeUndefined();
       const status = await page.evaluate(() => fetch('/api/me').then((r) => r.status));
       expect(status, 'nobody has a session in this browser').toBe(401);
     });
   }
 
-  test('E01-REQ-99: a login that does not answer says so and offers to retry', async ({ page }) => {
+  test('E01-REQ-99: a login that does not answer in 10 seconds has failed, and the PIN is written again', async ({
+    page,
+  }) => {
     await page.clock.install();
     let sent = 0;
     await page.route('**/api/session/login', async (route) => {
@@ -481,19 +482,24 @@ test.describe('the clan admin', () => {
     await reachPinPad(page, credentials);
     await typePin(page, credentials.temporaryPin);
 
-    await expect(page.getByText(LABELS.loading)).toBeVisible();
     await page.clock.runFor(8_000);
-    await expect(retryButton(page)).toHaveCount(0);
-    await page.clock.runFor(3_000);
     await expect(page.getByText(LABELS.loading)).toBeVisible();
-    await expect(retryButton(page)).toBeVisible();
+    await expect(backButton(page)).toBeDisabled();
+    await page.clock.runFor(3_000);
+    await expect(page.getByText(LABELS.actionFailed)).toBeVisible();
+    await expect(page.getByText(LABELS.loading)).toHaveCount(0);
+    // Ruling of story 1.4: a login is never sent again without its PIN being written again.
+    await expect(retryButton(page)).toHaveCount(0);
+    await expect(backButton(page)).toBeEnabled();
+    await expect(page.getByText(LABELS.pinProgress(0))).toBeAttached();
+    expect(sent).toBe(1);
 
-    await retryButton(page).click();
-    await expect(title(page, LABELS.chooseNewPin)).toBeVisible();
+    await typePin(page, credentials.temporaryPin);
+    await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
     expect(sent).toBe(2);
   });
 
-  test('E01-REQ-99: a login that fails says so, and its retry keeps the focus on the pad', async ({
+  test('E01-REQ-99: a login that fails says so and keeps the focus on the pad', async ({
     page,
   }) => {
     await page.route('**/api/session/login', (route) => route.abort());
@@ -501,35 +507,33 @@ test.describe('the clan admin', () => {
     await typePin(page, credentials.temporaryPin);
     await expect(page.getByText(LABELS.actionFailed)).toBeVisible();
     await expect(backButton(page)).toBeEnabled();
-
-    await page.unroute('**/api/session/login');
-    const { release } = await delayLogin(page);
-    await retryButton(page).click();
     await expect(retryButton(page)).toHaveCount(0);
     expect(await focusIsInPad(page)).toBe(true);
-    release();
-    await expect(title(page, LABELS.chooseNewPin)).toBeVisible();
+
+    await page.unroute('**/api/session/login');
+    await typePin(page, credentials.temporaryPin);
+    await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
   });
 
   test('back and forward move one step, and the history keeps no data', async ({ page }) => {
     await page.goto('/');
     await redeemCode(page, credentials.familyCode);
-    await expect(title(page, LABELS.chooseProfile)).toBeVisible();
+    await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
     await page.goBack();
     await expect(codeField(page)).toBeVisible();
     await expect(codeField(page)).toHaveValue('');
     await page.goForward();
-    await expect(title(page, LABELS.chooseProfile)).toBeVisible();
+    await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
 
     await profile(page, credentials.adminName).click();
     await key(page, '1').click();
     await page.goBack();
-    await expect(title(page, LABELS.chooseProfile)).toBeVisible();
+    await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
     await page.goForward();
     await expect(eraseKey(page)).toBeVisible();
     await expect(page.getByText(LABELS.pinProgress(0))).toBeAttached();
     await backButton(page).click();
-    await expect(title(page, LABELS.chooseProfile)).toBeVisible();
+    await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
     await page.goBack();
     await expect(codeField(page)).toBeVisible();
     await page.goForward();
@@ -547,20 +551,20 @@ test.describe('the clan admin', () => {
   test('E01-REQ-24: neither back nor forward skips the choice of PIN', async ({ page }) => {
     await reachPinPad(page, credentials);
     await typePin(page, credentials.temporaryPin);
-    await expect(title(page, LABELS.chooseNewPin)).toBeVisible();
+    await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
     const pin = pinOtherThan(credentials.temporaryPin);
 
     // The way back exists in the browser, and the page undoes it.
     await page.evaluate(() => history.back());
     await page.waitForTimeout(300);
-    await expect(title(page, LABELS.chooseNewPin)).toBeVisible();
+    await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
     await expect(page.getByText(LABELS.repeatPin, { exact: true })).toHaveCount(0);
 
     await typePin(page, pin);
     await expect(page.getByText(LABELS.repeatPin, { exact: true })).toBeVisible();
     await page.goBack();
     await expect(page.getByText(LABELS.repeatPin, { exact: true })).toHaveCount(0);
-    await expect(title(page, LABELS.chooseNewPin)).toBeVisible();
+    await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
     await page.goForward();
     await expect(page.getByText(LABELS.repeatPin, { exact: true })).toBeVisible();
     await expect(home(page)).toHaveCount(0);
@@ -595,7 +599,7 @@ test.describe('the clan admin', () => {
 
     await page.reload();
 
-    await expect(title(page, LABELS.chooseProfile)).toBeVisible();
+    await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
     await expect.poll(() => page.evaluate(() => history.state?.depth ?? 0)).toBe(0);
     await page.goBack();
     expect(page.url()).toBe('about:blank');
@@ -619,7 +623,7 @@ test.describe('the clan admin', () => {
     await expectSamePad();
 
     await typePin(page, credentials.temporaryPin);
-    await expect(title(page, LABELS.chooseNewPin)).toBeVisible();
+    await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
     await mark();
     const first = pinOtherThan(credentials.temporaryPin);
     await typePin(page, first);
@@ -636,7 +640,7 @@ test.describe('the clan admin', () => {
   }) => {
     await reachPinPad(page, credentials);
     await typePin(page, credentials.temporaryPin);
-    await expect(title(page, LABELS.chooseNewPin)).toBeVisible();
+    await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
     await expect(backButton(page)).toHaveCount(0);
     const slip = pinOtherThan(credentials.temporaryPin);
     await typePin(page, slip);
@@ -659,15 +663,15 @@ test.describe('the clan admin', () => {
     await page.goto('/');
     await redeemCode(page, credentials.familyCode);
 
-    const heading = title(page, LABELS.chooseProfile);
+    const screenTitle = heading(page, LABELS.chooseProfile);
     const name = page.getByText(NEIGHBOUR);
-    for (const text of [heading, name]) {
+    for (const text of [screenTitle, name]) {
       await expect(text).toHaveCSS('font-family', /^"Caromagotchi Digits", "Jersey 20"/);
       await expect(text).toHaveCSS('font-variant-ligatures', 'none');
       await expect(text).toHaveCSS('font-weight', '400');
     }
     // `typography.display` and `typography.title`.
-    await expect(heading).toHaveCSS('font-size', '34px');
+    await expect(screenTitle).toHaveCSS('font-size', '34px');
     await expect(name).toHaveCSS('font-size', '26px');
     const loaded = await page.evaluate(async () => {
       const fonts = await document.fonts.load('26px "Jersey 20"', 'á');
@@ -708,7 +712,7 @@ test.describe('the clan admin', () => {
         await backButton(page).click();
         await profile(page, credentials.adminName).click();
         await typePin(page, credentials.temporaryPin);
-        await expect(title(page, LABELS.chooseNewPin)).toBeVisible();
+        await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
         await expectNothingCut(page);
         const pin = pinOtherThan(credentials.temporaryPin);
         await typePin(page, pin);

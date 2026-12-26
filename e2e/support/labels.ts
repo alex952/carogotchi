@@ -27,10 +27,6 @@ export const LABELS = {
   wrongPin: 'Prueba otra vez',
   /** State Patterns, «PIN demasiado fácil». The icon is «!»; the pad goes back to the first step. */
   weakPin: 'Muy fácil. Elige otro.',
-  /** State Patterns, «Espera por fallos», when the wait starts. */
-  wait15Minutes: 'Prueba en 15 minutos',
-  wait60Minutes: 'Prueba en 60 minutos',
-  wait24Hours: 'Prueba en 24 horas',
   /**
    * State Patterns, «Espera por fallos»: the sentence, with the time that is left. The wording of
    * the time («menos de un minuto», «14 minutos», «23 horas») is fixed by the ruling of story 1.4,
