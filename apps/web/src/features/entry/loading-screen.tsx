@@ -20,10 +20,12 @@ const EGG = [
 
 interface LoadingScreenProps {
   readonly failed: boolean;
+  /** What made it fail. */
+  readonly error?: unknown;
   readonly onRetry: () => void;
 }
 
-export function LoadingScreen({ failed, onRetry }: LoadingScreenProps) {
+export function LoadingScreen({ failed, error, onRetry }: LoadingScreenProps) {
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setSlow(true), SLOW_MS);
@@ -32,7 +34,7 @@ export function LoadingScreen({ failed, onRetry }: LoadingScreenProps) {
   return (
     <main class="screen screen-centred">
       <PixelArt class={failed ? undefined : 'wobble'} rows={EGG} scale={10} />
-      <Notice>{failed ? <FailureToast /> : <p>Un momento…</p>}</Notice>
+      <Notice>{failed ? <FailureToast error={error} /> : <p>Un momento…</p>}</Notice>
       {(failed || slow) && <RetryButton onRetry={onRetry} />}
     </main>
   );

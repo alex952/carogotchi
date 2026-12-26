@@ -5,7 +5,8 @@ import { ApiError } from '../api-error';
 import type { AccessTokens, DevicePass } from './access';
 import { hashToken, isWeakPin, newPinSalt, newToken, type PepperedCrypto } from './crypto';
 import { normaliseFamilyCode } from './family-code';
-import type { PinLockState } from './pin-lockout';
+import { PIN_WAIT_MS, type PinLockState, pinLockOf } from './pin-lockout';
+import { recordSecurityEvent } from './security-log';
 
 interface Services {
   readonly store: Store;
@@ -72,32 +73,69 @@ export async function listProfiles(store: Store, familyId: string): Promise<Prof
   };
 }
 
+/** An attempt that is already counted as a failure. The right PIN undoes it. */
+export interface PinAttempt extends PinLockState {
+  /** The PIN that the profile had when the attempt was counted. */
+  readonly pinHmac: string;
+}
+
+interface PinLockRow {
+  readonly role: Role;
+  readonly pin_failed_count: number;
+  readonly pin_locked_until: number | null;
+}
+
+const toLockState = (row: PinLockRow): PinLockState => ({
+  role: row.role,
+  failedCount: row.pin_failed_count,
+  lockedUntil: row.pin_locked_until,
+});
+
 /**
- * Counts the attempt before the PIN is checked, so that simultaneous ones cannot share a count.
- * With the one for the PIN inside a session, the only write outside `commitBatch` (AD-23).
- * Story 1.4 adds the waits and the lock to this statement, and `pinLockOf` reads what it returns.
+ * Counts the attempt, and starts its wait, before the PIN is checked: simultaneous ones can neither
+ * share a count nor pass a threshold together. With the one for the PIN inside a session, the only
+ * write outside `commitBatch` (AD-23).
  */
 export async function reservePinAttempt(
   store: Store,
   { familyId }: DevicePass,
   memberId: string,
-): Promise<PinLockState> {
-  const [reserved] = await store.query<{
-    role: Role;
-    pin_failed_count: number;
-    pin_locked_until: number | null;
-  }>(
-    `UPDATE members SET pin_failed_count = pin_failed_count + 1, version = version + 1
+  now: number,
+): Promise<PinAttempt> {
+  const [reserved] = await store.query<PinLockRow & { pin_hmac: string }>(
+    `UPDATE members
+     SET pin_failed_count = pin_failed_count + 1,
+         pin_locked_until = CASE
+           WHEN pin_failed_count + 1 < 5 THEN NULL
+           WHEN pin_failed_count + 1 = 5 THEN ?
+           WHEN pin_failed_count + 1 < 10 THEN ?
+           WHEN role = 'clan_admin' THEN ?
+           ELSE NULL END,
+         version = version + 1
      WHERE id = ? AND family_id = ? AND status = 'active'
-     RETURNING role, pin_failed_count, pin_locked_until`,
+       AND (pin_locked_until IS NULL OR pin_locked_until <= ?)
+       AND (pin_failed_count < 10 OR role = 'clan_admin')
+     RETURNING role, pin_failed_count, pin_locked_until, pin_hmac`,
+    [
+      now + PIN_WAIT_MS.fifth,
+      now + PIN_WAIT_MS.sixthToNinth,
+      now + PIN_WAIT_MS.fromTenth,
+      memberId,
+      familyId,
+      now,
+    ],
+  );
+  if (reserved) return { ...toLockState(reserved), pinHmac: reserved.pin_hmac };
+
+  const [member] = await store.query<PinLockRow>(
+    `SELECT role, pin_failed_count, pin_locked_until FROM members
+     WHERE id = ? AND family_id = ? AND status = 'active'`,
     [memberId, familyId],
   );
-  if (!reserved) throw new ApiError('not_found');
-  return {
-    role: reserved.role,
-    failedCount: reserved.pin_failed_count,
-    lockedUntil: reserved.pin_locked_until,
-  };
+  if (!member) throw new ApiError('not_found');
+  const lock = pinLockOf(toLockState(member), now);
+  if (lock) throw new ApiError('pin_locked', lock);
+  throw new RetryableStoreError('Another attempt unlocked the profile in between');
 }
 
 /** Runs after `reservePinAttempt`. Every attempt reads the PIN again: it may have changed. */
@@ -105,11 +143,20 @@ export async function login(
   { store, peppered, now, tokens }: Services,
   pass: DevicePass,
   { memberId, pin }: LoginRequest,
+  attempt: PinAttempt,
 ): Promise<{ me: Me; sessionToken: string }> {
   const member = await readActiveMember(store, memberId);
   if (!member || member.family_id !== pass.familyId) throw new ApiError('not_found');
   const { pin_salt: salt, pin_hmac: pinHmac } = member;
   if (!(await peppered.verifyPin({ memberId, salt, pin }, pinHmac))) {
+    const lock = pinLockOf(attempt, now);
+    if (lock) {
+      const type = lock.reason === 'wait' ? 'pin_wait_started' : 'pin_blocked';
+      const event = { type, memberId, familyId: pass.familyId, devicePassId: pass.id } as const;
+      await store.commitBatch({ guards: [], statements: [recordSecurityEvent(event, now)] });
+      // With another PIN by now, this one was not refused because of the wait.
+      if (attempt.pinHmac === pinHmac) throw new ApiError('pin_locked', lock);
+    }
     throw new ApiError('pin_incorrect');
   }
 
@@ -142,6 +189,14 @@ export async function login(
           now,
           now,
         ],
+      },
+      // What makes a device shared (AD-14).
+      {
+        sql: `INSERT INTO device_pass_members (device_pass_id, member_id, last_entered_at)
+              VALUES (?, ?, ?)
+              ON CONFLICT (device_pass_id, member_id)
+              DO UPDATE SET last_entered_at = excluded.last_entered_at`,
+        params: [pass.id, memberId, now],
       },
     ],
   });

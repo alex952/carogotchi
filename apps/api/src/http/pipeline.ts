@@ -102,7 +102,8 @@ export async function runRoute(
     if (!authorise(actor, action, resource)) {
       throw new ApiError(denialReason(actor, action, resource) ?? 'forbidden');
     }
-    await renewOnce(access);
+    // Only what a person does keeps a session alive (AD-14).
+    if (request.headers.get('X-Refresh') !== 'auto') await renewOnce(access);
     const call = { input, actor, resource, tokens, now, store, peppered };
     return route.handler({ ...call, reserved: await reserveOnce(call) });
   };

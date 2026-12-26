@@ -67,20 +67,26 @@ export function newPinSalt(): string {
   return toHex(randomBytes(16));
 }
 
+const COMMON_PINS = ['1212', '1122', '2580', '0852', '1313', '6969', '1004'];
+
 /**
- * Whether a PIN is too easy to guess (AD-13). Story 1.4 fills it in; until then every PIN passes.
- * It lives here because the seeding script runs this file in plain Node, without a bundler that
- * could find an import without its extension.
+ * Whether a PIN is too easy to guess (AD-13): one digit four times, a run up or down in which 9 and
+ * 0 are neighbours, a year from 1900 to 2099 or a common one. It lives here because the seeding
+ * script runs this file in plain Node, which cannot follow an import without its extension.
  */
-export function isWeakPin(_pin: string): boolean {
-  return false;
+export function isWeakPin(pin: string): boolean {
+  const digits = Array.from(pin, Number);
+  const rises = digits.slice(1).map((digit, index) => (digit - (digits[index] ?? 0) + 10) % 10);
+  const isRun = [0, 1, 9].some((step) => rises.every((rise) => rise === step));
+  return isRun || /^(19|20)/.test(pin) || COMMON_PINS.includes(pin);
 }
 
 export function newTemporaryPin(): string {
   for (;;) {
     const [value = 0] = crypto.getRandomValues(new Uint16Array(1));
+    const pin = String(value % 10_000).padStart(4, '0');
     // Values from 60000 up are drawn again: they would favour the PINs from 0000 to 5535.
-    if (value < 60_000) return String(value % 10_000).padStart(4, '0');
+    if (value < 60_000 && !isWeakPin(pin)) return pin;
   }
 }
 

@@ -9,6 +9,7 @@ import { ApiError } from '../api-error';
 import { drawTemporaryPin, newFamilyCode, type PepperedCrypto } from './crypto';
 import { formatFamilyCode } from './family-code';
 import { nameKey } from './names';
+import { recordSecurityEvent } from './security-log';
 
 interface Services {
   readonly store: Store;
@@ -60,6 +61,10 @@ export async function bootstrapClan(
           now,
         ],
       },
+      recordSecurityEvent(
+        { type: 'clan_bootstrapped', memberId, familyId, devicePassId: null },
+        now,
+      ),
     ],
   });
   return { familyId, memberId, familyCode: formatFamilyCode(code), temporaryPin: pin };
@@ -95,6 +100,15 @@ export async function resetClanAdmin(
       params: [salt, pinHmac, admin.id],
     },
     { sql: 'DELETE FROM sessions WHERE member_id = ?', params: [admin.id] },
+    recordSecurityEvent(
+      {
+        type: 'clan_admin_pin_reset',
+        memberId: admin.id,
+        familyId: admin.family_id,
+        devicePassId: null,
+      },
+      now,
+    ),
   ];
   const code = issueFamilyCode ? newFamilyCode() : undefined;
   if (code) {

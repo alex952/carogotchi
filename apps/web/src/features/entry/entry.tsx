@@ -2,10 +2,11 @@ import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, isApiError } from '../../app/api-client';
 import { useOnline } from '../../app/use-online';
+import { useReturn } from '../../app/use-return';
 import { useSteps } from '../../app/use-steps';
 import { ChoosePinScreen } from './choose-pin-screen';
 import { CodeScreen } from './code-screen';
-import { listProfiles, login, logout, readMe } from './entry-api';
+import { checkSession, listProfiles, login, logout, readMe } from './entry-api';
 import { HomeScreen } from './home-screen';
 import { LoadingScreen } from './loading-screen';
 import { PinScreen } from './pin-screen';
@@ -47,10 +48,9 @@ async function findProfiles(): Promise<Step> {
 
 export function Entry() {
   /** Covers the step while the next one is not known. */
-  const [loading, setLoading] = useState<{ attempt: number; failed: boolean } | undefined>({
-    attempt: 0,
-    failed: false,
-  });
+  const [loading, setLoading] = useState<
+    { attempt: number; failed: boolean; error?: unknown } | undefined
+  >({ attempt: 0, failed: false });
   /** An action is on its way: leaving now would not stop it. */
   const held = useRef(false);
   /** A login left and nobody refused it: this browser may have its session without knowing. */
@@ -67,8 +67,23 @@ export function Entry() {
   };
   const { step, push, replace, reset, back } = useSteps<Step>({ name: 'code' }, mayMove);
 
+  /** Who last had a session here. In memory only: after a reload the person chooses again. */
+  const lastMemberId = useRef<string | undefined>(undefined);
+  if ('me' in step) lastMemberId.current = step.me.id;
+
+  /** Where a session that ended leaves the person: at the PIN of the same profile, if it is there. */
+  const resume = useCallback(
+    (found: Step) => {
+      reset(found);
+      if (found.name !== 'profiles') return;
+      const profile = found.profiles.find(({ id }) => id === lastMemberId.current);
+      if (profile) push({ name: 'pin', profile });
+    },
+    [reset, push],
+  );
+
   const attempts = useRef(0);
-  const last = useRef<Search>({ find: findStart, show: reset });
+  const last = useRef<Search>({ find: findStart, show: resume });
   const online = useOnline();
 
   const load = useCallback(async (search: Search) => {
@@ -76,10 +91,16 @@ export function Entry() {
     attempts.current += 1;
     const attempt = attempts.current;
     setLoading({ attempt, failed: false });
-    const found = await search.find().catch(() => undefined);
     // «Reintentar» does not stop a slow request, so a late answer of an older one is ignored.
-    if (attempt !== attempts.current) return;
-    if (!found) return setLoading({ attempt, failed: true });
+    const isLate = () => attempt !== attempts.current;
+    let found: Step;
+    try {
+      found = await search.find();
+    } catch (error) {
+      if (!isLate()) setLoading({ attempt, failed: true, error });
+      return;
+    }
+    if (isLate()) return;
     setLoading(undefined);
     search.show(found);
   }, []);
@@ -96,6 +117,17 @@ export function Entry() {
     wasOnline.current = online;
     if (returned && failed) load(last.current);
   }, [online, failed, load]);
+
+  /** The screen of a session can be left open for days: it is checked when somebody comes back. */
+  useReturn(async () => {
+    if (loading || held.current || !('me' in step)) return;
+    const attempt = attempts.current;
+    const isOver = await checkSession().then(
+      () => false,
+      (error) => isApiError(error, 'unauthenticated'),
+    );
+    if (isOver && attempt === attempts.current) load({ find: findProfiles, show: resume });
+  });
 
   const enter = async (request: LoginRequest, signal: AbortSignal): Promise<Me> => {
     unsettled.current = true;
@@ -129,6 +161,7 @@ export function Entry() {
       <LoadingScreen
         key={loading.attempt}
         failed={loading.failed}
+        error={loading.error}
         onRetry={() => load(last.current)}
       />
     );
@@ -177,7 +210,7 @@ export function Entry() {
           onFirst={() => push({ ...step, repeat: true })}
           onBack={back}
           onChosen={() => reset({ name: 'home', me: { ...me, mustChoosePin: false } })}
-          onRejected={() => load({ find: findStart, show: reset })}
+          onRejected={() => load({ find: findStart, show: resume })}
         />
       );
     }

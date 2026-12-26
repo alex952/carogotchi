@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { BackButton } from '../../app/button';
-import { ErrorCard, FailureToast, Notice, RetryButton } from '../../app/notice';
+import { ErrorCard, FailureToast, Notice, RetryButton, WarningCard } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
+import { usePause } from '../../app/use-pause';
 import { choosePin } from './entry-api';
 import { PinPad } from './pin-pad';
+import { type PinStop, PinStopNotice, pinStopOf } from './pin-stop';
 
 interface ChoosePinScreenProps {
   /** The PIN is being written for the second time. */
@@ -32,6 +34,10 @@ export function ChoosePinScreen({
   /** What was written the first time; the server only receives a PIN written twice. */
   const first = useRef<string | undefined>(undefined);
   const [different, setDifferent] = useState(false);
+  const [weak, setWeak] = useState(false);
+  const { reason: stop, pause } = usePause<PinStop>();
+  /** Each one empties the pad. */
+  const [stops, setStops] = useState(0);
   const { busy, failed, run, retry, dismiss } = useAction();
 
   useLayoutEffect(() => {
@@ -39,12 +45,23 @@ export function ChoosePinScreen({
     return () => onHold(false);
   }, [busy, onHold]);
 
+  // Going back has to wait until the answer no longer holds the screen.
+  useLayoutEffect(() => {
+    if (weak && repeat && !busy) onBack();
+  }, [weak, repeat, busy, onBack]);
+
   const save = async (newPin: string) => {
     try {
       await choosePin({ newPin });
     } catch (error) {
       if (isApiError(error, 'unauthenticated', 'state_changed')) {
         return onRejected();
+      }
+      if (isApiError(error, 'pin_too_weak')) return setWeak(true);
+      const stopped = pinStopOf(error);
+      if (stopped) {
+        setStops((count) => count + 1);
+        return pause(...stopped);
       }
       throw error;
     }
@@ -74,15 +91,18 @@ export function ChoosePinScreen({
     >
       <Notice>
         {different && <ErrorCard>No son iguales</ErrorCard>}
+        {weak && <WarningCard>Muy fácil. Elige otro.</WarningCard>}
+        {stop && <PinStopNotice stop={stop} />}
         {repeat && failed && <FailureToast />}
-        {repeat && !failed && !different && <p>Otra vez</p>}
+        {repeat && !failed && !different && !weak && !stop && <p>Otra vez</p>}
       </Notice>
       {repeat && failed && <RetryButton onRetry={retry} />}
       <PinPad
-        round={repeat}
-        disabled={busy}
+        round={`${repeat} ${stops}`}
+        disabled={busy || !!stop}
         onEdit={() => {
           setDifferent(false);
+          setWeak(false);
           dismiss();
         }}
         onComplete={complete}

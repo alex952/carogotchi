@@ -14,6 +14,7 @@ type Action = (signal: AbortSignal) => Promise<void>;
  */
 export function useAction() {
   const [state, setState] = useState<State>('idle');
+  const [error, setError] = useState<unknown>();
   // The state arrives with the next render; a second tap can come before.
   const current = useRef<AbortController | undefined>(undefined);
   const last = useRef<Action | undefined>(undefined);
@@ -29,8 +30,9 @@ export function useAction() {
     let next: State = 'idle';
     try {
       await action(controller.signal);
-    } catch {
+    } catch (thrown) {
       next = 'failed';
+      if (isCurrent()) setError(thrown);
     }
     clearTimeout(timer);
     if (!isCurrent()) return;
@@ -50,6 +52,8 @@ export function useAction() {
     busy: state === 'busy' || state === 'slow',
     slow: state === 'slow',
     failed: state === 'failed',
+    /** What the last failure threw. */
+    error,
     run: async (action: Action) => {
       if (!current.current) await start(action);
     },

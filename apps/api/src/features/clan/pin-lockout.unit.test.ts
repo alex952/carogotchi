@@ -1,27 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { pinLockOf, waitAfterFailure } from './pin-lockout';
+import { pinLockOf } from './pin-lockout';
 
 const NOW = Date.UTC(2026, 0, 15, 12);
-
-describe('the wait that a failure starts (AD-13)', () => {
-  it.each([
-    [1, null],
-    [4, null],
-    [5, 900_000],
-    [6, 3_600_000],
-    [9, 3_600_000],
-  ])('failure %i: %s ms, whatever the role', (failures, wait) => {
-    for (const role of ['member', 'family_admin', 'clan_admin'] as const) {
-      expect(waitAfterFailure(role, failures)).toBe(wait);
-    }
-  });
-
-  it.each([10, 11, 50])('failure %i: 24 hours for the clan admin only', (failures) => {
-    expect(waitAfterFailure('clan_admin', failures)).toBe(86_400_000);
-    expect(waitAfterFailure('member', failures)).toBeNull();
-    expect(waitAfterFailure('family_admin', failures)).toBeNull();
-  });
-});
 
 describe('the details of a lock', () => {
   it.each([

@@ -65,9 +65,10 @@ export const clanRoutes: readonly Route[] = [
     action: 'session.login',
     schema: loginRequestSchema,
     rateLimited: true,
-    reserve: ({ store, actor, input }) => reservePinAttempt(store, passOf(actor), input.memberId),
+    reserve: ({ store, actor, input, now }) =>
+      reservePinAttempt(store, passOf(actor), input.memberId, now),
     handler: async (call) => {
-      const { me, sessionToken } = await login(call, passOf(call.actor), call.input);
+      const { me, sessionToken } = await login(call, passOf(call.actor), call.input, call.reserved);
       // The same pass again, so that its cookie lasts as long as it is used.
       return { body: me, cookies: { session: sessionToken, device: call.tokens.device } };
     },

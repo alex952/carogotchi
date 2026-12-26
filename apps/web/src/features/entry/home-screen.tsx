@@ -14,7 +14,7 @@ interface HomeScreenProps {
 
 /** Provisional: the pet, the meters and the tab bar come with the epics that fill them. */
 export function HomeScreen({ me, onLeft }: HomeScreenProps) {
-  const { busy, failed, run, retry } = useAction();
+  const { busy, failed, error, run, retry } = useAction();
   const leave = async () => {
     await logout();
     onLeft();
@@ -34,7 +34,7 @@ export function HomeScreen({ me, onLeft }: HomeScreenProps) {
       }
     >
       <p class="card">Estamos preparando el juego. Vuelve pronto.</p>
-      <Notice>{failed && <FailureToast />}</Notice>
+      <Notice>{failed && <FailureToast error={error} />}</Notice>
       {failed && <RetryButton onRetry={retry} />}
     </Screen>
   );
