@@ -28,6 +28,7 @@ import {
   retryButton,
   typePin,
 } from '../support/entry';
+import { expectAbove, expectNothingDimmed, expectOfflineBand } from '../support/entry-notices';
 import { LABELS } from '../support/labels';
 import {
   answerPinLocked,
@@ -333,7 +334,7 @@ test.describe('too many requests', () => {
 });
 
 test.describe('a weak PIN', () => {
-  test('E01-REQ-25, E01-REQ-97: says so and starts the choice again, with the focus on the pad', async ({
+  test('E01-REQ-25, E01-REQ-97, E01-REQ-157: says so at the first writing, with the focus on the pad', async ({
     page,
   }) => {
     const watch = watchAnswers(page);
@@ -342,8 +343,12 @@ test.describe('a weak PIN', () => {
     watch.expect();
     await typePin(page, credentials.temporaryPin);
 
-    watch.expect('422 /api/me/pin/choose');
-    await chooseTwice(page, '1234');
+    let sent = 0;
+    page.on('request', (r) => {
+      if (r.url().endsWith(CHOOSE)) sent += 1;
+    });
+    await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
+    await typePin(page, '1234');
 
     await expect(message(page, LABELS.weakPin)).toBeVisible();
     await expectIcon(page, LABELS.weakPin, LABELS.weakPinIcon);
@@ -354,6 +359,7 @@ test.describe('a weak PIN', () => {
     await expect(home(page)).toHaveCount(0);
     await expectPadEnabled(page);
     await expectPadState(page);
+    expect(sent, 'a weak PIN is not sent').toBe(0);
 
     watch.expect();
     await chooseTwice(page, pinOtherThan(credentials.temporaryPin));
@@ -372,6 +378,8 @@ test.describe('an expired session', () => {
     await expect(eraseKey(page)).toBeVisible();
     await expectPadEnabled(page);
     await expect(codeField(page)).toHaveCount(0);
+    await expect(page.getByText(LABELS.expiredSession)).toBeVisible();
+    await expectAbove(page.getByText(LABELS.expiredSession), key(page, '1'));
     await expectLegibleFigures(page);
     await expectNoSidewaysScroll(page);
   }
@@ -641,6 +649,9 @@ test.describe('small screens', () => {
     await expect(page.getByText(LABELS.offline)).toBeVisible();
     await expectLastRowInView('without connection');
     expect(await key(page, '0').boundingBox(), 'the key does not move').toEqual(before);
+    await expectOfflineBand(page);
+    await expectPadDisabled(page);
+    await expectNothingDimmed(page);
     // Nor does the band cover the way back.
     await backButton(page).click();
     await expect(heading(page, LABELS.chooseProfile)).toBeVisible();

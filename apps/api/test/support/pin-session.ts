@@ -1,5 +1,5 @@
 /** What the tests of story 1.4 share. Every number comes from the design, not from the code. */
-import { pinLockedDetailsSchema } from '@caromagotchi/contracts/auth';
+import { pinIncorrectDetailsSchema, pinLockedDetailsSchema } from '@caromagotchi/contracts/auth';
 import { expect } from 'vitest';
 import { type Browser, newBrowser, setCookies } from './browser';
 import type { TestClock } from './clock';
@@ -101,6 +101,26 @@ export async function lockState(memberId: string) {
 export async function expectIncorrect(response: Response, message = 'pin_incorrect') {
   const { error } = await expectEnvelope(response, 401, 'pin_incorrect');
   expect(error.details, `${message}: no details`).toBeUndefined();
+}
+
+/**
+ * How many attempts the answer to the failure number `failures` in a row announces (E01-REQ-152):
+ * two after the third and one after the fourth. `null` is that it says nothing.
+ */
+export const attemptsLeftAt = (failures: number): 1 | 2 | null =>
+  failures === 3 ? 2 : failures === 4 ? 1 : null;
+
+/** 401 `pin_incorrect` whose `details` are exactly `attemptsLeft` (E01-REQ-152). */
+export async function expectWarned(response: Response, attemptsLeft: 1 | 2, message = 'warned') {
+  const { error } = await expectEnvelope(response, 401, 'pin_incorrect');
+  expect(pinIncorrectDetailsSchema.parse(error.details), message).toEqual({ attemptsLeft });
+}
+
+/** The wrong PIN that is failure number `failures` in a row and starts no wait. */
+export async function expectWrongPin(response: Response, failures: number, message?: string) {
+  const attemptsLeft = attemptsLeftAt(failures);
+  if (attemptsLeft === null) await expectIncorrect(response, message);
+  else await expectWarned(response, attemptsLeft, message);
 }
 
 /** 423 `pin_locked` with a wait of exactly `seconds` left (E01-REQ-87). */
