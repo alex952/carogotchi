@@ -145,6 +145,7 @@ El color nunca es la única señal: cada estado, rareza y aviso lleva además ic
 
 ## Layout & Spacing
 
+- **Nombres de Clan y de Familia** (hasta 24 caracteres): pasan a dos líneas cuando no caben en una; nunca se recortan ni llevan puntos suspensivos.
 Rejilla de 4 px (`spacing.1`). Todo margen, relleno y tamaño es múltiplo de 4, salvo los bordes de 2 px.
 
 - **Móvil (< 600 px):** una columna, margen `spacing.3`, barra de pestañas fija abajo y respeto de las safe areas. Las acciones frecuentes quedan en el tercio inferior (pulgar).

@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.7
+version: 1.4.8
 category: delivery
 status: final
 created: "2026-12-26"
@@ -309,6 +309,7 @@ sequenceDiagram
 | Dar de alta, renombrar, restablecer PIN o retirar | No | No | Miembros activos sin cargo de su Familia | Cualquier otro Miembro activo |
 | Ver la lista de Miembros retirados y reactivarlos | No | No | No | Sí |
 | Renombrar un Carogotchi ajeno (A-7 del PRD) | No | No | De Miembros de su Familia | Cualquiera |
+| Cambiar el nombre del Clan | No | No | No | Sí |
 | Crear Familias, emitir, sustituir y anular códigos, designar administradores, leer métricas | No | No | No | Sí |
 
 Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de juego. Las acciones de administración exigen haber escrito el PIN en los últimos 10 minutos; si no, el servidor devuelve `pin_required`. Un Miembro retirado y sus Carogotchis responden `not_found` a toda acción, también para los administradores; la única excepción es la fila de la lista de retirados.
@@ -415,7 +416,7 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
   - D1 guarda del Miembro nombre visible, avatar predefinido, rol, estado y credenciales. No guarda edad, correo, IP ni `User-Agent`.
   - El Worker desactiva los registros automáticos de invocación y emite los suyos: id de petición, ruta sin parámetros, estado, duración y código de error. Nunca registra cuerpos, cookies, nombres, PIN ni códigos.
   - La base de datos de producción se crea con jurisdicción `eu`. Las pruebas y la previsualización usan solo datos inventados.
-  - Los nombres tienen de 1 a 12 caracteres: letras, números, espacio, guion y apóstrofo. La web los pinta siempre como texto.
+  - Los nombres de Miembro y de Carogotchi tienen de 1 a 12 caracteres y los de Clan y de Familia, de 1 a 24: letras, números, espacio, guion y apóstrofo. La web los pinta siempre como texto.
   - Un Miembro retirado cambia de estado y su fila permanece, con nombre y avatar, para conservar las referencias de Actividad y poder reactivarlo. Sus credenciales se borran (AD-20).
 
 ### AD-17 – Preact y sprites con CSS, sin motor de juego

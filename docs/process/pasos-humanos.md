@@ -45,7 +45,7 @@ Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tic
 | 7. En un móvil, con Safari y con Chrome: escribir el código, elegir el perfil, escribir el PIN temporal, elegir otro, «Salir» y volver a entrar. Safari no se puede probar en local (WebKit descarta las cookies `__Host-` sobre `http://localhost`) | La URL de `preview` | La verificación real de la historia y de las cookies de sesión y de pase | hecho |
 | 8. Revisión de seguridad del diff de autenticación y sesión antes de fusionar | La pull request en GitHub | La fusión en `main` | hecho |
 
-`curl` de los pasos 3 y 6, con el subdominio `workers.dev` de la cuenta y sin barra final. `clanName` es el nombre del Clan que mostrará el juego (de 1 a 12 caracteres; el de abajo es inventado). Lo exige la historia 1.2 (E01-REQ-162): contra un despliegue anterior hay que quitar ese campo, porque lo rechaza.
+`curl` de los pasos 3 y 6, con el subdominio `workers.dev` de la cuenta y sin barra final. `clanName` es el nombre del Clan que mostrará el juego (de 1 a 24 caracteres; el de abajo es inventado). Lo exige la historia 1.8 (E01-REQ-162): contra un despliegue anterior hay que quitar ese campo, porque lo rechaza.
 
 ```sh
 PREVIEW_ORIGIN="https://caromagotchi-preview.<subdomain>.workers.dev"
