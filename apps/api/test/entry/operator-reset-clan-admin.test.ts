@@ -188,4 +188,21 @@ describe('POST /api/operator/reset-clan-admin', () => {
     expect(guardedBatches()).toBe(3);
     expect((await rowById('members', world.admin.id))?.pin_hmac).toBe(world.admin.pin_hmac);
   });
+
+  it('E01-REQ-11: with issueFamilyCode it also guards the Family, and writes nothing when it loses', async () => {
+    const world = await seedWorld();
+    let version = 1;
+    const { store, guardedBatches } = hookedStore({
+      once: false,
+      before: () => update('families', world.familyA.id, { version: ++version }),
+    });
+
+    const response = await resetClanAdmin(newBrowser({ store }), { issueFamilyCode: true });
+
+    await expectEnvelope(response, 409, 'conflict');
+    expect(guardedBatches()).toBe(3);
+    expect(await rowById('members', world.admin.id)).toMatchObject(world.admin);
+    expect(await rows('family_codes')).toHaveLength(2);
+    expect((await rowById('family_codes', world.codeA.id))?.status).toBe('active');
+  });
 });

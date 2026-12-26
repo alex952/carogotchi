@@ -1,8 +1,7 @@
 ---
 title: "El Administrador del Clan abre el juego y entra con su PIN"
 ticket: "5"
-status: blocked
-blocked_reason: "pnpm e2e and pnpm e2e:preview fail in 2 smoke tests of story 1.1 (4 cases each). The file belongs to the test track; the change it needs is in Open items."
+status: built
 interactive: false
 review: "none"
 baseline_revision: "1fea855"
@@ -10,29 +9,35 @@ baseline_revision: "1fea855"
 
 # Story 1.5 – build result
 
-The story is implemented. Lint, types and API tests pass. Both browser gates are red because of one expectation of the 1.1 smoke test, so the status is not `built`. The acceptance tests of the test track are not merged yet, and no independent review has run.
+The story is implemented and its two tracks have converged: every gate passes and no test is left failing. No independent review has run yet.
 
 Local URL: `http://localhost:5173` (`pnpm dev`). Built output: `http://localhost:4173` (`pnpm preview`).
 
 ## Open items
 
-1. **Smoke test against expected 401.** On a first visit the web asks `GET /api/me` and then `GET /api/profiles`, and `contract.yaml` answers 401 to both. Chromium writes every 401 as a console error, and `e2e/specs/platform-smoke.spec.ts` (E01-REQ-01 and the CSP case of E01-REQ-40) requires no console errors. The listener in `open()` must ignore exactly those two:
+1. **Do not give `preview` to real people before story 1.4.** Until then nothing limits PIN or code attempts, by design.
+2. Everything that needs `preview` or a real phone is NOT VERIFIED (see Human steps).
+3. **For UX:** «Otra vez», «Salir» in the header of the provisional Casa and «Estamos preparando el juego. Vuelve pronto.» are not in `EXPERIENCE.md`. They are marked in `e2e/support/labels.ts`.
+4. **For UX:** State Patterns asks for the last screen dimmed («atenuado») without connection. The web shows the band and the disabled actions of E01-REQ-41, but does not dim the rest. `DESIGN.md` forbids partial transparency, so how to dim it is open.
 
-   ```ts
-   const expected =
-     /\/api\/(me|profiles)$/.test(message.location().url) && message.text().includes('401');
-   if (message.type() === 'error' && !expected) consoleErrors.push(message.text());
-   ```
+## Convergence
 
-   Proof: a copy of the suite outside the repository with only that change passes 10/10 on the dev server and 10/10 on the built output. Remembering in the browser that the device is known was rejected: Safari deletes `localStorage` after 7 days without a visit, and the person would have to write the code again with a pass that is still valid.
-2. **Do not give `preview` to real people before story 1.4.** Until then nothing limits PIN or code attempts, by design.
-3. Everything that needs `preview` or a real phone is NOT VERIFIED (see Human steps).
+The first run of the acceptance tests against the implementation found no defect in the implementation. No file under `src` changed.
+
+| Failing on the first run | Clause | Verdict and fix |
+|---|---|---|
+| Login: unknown, retired and other-Family profiles; repeated logout (2 API tests) | «Orden de una petición», step 7, and AD-25: every authorised request renews the pass and changes its `version` | Test wrong: it took the renewal for a change. It now ignores only the `version` of the pass |
+| The nine journeys of the clan admin (18 browser cases in each gate) | None: they stopped before the product | Test helper wrong: it refused a local Clan with the Members of `pnpm seed:invented`. It now finds the clan admin by the role that the login answers |
+| First journey, once it could run (2 browser cases) | Story 1.5, Notes: provisional Casa with a header; «Yo» comes with story 1.2 | Test wrong: it opened «Yo» first. «Salir» is in the header |
+| Smoke test of story 1.1 (3 cases in `e2e`, 4 in `e2e:preview`) | `contract.yaml`: 401 for `/api/me` and `/api/profiles` without session or pass | Test out of date: it ignores exactly those two |
+
+The security properties were checked by breaking the implementation in 54 ways, one at a time, and restoring it. Every one makes an acceptance test fail. Four needed new tests: the attempt counted before the PIN is checked, the constant-time comparison of the operator secret, the guard of the Family in the rescue and the limit before the body. `apps/api/test/node/seed-invented.test.ts` is new too.
 
 ## Verification
 
-Gate results (2026-12-26): `pnpm lint` exit 0; `pnpm typecheck` exit 0; `pnpm test` 253/253; `pnpm e2e` 6/10, exit 1; `pnpm e2e:preview` 6/10, exit 1.
+Gate results after the convergence (2026-12-26): `pnpm lint` exit 0; `pnpm typecheck` exit 0; `pnpm test` 489/489; `pnpm e2e` 38/38; `pnpm e2e:preview` 38/38. The same with an empty local D1 and with a used one.
 
-"Journey" is a Chromium script run outside the repository, at 360×740 and against both the dev server and the built output. It is evidence, not a gate: the acceptance suite is the one of the test track. `clan.unit` is `apps/api/src/features/clan/clan.unit.test.ts`; `pipeline.unit` is `apps/api/src/http/pipeline.unit.test.ts`.
+"Journey" is a Chromium script run outside the repository, at 360×740 and against both the dev server and the built output. It is evidence, not a gate: the gates run the acceptance tests in `apps/api/test/entry` and `e2e/specs/entry.spec.ts`, which cite each requirement. `clan.unit` is `apps/api/src/features/clan/clan.unit.test.ts`; `pipeline.unit` is `apps/api/src/http/pipeline.unit.test.ts`.
 
 | ID | Implementation | Evidence | Result |
 |---|---|---|---|
@@ -43,7 +48,7 @@ Gate results (2026-12-26): `pnpm lint` exit 0; `pnpm typecheck` exit 0; `pnpm te
 | E01-REQ-14 | `http/policy.ts` | `app.unit`, `pipeline.unit`, `clan.unit` | Pass |
 | E01-REQ-16 | `requireOwnOrigin` | `pipeline.unit` | Pass |
 | E01-REQ-19 | `redeemFamilyCode`, `family-code.ts`, `access.ts` | `clan.unit`, `family-code.unit`; Journey with a code in lower case without hyphen | Pass: valid at 180 days minus 1 ms, not at 180 days |
-| E01-REQ-20 | `listProfiles` | `clan.unit`; Journey | Pass. A retired Member in the list: covered by the query, no unit test |
+| E01-REQ-20 | `listProfiles` | `clan.unit`; Journey | Pass. `profiles.test` covers a retired Member |
 | E01-REQ-21 | `redeemFamilyCode` | `clan.unit` (replaced, annulled during the redeem); Journey (unknown) | Pass |
 | E01-REQ-22 | `crypto.ts` | AD-27 vector; lengths in local D1 | Pass |
 | E01-REQ-23, 83 | `login` | `clan.unit`; Journey | Pass |
@@ -56,8 +61,8 @@ Gate results (2026-12-26): `pnpm lint` exit 0; `pnpm typecheck` exit 0; `pnpm te
 | E01-REQ-88 | `http/cookies.ts` | `pipeline.unit`; Journey | Pass in Chromium. Safari on `preview` NOT VERIFIED |
 | E01-REQ-89 | `hashToken` | `crypto.unit`; lengths in local D1 | Pass |
 | E01-REQ-90 | `apps/web` | Journey: both storages empty, `document.cookie` empty | Pass |
-| E01-REQ-91 | `resolveAccess` | Read on every attempt (`pipeline.unit`) | No unit test changes role or status with a session open: left to the acceptance tests |
-| E01-REQ-93 | `registeredRoutes()` | None on this track: it is a requirement on the tests | NOT VERIFIED until convergence |
+| E01-REQ-91 | `resolveAccess` | Read on every attempt (`pipeline.unit`) | Pass: `me.test` changes role and status with a session open |
+| E01-REQ-93 | `registeredRoutes()` | `all-routes.test` | Pass for the 9 routes that exist. Routes with `{id}`: deferred |
 | E01-REQ-94 | `pin-pad.tsx` | Journey: touch, physical keyboard, Tab and Space | Pass |
 | E01-REQ-95 | `styles.css`, self-hosted fonts | Journey (four faces loaded), screenshots | Pass; see Rulings |
 | E01-REQ-96 | same | Journey: targets, names, focus, 200 % text, reduced motion | Partly: no screen reader and no automated WCAG audit. NOT VERIFIED |
@@ -67,7 +72,7 @@ Gate results (2026-12-26): `pnpm lint` exit 0; `pnpm typecheck` exit 0; `pnpm te
 | E01-REQ-142 | policy, `pin-screen.tsx` | `clan.unit`; Journey without cookies | Pass |
 | E01-REQ-144 | `app-config.ts`, `.gitignore` | Only invented values are tracked | Pass in the repository. `preview` NOT VERIFIED |
 | E01-REQ-145 | `verifyPin` with `subtle.verify` | `crypto.unit`; reading the code | Pass. Timing is not measured |
-| E01-REQ-151 | `apps/api/scripts/seed-invented.ts` | Run with `--local`; entered with a seeded code and PIN | Pass locally. `preview` NOT VERIFIED |
+| E01-REQ-151 | `apps/api/scripts/seed-invented.ts` | `seed-invented.test`, which enters through the real Worker with the seeded codes and PINs | Pass locally. `preview` NOT VERIFIED |
 
 ## Deferred
 

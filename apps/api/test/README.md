@@ -12,6 +12,8 @@ Written from the requirements, without reading the implementation.
 - `support/browser.ts` keeps cookies between requests, `support/world.ts` seeds invented Families,
   `support/inspect.ts` reads D1 and recomputes the constructions of AD-27, and
   `support/store-hooks.ts` places a change between the read of a command and its batch.
+- `node/seed-invented.test.ts` runs `pnpm seed:invented` in a temporary copy of `apps/api` with its
+  own D1, and enters through the real Worker with what the command prints.
 - The browser tests of story 1.5 are in `e2e/specs/entry.spec.ts`; their texts are all in
   `e2e/support/labels.ts`. They run one at a time against the local database.
 - The browser smoke test is in `e2e/specs/platform-smoke.spec.ts`.
@@ -50,7 +52,7 @@ Written from the requirements, without reading the implementation.
 | ----------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | E01-REQ-144 | `AUTH_PEPPER` is only in the Worker secrets and in a password manager        | Only D1 and `wrangler.jsonc` are tested                                         |
 | E01-REQ-145 | The comparison really takes constant time                                    | Only the use of `crypto.subtle.verify` is tested; timing is not measurable here |
-| E01-REQ-151 | `preview` holds invented data after the operator seeds it, and no real data  | CI holds no operator token: bootstrap and seeding are manual                    |
+| E01-REQ-151 | `preview` holds invented data after the operator seeds it, and no real data  | The command is tested locally; on `preview` bootstrap and seeding are manual    |
 | E01-REQ-39  | The screens on a real phone, in portrait, including iOS                      | `__Host-` cookies do not work over plain http in WebKit                         |
 | E01-REQ-96  | WCAG 2.2 AA as a whole: screen reader, contrast of every pair, text at 200 % | Only keyboard, size, names, focus ring and motion of the entry flow are tested  |
 | E01-REQ-95  | The screens look like `DESIGN.md` and the avatars use its palette            | Only the PIN keys are measured                                                  |

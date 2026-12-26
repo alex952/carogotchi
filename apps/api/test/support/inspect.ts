@@ -30,6 +30,18 @@ export async function snapshot(): Promise<Record<string, Row[]>> {
   return Object.fromEntries(entries);
 }
 
+/**
+ * The same snapshot without the `version` of the passes. Step 7 of "Orden de una petición" renews
+ * the pass of every authorised request, whatever the command then answers, and AD-25 says that each
+ * request changes that `version`. Only for requests that `authorise` accepts: a denied one stops at
+ * step 6 and must leave `snapshot()` identical.
+ */
+export async function snapshotExceptPassRenewal(): Promise<Record<string, Row[]>> {
+  const all = await snapshot();
+  const passes = (all.device_passes ?? []).map(({ version: _renewed, ...rest }) => rest);
+  return { ...all, device_passes: passes };
+}
+
 /** Every value of every table of the database, whatever a migration added. */
 export async function everyStoredValue(): Promise<string[]> {
   const tables = await testEnv.DB.prepare(

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { operatorHeaders } from '../support/app';
 import { newBrowser, ORIGIN } from '../support/browser';
 import { resetDatabase } from '../support/database';
@@ -8,6 +8,9 @@ import { TEST_SECRETS } from '../support/secrets';
 import { BOOTSTRAP, bootstrap, seedWorld, withSession } from '../support/world';
 
 beforeEach(resetDatabase);
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 const ROUTES = [
   ['/api/operator/bootstrap', BOOTSTRAP],
@@ -44,6 +47,19 @@ describe.each(ROUTES)('%s', (path, body) => {
       await expectEnvelope(await operator.post(path, body, headers), 404, 'not_found');
     }
     expect(Object.values(await snapshot()).flat()).toEqual([]);
+  });
+
+  it('E01-REQ-10: compares the secret with crypto.subtle.verify, right or wrong (AD-27)', async () => {
+    const verify = vi.spyOn(crypto.subtle, 'verify');
+
+    for (const sent of [token, '0'.repeat(64)]) {
+      verify.mockClear();
+      await newBrowser().post(path, body, operatorHeaders(sent));
+      expect(
+        verify,
+        `with ${sent === token ? 'the right' : 'a wrong'} secret`,
+      ).toHaveBeenCalledOnce();
+    }
   });
 
   it('E01-REQ-10: a session of the clan admin does not identify the operator', async () => {

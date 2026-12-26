@@ -12,7 +12,7 @@ import {
 } from '../support/browser';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
-import { rowById, rows, snapshot, update } from '../support/inspect';
+import { rowById, rows, snapshotExceptPassRenewal, update } from '../support/inspect';
 import { expectOk, seedWorld, withSession } from '../support/world';
 
 beforeEach(resetDatabase);
@@ -65,13 +65,13 @@ describe('POST /api/session/logout', () => {
   it('E01-REQ-35: repeating it, or calling it without a session, answers 200 and changes nothing', async () => {
     const { phone, session } = await signedIn();
     await phone.post('/api/session/logout');
-    const before = await snapshot();
+    const before = await snapshotExceptPassRenewal();
     const stale = new Browser(phone.app, { [SESSION]: session.token });
 
     for (const browser of [phone, stale, new Browser(phone.app)]) {
       expect(await expectOk(await browser.post('/api/session/logout'), emptySchema)).toEqual({});
     }
-    expect(await snapshot()).toEqual(before);
+    expect(await snapshotExceptPassRenewal()).toEqual(before);
   });
 
   it('E01-REQ-35, E01-REQ-24: works while the PIN is temporary', async () => {
