@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { newBrowser } from '../support/browser';
 import { resetDatabase } from '../support/database';
 import { expectBare } from '../support/entry-notices';
-import { testEnv } from '../support/env';
+import { update } from '../support/inspect';
 import { isWeakPin } from '../support/seams';
 import { expectOk, seedWorld, withSession } from '../support/world';
 
@@ -15,10 +15,7 @@ async function choosing() {
   const world = await seedWorld();
   const phone = newBrowser();
   await withSession(phone, world.kid, world.codeA.id);
-  const makeTemporary = () =>
-    testEnv.DB.prepare('UPDATE members SET pin_temporary = 1 WHERE id = ?')
-      .bind(world.kid.id)
-      .run();
+  const makeTemporary = () => update('members', world.kid.id, { pin_temporary: 1 });
   await makeTemporary();
   return { phone, makeTemporary };
 }

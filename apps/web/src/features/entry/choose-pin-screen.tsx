@@ -103,7 +103,9 @@ export function ChoosePinScreen({
       <p class="hint">
         No vale <b>1234</b>, <b>1111</b> ni un año
       </p>
-      <Notice reveal={!!stop || failed || slow}>
+      <Notice
+        reveal={(different || weak || !!stop || failed || slow) && (repeat ? 'second' : 'first')}
+      >
         {different && <ErrorCard>No son iguales</ErrorCard>}
         {weak && <WarningCard>Muy fácil. Elige otro.</WarningCard>}
         {stop && <PinStopNotice stop={stop} />}

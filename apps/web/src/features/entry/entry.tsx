@@ -4,6 +4,7 @@ import { ApiError, isApiError, isSessionExpired } from '../../app/api-client';
 import { useOnline } from '../../app/use-online';
 import { useReturn } from '../../app/use-return';
 import { useSteps } from '../../app/use-steps';
+import { isSessionConfirmed } from './browser-session';
 import { ChoosePinScreen } from './choose-pin-screen';
 import { CodeScreen } from './code-screen';
 import { checkSession, listProfiles, login, logout, readMe } from './entry-api';
@@ -88,7 +89,8 @@ export function Entry() {
       const profile = found.profiles.find(({ id }) => id === lastMemberId.current);
       if (!profile) return;
       push({ name: 'pin', profile });
-      setExpired(found.expired);
+      // The session that expired can be of another profile, which entered in another tab.
+      setExpired(found.expired && isSessionConfirmed());
     },
     [reset, push],
   );

@@ -27,6 +27,13 @@
   --type-number: 700 1.5rem / 1.5rem var(--font-text);
   --touch-min: 3rem;
   --touch-action: 4rem;
+  /* One line of text and its padding. */
+  --band: 2.5rem;
+  /* As tall as `spacing.touch-action`, but in px: a key grows only if its figure needs it. */
+  --pin-key: max(64px, 1.5rem + 12px);
+  --pin-dock-end: calc(8px + max(12px, env(safe-area-inset-bottom)));
+  /* What `.pin-dock` measures: its digits, its four rows of keys and the space around them. */
+  --pin-dock: calc(8px + 1.5rem + 12px + 4 * var(--pin-key) + 3 * 8px + var(--pin-dock-end));
   --screen-max: 26.25rem;
 }
 
@@ -63,6 +70,13 @@ h1 {
   /* With text at 200 % it grows only as far as «Caromagotchi» fits in a line. */
   font-size: min(2.125rem, 16vw);
   line-height: 2.5rem;
+}
+
+/* In whole pixels, because a fraction in the height of the page moves the PIN keys by as much. */
+@supports (line-height: round(19vw, 1px)) {
+  h1 {
+    line-height: min(2.5rem, round(19vw, 1px));
+  }
 }
 
 .title {
@@ -209,7 +223,7 @@ main:focus {
   z-index: 1;
 }
 
-/* One line, also at 320 px with text at 200 %, and no taller than without the icon. */
+/* One line, also at 320 px with text at 200 %. */
 .band {
   display: flex;
   align-items: center;
@@ -218,18 +232,44 @@ main:focus {
   padding-inline: 4px;
 }
 
+/* Nothing is brought into view under the band. */
+html:has(.band) {
+  scroll-padding-top: var(--band);
+}
+
+/* The band is no taller with its icon than without it. */
+.band > svg {
+  margin-block: -4px;
+}
+
 .hint {
   text-align: center;
 }
 
-/* Keeps its place when empty, so the keys do not move under the finger. */
 .notice {
+  /* What lies over the page below it. */
+  --over-bottom: 0px;
   min-height: 2.75rem;
-  /* Air around it when it is brought into view. */
-  scroll-margin-block: 0.75rem;
+  scroll-margin-block: 8px calc(var(--over-bottom) + 8px);
   text-align: center;
   /* No last word on a line of its own. */
   text-wrap: balance;
+}
+
+.notice:has(~ .pin-dock) {
+  --over-bottom: var(--pin-dock);
+}
+
+/* «Reintentar» comes into view with its message, except without connection, when it does nothing
+   and the band needs the room. */
+html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
+  --over-bottom: calc(var(--pin-dock) + 0.75rem + var(--touch-min));
+}
+
+/* With large text the room is for the words. */
+.notice > .card,
+.notice > .toast {
+  padding: 8px 12px;
 }
 
 .profiles {
@@ -257,21 +297,53 @@ main:focus {
   background: var(--ink);
 }
 
-/* At the bottom, within reach of the thumb. */
+/*
+ * At the bottom of the window, within reach of the thumb. With large text the rest of the screen
+ * scrolls behind it, so neither a message nor the band moves a key under the finger.
+ */
+.pin-dock {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding-block: 8px var(--pin-dock-end);
+  background: var(--paper);
+}
+
+/* The dock brings the space under its keys. */
+.screen:has(> .pin-dock) {
+  padding-bottom: 0;
+}
+
 .pin-pad {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 5rem));
-  grid-auto-rows: minmax(var(--touch-action), auto);
+  grid-auto-rows: var(--pin-key);
   justify-content: center;
   gap: 8px;
-  margin-top: auto;
-  padding-bottom: 0.5rem;
+  margin-top: 12px;
 }
 
-/* With text at 200 % the columns are narrower than `--touch-min` in rem. On the narrowest screen
-   they still measure more than 64 px. */
+/* A phone on its side: the pad would hide the rest of the screen. */
+@media (max-height: 479px) {
+  :root {
+    --pin-dock: 0px;
+  }
+
+  .pin-dock {
+    position: static;
+  }
+
+  .notice:has(~ .pin-dock) {
+    /* Two lines of a message. */
+    min-height: calc(3rem + 20px);
+  }
+}
+
+/* With text at 200 % the cells are smaller than `--touch-min` in rem. On the narrowest screen they
+   still measure 64 px or more. */
 .pin-pad > .button {
   min-width: 0;
+  min-height: 0;
   padding: 4px 0;
 }
 

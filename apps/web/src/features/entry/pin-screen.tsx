@@ -5,11 +5,11 @@ import {
   type Profile,
   pinIncorrectDetailsSchema,
 } from '@caromagotchi/contracts/auth';
-import { useLayoutEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { ApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
 import { BackButton } from '../../app/button';
-import { ErrorCard, FailureToast, Notice } from '../../app/notice';
+import { ErrorCard, FailureToast, Notice, WarningCard } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
 import { usePause } from '../../app/use-pause';
@@ -56,6 +56,14 @@ export function PinScreen({
 
   useLayoutEffect(() => onMovedOn, [onMovedOn]);
 
+  // A live region does not announce what it already held when it came to the page.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(true), 100);
+    return () => clearTimeout(timer);
+  }, []);
+  const explained = expired && settled;
+
   const enter = async (pin: string, signal: AbortSignal) => {
     let me: Me;
     try {
@@ -87,8 +95,8 @@ export function PinScreen({
         </div>
       }
     >
-      <Notice reveal={!!stop || failed || !!wrong?.attemptsLeft}>
-        {expired && <p>Ha pasado mucho tiempo. Escribe tu PIN otra vez</p>}
+      <Notice reveal={(explained || !!wrong || !!stop || failed) && `attempt ${attempts}`}>
+        {explained && <WarningCard>Ha pasado mucho tiempo. Escribe tu PIN otra vez</WarningCard>}
         {wrong && <WrongPinCard {...wrong} />}
         {stop && <PinStopNotice stop={stop} />}
         {failed && <FailureToast />}
