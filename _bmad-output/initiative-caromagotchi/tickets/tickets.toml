@@ -1,0 +1,110 @@
+# Epic Map del PRD adoptado tal cual (E01-E10). El orden de las tablas es el orden de construcción.
+
+[[epic]]
+id = 1
+prd_id = "E01"
+phase = "MVP"
+slug = "epic-entrar-en-el-clan"
+title = "Entrar en el clan"
+description = "Cada familia entra desde su móvil con código, perfil y PIN, y su administrador la gestiona."
+covers = ["CAP-1", "CAP-8"]
+okrs = ["OKR-1", "OKR-5"]
+
+[[epic]]
+id = 2
+prd_id = "E02"
+phase = "MVP"
+slug = "epic-cuidar-un-carogotchi"
+title = "Cuidar un Carogotchi"
+description = "Cada Miembro adopta su primer Huevo, lo cuida y lo ve crecer; un Carogotchi desatendido enferma y se recupera."
+covers = ["CAP-2"]
+okrs = ["OKR-1", "OKR-2"]
+after = [{ epic = 1, needs = "Miembros, sesión, política y commitBatch de E01" }]
+
+[[epic]]
+id = 3
+prd_id = "E03"
+phase = "MVP"
+slug = "epic-escena-pixel-art"
+title = "Escena pixel art"
+description = "Cada Carogotchi se ve vivo en una escena con aire de consola portátil retro."
+covers = ["CAP-3"]
+okrs = ["OKR-2"]
+after = [{ epic = 2, needs = "etapas y bienestar de E02" }]
+
+[[epic]]
+id = 4
+prd_id = "E04"
+phase = "MVP"
+slug = "epic-objetos-y-mochila"
+title = "Objetos y mochila"
+description = "Cada Miembro gana comida, juguetes y medicinas al jugar y los usa con sus Carogotchis."
+covers = ["CAP-7"]
+okrs = ["OKR-2", "OKR-3"]
+after = [{ epic = 2, needs = "acciones de cuidado de E02" }]
+
+[[epic]]
+id = 5
+prd_id = "E05"
+phase = "MVP"
+slug = "epic-coleccion-y-carodex"
+title = "Colección y Carodex"
+description = "Cada Miembro consigue Huevos nuevos, reúne varios Carogotchis y completa su Carodex."
+covers = ["CAP-4"]
+okrs = ["OKR-2", "OKR-4"]
+after = [{ epic = 2, needs = "ciclo de vida de E02" }]
+
+[[epic]]
+id = 6
+prd_id = "E06"
+phase = "MVP"
+slug = "epic-visitar-y-ayudar"
+title = "Visitar y ayudar"
+description = "Cada Miembro visita Carogotchis de su Familia o de otra, los ayuda, les envía Regalos y deja Emotes."
+covers = ["CAP-5"]
+okrs = ["OKR-3"]
+after = [{ epic = 4, needs = "Objetos de E04 y, a través de ella, el cuidado de E02" }]
+
+[[epic]]
+id = 7
+prd_id = "E07"
+phase = "MVP"
+slug = "epic-amistad-entre-carogotchis"
+title = "Amistad entre Carogotchis"
+description = "Dos Carogotchis tienen Citas, suben su Amistad y desbloquean huevos de amistad."
+covers = ["CAP-5", "CAP-4"]
+okrs = ["OKR-3", "OKR-4"]
+after = [{ epic = 5, needs = "Huevos de E05" }, { epic = 6, needs = "Interacciones de E06" }]
+
+[[epic]]
+id = 8
+prd_id = "E08"
+phase = "MVP"
+slug = "epic-vida-del-clan"
+title = "Vida del clan"
+description = "Cada Miembro ve en un solo lugar qué pasa en su Familia y en el Clan, incluida la posición amistosa de cada Familia."
+covers = ["CAP-6"]
+okrs = ["OKR-1", "OKR-3"]
+after = [{ epic = 6, needs = "Actividad de E02, E05 y E06; puede empezar cuando termina E06" }]
+
+[[epic]]
+id = 9
+prd_id = "E09"
+phase = "posterior"
+slug = "epic-caromagotchi-instalable"
+title = "Caromagotchi instalable"
+description = "Cada Miembro abre el juego desde un icono en su pantalla de inicio."
+covers = ["CAP-8"]
+okrs = ["OKR-2"]
+after = [{ epic = 1, needs = "base web de E01" }]
+
+[[epic]]
+id = 10
+prd_id = "E10"
+phase = "posterior"
+slug = "epic-juntos-en-directo"
+title = "Juntos en directo"
+description = "Los Miembros ven quién está conectado y comparten Citas en directo."
+covers = ["CAP-9"]
+okrs = ["OKR-3"]
+after = [{ epic = 7, needs = "Citas de E07 y estado compartido (INV-10)" }]
