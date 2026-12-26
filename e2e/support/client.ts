@@ -8,5 +8,5 @@ import type { BrowserContext } from '@playwright/test';
 export async function useOwnAddress(context: BrowserContext, baseURL: string): Promise<void> {
   if (new URL(baseURL).hostname !== 'localhost') return;
   const suffix = crypto.randomUUID().slice(0, 4);
-  await context.setExtraHTTPHeaders({ 'CF-Connecting-IP': `2001:db8::${suffix}` });
+  await context.setExtraHTTPHeaders({ 'CF-Connecting-IP': `2001:db8:${suffix}::1` });
 }

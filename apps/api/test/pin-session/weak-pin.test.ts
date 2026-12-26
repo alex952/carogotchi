@@ -8,8 +8,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { newBrowser, setCookies } from '../support/browser';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
-import { snapshotExceptPassRenewal, update } from '../support/inspect';
+import { snapshotExceptPassRenewal, snapshotExceptRenewal, update } from '../support/inspect';
 import { lockState } from '../support/pin-session';
+import { isWeakPin } from '../support/seams';
 import { seedMember } from '../support/seed';
 import {
   bootstrap,
@@ -93,7 +94,7 @@ describe('choosing a weak PIN', () => {
     'E01-REQ-25: %s answers pin_too_weak without details, counts nothing and stores nothing',
     async (_name, pins) => {
       const { world, phone } = await choosing();
-      const before = await snapshotExceptPassRenewal();
+      const before = await snapshotExceptRenewal();
 
       const accepted: string[] = [];
       for (const pin of pins) {
@@ -110,11 +111,18 @@ describe('choosing a weak PIN', () => {
       }
 
       expect(accepted, 'weak PINs that were accepted').toEqual([]);
-      expect(await snapshotExceptPassRenewal()).toEqual(before);
+      expect(await snapshotExceptRenewal()).toEqual(before);
       expect((await lockState(world.kid.id)).count).toBe(3);
     },
     30_000,
   );
+
+  it('E01-REQ-25: of the 10,000 PINs, exactly those of the ruling are weak', () => {
+    // On the rule itself: through the route it would take 10,000 requests.
+    const all = Array.from({ length: 10_000 }, (_, i) => String(i).padStart(4, '0'));
+
+    expect(all.filter(isWeakPin)).toEqual(all.filter((pin) => WEAK.has(pin)));
+  });
 
   it('E01-REQ-25: a PIN outside those families is accepted', async () => {
     const { world, phone } = await choosing();

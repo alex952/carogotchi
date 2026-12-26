@@ -9,8 +9,9 @@ import { operatorHeaders } from '../support/app';
 import { Browser, newBrowser } from '../support/browser';
 import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
+import { testEnv } from '../support/env';
 import { expectEnvelope } from '../support/envelope';
-import { rowById, rows, update } from '../support/inspect';
+import { rowById, rows, snapshot, update } from '../support/inspect';
 import {
   atPinScreenOf,
   clockOf,
@@ -38,6 +39,18 @@ import {
 beforeEach(resetDatabase);
 
 const COLUMNS = ['device_pass_id', 'family_id', 'id', 'member_id', 'occurred_at', 'type'];
+
+/** Runs `action` while D1 refuses every new row of the record. */
+async function withoutRecord(action: () => Promise<void>) {
+  await testEnv.DB.prepare(
+    "CREATE TRIGGER refuse_events BEFORE INSERT ON security_events BEGIN SELECT RAISE(ABORT, 'refused by the test'); END",
+  ).run();
+  try {
+    await action();
+  } finally {
+    await testEnv.DB.prepare('DROP TRIGGER refuse_events').run();
+  }
+}
 
 const withoutIds = (events: SecurityEventRow[]) => events.map(({ id: _id, ...rest }) => rest);
 
@@ -189,6 +202,29 @@ describe('the operator (E01-REQ-75)', () => {
     expect(guardedBatches()).toBe(3);
     await expectEnvelope(response, 409, 'conflict');
     expect(await securityEvents()).toEqual([]);
+  });
+
+  it('E01-REQ-75: a rescue whose event cannot be saved changes nothing', async () => {
+    const world = await seedWorld();
+    await update('members', world.admin.id, { pin_failed_count: 10, pin_locked_until: TEST_NOW });
+    const before = await snapshot();
+
+    await withoutRecord(async () => {
+      const response = await resetClanAdmin(newBrowser(), { issueFamilyCode: true });
+      await expectEnvelope(response, 500, 'internal');
+    });
+
+    expect(await snapshot()).toEqual(before);
+  });
+
+  it('E01-REQ-75: a bootstrap whose event cannot be saved creates nothing', async () => {
+    const before = await snapshot();
+
+    await withoutRecord(async () => {
+      await expectEnvelope(await bootstrap(newBrowser()), 500, 'internal');
+    });
+
+    expect(await snapshot()).toEqual(before);
   });
 
   it('E01-REQ-75: a command that succeeds on its second attempt records one event', async () => {

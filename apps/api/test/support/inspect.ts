@@ -41,6 +41,16 @@ export async function snapshotExceptPassRenewal(): Promise<Record<string, Row[]>
   return { ...all, device_passes: passes };
 }
 
+/**
+ * The same for a request with a session: step 7 renews it too, and AD-25 says that each request
+ * changes the `version` of `sessions` and of `device_passes`. Every other column still counts.
+ */
+export async function snapshotExceptRenewal(): Promise<Record<string, Row[]>> {
+  const all = await snapshotExceptPassRenewal();
+  const sessions = (all.sessions ?? []).map(({ version: _renewed, ...rest }) => rest);
+  return { ...all, sessions };
+}
+
 /** Every value of every table of the database, whatever a migration added. */
 export async function everyStoredValue(): Promise<string[]> {
   const tables = await testEnv.DB.prepare(

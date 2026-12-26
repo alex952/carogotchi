@@ -7,6 +7,7 @@ interface Config {
   assets?: unknown;
   d1_databases?: unknown[];
   observability?: { logs?: { invocation_logs?: boolean } };
+  ratelimits?: Array<{ namespace_id: string; simple: { limit: number; period: number } }>;
   env?: Record<string, Config>;
 }
 
@@ -59,6 +60,20 @@ describe('wrangler configuration', () => {
       ).toEqual([]);
     }
     expect(config().d1_databases).toHaveLength(1);
+  });
+
+  it('E01-REQ-33: every environment limits to 60 requests a minute, each with its own counter', () => {
+    // `ratelimits` is not inherited: an environment without it has no limiter.
+    const limits = environments().map(([, env]) => env.ratelimits ?? []);
+
+    for (const [index, [name]] of environments().entries()) {
+      expect(
+        limits[index]?.map(({ simple }) => simple),
+        `environment ${name}`,
+      ).toEqual([{ limit: 60, period: 60 }]);
+    }
+    const namespaces = limits.flat().map((limit) => limit.namespace_id);
+    expect(new Set(namespaces).size).toBe(namespaces.length);
   });
 
   it('E01-REQ-128: automatic invocation logs are switched off everywhere', () => {
