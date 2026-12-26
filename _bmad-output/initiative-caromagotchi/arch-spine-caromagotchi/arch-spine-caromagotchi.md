@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.3
+version: 1.4.4
 category: delivery
 status: final
 created: "2026-12-26"
@@ -354,6 +354,8 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
 | Por IP | 60 peticiones cada 60 s por cliente, con un solo contador para canje de código e inicio de sesión | `rate_limited`; contador aproximado de Cloudflare, sin guardar la IP |
 
 El cliente del límite por IP es la dirección IPv4 completa o el prefijo /64 de una IPv6; una IPv4 escrita como IPv6 cuenta como IPv4. La dirección es la que entrega el proveedor (en Cloudflare, `CF-Connecting-IP`): nunca se usan cabeceras de reenvío. Cada entorno declara su propio limitador. Si el limitador falla, la petición responde `internal` 500 y no sigue.
+
+En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `preview` el 2026-12-26 desde un cliente, dejó pasar 90 peticiones seguidas y solo empezó a rechazar con ráfagas en paralelo (46 respuestas 429 de 240 con 12 a la vez y después, solo por IPv4, 78 de 120 con 8 a la vez), así que los 60 cada 60 s no son un techo exacto y quien acota la adivinación de un PIN es el bloqueo por perfil.
 
 **Respuestas de entrada con PIN.** La web decide por `code` y `details`, nunca por el texto ni por el estado HTTP.
 
@@ -815,7 +817,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 
 - **Respondidas por el product owner:** Miembro retirado (OQ-3), en [AD-20](#ad-20--retirada-reversible-y-congelación), y quién maneja los códigos (OQ-12), en [AD-12](#ad-12--código-de-familia-y-pase-de-dispositivo).
 - **Dominio propio antes de abrir:** con él, un paso a AWS no obliga a nadie a entrar de nuevo; sin él, sí. Se recomienda, registrado fuera de Cloudflare para poder mover su DNS aunque la cuenta falle. Su cuota anual cuenta para OKR-5. Lo decide el product owner antes de abrir el juego.
-- **Limitador por IP en el plan gratuito:** la documentación no indica el plan. E01 lo comprueba en su primer despliegue. Si no está disponible, se retira; siguen el límite por perfil y la entropía del código.
+- **Limitador por IP en el plan gratuito – respondida el 2026-12-26.** La documentación no indica el plan; el despliegue en `preview` mostró que Workers Free acepta el enlace y que limita de forma aproximada (cifras en [AD-13](#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo)). El caso previsto de retirarlo por no estar disponible no se ha dado.
 
 ## Assumptions
 

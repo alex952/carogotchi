@@ -75,7 +75,7 @@ Gate results after the review fixes (2026-12-26): `pnpm lint` exit 0; `pnpm type
 |---|---|---|---|
 | E01-REQ-07 | `features/clan/operator.ts` `bootstrapClan` | `clan.unit`; `curl` on the dev server and the build | Pass |
 | E01-REQ-08 | same; `clans.singleton` | `clan.unit`, two at once | Pass: `state_changed`, one Family |
-| E01-REQ-09, 10 | `http/pipeline.ts` `requireOperator` | `pipeline.unit` | Pass: `not_found` in every case |
+| E01-REQ-09, E01-REQ-10 | `http/pipeline.ts` `requireOperator` | `pipeline.unit`; `entry/operator-secret.test` | Pass: `not_found` in every case |
 | E01-REQ-11 | `resetClanAdmin` | `clan.unit` (sessions closed, unlocked, with and without code) | Pass |
 | E01-REQ-14 | `http/policy.ts` | `app.unit`, `pipeline.unit`, `clan.unit` | Pass |
 | E01-REQ-16 | `requireOwnOrigin` | `pipeline.unit` | Pass |
@@ -83,7 +83,7 @@ Gate results after the review fixes (2026-12-26): `pnpm lint` exit 0; `pnpm type
 | E01-REQ-20 | `listProfiles` | `clan.unit`; Journey | Pass. `profiles.test` covers a retired Member |
 | E01-REQ-21 | `redeemFamilyCode` | `clan.unit` (replaced, annulled during the redeem); Journey (unknown) | Pass |
 | E01-REQ-22 | `crypto.ts` | AD-27 vector; lengths in local D1 | Pass |
-| E01-REQ-23, 83 | `login` | `clan.unit`; Journey | Pass |
+| E01-REQ-23, E01-REQ-83 | `login` | `clan.unit`; Journey; `entry/session-login.test` | Pass |
 | E01-REQ-24 | `me.choosePin`, `choose-pin-screen.tsx` | `clan.unit`; Journey, also after a reload | Pass: other session actions are `forbidden` |
 | E01-REQ-26 | `choose-pin-screen.tsx` | Journey | Pass |
 | E01-REQ-27 | `crypto.ts` | AD-27 vector; lengths in local D1 | Pass |
@@ -105,6 +105,9 @@ Gate results after the review fixes (2026-12-26): `pnpm lint` exit 0; `pnpm type
 | E01-REQ-144 | `app-config.ts`, `.gitignore` | Only invented values are tracked | Pass in the repository. `preview` NOT VERIFIED |
 | E01-REQ-145 | `verifyPin` with `subtle.verify` | `crypto.unit`; reading the code | Pass. Timing is not measured |
 | E01-REQ-151 | `apps/api/scripts/seed-invented.ts` | `seed-invented.test`, which enters through the real Worker with the seeded codes and PINs | Pass locally. `preview` NOT VERIFIED |
+| INV-1 | `http/policy.ts`, `resolveAccess` | `entry/all-routes.test`: every registered route without a session changes nothing, and another Family sees nothing; `entry/profiles.test`: the pass shows only the names and avatars of its Family | Pass |
+| INV-6 | `0002_clan_access.sql`: the personal data of `members` are `display_name` (with its key) and `avatar_id` | `entry/stored-secrets.test`: no code, PIN or token in clear; `platform/request-logs.test`: no personal data in the request log. No test asserts the list of columns: that is from reading the migration | Pass |
+| INV-10 | `resolveAccess` reads D1 on each request; the web stores nothing (E01-REQ-90) | `entry/me.test`: a role changed or a Member retired in D1 shows on the next request | Pass |
 
 ## Deferred
 
