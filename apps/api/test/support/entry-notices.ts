@@ -1,8 +1,12 @@
 /** What the tests of story 1.7 share: sessions past a limit, and sessions that somebody closed. */
+import { unauthenticatedDetailsSchema } from '@caromagotchi/contracts/auth';
+import { errorEnvelopeSchema } from '@caromagotchi/contracts/errors';
+import { expect } from 'vitest';
 import { newBrowser, SESSION } from './browser';
 import { TEST_NOW } from './clock';
 import { testEnv } from './env';
-import { MINUTE, seedEntry } from './pin-session';
+import { expectEnvelope } from './envelope';
+import { MINUTE, seedEntry, visibleAnswer } from './pin-session';
 import { seedSession } from './seed';
 import { DAY, seedWorld, withPass } from './world';
 
@@ -43,4 +47,23 @@ export async function sessionPast(limit: SessionLimit) {
  */
 export async function closeSession(sessionId: string): Promise<void> {
   await testEnv.DB.prepare('DELETE FROM sessions WHERE id = ?').bind(sessionId).run();
+}
+
+/**
+ * The whole answer of an error without `details`, byte for byte as before story 1.7. The
+ * `requestId` is the only thing that differs between two of them.
+ */
+export async function expectBare(response: Response, status: number, code: string, where = code) {
+  await expectEnvelope(response.clone(), status, code);
+  const { body, cookies } = await visibleAnswer(response);
+  expect(body, where).toBe(`{"error":{"code":"${code}","requestId":"-"}}`);
+  return cookies;
+}
+
+/** 401 `unauthenticated` whose `details` are exactly the reason `expired` (E01-REQ-161). */
+export async function expectExpiredReason(response: Response, where = 'expired') {
+  const { error } = await expectEnvelope(response.clone(), 401, 'unauthenticated');
+  errorEnvelopeSchema.parse(await response.json());
+  expect(Object.keys(error).sort(), where).toEqual(['code', 'details', 'requestId']);
+  expect(unauthenticatedDetailsSchema.parse(error.details), where).toEqual({ reason: 'expired' });
 }

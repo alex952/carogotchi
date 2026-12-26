@@ -22,6 +22,11 @@ import {
   typePin,
   watchConsole,
 } from '../support/entry';
+import {
+  expectDisabledStyle,
+  expectNothingDimmed,
+  expectOfflineBand,
+} from '../support/entry-notices';
 import { LABELS } from '../support/labels';
 
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -180,6 +185,9 @@ test.describe('screens that need no Clan', () => {
 
     await expect(page.getByText(LABELS.offline)).toBeVisible();
     await expect(enterButton(page)).toBeDisabled();
+    await expectOfflineBand(page);
+    await expectDisabledStyle(enterButton(page));
+    await expectNothingDimmed(page);
   });
 
   test('E01-REQ-98: a load of more than 10 seconds offers to retry', async ({ page }) => {
