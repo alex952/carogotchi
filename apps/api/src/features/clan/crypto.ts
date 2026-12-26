@@ -67,6 +67,15 @@ export function newPinSalt(): string {
   return toHex(randomBytes(16));
 }
 
+/**
+ * Whether a PIN is too easy to guess (AD-13). Story 1.4 fills it in; until then every PIN passes.
+ * It lives here because the seeding script runs this file in plain Node, without a bundler that
+ * could find an import without its extension.
+ */
+export function isWeakPin(_pin: string): boolean {
+  return false;
+}
+
 export function newTemporaryPin(): string {
   for (;;) {
     const [value = 0] = crypto.getRandomValues(new Uint16Array(1));

@@ -25,6 +25,20 @@ export const LABELS = {
   pinsDiffer: 'No son iguales',
   /** State Patterns, «PIN erróneo». */
   wrongPin: 'Prueba otra vez',
+  /** State Patterns, «PIN demasiado fácil». The icon is «!»; the pad goes back to the first step. */
+  weakPin: 'Muy fácil. Elige otro.',
+  /** State Patterns, «Espera por fallos», when the wait starts. */
+  wait15Minutes: 'Prueba en 15 minutos',
+  wait60Minutes: 'Prueba en 60 minutos',
+  wait24Hours: 'Prueba en 24 horas',
+  /** State Patterns, «PIN bloqueado», with `resetBy` «family». */
+  blocked: 'PIN bloqueado. Pide uno nuevo.',
+  /** The same, with `resetBy` «clan». Whether it replaces `blocked` or follows it is open. */
+  blockedAdmin: 'Pide ayuda a quien lleva el clan',
+  /** State Patterns, «Demasiadas peticiones». */
+  rateLimited: 'Vas muy deprisa. Espera un minuto.',
+  /** Information Architecture, surface «PIN»: where an expired session returns to. */
+  writePin: 'Escribe tu PIN',
   /** Information Architecture, surface «Casa». ASSUMED to be the heading of the placeholder. */
   home: 'Casa',
   /**

@@ -9,7 +9,7 @@ import { TEST_SECRETS } from './secrets';
 export type Row = Record<string, string | number | null>;
 
 export async function rows(table: string): Promise<Row[]> {
-  const result = await testEnv.DB.prepare(`SELECT * FROM ${table} ORDER BY id`).all<Row>();
+  const result = await testEnv.DB.prepare(`SELECT * FROM ${table} ORDER BY 1, 2`).all<Row>();
   return result.results;
 }
 
