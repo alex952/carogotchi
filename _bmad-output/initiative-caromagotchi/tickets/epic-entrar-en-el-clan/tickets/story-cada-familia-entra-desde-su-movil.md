@@ -3,11 +3,11 @@ id: 2
 type: story
 title: "Cada Familia entra desde su móvil"
 parent: epic-entrar-en-el-clan
-covers: ["E01-REQ-15", "E01-REQ-37", "E01-REQ-42", "E01-REQ-43", "E01-REQ-44", "E01-REQ-45", "E01-REQ-46", "E01-REQ-47", "E01-REQ-48", "E01-REQ-49", "E01-REQ-50", "E01-REQ-51", "E01-REQ-52", "E01-REQ-53", "E01-REQ-56", "E01-REQ-57", "E01-REQ-58", "E01-REQ-59", "E01-REQ-60", "E01-REQ-61", "E01-REQ-101", "E01-REQ-102", "E01-REQ-103", "E01-REQ-104", "E01-REQ-131", "E01-REQ-132", "E01-REQ-133", "E01-REQ-146", "E01-REQ-149", "E01-REQ-150", "E01-REQ-152", "E01-REQ-153", "E01-REQ-154", "E01-REQ-155", "E01-REQ-156", "E01-REQ-157", "E01-REQ-158", "E01-REQ-159", "E01-REQ-160"]
+covers: ["E01-REQ-15", "E01-REQ-37", "E01-REQ-42", "E01-REQ-43", "E01-REQ-44", "E01-REQ-45", "E01-REQ-46", "E01-REQ-47", "E01-REQ-48", "E01-REQ-49", "E01-REQ-50", "E01-REQ-51", "E01-REQ-52", "E01-REQ-53", "E01-REQ-56", "E01-REQ-57", "E01-REQ-58", "E01-REQ-59", "E01-REQ-60", "E01-REQ-61", "E01-REQ-101", "E01-REQ-102", "E01-REQ-103", "E01-REQ-104", "E01-REQ-131", "E01-REQ-132", "E01-REQ-133", "E01-REQ-146", "E01-REQ-149", "E01-REQ-150"]
 okrs: [OKR-1]
 invariants: [INV-1, INV-2, INV-4, INV-6, INV-10]
-context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns"]
-after: [4]
+context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml"]
+after: [7]
 refined: true
 hitl: true
 risk: high
@@ -53,20 +53,11 @@ El Administrador del Clan crea Familias, reparte sus códigos y designa administ
 - **E01-REQ-146 – Registro de administración de Familias:** WHEN se crea una Familia, se emite o anula un código, se cierran sus sesiones o se designa un administrador, el Sistema deberá anotarlo en el registro de seguridad solo con ids, tipo e instante.
 - **E01-REQ-149 – Pase liberado:** WHEN una persona toca «Otra familia», el Sistema deberá marcar como liberado, sin borrarlo, el pase de dispositivo.
 - **E01-REQ-150 – Pase liberado sin acceso:** IF una petición presenta un pase liberado, THEN el Sistema deberá tratarla como la de un dispositivo sin pase vigente.
-- **E01-REQ-152 – Aviso antes de la espera:** WHEN un Miembro falla al entrar un PIN ya contado y faltan 2 intentos o 1 para la espera, el Sistema deberá responder `pin_incorrect` con `details` `{attemptsLeft}` igual a ese número, tomado de la reserva atómica del intento (INV-1, INV-10).
-- **E01-REQ-153 – Sin aviso en otro caso:** IF una respuesta no es la de un PIN erróneo ya contado al entrar con 2 intentos o 1 antes de la espera, THEN el Sistema deberá responder sin `attemptsLeft` (INV-1, INV-6).
-- **E01-REQ-154 – Texto del aviso:** WHEN `/api` responde `pin_incorrect` con `attemptsLeft`, la web deberá mostrar «Prueba otra vez. Te quedan 2 intentos» o, si vale 1, «Prueba otra vez. Te queda 1 intento».
-- **E01-REQ-155 – Sesión caducada explicada:** WHEN la web devuelve a una persona a la pantalla de PIN porque su sesión ha caducado, la web deberá mostrar encima del teclado «Ha pasado mucho tiempo. Escribe tu PIN otra vez» (INV-1).
-- **E01-REQ-156 – Pista de PIN fácil:** WHILE la web pide elegir un PIN nuevo, también en «Cambiar PIN» de «Yo», la web deberá mostrar «No vale 1234, 1111 ni un año».
-- **E01-REQ-157 – PIN débil a la primera:** WHEN una persona escribe por primera vez un PIN nuevo débil, la web deberá mostrar «Muy fácil. Elige otro.» sin pedir repetirlo ni enviarlo al Sistema (INV-6).
-- **E01-REQ-158 – Una sola regla de PIN débil:** El Sistema deberá decidir si un PIN es débil con una única función pura de `packages/contracts`, usada por la web y por el servidor, con la autoridad en el servidor (INV-1, INV-10).
-- **E01-REQ-159 – Banda sin conexión con icono:** IF no hay conexión, THEN la web deberá mostrar la banda «No hay conexión» con un icono que se entienda sin leer (INV-10).
-- **E01-REQ-160 – Sin conexión sin atenuar:** WHILE no hay conexión, la web deberá mostrar las acciones desactivadas con el estilo desactivado de `DESIGN.md`, sin atenuar la pantalla (INV-10).
 
 ## Invariants & Boundaries
 
 - Binding invariants: `INV-1` (Acceso solo del clan), `INV-2` (Sin registro público), `INV-4` (Sin texto libre entre Miembros), `INV-6` (Datos personales mínimos), `INV-10` (Estado compartido único)
-- Must not change: Las reglas de sesión y bloqueo de la historia 4. La respuesta de entrada solo suma `attemptsLeft` (E01-REQ-152).
+- Must not change: Las reglas de sesión y bloqueo de la historia 4 y los avisos de entrada de la historia 7.
 
 ## Verification
 
@@ -81,11 +72,6 @@ El Administrador del Clan crea Familias, reparte sus códigos y designa administ
 | E01-REQ-132, 56, 57, 149, 150 | Cambiar de perfil; «Otra familia» en un dispositivo compartido; pedir la lista de perfiles, un alta y una entrada con el pase liberado; canjear otro código; repetirlo tras anular | Sesión anterior cerrada; sin sesión; el pase sigue en D1 marcado como liberado y no da acceso; el dispositivo sigue siendo compartido | Pruebas de API con reloj controlado y consulta a D1 |
 | E01-REQ-104, 58, 59, 60, 61 | Cambiar nombre, avatar y PIN; 5 fallos al escribir el PIN actual; activar «Menos movimiento» | Cambios visibles; queda solo la sesión actual o se cierra; preferencia local y sin transiciones | App y pruebas de API |
 | E01-REQ-102 | Acción de administración 11 minutos después del PIN | Teclado «Escribe tu PIN para seguir» y la acción continúa | Prueba de API y app |
-| E01-REQ-152, 153 | Fallar el PIN al entrar de 1 a 5 veces; 9 entradas erróneas a la vez; perfil ajeno; intento en espera; PIN erróneo en «Yo»; PIN cambiado mientras se abre la sesión | `attemptsLeft` 2 y 1 solo en los fallos tercero y cuarto al entrar; `pin_locked` en el quinto; ninguna otra respuesta lo lleva | Pruebas de API con reloj controlado |
-| E01-REQ-154 | Fallar el PIN tres y cuatro veces en la pantalla | «Prueba otra vez. Te quedan 2 intentos» y «Prueba otra vez. Te queda 1 intento» | App |
-| E01-REQ-155 | Caducar la sesión con la aplicación abierta | Pantalla de PIN del mismo perfil con «Ha pasado mucho tiempo. Escribe tu PIN otra vez» encima del teclado | App |
-| E01-REQ-156, 157, 158 | Elegir `1234` con PIN temporal, en «Soy nuevo» y en «Cambiar PIN»; enviar `1234` directamente a la API | Pista visible; «Muy fácil. Elige otro.» a la primera, sin petición ni «Otra vez»; la API responde `pin_too_weak`; una sola lista en `packages/contracts` | App, pruebas de API y revisión del código |
-| E01-REQ-159, 160 | Cortar la conexión en la entrada y en «Yo» | Banda con icono; acciones desactivadas con el estilo de `DESIGN.md`; nada atenuado | App y revisión visual |
 
 Verify: Con dos Familias creadas, dos personas crean perfil en sus móviles con sus códigos; un dispositivo compartido sigue siéndolo tras anular su código y canjear el nuevo, y también tras «Otra familia»; anular deja fuera los pases.
 
@@ -96,7 +82,6 @@ Verify: Con dos Familias creadas, dos personas crean perfil en sus móviles con 
 - design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#layout--spacing
 - experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#information-architecture
 - experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns
-- experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns
 - experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#voice-and-tone
 - experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#uj-1--una-familia-entra-en-el-juego
 - mockup – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html
@@ -111,15 +96,5 @@ Verify: Con dos Familias creadas, dos personas crean perfil en sus móviles con 
 - Decision: 2026-12-26 – product owner: un Miembro cambia su PIN desde «Yo» («Information Architecture» de EXPERIENCE.md).
 - Decision: 2026-12-26 – product owner: «Otra familia» libera el pase en lugar de borrarlo, para que el dispositivo siga contando como compartido («AD-14 – Sesiones opacas y dispositivo compartido»).
 - Los avatares son el conjunto predefinido de la historia 5.
-- Decision: 2026-12-26 – product owner: desde el tercer PIN erróneo seguido el mensaje dice cuántos intentos quedan antes de la espera, porque una espera sin aviso sorprende a niños y mayores y quien tiene el dispositivo ya puede contar sus fallos (E01-REQ-152 a E01-REQ-154; ajusta E01-REQ-86; «AD-13»).
-- Decision: 2026-12-26 – product owner: la vuelta al PIN por sesión caducada se explica con una línea encima del teclado, porque sin motivo la persona no sabe por qué se le pide otra vez (E01-REQ-155).
-- Decision: 2026-12-26 – product owner: al elegir PIN hay una pista y un PIN débil se rechaza al escribirlo la primera vez, para no hacer repetir un PIN que no vale; la regla es una sola función en `packages/contracts` y decide el servidor (E01-REQ-156 a E01-REQ-158; «AD-27»).
-- Decision: 2026-12-26 – product owner: sin conexión se ve la banda con icono y las acciones desactivadas, sin atenuar la pantalla, porque se entiende sin leer y `DESIGN.md` no admite transparencias parciales (E01-REQ-159 y E01-REQ-160).
-- Open question: el servidor responde `unauthenticated` igual para una sesión caducada que para una cerrada (cambio de rol, cierre de sesiones de la Familia, restablecimiento o quinto fallo dentro de la sesión). ¿Se ve «Ha pasado mucho tiempo» también en esos casos, o el Sistema tiene que distinguirlos? (E01-REQ-155).
-- Open question: ¿el PIN escrito dentro de una sesión avisa también antes de que el quinto fallo la cierre? Hoy no: la decisión habla de los intentos antes de una espera (E01-REQ-153).
-- E01-REQ-152 a E01-REQ-157 cambian lo construido en las historias 1.5 y 1.4 (respuesta de entrada y pantallas de PIN). La pista de tests actualiza sus pruebas de aceptación:
-  - `pin_incorrect` sin `details` en los fallos tercero y cuarto: `expectIncorrect` en `apps/api/test/support/pin-session.ts`, sus usos en `apps/api/test/pin-session/ladder.test.ts` (escalera y vuelta a empezar tras una espera) y la fila «Wrong PIN, failures 1 to 4» de `apps/api/test/CONTRACTS-1.4.md`. La prueba del primer fallo en `apps/api/test/entry/session-login.test.ts` sigue valiendo.
-  - PIN débil rechazado tras la segunda escritura: la prueba «says so and starts the choice again» de `e2e/specs/pin-session.spec.ts` usa `chooseTwice(page, '1234')`, que espera «Otra vez»; también el comentario de `weakPin` en `e2e/support/labels.ts`.
-  - Sesión caducada: las pruebas de E01-REQ-36 en `e2e/specs/pin-session.spec.ts` (`expectPinOfTheSameProfile`) no miran la línea nueva; hay que añadirla.
-  - Sin conexión: las pruebas de E01-REQ-41 en `e2e/specs/entry.spec.ts` y `e2e/specs/pin-session.spec.ts` solo miran el texto de la banda y el teclado; hay que añadir el icono y que nada se atenúa.
-  - `isWeakPin` cambia de sitio: `apps/api/test/support/seams.ts` (y la prueba unitaria `apps/api/src/features/clan/crypto.unit.test.ts`, de la pista de implementación).
+- Decision: 2026-12-26 – product owner: la historia 1.7 se construye antes que esta.
+- La pantalla de elegir PIN de la historia 1.7 es la que reutilizan «Soy nuevo» y «Cambiar PIN»: aquí se comprueba en ambas la pista, el rechazo a la primera y la regla compartida (E01-REQ-156 a E01-REQ-158, cubiertos por la 1.7). También que en «Yo» un PIN erróneo no dice cuántos intentos quedan (E01-REQ-153), que la quinta vez cierra la sesión sin «Ha pasado mucho tiempo» (E01-REQ-161), igual que un cambio de rol o «cerrar sesiones», y que la banda sin conexión y las acciones desactivadas valen en las pantallas nuevas (E01-REQ-159 y E01-REQ-160).

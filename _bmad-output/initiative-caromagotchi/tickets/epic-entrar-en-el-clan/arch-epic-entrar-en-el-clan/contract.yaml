@@ -1,11 +1,13 @@
 openapi: 3.1.0
-info: {title: Caromagotchi – API de E01, version: 1.0.3, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
+info: {title: Caromagotchi – API de E01, version: 1.0.4, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
     Las reglas que un esquema no expresa están allí. Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es
     otro, forbidden. Toda respuesta de /api lleva Cache-Control: no-store. x-action es el nombre en http/policy.ts,
     x-story la historia que crea la ruta y x-codes los códigos posibles por estado. Los ejemplos de petición son
     válidos: el recorrido de todas las rutas (E01-REQ-93) los usa. El límite por IP de redeem
     y login es un solo contador de 60 peticiones cada 60 s, por IPv4 completa o prefijo IPv6 /64 (una IPv4 escrita como
-    IPv6 cuenta como IPv4; nunca se usan cabeceras de reenvío); si el limitador falla, internal 500.'}
+    IPv6 cuenta como IPv4; nunca se usan cabeceras de reenvío); si el limitador falla, internal 500. En una ruta que
+    exige sesión, unauthenticated lleva details (UnauthenticatedDetails) solo si la sesión de la cookie existe y ha
+    superado un límite de vida.'}
 x-status: final
 x-updated: '2026-12-26'
 servers:
@@ -1730,6 +1732,16 @@ components:
           reason: {const: reset}
           resetBy:
             enum: [family, clan]
+    UnauthenticatedDetails:
+      type: object
+      description: details opcional de unauthenticated (AD-14), solo si la sesión presentada existe, su Miembro sigue
+        activo y ha superado un límite de vida. Sin details si no hay sesión, el token es desconocido o la sesión se
+        cerró (cambio de rol, cierre de sesiones de la Familia, restablecimiento de PIN, quinto fallo dentro de la
+        sesión, salida o una entrada posterior). Solo quien tiene la cookie de esa sesión puede recibirlo.
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {const: expired}
     PinIncorrectDetails:
       type: object
       description: details opcional de pin_incorrect, solo en session.login (AD-13). Nunca durante una espera o un
@@ -1766,5 +1778,5 @@ components:
           properties:
             code: {$ref: '#/components/schemas/ErrorCode'}
             requestId: {type: string}
-            details: {type: object, description: 'Solo en pin_incorrect (PinIncorrectDetails, opcional), pin_locked (PinLockedDetails), rate_limited (RateLimitedDetails)
+            details: {type: object, description: 'Solo en unauthenticated (UnauthenticatedDetails, opcional), pin_incorrect (PinIncorrectDetails, opcional), pin_locked (PinLockedDetails), rate_limited (RateLimitedDetails)
                 y validation_failed (ValidationFailedDetails).'}
