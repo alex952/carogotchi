@@ -5,7 +5,7 @@ import { ApiError } from '../api-error';
 import type { AccessTokens, DevicePass } from './access';
 import { hashToken, isWeakPin, newPinSalt, newToken, type PepperedCrypto } from './crypto';
 import { normaliseFamilyCode } from './family-code';
-import { PIN_WAIT_MS, type PinLockState, pinLockOf } from './pin-lockout';
+import { BLOCKING_FAILURES, PIN_WAIT_MS, type PinLockState, pinLockOf } from './pin-lockout';
 import { recordSecurityEvent } from './security-log';
 
 interface Services {
@@ -108,13 +108,13 @@ export async function reservePinAttempt(
          pin_locked_until = CASE
            WHEN pin_failed_count + 1 < 5 THEN NULL
            WHEN pin_failed_count + 1 = 5 THEN ?
-           WHEN pin_failed_count + 1 < 10 THEN ?
+           WHEN pin_failed_count + 1 < ${BLOCKING_FAILURES} THEN ?
            WHEN role = 'clan_admin' THEN ?
            ELSE NULL END,
          version = version + 1
      WHERE id = ? AND family_id = ? AND status = 'active'
        AND (pin_locked_until IS NULL OR pin_locked_until <= ?)
-       AND (pin_failed_count < 10 OR role = 'clan_admin')
+       AND (pin_failed_count < ${BLOCKING_FAILURES} OR role = 'clan_admin')
      RETURNING role, pin_failed_count, pin_locked_until, pin_hmac`,
     [
       now + PIN_WAIT_MS.fifth,

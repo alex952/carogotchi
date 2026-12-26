@@ -81,13 +81,14 @@ export async function runRoute(
   const { method, action, schema } = route;
   const { store, peppered } = ports;
   const request = context.req.raw;
-  const now = ports.clock.now();
   const isOperatorRoute = callerOf(action) === 'operator';
 
   if (isOperatorRoute) await requireOperator(request, ports);
   if (method === 'POST') requireOwnOrigin(request, ports);
   if (route.rateLimited) await requireQuota(request, ports);
   const input = schema && (await readInput(request, schema));
+  // The caller decides how long the body takes, so a clock read before it would be theirs to delay.
+  const now = ports.clock.now();
 
   const tokens = readTokens(context);
   const renewOnce = once((access: Access) => renewAccess(store, access, now));

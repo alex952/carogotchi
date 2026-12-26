@@ -1,4 +1,4 @@
-import type { RateLimitedDetails } from '@caromagotchi/contracts/auth';
+import { type RateLimitedDetails, rateLimitedDetailsSchema } from '@caromagotchi/contracts/auth';
 import { type ErrorCode, errorEnvelopeSchema } from '@caromagotchi/contracts/errors';
 
 export class ApiError extends Error {
@@ -51,3 +51,9 @@ async function send(path: ApiPath, init?: RequestInit): Promise<unknown> {
 
 export const isApiError = (error: unknown, ...codes: ErrorCode[]): boolean =>
   error instanceof ApiError && codes.includes(error.code);
+
+/** The seconds to wait if the answer is a limit of requests. */
+export function rateLimitOf(error: unknown): number | undefined {
+  if (!(error instanceof ApiError) || error.code !== 'rate_limited') return;
+  return rateLimitedDetailsSchema.parse(error.details).retryAfterSeconds;
+}

@@ -6,10 +6,16 @@ import {
 } from '@caromagotchi/contracts/clan';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newBrowser, setCookies } from '../support/browser';
+import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
-import { snapshotExceptPassRenewal, snapshotExceptRenewal, update } from '../support/inspect';
-import { lockState } from '../support/pin-session';
+import {
+  onlyRow,
+  snapshotExceptPassRenewal,
+  snapshotExceptRenewal,
+  update,
+} from '../support/inspect';
+import { clockOf, lockState, MINUTE } from '../support/pin-session';
 import { isWeakPin } from '../support/seams';
 import { seedMember } from '../support/seed';
 import {
@@ -116,6 +122,18 @@ describe('choosing a weak PIN', () => {
     },
     30_000,
   );
+
+  it('E01-REQ-25, E01-REQ-62: a rejected PIN does not count as a PIN just written', async () => {
+    const { phone } = await choosing();
+    const before = await onlyRow('sessions');
+    clockOf(phone).advance(MINUTE);
+
+    await expectEnvelope(await choose(phone, '1234'), 422, 'pin_too_weak');
+
+    const after = await onlyRow('sessions');
+    expect(after.pin_verified_at).toBe(before.pin_verified_at);
+    expect(after.last_used_at, 'the session itself is renewed').toBe(TEST_NOW + MINUTE);
+  });
 
   it('E01-REQ-25: of the 10,000 PINs, exactly those of the ruling are weak', () => {
     // On the rule itself: through the route it would take 10,000 requests.

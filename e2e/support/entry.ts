@@ -12,6 +12,10 @@ export const enterButton = (page: Page) =>
 export const key = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 export const eraseKey = (page: Page) => key(page, LABELS.erase);
 export const profile = (page: Page, name: string) => page.getByRole('button', { name });
+export const heading = (page: Page, name: string) =>
+  page.getByRole('heading', { name, exact: true });
+export const backButton = (page: Page) => page.getByRole('button', { name: LABELS.back });
+export const retryButton = (page: Page) => page.getByRole('button', { name: LABELS.retry });
 export const home = (page: Page) => page.getByRole('heading', { name: LABELS.home });
 
 export async function typePin(page: Page, pin: string) {
@@ -23,10 +27,11 @@ export async function redeemCode(page: Page, code: string) {
   await enterButton(page).click();
 }
 
-export async function reachPinPad(page: Page, credentials: Credentials) {
+/** At the PIN pad of the clan admin, or of the profile with that name. */
+export async function reachPinPad(page: Page, credentials: Credentials, name?: string) {
   await page.goto('/');
   await redeemCode(page, credentials.familyCode);
-  await profile(page, credentials.adminName).click();
+  await profile(page, name ?? credentials.adminName).click();
   await expect(eraseKey(page)).toBeVisible();
 }
 

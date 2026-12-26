@@ -24,4 +24,5 @@ export const login = async (request: LoginRequest, signal: AbortSignal): Promise
 
 export const logout = () => apiPost('/api/session/logout', {});
 
-export const choosePin = (request: ChoosePinRequest) => apiPost('/api/me/pin/choose', request);
+export const choosePin = (request: ChoosePinRequest, signal: AbortSignal) =>
+  apiPost('/api/me/pin/choose', request, signal);

@@ -12,7 +12,7 @@ export const PIN_WAIT_MS = {
 } as const;
 
 /** Failures in a row that block a profile until its PIN is reset. The clan admin only waits. */
-const BLOCKING_FAILURES = 10;
+export const BLOCKING_FAILURES = 10;
 
 /** What the row of a Member says about its PIN. */
 export interface PinLockState {

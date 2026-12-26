@@ -3,20 +3,21 @@ title: "El PIN y la sesión resisten a quien no es su dueño"
 ticket: "4"
 status: built
 interactive: false
-review: "none"
+review: "independent"
 baseline_revision: "2d6b912"
 ---
 
 # Story 1.4 – build result
 
-The two tracks have converged: the acceptance tests, written without reading the code, run against the implementation and every gate passes. No question was left undecided. The code review of phase 5 and the security review of the diff are still due.
+The two tracks have converged, and the findings of an independent security review and of an exploratory browser QA are applied (see «Review fixes»). Every gate passes. No finding of high or medium severity is open in the code; the effect of F1 on Cloudflare can only be checked after a deploy.
 
-Contracts commit: `3db3cc4`. Implementation: `e25014e`. Acceptance tests: `167da9d`.
+Contracts commit: `3db3cc4`. Implementation: `e25014e`. Acceptance tests: `167da9d`. Convergence: `c6fc8c3`. The review fixes are the commit after it.
 
 ## Open items
 
 1. Everything that needs `preview` or a real phone is NOT VERIFIED (see below).
-2. A security review of the diff is due before merging (story, Notes).
+2. F1 needs a check on Cloudflare after the next deploy (human step 3).
+3. The security review of the diff that the story asks for is done. Its fixes have not been reviewed by anybody else.
 
 ## Convergence
 
@@ -47,6 +48,64 @@ No defect of the implementation was found, and its code did not change. The test
 | No PIN outside the ruled list is weak, over the 10,000 | `weak-pin.test` |
 | The rescue and the bootstrap save nothing if their event cannot be saved | `security-log.test` |
 | The wait of a login whose PIN changed is recorded | `login-commit.test` |
+
+## Review fixes
+
+Each covering test was run against the old behaviour, by reverting or mutating the code, and failed. `stalled-body`, `rate-limit`, `ladder` and `weak-pin` are in `apps/api/test/pin-session/`; the browser tests are in `e2e/specs/`.
+
+### Security review
+
+| Finding | Result | What changed | Covering test |
+|---|---|---|---|
+| F1, high: old versions of the Worker answer on URLs of their own | Fixed in the configuration; its effect is NOT VERIFIED | `preview_urls: false` and `workers_dev: true` in `wrangler.jsonc`, at the top level and in `preview`. Both keys are inherited. The configuration that the build generates for the deploy carries them | `node/worker-config.test`: no environment serves its old versions |
+| F2, medium: a stalled body backdates the clock | Fixed | `runRoute` reads the clock once, after the body | `stalled-body.test`: the wait, nine stalled logins, the shared session and the recent PIN |
+| F3, low: a wait without an event | Not changed: residual risk | – | – |
+| F4, low: four mutants survive | Tests added; the code was right | – | `rate-limit.test`: a limiter that fails, a forwarded address. `ladder.test`: choosing a PIN «sin desbloquear el perfil». `weak-pin.test`: a rejected PIN is not a recent one |
+| F5, low: every authorised read writes | Not changed: deferred | – | – |
+| Note: threshold 10 written twice | Fixed | The SQL takes `BLOCKING_FAILURES` | `ladder.test`, with 9 and with 11 |
+| Note: `pinStopOf` used for the limit alone | Fixed | `rateLimitOf` | The limit on the code screen, already covered |
+
+### Browser QA
+
+| Finding | Result | What changed | Covering test |
+|---|---|---|---|
+| Q1, medium: «Reintentar» spends PIN attempts | Fixed | A login that fails, or has no answer in 10 seconds, says «No ha podido ser» and empties and enables the pad. It has no «Reintentar» | `pin-session.spec`: only a PIN that a person writes counts. `entry.spec`: the two of E01-REQ-99 about a login |
+| Q1, consequence: after a lost answer the next PIN can be another one | Fixed | A refusal no longer settles an earlier login without an answer, so «Atrás» still closes the session that it may have opened | `pin-session.spec`: a later refusal does not hide the session |
+| Q2, medium: choosing a PIN can hang | Fixed | «Un momento…», and after 10 seconds «Reintentar» and «Atrás» | `pin-session.spec`: «choosing a PIN without an answer» |
+| Q3, medium: the reason of a dead pad is out of view | Fixed | The message comes into view at once, without a transition. Also «No ha podido ser» | `pin-session.spec`: 320 and 360 px, text at 200 % |
+| Q4, low: keys that look usable and are not | Fixed | With four digits written, the digits are disabled and «Borrar» is not | `pin-session.spec`: after a failed save |
+| Q5, low: the offline band pushes the pad down | Fixed | The screen takes the height that the band leaves | `pin-session.spec`: 360×740 without connection |
+| Q6, low: «Borrar» and «Caromagotchi» at 320 px and 200 % | Fixed | Both grow only as far as they fit: there, «Borrar» reaches 22 px and the headings 51 px | `pin-session.spec`: 320 px, text at 200 % |
+
+The Family code keeps «Reintentar». Redeeming counts only against the limit per IP address, whose refusal the person sees («Vas muy deprisa. Espera un minuto.»), and against no profile.
+
+### Residual risks
+
+- **A wait or a block without an event (F3).** A right PIN on the attempt of a threshold is counted first (AD-23). If the batch that opens the session then fails, the wait or the block stands and `security_events` says nothing. Writing the event when a batch fails would be another write on a store that has just failed, and it would be false or repeated when the batch did commit and only its answer was lost. The cost is an owner locked without a trace.
+- **Anybody with a device pass can lock a Family out.** Ten wrong PINs, spread over the waits, block an ordinary profile in 4 h 15 min. One failure a day keeps the clan admin out. It lasts until codes and passes can be annulled, in story 1.2.
+- **A PIN chosen without an answer.** If the server saved the first PIN, its answer was lost and the person goes back and writes another one, the first one stays: the web receives `state_changed` and opens Casa without saying so. The design is silent about it.
+
+### Simplification
+
+`/simplify` ran on the diff of the story with these fixes. Applied: the window of a shared device is beside the other limits of a session, the limit of requests is read in `api-client.ts`, a counter of the PIN choice is gone, and the browser tests share their steps, locators and D1 query.
+
+Deferred, because they are outside the story, change behaviour or gain little:
+
+- One module for the durations that four API files spell out, and one constant for the 60 seconds of the limit.
+- The threshold of 5 failures beside the one of 10, with names for the waits that do not count failures.
+- `isWeakPin` out of `crypto.ts`, which needs a change in the TypeScript configuration because of the seed script.
+- One console watch for the browser tests of both stories; fewer round trips in their checks of the pad.
+- `usePause` on top of `useReturn`; one `GET /api/me` instead of two when a phone wakes and reconnects at once.
+
+### Gates after the fixes, 2026-12-26
+
+| Gate | Result |
+|---|---|
+| `pnpm lint` | exit 0 |
+| `pnpm typecheck` | exit 0 |
+| `pnpm test` | 687/687 |
+| `pnpm e2e` | 126/126 |
+| `pnpm e2e:preview` | 126/126 |
 
 ## Verification & AC Proof
 
@@ -83,7 +142,8 @@ The acceptance tests in `apps/api/test/pin-session/` and `e2e/specs/pin-session.
 - The real limiter of Cloudflare, that the Free plan accepts its binding, and that `CF-Connecting-IP` arrives as expected. An offline `wrangler deploy --dry-run` for `preview` lists the binding.
 - The waits, the block and the short session on `preview`.
 - Safari, real phones and the timers of a phone that sleeps.
-- A screen reader, text at 200 % and 320 px on the new messages.
+- That the URLs of the old versions stop answering (F1).
+- A screen reader on the new messages. Text at 200 % is tested only in Chromium, for the messages of a stopped pad and of a failure.
 
 ## Deferred
 
@@ -92,6 +152,7 @@ The acceptance tests in `apps/api/test/pin-session/` and `e2e/specs/pin-session.
 | A new pass inherits the shared-device history (E01-REQ-132) | 1.2 | A shared tablet that redeems a code again counts as personal, with sessions of 90 days, until a second Member enters |
 | `family_code_issued` when the rescue issues a code | 1.2 | Only `clan_admin_pin_reset` is recorded |
 | Asking for the PIN after `pin_required` (E01-REQ-102) and `me.verifyPin` | 1.2 | No screen administers yet |
+| Renewing the session and the pass only when `last_used_at` is some minutes old (F5) | A design decision | Every authorised read writes one row or two, without limit |
 | Unlocking a blocked profile from a screen (E01-REQ-65) | 1.3 | Nobody can unlock a Member who is not the clan admin without touching D1 |
 
 ## Rulings and deviations
@@ -113,12 +174,38 @@ The acceptance tests in `apps/api/test/pin-session/` and `e2e/specs/pin-session.
 | «Reintentar» stays enabled after a limit | Loading screen, Casa | Accepted for now. On the other screens the control stops for a minute |
 | «Vas muy deprisa. Espera un minuto.» on the loading screen, Casa and the new PIN | A limit of the edge there | `EXPERIENCE.md` lists only the code and PIN screens |
 
+For the UX owner, from the browser QA and not changed:
+
+- Nothing warns before the fifth failure, which starts a wait.
+- The wait message never says that the PIN was wrong too many times.
+- The end of a wait is silent.
+- «Escribe tu PIN» after an expired session gives no reason.
+- The weak PIN message does not say what makes a PIN easy, and only appears after the second writing.
+- «✕» and «!» are characters of the text and not pixel icons.
+- The help line of a block nearly touches the card above it.
+- The loading screen has no heading, and the focus stays on `body`.
+
+From the fixes:
+
+- `EXPERIENCE.md` («Entrada en curso o sin respuesta») still offers «Reintentar» for a login. The ruling on Q1 removes it.
+- At 200 %, «Prueba otra vez», «Muy fácil. Elige otro.» and «No son iguales» can still appear above the visible part: the pad works, so they do not move the page.
+- «Entrar» on the Family code screen, and «Salir», have the same gap as Q2: without an answer they stay disabled, with no «Un momento…» and no way out but to reload.
+
 ## Human steps
 
-1. Remember that a push empties the `preview` database.
+1. Remember that a push empties the `preview` database. Before it, find the URL of an old version and see that it answers, so that step 3 proves something:
+
+   ```sh
+   pnpm --filter @caromagotchi/api exec wrangler versions list --env preview
+   VERSION_ID="<version id>"
+   curl -i "https://$(printf %.8s "$VERSION_ID")-caromagotchi-preview.<subdomain>.workers.dev/api/health"
+   ```
+
+   The list has the 10 newest versions. The `Deploy` step of an older CI run also prints its «Current Version ID». The URL starts with the first 8 characters of the id. If it does not answer `{"status":"ok"}` already, the version URLs were off: write it down and go on.
 2. Push, and read the `Deploy` step of the `preview` job. If Cloudflare refuses the `ENTRY_LIMITER` binding, stop: it is a decision of the product owner about E01-REQ-33.
-3. Start the Clan again on `preview` (steps 1 to 3 of story 1.5 in `docs/process/pasos-humanos.md`).
-4. Check the limiter, with the final part of the address of the account:
+3. **F1.** Repeat the `curl` of step 1 with the same old version, some minutes after the deploy. It must no longer answer `{"status":"ok"}`, while `https://caromagotchi-preview.<subdomain>.workers.dev/api/health` still does. If the old version still answers, disable it by hand: Cloudflare dashboard, Workers & Pages, `caromagotchi-preview`, Settings, Domains & Routes, Version URLs, Disable. Repeat the `curl`. If it answers even then, nobody may use `preview`: the old version has neither waits nor limiter and writes to the same database. Stop and tell the product owner.
+4. Start the Clan again on `preview` (steps 1 to 3 of story 1.5 in `docs/process/pasos-humanos.md`).
+5. Check the limiter, with the final part of the address of the account:
 
    ```sh
    PREVIEW_ORIGIN="https://caromagotchi-preview.<subdomain>.workers.dev"
@@ -129,8 +216,7 @@ The acceptance tests in `apps/api/test/pin-session/` and `e2e/specs/pin-session.
    ```
 
    Expected: about 60 answers 401 and the rest 429. The count is approximate.
-5. On a phone, with Safari and with Chrome: choose `1234` as the new PIN and see it refused; fail the PIN five times and see «Prueba en 15 minutos».
-6. Read the record: `pnpm --filter @caromagotchi/api exec wrangler d1 execute DB --env preview --remote --command "SELECT * FROM security_events ORDER BY occurred_at"`. Only ids, type and instant.
-7. Delete `OPERATOR_TOKEN` (step 5 of story 1.5).
-8. Check on the bill or the dashboard that the limiter costs nothing (OKR-5).
-9. Security review of the lockout and session diff before merging.
+6. On a phone, with Safari and with Chrome: choose `1234` as the new PIN and see it refused; fail the PIN five times and see «Prueba en 15 minutos».
+7. Read the record: `pnpm --filter @caromagotchi/api exec wrangler d1 execute DB --env preview --remote --command "SELECT * FROM security_events ORDER BY occurred_at"`. Only ids, type and instant.
+8. Delete `OPERATOR_TOKEN` (step 5 of story 1.5).
+9. Check on the bill or the dashboard that the limiter costs nothing (OKR-5).

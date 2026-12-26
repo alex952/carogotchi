@@ -36,33 +36,37 @@ export function ChoosePinScreen({
   const [different, setDifferent] = useState(false);
   const [weak, setWeak] = useState(false);
   const { reason: stop, pause } = usePause<PinStop>();
-  /** Each one empties the pad. */
-  const [stops, setStops] = useState(0);
-  const { busy, failed, run, retry, dismiss } = useAction();
+  const { busy, slow, failed, run, retry, cancel, dismiss } = useAction();
 
+  // A choice that never answers must not lock the person in.
+  const held = busy && !slow;
   useLayoutEffect(() => {
-    onHold(busy);
+    onHold(held);
     return () => onHold(false);
-  }, [busy, onHold]);
+  }, [held, onHold]);
+
+  // Back at the first time, also with the browser, nobody waits for the second any more.
+  useLayoutEffect(() => {
+    if (!repeat) cancel();
+  }, [repeat, cancel]);
 
   // Going back has to wait until the answer no longer holds the screen.
   useLayoutEffect(() => {
     if (weak && repeat && !busy) onBack();
   }, [weak, repeat, busy, onBack]);
 
-  const save = async (newPin: string) => {
+  const save = async (newPin: string, signal: AbortSignal) => {
     try {
-      await choosePin({ newPin });
+      await choosePin({ newPin }, signal);
+      signal.throwIfAborted();
     } catch (error) {
+      if (signal.aborted) throw error;
       if (isApiError(error, 'unauthenticated', 'state_changed')) {
         return onRejected();
       }
       if (isApiError(error, 'pin_too_weak')) return setWeak(true);
       const stopped = pinStopOf(error);
-      if (stopped) {
-        setStops((count) => count + 1);
-        return pause(...stopped);
-      }
+      if (stopped) return pause(...stopped);
       throw error;
     }
     onChosen();
@@ -73,7 +77,7 @@ export function ChoosePinScreen({
       first.current = pin;
       return onFirst();
     }
-    if (first.current === pin) return run(() => save(pin));
+    if (first.current === pin) return run((signal) => save(pin, signal));
     setDifferent(true);
     onBack();
   };
@@ -84,21 +88,22 @@ export function ChoosePinScreen({
       before={
         repeat && (
           <div class="row">
-            <BackButton disabled={busy} onClick={onBack} />
+            <BackButton disabled={held} onClick={onBack} />
           </div>
         )
       }
     >
-      <Notice>
+      <Notice reveal={!!stop || failed || slow}>
         {different && <ErrorCard>No son iguales</ErrorCard>}
         {weak && <WarningCard>Muy fácil. Elige otro.</WarningCard>}
         {stop && <PinStopNotice stop={stop} />}
         {repeat && failed && <FailureToast />}
-        {repeat && !failed && !different && !weak && !stop && <p>Otra vez</p>}
+        {busy && <p>Un momento…</p>}
+        {repeat && !busy && !failed && !different && !weak && !stop && <p>Otra vez</p>}
       </Notice>
-      {repeat && failed && <RetryButton onRetry={retry} />}
+      {repeat && (failed || slow) && <RetryButton onRetry={retry} />}
       <PinPad
-        round={`${repeat} ${stops}`}
+        round={`${repeat} ${!!stop}`}
         disabled={busy || !!stop}
         onEdit={() => {
           setDifferent(false);

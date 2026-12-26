@@ -56,6 +56,9 @@ export function PinPad({ disabled, round, onEdit, onComplete }: PinPadProps) {
     return () => window.removeEventListener('keydown', listen);
   }, []);
 
+  /** A pad that keeps its PIN only takes «Borrar». */
+  const full = count === LENGTH;
+
   return (
     <>
       <div class="pin-digits" role="status">
@@ -66,7 +69,12 @@ export function PinPad({ disabled, round, onEdit, onComplete }: PinPadProps) {
       </div>
       <div ref={keys} class="pin-pad">
         {DIGITS.map((digit) => (
-          <Button key={digit} variant="key" disabled={disabled} onClick={() => press(digit)}>
+          <Button
+            key={digit}
+            variant="key"
+            disabled={disabled || full}
+            onClick={() => press(digit)}
+          >
             {digit}
           </Button>
         ))}

@@ -7,13 +7,26 @@ import path from 'node:path';
 
 const API = path.resolve(import.meta.dirname, '../../apps/api');
 
-export function localSql(command: string): void {
-  execFileSync(
+function d1(command: string, ...flags: string[]): string {
+  return execFileSync(
     path.join(API, 'node_modules/.bin/wrangler'),
-    ['d1', 'execute', 'DB', '--local', '--command', command],
-    { cwd: API, stdio: 'pipe' },
+    ['d1', 'execute', 'DB', '--local', ...flags, '--command', command],
+    { cwd: API, encoding: 'utf8', stdio: 'pipe' },
   );
 }
+
+export function localSql(command: string): void {
+  d1(command);
+}
+
+/** The first row of a query. */
+export function localRow(query: string): Record<string, unknown> | undefined {
+  return JSON.parse(d1(query, '--json'))[0]?.results[0];
+}
+
+/** The failures in a row that the server has counted for the clan admin. */
+export const clanAdminFailures = () =>
+  localRow("SELECT pin_failed_count FROM members WHERE role = 'clan_admin'")?.pin_failed_count;
 
 const CLAN_ADMIN = "SELECT id FROM members WHERE role = 'clan_admin'";
 

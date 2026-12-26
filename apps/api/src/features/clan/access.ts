@@ -1,7 +1,7 @@
 import type { Role } from '@caromagotchi/contracts/clan';
 import type { Statement, Store } from '../../store/store';
 import { hashToken } from './crypto';
-import { isSessionAlive } from './session-lifetime';
+import { isSessionAlive, SHARED_DEVICE_WINDOW_MS } from './session-lifetime';
 
 /** Raw tokens of the access cookies. They may belong to nothing, or to something that expired. */
 export interface AccessTokens {
@@ -29,8 +29,6 @@ export interface Access {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DEVICE_PASS_UNUSED_MS = 180 * DAY_MS;
-/** Counted back from the last use of the session, not from now (AD-24). */
-const SHARED_DEVICE_WINDOW_MS = 30 * DAY_MS;
 
 /** Read on every request, so a change of role or status applies to the next one. */
 export async function resolveAccess(
