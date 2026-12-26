@@ -1,7 +1,7 @@
 ---
 title: "El PIN y la sesión resisten a quien no es su dueño"
 ticket: "4"
-status: built
+status: done
 interactive: false
 review: "independent"
 baseline_revision: "2d6b912"
