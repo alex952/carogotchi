@@ -1,0 +1,70 @@
+import { z } from 'zod';
+
+export const idSchema = z.uuid();
+
+/** The rule for every name that a person types (AD-28). The server stores what this returns. */
+export const displayNameSchema = z
+  .string()
+  .transform((name) => name.normalize('NFC').trim().replace(/ +/g, ' ').replaceAll('’', "'"))
+  // One to twelve code points: with the `u` flag a character outside the BMP counts as one.
+  .pipe(z.string().regex(/^[\p{L}\p{N} '-]{1,12}$/u));
+
+export const avatarIdSchema = z.enum([
+  'avatar-1',
+  'avatar-2',
+  'avatar-3',
+  'avatar-4',
+  'avatar-5',
+  'avatar-6',
+  'avatar-7',
+  'avatar-8',
+]);
+
+export type AvatarId = z.infer<typeof avatarIdSchema>;
+
+export const roleSchema = z.enum(['member', 'family_admin', 'clan_admin']);
+
+export type Role = z.infer<typeof roleSchema>;
+
+export const pinSchema = z.string().regex(/^[0-9]{4}$/);
+
+/** A complete code, as shown once by the response that issues it. What a person types is freer. */
+export const familyCodeSchema = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$/);
+
+/** The body of a command without data, and the answer of one that has nothing to tell. */
+export const emptySchema = z.strictObject({});
+
+export const familyRefSchema = z.strictObject({ id: idSchema, name: displayNameSchema });
+
+/** `POST /api/operator/bootstrap` */
+export const bootstrapRequestSchema = z.strictObject({
+  familyName: displayNameSchema,
+  adminDisplayName: displayNameSchema,
+  adminAvatarId: avatarIdSchema,
+});
+
+export type BootstrapRequest = z.infer<typeof bootstrapRequestSchema>;
+
+export const bootstrapResponseSchema = z.strictObject({
+  familyId: idSchema,
+  memberId: idSchema,
+  familyCode: familyCodeSchema,
+  temporaryPin: pinSchema,
+});
+
+export type BootstrapResponse = z.infer<typeof bootstrapResponseSchema>;
+
+/** `POST /api/operator/reset-clan-admin` */
+export const resetClanAdminRequestSchema = z.strictObject({
+  issueFamilyCode: z.boolean().default(false),
+});
+
+export type ResetClanAdminRequest = z.infer<typeof resetClanAdminRequestSchema>;
+
+export const resetClanAdminResponseSchema = z.strictObject({
+  temporaryPin: pinSchema,
+  /** Only when `issueFamilyCode` was true. */
+  familyCode: familyCodeSchema.optional(),
+});
+
+export type ResetClanAdminResponse = z.infer<typeof resetClanAdminResponseSchema>;

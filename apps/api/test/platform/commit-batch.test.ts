@@ -246,13 +246,13 @@ describe('retrying a command', () => {
       const id = await newRow();
       const handler = vi.fn(async () => {
         await commit(id);
-        return Response.json({ ok: true });
+        return { body: { ok: true } };
       });
       const app = buildApp({
         routes: [{ method: 'POST', path: '/api/test/command', action: PUBLIC_ACTION, handler }],
       });
 
-      const response = await app.request('/api/test/command', { method: 'POST' });
+      const response = await app.post('/api/test/command');
 
       await expectEnvelope(response, 409, 'conflict');
       expect(handler).toHaveBeenCalledTimes(3);

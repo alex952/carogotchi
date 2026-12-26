@@ -30,3 +30,8 @@ export const errorEnvelopeSchema = z.object({
 });
 
 export type ErrorEnvelope = z.infer<typeof errorEnvelopeSchema>;
+
+/** `details` of `validation_failed`: names of the fields that are not valid, never their values. */
+export const validationFailedDetailsSchema = z.strictObject({ fields: z.array(z.string()) });
+
+export type ValidationFailedDetails = z.infer<typeof validationFailedDetailsSchema>;

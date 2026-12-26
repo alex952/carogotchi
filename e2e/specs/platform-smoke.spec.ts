@@ -64,6 +64,11 @@ test("E01-REQ-40: CSP is default-src 'self' and admits no third party", async ({
   expect(header, 'Content-Security-Policy header on /').toBeTruthy();
   const csp = parseCsp(header as string);
   expect(csp.get('default-src')).toEqual(["'self'"]);
+  expect(csp.get('base-uri')).toEqual(["'none'"]);
+  expect(csp.get('form-action')).toEqual(["'self'"]);
+  expect(csp.get('frame-ancestors')).toEqual(["'none'"]);
+  expect(response.headers()['x-content-type-options']).toBe('nosniff');
+  expect(response.headers()['referrer-policy']).toBe('same-origin');
   for (const [directive, sources] of csp) {
     expect(
       sources.filter((s) => s.includes('*') || /^(https?|wss?):/.test(s)),

@@ -20,7 +20,12 @@ describe('GET /api/health', () => {
     const response = await callWorker(path);
 
     expect(response.status).toBe(status);
-    expect(response.headers.get('content-security-policy')).toBe("default-src 'self'");
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(response.headers.get('referrer-policy')).toBe('same-origin');
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(response.headers.get('content-security-policy')).toBe(
+      "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    );
   });
 
   it('E01-REQ-148: reads D1 before answering', async () => {
