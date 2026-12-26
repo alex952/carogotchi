@@ -165,7 +165,7 @@ test.describe('the wait after failures', () => {
       [840, '14 minutos'],
       [900, '15 minutos'],
       [3599, '60 minutos'],
-      [3600, '1 hora'],
+      [3600, '60 minutos'],
       [3601, '2 horas'],
       [82_800, '23 horas'],
       [86_400, '24 horas'],

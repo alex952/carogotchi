@@ -34,20 +34,21 @@ export const LABELS = {
   /**
    * State Patterns, «Espera por fallos»: the sentence, with the time that is left. The wording of
    * the time («menos de un minuto», «14 minutos», «23 horas») is fixed by the ruling of story 1.4,
-   * not by EXPERIENCE.md. No other letter may follow, so that «1 hora» does not match «1 horas».
+   * not by EXPERIENCE.md: minutes up to 60, hours only above. No other letter may follow, so that
+   * «1 minuto» does not match «1 minutos».
    */
   waitFor: (time: string) => new RegExp(`Prueba en ${time}(?!\\p{L})`, 'u'),
   /** ASSUMED glyphs: State Patterns names the icons «✕» (wrong PIN) and «!» (weak PIN). */
   wrongPinIcon: '✕',
   weakPinIcon: '!',
   /**
-   * ASSUMED: EXPERIENCE.md has no help line for a profile that the Family resets. Only that it
-   * names the family is required here. With `resetBy` «clan» the line is `blockedAdmin`.
+   * Not in EXPERIENCE.md – implementation's wording, accepted by the ruling of story 1.4 and
+   * flagged for UX. It follows `blocked` when `resetBy` is «family».
    */
-  blockedFamilyHelp: /famili/i,
-  /** State Patterns, «PIN bloqueado», with `resetBy` «family». */
+  blockedFamilyHelp: 'Pide ayuda a quien lleva tu familia',
+  /** State Patterns, «PIN bloqueado», whoever resets it. A help line follows it. */
   blocked: 'PIN bloqueado. Pide uno nuevo.',
-  /** The same, with `resetBy` «clan». Whether it replaces `blocked` or follows it is open. */
+  /** The same state: the help line that follows `blocked` when `resetBy` is «clan». */
   blockedAdmin: 'Pide ayuda a quien lleva el clan',
   /** State Patterns, «Demasiadas peticiones». */
   rateLimited: 'Vas muy deprisa. Espera un minuto.',

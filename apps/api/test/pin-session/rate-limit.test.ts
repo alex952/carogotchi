@@ -198,6 +198,10 @@ describe('the client key of the Worker', () => {
     await expectLimited(limited?.response as Response);
     const neighbour = await send(`203.0.113.${random + 1}`);
     await expectEnvelope(neighbour, 422, 'validation_failed');
+    // Written as IPv6 it is still that one address, not a /64 that every IPv4 address shares.
+    await expectLimited(await send(`::ffff:${address}`));
+    const mapped = await send(`::ffff:203.0.113.${random + 1}`);
+    await expectEnvelope(mapped, 422, 'validation_failed');
   }, 60_000);
 
   it('E01-REQ-33: limits an IPv6 /64 as one client, however the host part changes', async () => {
@@ -207,8 +211,13 @@ describe('the client key of the Worker', () => {
 
     expect(limited, 'addresses of one /64 are never limited together').toBeDefined();
     expect(limited?.sent).toBeGreaterThan(60);
-    // Another spelling of the same /64.
+    // Other spellings of the same /64.
     await expectLimited(await send(`${network}:aaaa:bbbb:cccc:dddd`));
+    await expectLimited(await send(`${network.toUpperCase().replace(':DB8:', ':0DB8:')}::1`));
+    // The next /64 of the same /48 is another client.
+    const [, , third, fourth = ''] = network.split(':');
+    const sibling = (Number.parseInt(fourth, 16) ^ 1).toString(16);
+    await expectEnvelope(await send(`2001:db8:${third}:${sibling}::1`), 422, 'validation_failed');
     await expectEnvelope(await send(`${prefix()}::1`), 422, 'validation_failed');
   }, 60_000);
 

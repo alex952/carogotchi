@@ -14,6 +14,7 @@ import type { Guard, StatusTable, VersionedTable } from '../../src/store/store';
 export {
   createPepperedCrypto,
   hashToken,
+  isWeakPin,
   newPinSalt,
   newToken,
 } from '../../src/features/clan/crypto';

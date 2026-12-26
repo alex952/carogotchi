@@ -1,8 +1,6 @@
 # Contracts for the test track – story 1.4
 
-What the acceptance tests of story 1.4 can use without reading `src`. It adds to [CONTRACTS-1.5.md](./CONTRACTS-1.5.md), which still holds. The rules are in `arch-epic-entrar-en-el-clan.md` and the shapes in `contract.yaml`. Items marked **PINNED** are not written in the design: this file fixes them so that both tracks agree. Items marked **OPEN** wait for an answer: do not write a test that depends on one.
-
-At the contracts commit the tables, the seams and the real limiter exist, but nothing waits, blocks, expires, rejects a weak PIN or writes to the two new tables.
+What the acceptance tests of story 1.4 can use without reading `src`. It adds to [CONTRACTS-1.5.md](./CONTRACTS-1.5.md), which still holds. The rules are in `arch-epic-entrar-en-el-clan.md` and the shapes in `contract.yaml`. Items marked **PINNED** are not written in the design: this file fixes them so that both tracks agree. Items marked **RULED** were open at the contracts commit and were answered on 2026-12-26, before both tracks met; none is open now.
 
 ## Where things are
 
@@ -35,8 +33,6 @@ For E01-REQ-62, register a test route with the action `families.create` (`Route`
 | `member` or `family_admin`, whatever the PIN | `forbidden` 403                       |
 | `clan_admin`, PIN 10 minutes old or less     | The handler runs                      |
 | `clan_admin`, PIN older than 10 minutes      | `pin_required` 403, without `details` |
-
-Until step 3b lands, the action is refused to everybody.
 
 ## The ladder
 
@@ -72,15 +68,18 @@ During a wait or a block nothing is counted and no row of `members` changes. The
 
 `POST /api/me/pin/choose` with a weak PIN answers 422 `pin_too_weak` without `details`, counts no failure and changes nothing. A temporary PIN is drawn again when it is weak.
 
-| Kind       | Fixed by the design                                                |
-| ---------- | ------------------------------------------------------------------ |
-| Repetition | The same digit four times                                          |
-| Sequence   | Up or down one by one: `1234`, `4321`                              |
-| Year       | `1900` to `2099`                                                   |
-| Common     | At least `1212`, `1122`, `1313`, `2580`, `0852`, `6969` and `1004` |
+**RULED** by the product owner: these are weak and no other PIN is.
+
+| Kind       | Exactly                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------ |
+| Repetition | The same digit four times                                                                        |
+| Sequence   | Up or down one by one, where 9 to 0 and 0 to 9 are steps: `1234`, `4321`, `7890`, `0987`, `8901` |
+| Year       | `1900` to `2099`                                                                                 |
+| Common     | `1212`, `1122`, `2580`, `0852`, `1313`, `6969` and `1004`                                        |
 
 - **PINNED**: `state_changed` (the PIN is not temporary) comes before `pin_too_weak`, because the policy comes before the command.
-- **OPEN**: the rest of the common list, and whether `7890` and `0987` are sequences. Strong PINs that are safe in tests: `4071`, `6284`, `8305` and `7392`.
+- The PIN that was refused is not counted nor stored. The request renews the session and the pass like any other (step 7 of «Orden de una petición»): compare with `snapshotExceptRenewal`.
+- Strong PINs that are safe in tests: `4071`, `6284`, `8305` and `7392`.
 
 ## Sessions and cookies
 
@@ -106,15 +105,15 @@ During a wait or a block nothing is counted and no row of `members` changes. The
 | `clan_bootstrapped`    | `operator.bootstrap`                             | The clan admin | The first Family | `NULL`           |
 | `clan_admin_pin_reset` | `operator.resetClanAdmin`                        | The clan admin | Its Family       | `NULL`           |
 
-`occurred_at` is the instant of the request. An attempt during a wait or a block records nothing, nor does one that the operator route refuses. **PINNED**: `member_id` of `clan_bootstrapped` is the clan admin just created. **OPEN**: whether a rescue with `issueFamilyCode` also records the code; its type `family_code_issued` belongs to story 1.2.
+`occurred_at` is the instant of the request. An attempt during a wait or a block records nothing, nor does one that the operator route refuses. **PINNED**: `member_id` of `clan_bootstrapped` is the clan admin just created. **RULED**: a rescue with `issueFamilyCode` records only `clan_admin_pin_reset`; `family_code_issued` arrives with story 1.2.
 
 ## Limit per IP address
 
 - 60 requests a minute for each client, `redeem` and `login` together (**PINNED**: one counter for both), whether they succeed or not. Request 61 answers 429.
 - It comes after `Origin` and before the schema, the pass and the profile. A request refused by `Origin` does not count.
-- The key is the address that Cloudflare gives in `CF-Connecting-IP`, and `unknown` without it. In tests it is the header `CLIENT_HEADER`, or `test-client`. No table and no log holds it.
+- **RULED**: the key comes from the address that Cloudflare gives in `CF-Connecting-IP`. It is the whole address for IPv4 and the /64 prefix for IPv6, however it is written. **PINNED**: an IPv4 address written as IPv6 (`::ffff:203.0.113.7`) counts as IPv4. Without the header it is `unknown`. In tests it is the header `CLIENT_HEADER`, or `test-client`. No table and no log holds it.
 - `FakeLimiter` does not count to 60: it refuses what the test tells it to. The real binding is `ENTRY_LIMITER`. Locally it is a simulation, which counts in fixed minutes of the clock of the machine, not in those of `TestClock`.
-- The browser tests go through the real binding, and together they pass the limit. Call `useOwnAddress` (`e2e/support/client.ts`) in a `beforeEach`, as `entry.spec.ts` does, so that each test counts apart. Locally the Worker accepts the `CF-Connecting-IP` that a client sends.
+- The browser tests go through the real binding, and together they pass the limit. Call `useOwnAddress` (`e2e/support/client.ts`) in a `beforeEach`, as `entry.spec.ts` does, so that each test counts apart: it invents an address with a /64 prefix of its own. Locally the Worker accepts the `CF-Connecting-IP` that a client sends.
 
 ## Screens
 
@@ -126,9 +125,9 @@ Found by role and text. The messages about a PIN or a code go in the live region
 | Wait of 15 minutes | «Escribe tu PIN»                      | «Prueba en 15 minutos»               | Pad disabled, no countdown                                                 |
 | Wait of 60 minutes | «Escribe tu PIN»                      | «Prueba en 60 minutos»               | Same                                                                       |
 | Wait of 24 hours   | «Escribe tu PIN»                      | «Prueba en 24 horas»                 | Same                                                                       |
-| Blocked, `family`  | «Escribe tu PIN»                      | «PIN bloqueado. Pide uno nuevo.»     | Pad disabled                                                               |
-| Blocked, `clan`    | «Escribe tu PIN»                      | «Pide ayuda a quien lleva el clan»   | Pad disabled                                                               |
-| `rate_limited`     | «Código de Familia», «Escribe tu PIN» | «Vas muy deprisa. Espera un minuto.» | Not a wrong PIN                                                            |
+| Blocked, `family`  | «Escribe tu PIN»                      | «PIN bloqueado. Pide uno nuevo.»     | Then «Pide ayuda a quien lleva tu familia»; pad disabled                   |
+| Blocked, `clan`    | «Escribe tu PIN»                      | «PIN bloqueado. Pide uno nuevo.»     | Then «Pide ayuda a quien lleva el clan»; pad disabled                      |
+| `rate_limited`     | «Código de Familia», «Escribe tu PIN» | «Vas muy deprisa. Espera un minuto.» | Not a wrong PIN; pad or «Entrar» disabled for `retryAfterSeconds`          |
 | `pin_too_weak`     | «Elige un PIN nuevo»                  | «Muy fácil. Elige otro.»             | Icon «!», empty pad, back to the first writing                             |
 | Expired session    | Any                                   | None of its own                      | «Escribe tu PIN» of the same profile, and after it the screen it came from |
 
@@ -136,5 +135,16 @@ Found by role and text. The messages about a PIN or a code go in the live region
 - A 403 or 429 of `/api` without the error envelope is `rate_limited` for the web. A 403 with the envelope keeps its code.
 - An expired session: `GET /api/me` answers `unauthenticated`, then `GET /api/profiles`. If the last profile is in the list, its PIN; if not, «Elegir perfil»; without a pass, «Código de Familia».
 - A pad is disabled when its keys carry `aria-disabled="true"`.
-- **OPEN**: the text when part of a wait has passed (an attempt with 14 minutes, 40 seconds or 23 hours left); whether «Pide ayuda…» replaces or follows «PIN bloqueado…»; when a disabled pad works again without leaving the screen; whether the pad is disabled after `rate_limited`.
+- **RULED**: the time left is `retryAfterSeconds` rounded up, in the sentence «Prueba en …», without a countdown:
+
+  | Seconds left   | Text                                      |
+  | -------------- | ----------------------------------------- |
+  | Under 60       | «menos de un minuto»                      |
+  | 60 to 3600     | Whole minutes: «1 minuto», … «60 minutos» |
+  | More than 3600 | Whole hours: «2 horas», … «24 horas»      |
+
+- **RULED**: the pad works again by itself, and the message goes away, when the wait or the limit has passed. A block does not end.
+- **RULED**: a blocked profile shows both lines, first the block and then who can help. «Pide ayuda a quien lleva tu familia» is not in `EXPERIENCE.md`: accepted wording, noted for UX.
+- **RULED**: a session that expired in an open screen is noticed when the page becomes visible again or the connection returns, with a `GET /api/me` that carries `X-Refresh: auto`. The profile is remembered in memory only: after a reload, «Elegir perfil».
+- «Reintentar» on the loading screen and on Casa stays enabled after `rate_limited`: accepted for now, noted for UX.
 - Casa is the only screen with a session in this story, so it is the only one to come back to.

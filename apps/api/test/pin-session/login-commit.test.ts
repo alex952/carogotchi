@@ -11,6 +11,7 @@ import {
   expectWait,
   lockState,
   MINUTE,
+  securityEvents,
 } from '../support/pin-session';
 import { hookedStore } from '../support/store-hooks';
 import { login, OTHER_PIN, PIN, seedWorld, withPass } from '../support/world';
@@ -57,7 +58,7 @@ describe('the batch that opens a session', () => {
     await expectNothingOpened(response);
   });
 
-  it('E01-REQ-86, E01-REQ-31: the wait that the reservation had started stands after that answer', async () => {
+  it('E01-REQ-86, E01-REQ-31, E01-REQ-75: the wait that the reservation had started stands after that answer', async () => {
     const { world, phone, response } = await raceLogin(changePin, 4);
 
     await expectIncorrect(response);
@@ -65,6 +66,10 @@ describe('the batch that opens a session', () => {
       count: 5,
       lockedUntil: TEST_NOW + 15 * MINUTE,
     });
+    // It is a wait like any other, so it is recorded (E01-REQ-75).
+    expect((await securityEvents()).map((e) => [e.type, e.member_id])).toEqual([
+      ['pin_wait_started', world.kid.id],
+    ]);
     await expectWait(await login(phone, world.kid.id, OTHER_PIN), 900);
   });
 });

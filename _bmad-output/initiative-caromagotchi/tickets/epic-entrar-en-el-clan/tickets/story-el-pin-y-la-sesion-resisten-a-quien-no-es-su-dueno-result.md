@@ -1,8 +1,7 @@
 ---
 title: "El PIN y la sesión resisten a quien no es su dueño"
 ticket: "4"
-status: blocked
-blocked_reason: "pnpm e2e and pnpm e2e:preview fail until the test track changes one line of e2e/support/client.ts (see Open items, 1)"
+status: built
 interactive: false
 review: "none"
 baseline_revision: "2d6b912"
@@ -10,30 +9,46 @@ baseline_revision: "2d6b912"
 
 # Story 1.4 – build result
 
-The implementation is complete. Lint, types and API tests pass. The two browser gates fail as committed, because of a test helper that this track may not edit. With that one line corrected in a copy outside the repository, both pass 72/72. The status changes to `built` when the correction lands and both gates are repeated.
+The two tracks have converged: the acceptance tests, written without reading the code, run against the implementation and every gate passes. No question was left undecided. The code review of phase 5 and the security review of the diff are still due.
 
-Contracts commit: `3db3cc4`.
+Contracts commit: `3db3cc4`. Implementation: `e25014e`. Acceptance tests: `167da9d`.
 
 ## Open items
 
-1. **Test helper, blocks the browser gates.** `useOwnAddress` in `e2e/support/client.ts` gives each test an address `2001:db8::xxxx`. The limiter now counts IPv6 by its /64 prefix, so all those addresses are one client and the suite passes 60 requests a minute. Fix: `2001:db8:${suffix}::1`.
-2. **`apps/api/test/CONTRACTS-1.4.md` is behind the rulings:** the limiter key, the list of weak PINs, the partial waits, the help line of a blocked profile and its OPEN items.
-3. The acceptance tests of the test track have not run against this code.
-4. Everything that needs `preview` or a real phone is NOT VERIFIED (see below).
-5. A security review of the diff is still due before merging (story, Notes).
+1. Everything that needs `preview` or a real phone is NOT VERIFIED (see below).
+2. A security review of the diff is due before merging (story, Notes).
+
+## Convergence
+
+The merge had no conflicts. The first run already had the corrected `useOwnAddress` for the browser gates.
+
+| Gate | First run | Final run, 2026-12-26 |
+|---|---|---|
+| `pnpm lint` | exit 0 | exit 0 |
+| `pnpm typecheck` | exit 0 | exit 0 |
+| `pnpm test` | 668/672 | 676/676 |
+| `pnpm e2e` | 102/104 | 104/104 |
+| `pnpm e2e:preview` | 102/104 | 104/104 |
+
+No defect of the implementation was found, and its code did not change. The tests that were wrong:
+
+| Test | What it misread | Fix |
+|---|---|---|
+| `weak-pin.test`, 4 cases: «counts nothing and stores nothing» | It required the same `version` in `sessions`. Every request with a session renews it (design, step 7 of «Orden de una petición») and changes that `version` (AD-25) | `snapshotExceptRenewal` leaves out that column and no other |
+| `pin-session.spec`, the time left, mobile and desktop | It expected «1 hora» for 3600 s. The ruling is «60 minutos» | The row of the table |
+| `useOwnAddress`, helper | All its addresses shared one /64, which is one client | A /64 for each test |
+
+**Mutations.** 96 changes to the rules of the API, one at a time, against the acceptance tests alone. 87 were caught at first. Of the 9 that were not, 2 change nothing that can be observed. The other 7 showed gaps; the tests below catch all 7. Three more, on the configured limit, are caught by a new test as well.
+
+| Property without an acceptance test | Test added in |
+|---|---|
+| The limiter is 60 a minute in every environment, each with its own counter | `node/worker-config.test` |
+| Two /64 of one /48 are two clients; other spellings of one /64 are the same; IPv4 written as IPv6 | `rate-limit.test` |
+| No PIN outside the ruled list is weak, over the 10,000 | `weak-pin.test` |
+| The rescue and the bootstrap save nothing if their event cannot be saved | `security-log.test` |
+| The wait of a login whose PIN changed is recorded | `login-commit.test` |
 
 ## Verification & AC Proof
-
-Gates on the committed code, 2026-12-26:
-
-| Gate | Result |
-|---|---|
-| `pnpm lint` | exit 0 |
-| `pnpm typecheck` | exit 0 |
-| `pnpm test` | exit 0, 555/555 |
-| `pnpm e2e` | **exit 1**, 70/72. The two that fail change from run to run |
-| `pnpm e2e:preview` | **exit 1**, 70/72. The same; both pages showed «Vas muy deprisa. Espera un minuto.» |
-| Both suites with the line of open item 1 corrected, in a copy | exit 0, 72/72 each |
 
 "Unit" is `apps/api/src/features/clan/pin-session.unit.test.ts` unless another file is named. "Journey" is a Chromium script run outside the repository at 360×740, against the dev server and the built output. It is evidence, not a gate. Its answers marked "injected" were given to the page in place of those of the server.
 
@@ -59,7 +74,9 @@ Gates on the committed code, 2026-12-26:
 | E01-REQ-129 | `pin-screen.tsx` | Journey: the pad opens normal and the wait comes from the answer | Pass |
 | E01-REQ-130 | `api-client.ts` | Journey, injected: 403 and 429 without envelope; a 403 with it is not a limit | Pass |
 
-Fourteen rules were broken one at a time in the API code. Each made a test fail; the one of the rescue event did so only after its test was added.
+Before the convergence, fourteen rules were broken one at a time in the API code. Each made a unit test fail; the one of the rescue event did so only after its test was added.
+
+The acceptance tests in `apps/api/test/pin-session/` and `e2e/specs/pin-session.spec.ts` cite the requirement that each one proves.
 
 ## NOT VERIFIED
 
@@ -93,11 +110,12 @@ Fourteen rules were broken one at a time in the API code. Each made a test fail;
 | «Pide ayuda a quien lleva tu familia» | Blocked profile, `resetBy` «family» | The ruling asks for a help line, and `EXPERIENCE.md` only has the one for administrators |
 | «Prueba en menos de un minuto», «Prueba en 1 minuto» and other partial amounts | Waits | Ruled by the product owner; not in `EXPERIENCE.md` |
 | Icon «!» | Waits, block and limit | `EXPERIENCE.md` gives it only for the weak PIN |
+| «Reintentar» stays enabled after a limit | Loading screen, Casa | Accepted for now. On the other screens the control stops for a minute |
 | «Vas muy deprisa. Espera un minuto.» on the loading screen, Casa and the new PIN | A limit of the edge there | `EXPERIENCE.md` lists only the code and PIN screens |
 
 ## Human steps
 
-1. Before the push: land open item 1 and repeat the gates. A push empties the `preview` database.
+1. Remember that a push empties the `preview` database.
 2. Push, and read the `Deploy` step of the `preview` job. If Cloudflare refuses the `ENTRY_LIMITER` binding, stop: it is a decision of the product owner about E01-REQ-33.
 3. Start the Clan again on `preview` (steps 1 to 3 of story 1.5 in `docs/process/pasos-humanos.md`).
 4. Check the limiter, with the final part of the address of the account:
