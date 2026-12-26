@@ -192,7 +192,7 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 - **E01-REQ-148 – Salud:** WHEN se llama a `GET /api/health`, el Sistema deberá responder tras leer D1.
 - **E01-REQ-149 – Pase liberado:** WHEN una persona toca «Otra familia», el Sistema deberá marcar como liberado, sin borrarlo, el pase de dispositivo.
 - **E01-REQ-150 – Pase liberado sin acceso:** IF una petición presenta un pase liberado, THEN el Sistema deberá tratarla como la de un dispositivo sin pase vigente.
-- **E01-REQ-151 – Datos inventados en `preview`:** WHEN la integración continua recrea la base D1 de `preview`, la integración continua deberá cargar en ella datos inventados.
+- **E01-REQ-151 – Datos inventados en `preview`:** WHEN el operador ejecuta el comando de siembra tras arrancar el Clan en `preview`, el comando de siembra deberá cargar Familias y Miembros inventados.
 
 ## Story Coverage Matrix
 
@@ -263,7 +263,7 @@ Todas son de riesgo alto: implementación en Opus (fase 3 del loop) y revisión 
 | Historia | Carpetas y archivos que crea (C) o amplía (A) | Contratos que crea | Contratos que consume |
 | --- | --- | --- | --- |
 | 1.1 | C: raíz del monorepo; `apps/api/src/{http,store,platform/cloudflare}`, `apps/api/migrations`, `apps/api/wrangler.jsonc`; `apps/web` (página provisional y `src/app`); `packages/contracts`; `.github/workflows/ci.yml` con `preview` | `contracts/src/errors.ts`, `http/policy.ts`, `http/platform-ports.ts`, `store/store.ts`, `store/commit-batch.ts`, `batch_guard` | Ninguno |
-| 1.5 | C: `apps/api/src/features/clan`, rutas de operador y acceso en `http`, `apps/web/src/features/entry`, teclado de PIN y avatares en `apps/web`. A: `migrations`, `platform/cloudflare`, `src/app`, `.github/workflows/ci.yml` (datos inventados en `preview`) | `contracts/src/auth.ts`, `contracts/src/clan.ts`; tablas de Clan, Familia, código, Miembro, sesión y pase | Los de 1.1 |
+| 1.5 | C: `apps/api/src/features/clan`, rutas de operador y acceso en `http`, `apps/web/src/features/entry`, teclado de PIN y avatares en `apps/web`. A: `migrations`, `platform/cloudflare`, `src/app`, comando de siembra de datos inventados para `preview` | `contracts/src/auth.ts`, `contracts/src/clan.ts`; tablas de Clan, Familia, código, Miembro, sesión y pase | Los de 1.1 |
 | 1.4 | A: `features/clan`, `http` (sesión, límite), `platform/cloudflare` (limitador), `wrangler.jsonc`, `migrations`, `apps/web/src/{app,features/entry}` | Respuestas de bloqueo en `auth.ts`, contador y caducidad, tabla y función del registro de seguridad | `auth.ts`, `RateLimiter`, `commitBatch`, `policy.ts` |
 | 1.2 | C: `apps/web/src/features/{me,admin-clan}`. A: `features/clan`, `http`, `store` (guarda `memberActive`), `migrations`, `contracts`, `apps/web/src/{app,features/entry}` | Familias, códigos, perfil nuevo, «Yo», PIN en sesión (`pin_required` en la web) y pase liberado | `auth.ts`, `clan.ts`, sesión y registro de seguridad de 1.4 |
 | 1.3 | C: `apps/web/src/features/admin-family`. A: `features/clan`, `http`, `migrations`, `contracts/src/clan.ts`, `apps/web/src/features/admin-clan` | Alta, renombrado, restablecimiento, `member_retirements`, retirada, reactivación y lista de retirados | Los anteriores; diálogos y pantallas de 1.2 |
@@ -295,13 +295,13 @@ Los ayudantes compartidos (`apps/api/test/support/**`, `e2e/support/**`) son de 
 | Historia | Solo una persona | Un agente construye y verifica en local |
 | --- | --- | --- |
 | 1.1 | Cuenta de Cloudflare Free con segundo factor y acceso del product owner, D1 de `preview`, token de CI (Workers y D1) como secreto del repositorio; autorizar `push` y pull request; comprobar `preview` y el limitador por IP en el plan | Worker, web, `/api/health` sobre D1 local, costuras, regla de Biome, CSP y registros. CI y despliegue solo se comprueban de verdad en GitHub |
-| 1.5 | `AUTH_PEPPER` y `OPERATOR_TOKEN` en `preview` (y el pepper en el gestor de contraseñas), arranque del Clan, prueba en un móvil | Operador, entrada, sesión y pantallas con secretos de prueba y D1 local |
+| 1.5 | `AUTH_PEPPER` en `preview` antes de abrir la pull request (y en el gestor de contraseñas), `OPERATOR_TOKEN` solo durante el arranque del Clan, comando de siembra, prueba en un móvil y en Safari sobre `preview` | Operador, entrada, sesión y pantallas con secretos de prueba y D1 local |
 | 1.4 | Ninguno obligatorio; la comprobación en `preview` es opcional hasta el cierre | Todo, con reloj controlado y limitador falso. El limitador real de Cloudflare solo se comprueba desplegado |
 | 1.2 | Prueba con dos móviles y un dispositivo compartido | Todo lo demás, con varios contextos de navegador |
 | 1.3 | Ninguno obligatorio | Todo |
 | 1.6 | D1 `production` en `eu`, secretos, clave `age`, fusión en `main`, arranque, borrado de `OPERATOR_TOKEN`, correo de aviso, restauración de una copia, p95 de CPU y factura | Flujos, ruta de errores, limpieza y ensayo de exportar y restaurar con datos inventados y una clave de prueba |
 
-La CI vacía y recrea la D1 de `preview` en cada pull request: tras cada despliegue hay que repetir el arranque del Clan antes de probar a mano.
+La CI vacía y recrea la D1 de `preview` en cada pull request: tras cada despliegue hay que repetir a mano el arranque del Clan y la siembra antes de probar.
 
 ## Boundaries
 
@@ -348,11 +348,12 @@ La CI vacía y recrea la D1 de `preview` en cada pull request: tras cada desplie
 - Decision: 2026-12-26 – product owner: «Otra familia» no borra el pase de dispositivo; cierra la sesión y marca el pase como liberado, y el siguiente pase canjeado en ese dispositivo hereda su historial de dispositivo compartido, como con los anulados, porque si no una tableta compartida perdería esa condición y tendría la sesión larga de un dispositivo personal («AD-14 – Sesiones opacas y dispositivo compartido»).
 - Source conflict: A-UX-7 de EXPERIENCE.md dice que el pase se borra al tocar «Otra familia»; manda la Decision anterior y AD-14. Pendiente de corregir por UX.
 - Decision: 2026-12-26 – product owner: retirar a un Miembro ya retirado responde `state_changed` a quien puede gestionarlo y `not_found` a los demás, porque quien lo gestiona necesita saber que ya está hecho y nadie más debe saber que existe (ajusta E01-REQ-109 y E01-REQ-110).
-- Decision: 2026-12-26 – provisional, pendiente de confirmación del product owner: el rescate `reset-clan-admin` puede emitir un Código de Familia (`issueFamilyCode`) como excepción de emergencia a que solo el Administrador del Clan maneja códigos, porque sin pase vigente ni código no podría volver a entrar (A-E01-12).
+- Decision: 2026-12-26 – product owner (confirmada): el rescate `reset-clan-admin` puede emitir un Código de Familia (`issueFamilyCode`) como excepción de emergencia a que solo el Administrador del Clan maneja códigos, porque sin pase vigente ni código no podría volver a entrar (A-E01-12).
 - Decision: 2026-12-26 – product owner: la reserva del intento de PIN es la única escritura fuera de `commitBatch`, como excepción declarada a E01-REQ-17, porque una sola sentencia atómica devuelve la fila y un lote no (AD-23).
 - Decision: 2026-12-26 – product owner: el límite por IP y el 404 de las rutas de operador van antes de validar el esquema, como excepción al orden de AD-4, porque AD-13 y AD-15 exigen que se comprueben primero.
 - Decision: 2026-12-26 – product owner: la guarda `memberActive` llega en la historia 1.2 y no en la 1.3, porque el cambio de rol ya compite con comandos en vuelo (AD-25); la 1.3 comprueba que todos la llevan (E01-REQ-112).
 - Decision: 2026-12-26 – product owner: `@cloudflare/vite-plugin` se queda en la línea 1.x, porque Wrangler no puede desplegar la salida de la 2.x y el diseño de despliegue depende de ello.
 - Decision: 2026-12-26 – el sembrado de datos inventados de `preview` pasa de E01-REQ-04 (historia 1.1) a E01-REQ-151 (historia 1.5), porque la 1.1 no tiene tablas de dominio.
-- Decision: 2026-12-26 – provisional, pendiente de confirmación del product owner: tras desplegar `preview` con la D1 recreada, la CI hace el arranque real del operador contra `preview` con el token de operador exclusivo de `preview`, después inserta las Familias y los Miembros inventados (E01-REQ-151) y escribe en el resumen del job las credenciales de un solo uso que recibe, para que el product owner entre desde un móvil; vale solo para `preview`, que nunca tiene datos reales, y producción se arranca siempre a mano, porque un sembrado sin arranque impediría el arranque posterior (E01-REQ-08).
+- Decision: 2026-12-26 – product owner: la CI no arranca el Clan en `preview` ni tiene el token de operador; solo despliega y migra la D1 recreada. El Clan se arranca a mano por el endpoint de operador (el operador pone `OPERATOR_TOKEN` en `preview` para la operación y lo borra después) y las Familias y los Miembros inventados de E01-REQ-151 los inserta un comando de siembra que el operador ejecuta tras ese arranque. Ningún resumen de job de la CI recibe credenciales.
+- Decision: 2026-12-26 – product owner: WebKit descarta las cookies `__Host-` sobre `http://localhost` sin TLS y se acepta; el desarrollo local y las pruebas automáticas en navegador usan Chromium o Firefox y Safari se comprueba en `preview`.
 - Decision: 2026-12-26 – un Miembro sin cargo que intenta una acción de administración recibe `forbidden`, porque no tiene la acción en la matriz de permisos; el `not_found` uniforme es para quien tiene la acción y apunta a un Miembro que no puede ver (inexistente o retirado), y fuera de su alcance sigue recibiendo `forbidden` (E01-REQ-66), porque manda la matriz de permisos de `arch-epic-entrar-en-el-clan`.

@@ -35,6 +35,7 @@ Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pn
 - `pnpm test` runs only the Vitest suite in `apps/api`; it does not include Playwright.
 - `pnpm typecheck` first regenerates `apps/api/worker-configuration.d.ts` (ignored by git) from `apps/api/wrangler.jsonc`.
 - `pnpm dev` applies local D1 migrations and serves page and API on `http://localhost:5173`.
+- `pnpm dev` and `pnpm preview` first copy `apps/api/.dev.vars.example` (invented secrets) to `apps/api/.dev.vars` if that file does not exist.
 - Outside CI, `pnpm e2e` reuses whatever already listens on 5173: stop dev servers from other worktrees first.
 - `pnpm e2e:preview` builds, serves on port 4173 and tests that. Only the built output applies `apps/web/public/_headers`, so it is the only gate on the page's production CSP. It never reuses a running server: stop whatever listens on 4173 first.
 - `pnpm format` rewrites every file in scope, tests included. Do not run it while another agent is editing.
@@ -55,4 +56,5 @@ Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pn
 - `pnpm preview` builds with `LOCAL_PREVIEW=1`, which makes `apps/web/vite.config.ts` set `PUBLIC_ORIGIN` to port 4173. A plain `pnpm build` keeps port 5173, so an `Origin` check on `POST` (AD-14) would reject requests if you serve that build locally.
 - `@cloudflare/vite-plugin` stays on 1.x on purpose: 2.x does not read `apps/api/wrangler.jsonc` and Wrangler cannot deploy its output.
 - The BMad v7 skills are in `.claude/skills/` of the main checkout (untracked, so absent from worktrees). The Skill tool is fine unless the machine still has an old global copy in `~/.claude/skills`, which shadows them: then read `.claude/skills/<name>/SKILL.md` from the main checkout.
-- `pnpm lint` checks Markdown table formatting under `apps/`, `packages/` and `e2e/`, so a hand-edited table there can fail it. Format the touched file with `pnpm exec biome format --write <file>`. Other Markdown is outside Biome's scope.
+- Biome checks Markdown only under `apps/`, `packages/` and `e2e/`, so a hand-edited table there can fail `pnpm lint`. Format the touched file with `pnpm exec biome format --write <file>`.
+- WebKit (Safari) drops `__Host-` cookies over plain `http://localhost`: test local sign-in in Chromium or Firefox and check Safari on `preview`.
