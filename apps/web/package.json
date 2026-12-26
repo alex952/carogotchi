@@ -12,7 +12,8 @@
     "@caromagotchi/contracts": "workspace:*",
     "@fontsource/atkinson-hyperlegible": "6.0.0",
     "@fontsource/pixelify-sans": "6.0.0",
-    "preact": "11.3.0"
+    "preact": "11.3.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.72.4",

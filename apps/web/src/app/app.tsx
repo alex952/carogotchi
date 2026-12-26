@@ -1,8 +1,14 @@
+import { Entry } from '../features/entry/entry';
+import { useOnline } from './use-online';
+
 export function App() {
+  const online = useOnline();
   return (
-    <main class="placeholder">
-      <h1>Caromagotchi</h1>
-      <p>Estamos preparando el juego. Vuelve pronto.</p>
-    </main>
+    <>
+      <div class="band-region" role="status">
+        {!online && <p class="band">No hay conexión</p>}
+      </div>
+      <Entry />
+    </>
   );
 }

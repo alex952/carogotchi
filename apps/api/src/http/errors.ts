@@ -1,15 +1,6 @@
 import { type ErrorCode, type ErrorEnvelope, errorStatus } from '@caromagotchi/contracts/errors';
 
-export class ApiError extends Error {
-  override readonly name = 'ApiError';
-
-  constructor(
-    readonly code: ErrorCode,
-    readonly details?: Record<string, unknown>,
-  ) {
-    super(code);
-  }
-}
+export { ApiError } from '../features/api-error';
 
 export function errorResponse(
   code: ErrorCode,

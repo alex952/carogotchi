@@ -11,13 +11,23 @@ export class ApiError extends Error {
   }
 }
 
+type ApiPath = `/api/${string}`;
+
+export function apiGet(path: ApiPath): Promise<unknown> {
+  return send(path);
+}
+
 /** The only way the web sends a `POST`. */
-export async function apiPost(path: `/api/${string}`, body: unknown): Promise<unknown> {
-  const response = await fetch(path, {
+export function apiPost(path: ApiPath, body: unknown): Promise<unknown> {
+  return send(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
+}
+
+async function send(path: ApiPath, init?: RequestInit): Promise<unknown> {
+  const response = await fetch(path, init);
   if (response.ok) return response.json();
 
   // A response from the edge may carry no JSON at all.
@@ -25,3 +35,6 @@ export async function apiPost(path: `/api/${string}`, body: unknown): Promise<un
   if (!envelope.success) throw new ApiError('internal');
   throw new ApiError(envelope.data.error.code, envelope.data.error.details);
 }
+
+export const isApiError = (error: unknown, code: ErrorCode): boolean =>
+  error instanceof ApiError && error.code === code;

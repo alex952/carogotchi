@@ -42,6 +42,8 @@ export interface Call<Input> {
   /** The cookies as they came, for the commands that close what they point to. */
   readonly tokens: AccessTokens;
   readonly now: number;
+  readonly store: Store;
+  readonly peppered: PepperedCrypto;
 }
 
 /** A handler describes its response. Cookies are written only once the command has committed. */
@@ -77,7 +79,7 @@ export async function runRoute(
   ports: PipelinePorts,
 ): Promise<Response> {
   const { method, action, schema } = route;
-  const { store } = ports;
+  const { store, peppered } = ports;
   const request = context.req.raw;
   const now = ports.clock.now();
   const isOperatorRoute = callerOf(action) === 'operator';
@@ -101,7 +103,7 @@ export async function runRoute(
       throw new ApiError(denialReason(actor, action, resource) ?? 'forbidden');
     }
     await renewOnce(access);
-    const call = { input, actor, resource, tokens, now };
+    const call = { input, actor, resource, tokens, now, store, peppered };
     return route.handler({ ...call, reserved: await reserveOnce(call) });
   };
 

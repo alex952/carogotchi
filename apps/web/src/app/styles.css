@@ -1,36 +1,261 @@
-@import "@fontsource/atkinson-hyperlegible/400.css";
-@import "@fontsource/pixelify-sans/700.css";
+@import "@fontsource/pixelify-sans/latin-600.css";
+@import "@fontsource/pixelify-sans/latin-700.css";
+@import "@fontsource/atkinson-hyperlegible/latin-400.css";
+@import "@fontsource/atkinson-hyperlegible/latin-700.css";
 
+/* Tokens of DESIGN.md. Sizes are in rem, so they follow the text size of the system. */
 :root {
   --ink: #2b2233;
+  --mist: #c9bdb8;
   --cream: #fff4e0;
   --paper: #f3dfc1;
+  --sun: #ffd35c;
+  --sea: #2d6a9f;
+  --font-pixel: "Pixelify Sans", "Courier New", monospace;
+  --font-text: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --touch-min: 3rem;
+  --touch-action: 4rem;
+  --screen-max: 26.25rem;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
 }
 
 body {
-  margin: 0;
+  min-height: 100dvh;
   background: var(--paper);
   color: var(--ink);
-  font:
-    400 1rem / 1.5rem "Atkinson Hyperlegible",
-    system-ui,
-    sans-serif;
-}
-
-.placeholder {
-  max-width: 420px;
-  margin: 2rem auto;
-  padding: 1.5rem;
-  background: var(--cream);
-  border: 4px solid var(--ink);
-  border-radius: 8px;
-  box-shadow: 4px 4px 0 var(--ink);
-  text-align: center;
+  font: 400 1rem / 1.5rem var(--font-text);
 }
 
 h1 {
-  font:
-    700 1.75rem / 2rem "Pixelify Sans",
-    "Courier New",
-    monospace;
+  font: 700 1.75rem / 2rem var(--font-pixel);
+  overflow-wrap: anywhere;
+}
+
+/* Its focus only marks where a screen reader and Tab start. */
+main:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 4px solid var(--sea);
+  outline-offset: 2px;
+}
+
+.title {
+  font: 600 1.25rem / 1.5rem var(--font-pixel);
+  overflow-wrap: anywhere;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: var(--screen-max);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+}
+
+.screen-centred {
+  align-items: center;
+  justify-content: center;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Moves to its own line before it breaks. */
+.row > .title {
+  flex: 1 1 6rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  box-shadow: 0 4px 0 var(--ink);
+  color: var(--ink);
+  font: 700 0.875rem / 1rem var(--font-text);
+  cursor: pointer;
+  /* A double tap on a key is two digits, not a zoom. */
+  touch-action: manipulation;
+}
+
+.button:active,
+.button[aria-disabled="true"] {
+  box-shadow: none;
+}
+
+.button:active {
+  transform: translateY(4px);
+}
+
+.button-primary {
+  background: var(--sun);
+}
+
+.button-key {
+  font: 700 1.5rem / 1.5rem var(--font-pixel);
+}
+
+.button-profile {
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 0.75rem;
+}
+
+.button[aria-disabled="true"] {
+  border-style: dashed;
+  background: var(--mist);
+  cursor: default;
+}
+
+.field {
+  width: 100%;
+  min-height: var(--touch-action);
+  border: 4px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  color: var(--ink);
+  /* The text font tells B from 8 and S from 5 better than the pixel one. */
+  font: 700 1.5rem / 1.5rem var(--font-text);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.avatar {
+  display: inline-flex;
+  padding: 4px;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.card {
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.toast,
+.band {
+  padding: 0.5rem 0.75rem;
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 700;
+}
+
+.band-region {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.band {
+  text-align: center;
+}
+
+/* Keeps its place when empty, so the keys do not move under the finger. */
+.notice {
+  min-height: 2.75rem;
+  text-align: center;
+}
+
+.profiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.pin-digits {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.pin-digit {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+}
+
+.pin-digit-on {
+  background: var(--ink);
+}
+
+/* At the bottom, within reach of the thumb. */
+.pin-pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 5rem));
+  grid-auto-rows: minmax(var(--touch-action), auto);
+  justify-content: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-bottom: 0.5rem;
+}
+
+/* With text at 200 % the columns are narrow. */
+.pin-pad > .button {
+  padding: 4px;
+}
+
+/* «0» stays under «8» and «Borrar» under «9». */
+.pin-pad > :nth-child(10) {
+  grid-column: 2;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wobble {
+    animation: wobble 1.8s steps(1) infinite;
+  }
+}
+
+@keyframes wobble {
+  0%,
+  22%,
+  44% {
+    transform: none;
+  }
+  11% {
+    transform: rotate(-6deg);
+  }
+  33% {
+    transform: rotate(6deg);
+  }
 }
