@@ -20,6 +20,15 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Redeeming a code and logging in share it (E01-REQ-33). Each environment counts apart: a
+  // namespace is shared by every Worker of the account that names it.
+  "ratelimits": [
+    {
+      "name": "ENTRY_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 60, "period": 60 }
+    }
+  ],
   "env": {
     // PUBLIC_ORIGIN for preview is passed by CI with `--var`.
     "preview": {
@@ -29,6 +38,13 @@
           "database_name": "caromagotchi-preview",
           "database_id": "349664e2-3013-4666-8135-d139ec26eba3",
           "migrations_dir": "migrations"
+        }
+      ],
+      "ratelimits": [
+        {
+          "name": "ENTRY_LIMITER",
+          "namespace_id": "1002",
+          "simple": { "limit": 60, "period": 60 }
         }
       ]
     }

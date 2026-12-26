@@ -41,6 +41,8 @@ interface MemberSeed {
   pin?: string;
   temporaryPin?: boolean;
   failedCount?: number;
+  /** The instant until which it waits. */
+  lockedUntil?: number;
   /** A retired Member has no PIN. */
   retired?: boolean;
 }
@@ -61,6 +63,7 @@ export async function seedMember(familyId: string, seed: MemberSeed = {}) {
     pin_hmac: retired ? null : await peppered.hashPin({ memberId: id, salt, pin }),
     pin_temporary: seed.temporaryPin ? 1 : 0,
     pin_failed_count: seed.failedCount ?? 0,
+    pin_locked_until: seed.lockedUntil ?? null,
   });
 }
 
@@ -82,15 +85,26 @@ export async function seedDevicePass(
   return { ...row, token };
 }
 
+interface SessionSeed {
+  createdAt?: number;
+  lastUsedAt?: number;
+  pinVerifiedAt?: number;
+}
+
 /** `token` is the value of the `__Host-session` cookie. */
-export async function seedSession(memberId: string, devicePassId: string) {
+export async function seedSession(
+  memberId: string,
+  devicePassId: string,
+  { createdAt = TEST_NOW, lastUsedAt = TEST_NOW, pinVerifiedAt = TEST_NOW }: SessionSeed = {},
+) {
   const token = newToken();
   const row = await insert('sessions', {
     token_hash: await hashToken(token),
     member_id: memberId,
     device_pass_id: devicePassId,
-    last_used_at: TEST_NOW,
-    pin_verified_at: TEST_NOW,
+    created_at: createdAt,
+    last_used_at: lastUsedAt,
+    pin_verified_at: pinVerifiedAt,
   });
   return { ...row, token };
 }

@@ -1,6 +1,7 @@
 import type { Role } from '@caromagotchi/contracts/clan';
 import type { Statement, Store } from '../../store/store';
 import { hashToken } from './crypto';
+import { isSessionAlive } from './session-lifetime';
 
 /** Raw tokens of the access cookies. They may belong to nothing, or to something that expired. */
 export interface AccessTokens {
@@ -26,7 +27,10 @@ export interface Access {
   readonly pass?: DevicePass;
 }
 
-const DEVICE_PASS_UNUSED_MS = 180 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const DEVICE_PASS_UNUSED_MS = 180 * DAY_MS;
+/** Counted back from the last use of the session, not from now (AD-24). */
+const SHARED_DEVICE_WINDOW_MS = 30 * DAY_MS;
 
 /** Read on every request, so a change of role or status applies to the next one. */
 export async function resolveAccess(
@@ -35,14 +39,13 @@ export async function resolveAccess(
   now: number,
 ): Promise<Access> {
   const [session, pass] = await Promise.all([
-    tokens.session ? readSession(store, tokens.session) : undefined,
+    tokens.session ? readSession(store, tokens.session, now) : undefined,
     tokens.device ? readPass(store, tokens.device, now) : undefined,
   ]);
   return { session, pass };
 }
 
-/** How long a session lasts arrives with story 1.4. */
-async function readSession(store: Store, token: string): Promise<Access['session']> {
+async function readSession(store: Store, token: string, now: number): Promise<Access['session']> {
   const [row] = await store.query<{
     id: string;
     member_id: string;
@@ -50,24 +53,37 @@ async function readSession(store: Store, token: string): Promise<Access['session
     role: Role;
     pin_temporary: number;
     pin_verified_at: number;
+    created_at: number;
+    last_used_at: number;
+    device_members: number;
   }>(
     `SELECT sessions.id, sessions.member_id, sessions.pin_verified_at,
-            members.family_id, members.role, members.pin_temporary
+            sessions.created_at, sessions.last_used_at,
+            members.family_id, members.role, members.pin_temporary,
+            (SELECT COUNT(*) FROM device_pass_members
+             WHERE device_pass_members.device_pass_id = sessions.device_pass_id
+               AND device_pass_members.last_entered_at >= sessions.last_used_at - ?
+            ) AS device_members
      FROM sessions
      JOIN members ON members.id = sessions.member_id
      WHERE sessions.token_hash = ? AND members.status = 'active'`,
-    [await hashToken(token)],
+    [SHARED_DEVICE_WINDOW_MS, await hashToken(token)],
   );
-  return (
-    row && {
-      id: row.id,
-      memberId: row.member_id,
-      familyId: row.family_id,
-      role: row.role,
-      mustChoosePin: row.pin_temporary === 1,
-      pinVerifiedAt: row.pin_verified_at,
-    }
-  );
+  if (!row) return;
+  const life = {
+    createdAt: row.created_at,
+    lastUsedAt: row.last_used_at,
+    deviceMembers: row.device_members,
+  };
+  if (!isSessionAlive(life, now)) return;
+  return {
+    id: row.id,
+    memberId: row.member_id,
+    familyId: row.family_id,
+    role: row.role,
+    mustChoosePin: row.pin_temporary === 1,
+    pinVerifiedAt: row.pin_verified_at,
+  };
 }
 
 async function readPass(store: Store, token: string, now: number): Promise<Access['pass']> {

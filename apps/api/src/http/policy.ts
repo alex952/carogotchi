@@ -58,6 +58,12 @@ const withSession: Rule = {
   },
 };
 
+/** Refused to everybody: the row is here so that story 1.4 can test the rule of the recent PIN. */
+const notYet: Rule = {
+  caller: 'session',
+  denial: (actor) => (actor.kind === 'anonymous' ? 'unauthenticated' : 'forbidden'),
+};
+
 /** The exception to `withSession`: what the web needs in order to ask for the new PIN. */
 const withSessionOfAnyPin: Rule = {
   caller: 'session',
@@ -84,6 +90,8 @@ const rules = {
   'me.choosePin': withTemporaryPin,
   // Its route comes with story 1.2.
   'me.updateProfile': withSession,
+  // Its route comes with story 1.2.
+  'families.create': notYet,
 } satisfies Record<string, Rule>;
 
 export type Action = keyof typeof rules;

@@ -1,0 +1,140 @@
+# Contracts for the test track – story 1.4
+
+What the acceptance tests of story 1.4 can use without reading `src`. It adds to [CONTRACTS-1.5.md](./CONTRACTS-1.5.md), which still holds. The rules are in `arch-epic-entrar-en-el-clan.md` and the shapes in `contract.yaml`. Items marked **PINNED** are not written in the design: this file fixes them so that both tracks agree. Items marked **OPEN** wait for an answer: do not write a test that depends on one.
+
+At the contracts commit the tables, the seams and the real limiter exist, but nothing waits, blocks, expires, rejects a weak PIN or writes to the two new tables.
+
+## Where things are
+
+| Need                                          | Import                                                                         |
+| --------------------------------------------- | ------------------------------------------------------------------------------ |
+| Durations, `Role`, the ladder as data         | `SECOND`, `MINUTE`, `HOUR`, `consequenceOf` from `../support/pin-session`      |
+| Fail a PIN n times, moving the clock          | `failPin(browser, member, pin, times)` from `../support/pin-session`           |
+| Clock of a browser                            | `clockOf(browser).advance(ms)` from `../support/pin-session`                   |
+| Member with failures or in a wait             | `seedMember(familyId, { role, failedCount, lockedUntil })` from `support/seed` |
+| Session of any age                            | `seedSession(memberId, passId, { createdAt, lastUsedAt, pinVerifiedAt })`      |
+| Another Member who entered with a pass        | `seedEntry(passId, memberId, lastEnteredAt)` from `../support/pin-session`     |
+| Read `security_events`, `device_pass_members` | `securityEvents()`, `devicePassMembers()` from `../support/pin-session`        |
+| Refuse one client, or all                     | `limiter.refused.add(key)`, `limiter.allow = false`                            |
+| Shapes of `details`                           | `pinLockedDetailsSchema`, `rateLimitedDetailsSchema` (`contracts/auth`)        |
+| Texts of the screens                          | `LABELS` from `e2e/support/labels.ts`                                          |
+
+New tests go in `apps/api/test/pin-session/` (Vitest already includes it) and `e2e/specs/pin-session.spec.ts`. `resetDatabase` and `snapshot` cover the two new tables.
+
+`failPin` starts from a profile without failures. It returns every answer and leaves the clock at the instant of the last failure. A blocked state is seeded with `failedCount: 10` and no `lockedUntil`.
+
+## Routes
+
+The story adds none. `POST /api/me/pin/verify` belongs to story 1.2. A session opened by login has a recent PIN for 10 minutes, so E01-REQ-62 needs no other route.
+
+For E01-REQ-62, register a test route with the action `families.create` (`Route` from `../support/seams`, `buildApp({ routes })`). **PINNED**: it is the first action with a recent PIN in the permissions matrix.
+
+| Caller                                       | Answer                                |
+| -------------------------------------------- | ------------------------------------- |
+| No session                                   | `unauthenticated` 401                 |
+| `member` or `family_admin`, whatever the PIN | `forbidden` 403                       |
+| `clan_admin`, PIN 10 minutes old or less     | The handler runs                      |
+| `clan_admin`, PIN older than 10 minutes      | `pin_required` 403, without `details` |
+
+Until step 3b lands, the action is refused to everybody.
+
+## The ladder
+
+| Failures in a row | `member`, `family_admin`       | `clan_admin`                    |
+| ----------------- | ------------------------------ | ------------------------------- |
+| 1 to 4            | Nothing                        | Nothing                         |
+| 5                 | Wait of 15 minutes (900 s)     | Wait of 15 minutes (900 s)      |
+| 6, 7, 8, 9        | Wait of 60 minutes (3600 s)    | Wait of 60 minutes (3600 s)     |
+| 10                | Blocked until the PIN is reset | Wait of 24 hours (86400 s)      |
+| 11 and more       | Cannot happen                  | Wait of 24 hours after each one |
+
+- The count is `members.pin_failed_count` and the end of the wait `members.pin_locked_until`. Blocked is a count of 10 with `pin_locked_until` `NULL` and a role other than `clan_admin`.
+- The wait is over at the very instant `pin_locked_until`: an attempt at that instant is evaluated.
+- The count does not go down with time. Only a right PIN, or a reset, sets it to 0, and always with `pin_locked_until` to `NULL`.
+- `retryAfterSeconds` is the time left in seconds, rounded up.
+- The attempt is counted, and its wait set, before the PIN is checked. Of several at once, the ones that find the wait answer `pin_locked`, even with the right PIN.
+
+## Answers of login
+
+| Situation                                           | Status and code       | `details`                                      |
+| --------------------------------------------------- | --------------------- | ---------------------------------------------- |
+| Wrong PIN, failures 1 to 4                          | 401 `pin_incorrect`   | None                                           |
+| Wrong PIN that starts a wait, or any PIN during one | 423 `pin_locked`      | `{ "reason": "wait", "retryAfterSeconds": n }` |
+| Failure 10, or any PIN while blocked, of a `member` | 423 `pin_locked`      | `{ "reason": "reset", "resetBy": "family" }`   |
+| The same, of a `family_admin`                       | 423 `pin_locked`      | `{ "reason": "reset", "resetBy": "clan" }`     |
+| Unknown, retired or of another Family               | 404 `not_found`       | None; nothing is counted                       |
+| No valid pass                                       | 401 `unauthenticated` | None                                           |
+| Over the limit per IP address                       | 429 `rate_limited`    | `{ "retryAfterSeconds": 60 }`                  |
+
+During a wait or a block nothing is counted and no row of `members` changes. The pass is renewed all the same (step 7 of «Orden de una petición»): compare with `snapshotExceptPassRenewal`, which also leaves its `last_used_at` in place while the clock does not move.
+
+## Weak PIN
+
+`POST /api/me/pin/choose` with a weak PIN answers 422 `pin_too_weak` without `details`, counts no failure and changes nothing. A temporary PIN is drawn again when it is weak.
+
+| Kind       | Fixed by the design                                                |
+| ---------- | ------------------------------------------------------------------ |
+| Repetition | The same digit four times                                          |
+| Sequence   | Up or down one by one: `1234`, `4321`                              |
+| Year       | `1900` to `2099`                                                   |
+| Common     | At least `1212`, `1122`, `1313`, `2580`, `0852`, `6969` and `1004` |
+
+- **PINNED**: `state_changed` (the PIN is not temporary) comes before `pin_too_weak`, because the policy comes before the command.
+- **OPEN**: the rest of the common list, and whether `7890` and `0987` are sequences. Strong PINs that are safe in tests: `4071`, `6284`, `8305` and `7392`.
+
+## Sessions and cookies
+
+| Limit                   | Value                              | Valid                 | Expired             |
+| ----------------------- | ---------------------------------- | --------------------- | ------------------- |
+| Unused, personal device | 90 days since `last_used_at`       | 90 days minus 1 ms    | 90 days exactly     |
+| Unused, shared device   | 30 minutes since `last_used_at`    | 30 minutes minus 1 ms | 30 minutes exactly  |
+| Age, any device         | 365 days since `created_at`        | 365 days minus 1 ms   | 365 days exactly    |
+| Recent PIN              | 10 minutes since `pin_verified_at` | 10 minutes exactly    | 10 minutes and 1 ms |
+
+- A device is shared when its pass has 2 or more rows in `device_pass_members` with `last_entered_at >= sessions.last_used_at - 30 days`. It counts back from the last use of the session, not from now, and exactly 30 days counts.
+- Login writes the row of its Member and pass, or updates `last_entered_at`, in the batch that opens the session.
+- An expired session answers 401 `unauthenticated` without `details`, like one that does not exist. The cookies and their `Max-Age` do not change.
+- A request with `X-Refresh: auto` renews neither the session nor the pass. Any other authorised request renews both. **PINNED**: only the exact value `auto` counts.
+- Inheriting the history of an annulled or released pass (E01-REQ-132) is of story 1.2. In 1.4 a new pass starts without rows.
+
+## Security record
+
+| `type`                 | When                                             | `member_id`    | `family_id`      | `device_pass_id` |
+| ---------------------- | ------------------------------------------------ | -------------- | ---------------- | ---------------- |
+| `pin_wait_started`     | Each failure that starts a wait, of 24 hours too | The profile    | Its Family       | The pass         |
+| `pin_blocked`          | Failure 10 of whoever is not the clan admin      | The profile    | Its Family       | The pass         |
+| `clan_bootstrapped`    | `operator.bootstrap`                             | The clan admin | The first Family | `NULL`           |
+| `clan_admin_pin_reset` | `operator.resetClanAdmin`                        | The clan admin | Its Family       | `NULL`           |
+
+`occurred_at` is the instant of the request. An attempt during a wait or a block records nothing, nor does one that the operator route refuses. **PINNED**: `member_id` of `clan_bootstrapped` is the clan admin just created. **OPEN**: whether a rescue with `issueFamilyCode` also records the code; its type `family_code_issued` belongs to story 1.2.
+
+## Limit per IP address
+
+- 60 requests a minute for each client, `redeem` and `login` together (**PINNED**: one counter for both), whether they succeed or not. Request 61 answers 429.
+- It comes after `Origin` and before the schema, the pass and the profile. A request refused by `Origin` does not count.
+- The key is the address that Cloudflare gives in `CF-Connecting-IP`, and `unknown` without it. In tests it is the header `CLIENT_HEADER`, or `test-client`. No table and no log holds it.
+- `FakeLimiter` does not count to 60: it refuses what the test tells it to. The real binding is `ENTRY_LIMITER`. Locally it is a simulation, which counts in fixed minutes of the clock of the machine, not in those of `TestClock`.
+- The browser tests go through the real binding, and together they pass the limit. Call `useOwnAddress` (`e2e/support/client.ts`) in a `beforeEach`, as `entry.spec.ts` does, so that each test counts apart. Locally the Worker accepts the `CF-Connecting-IP` that a client sends.
+
+## Screens
+
+Found by role and text. The messages about a PIN or a code go in the live region of the screen (`role="status"`), between the title and the pad.
+
+| State              | Screen                                | Text                                 | The rest                                                                   |
+| ------------------ | ------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------- |
+| Wrong PIN          | «Escribe tu PIN»                      | «Prueba otra vez»                    | Icon «✕», empty pad                                                        |
+| Wait of 15 minutes | «Escribe tu PIN»                      | «Prueba en 15 minutos»               | Pad disabled, no countdown                                                 |
+| Wait of 60 minutes | «Escribe tu PIN»                      | «Prueba en 60 minutos»               | Same                                                                       |
+| Wait of 24 hours   | «Escribe tu PIN»                      | «Prueba en 24 horas»                 | Same                                                                       |
+| Blocked, `family`  | «Escribe tu PIN»                      | «PIN bloqueado. Pide uno nuevo.»     | Pad disabled                                                               |
+| Blocked, `clan`    | «Escribe tu PIN»                      | «Pide ayuda a quien lleva el clan»   | Pad disabled                                                               |
+| `rate_limited`     | «Código de Familia», «Escribe tu PIN» | «Vas muy deprisa. Espera un minuto.» | Not a wrong PIN                                                            |
+| `pin_too_weak`     | «Elige un PIN nuevo»                  | «Muy fácil. Elige otro.»             | Icon «!», empty pad, back to the first writing                             |
+| Expired session    | Any                                   | None of its own                      | «Escribe tu PIN» of the same profile, and after it the screen it came from |
+
+- Opening the PIN screen always shows the normal pad and asks nothing about the lock: the message comes with the answer to an attempt.
+- A 403 or 429 of `/api` without the error envelope is `rate_limited` for the web. A 403 with the envelope keeps its code.
+- An expired session: `GET /api/me` answers `unauthenticated`, then `GET /api/profiles`. If the last profile is in the list, its PIN; if not, «Elegir perfil»; without a pass, «Código de Familia».
+- A pad is disabled when its keys carry `aria-disabled="true"`.
+- **OPEN**: the text when part of a wait has passed (an attempt with 14 minutes, 40 seconds or 23 hours left); whether «Pide ayuda…» replaces or follows «PIN bloqueado…»; when a disabled pad works again without leaving the screen; whether the pad is disabled after `rate_limited`.
+- Casa is the only screen with a session in this story, so it is the only one to come back to.

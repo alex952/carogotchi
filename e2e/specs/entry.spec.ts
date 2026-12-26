@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { type Credentials, freshClanAdmin } from '../support/clan';
+import { useOwnAddress } from '../support/client';
 import {
   chooseTwice,
   codeField,
@@ -19,6 +20,8 @@ import {
   watchConsole,
 } from '../support/entry';
 import { LABELS } from '../support/labels';
+
+test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
 
 const sessionCookie = async (page: Page) =>
   (await page.context().cookies()).find((c) => c.name === '__Host-session');

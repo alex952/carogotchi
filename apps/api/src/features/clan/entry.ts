@@ -3,8 +3,9 @@ import type { AvatarId, Role } from '@caromagotchi/contracts/clan';
 import { RetryableStoreError, type Statement, type Store } from '../../store/store';
 import { ApiError } from '../api-error';
 import type { AccessTokens, DevicePass } from './access';
-import { hashToken, newPinSalt, newToken, type PepperedCrypto } from './crypto';
+import { hashToken, isWeakPin, newPinSalt, newToken, type PepperedCrypto } from './crypto';
 import { normaliseFamilyCode } from './family-code';
+import type { PinLockState } from './pin-lockout';
 
 interface Services {
   readonly store: Store;
@@ -74,20 +75,29 @@ export async function listProfiles(store: Store, familyId: string): Promise<Prof
 /**
  * Counts the attempt before the PIN is checked, so that simultaneous ones cannot share a count.
  * With the one for the PIN inside a session, the only write outside `commitBatch` (AD-23).
- * Story 1.4 adds the waits and the lock to this statement.
+ * Story 1.4 adds the waits and the lock to this statement, and `pinLockOf` reads what it returns.
  */
 export async function reservePinAttempt(
   store: Store,
   { familyId }: DevicePass,
   memberId: string,
-): Promise<void> {
-  const reserved = await store.query(
+): Promise<PinLockState> {
+  const [reserved] = await store.query<{
+    role: Role;
+    pin_failed_count: number;
+    pin_locked_until: number | null;
+  }>(
     `UPDATE members SET pin_failed_count = pin_failed_count + 1, version = version + 1
      WHERE id = ? AND family_id = ? AND status = 'active'
-     RETURNING id`,
+     RETURNING role, pin_failed_count, pin_locked_until`,
     [memberId, familyId],
   );
-  if (reserved.length === 0) throw new ApiError('not_found');
+  if (!reserved) throw new ApiError('not_found');
+  return {
+    role: reserved.role,
+    failedCount: reserved.pin_failed_count,
+    lockedUntil: reserved.pin_locked_until,
+  };
 }
 
 /** Runs after `reservePinAttempt`. Every attempt reads the PIN again: it may have changed. */
@@ -161,6 +171,7 @@ export async function choosePin(
   if (!member || !tokens.session || member.pin_temporary !== 1) {
     throw new RetryableStoreError('The temporary PIN is gone');
   }
+  if (isWeakPin(newPin)) throw new ApiError('pin_too_weak');
 
   const salt = newPinSalt();
   const pinHmac = await peppered.hashPin({ memberId, salt, pin: newPin });
