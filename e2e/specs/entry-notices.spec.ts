@@ -287,6 +287,31 @@ test.describe('the line of an expired session', () => {
     expect(watch.errors).toEqual([]);
   });
 
+  test('E01-REQ-155: stays while an answer is awaited, and «No ha podido ser» takes its place', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await expiredOnCasa(page);
+    let fail = () => {};
+    const failed = new Promise<void>((resolve) => {
+      fail = resolve;
+    });
+    await page.route(`**${LOGIN}`, async (route) => {
+      await failed;
+      await route.abort();
+    });
+
+    await typePin(page, wrongPin());
+
+    await expect(message(page, LABELS.loading)).toBeVisible();
+    await expect(expiredLine(page)).toBeVisible();
+    await expectAbove(expiredLine(page), page.getByText(LABELS.loading));
+
+    fail();
+    await expect(message(page, LABELS.actionFailed)).toBeVisible();
+    await expect(expiredLine(page)).toHaveCount(0);
+  });
+
   test('E01-REQ-155: absent after a reload, on the list and on the pad of the profile', async ({
     page,
   }) => {
@@ -331,6 +356,19 @@ test.describe('the line of an expired session', () => {
         await expect(eraseKey(page)).toBeVisible();
         await expect(expiredLine(page), name).toHaveCount(0);
       }
+    });
+
+    test('E01-REQ-155: absent when the browser goes forward to the pad again', async ({ page }) => {
+      await page.clock.install();
+      await expiredOnCasa(page);
+      await page.goBack();
+      await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
+
+      await page.goForward();
+
+      await expect(heading(page, LABELS.writePin)).toBeVisible();
+      await expect(eraseKey(page)).toBeVisible();
+      await expect(expiredLine(page)).toHaveCount(0);
     });
   });
 
@@ -485,6 +523,50 @@ test.describe('choosing a PIN', () => {
       await expectNoSidewaysScroll(page);
     });
   }
+});
+
+test.describe('where a screen opens', () => {
+  test('E01-REQ-97, E01-REQ-156: at 320 px with text at 200 % each step starts at its top, also going back and forward', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await doubleTextSize(page);
+    const expectTop = (where: string) =>
+      expect.poll(() => page.evaluate(() => window.scrollY), { message: where }).toBe(0);
+    const scrollDown = async () => {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    };
+    const pin = pinOtherThan(credentials.temporaryPin);
+
+    await reachPinPad(page, credentials);
+    await expectTop('the pad of the entry');
+    await scrollDown();
+    await page.goBack();
+    await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
+    await page.goForward();
+    await expect(eraseKey(page)).toBeVisible();
+    // By itself, the browser scrolls to where the person left it, a moment after the step is shown.
+    await page.waitForTimeout(300);
+    await expectTop('the pad again, with the forward of the browser');
+    await scrollDown();
+    await page.keyboard.type(credentials.temporaryPin);
+    await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
+    await expectTop('the first writing');
+    await expect(heading(page, LABELS.chooseNewPin)).toBeInViewport({ ratio: 1 });
+    await expect(hint(page)).toBeInViewport({ ratio: 1 });
+
+    await scrollDown();
+    await page.keyboard.type(pin);
+    await expect(page.getByText(LABELS.repeatPin, { exact: true })).toBeVisible();
+    await expectTop('the second writing');
+
+    await scrollDown();
+    await page.goBack();
+    await expect(page.getByText(LABELS.repeatPin, { exact: true })).toHaveCount(0);
+    await expectTop('back at the first writing');
+    await expect(hint(page)).toBeInViewport({ ratio: 1 });
+  });
 });
 
 test.describe('without connection', () => {

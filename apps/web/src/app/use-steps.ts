@@ -33,6 +33,14 @@ export function useSteps<Step>(first: Step, mayMove: (from: Step, to: Step) => b
     moves.current = moves.current.then(go);
   }, []);
 
+  // The browser would put each entry back where it was scrolled to, after we show its step.
+  useLayoutEffect(() => {
+    history.scrollRestoration = 'manual';
+  }, []);
+
+  // Like any page that opens, a step starts at its top and not where the one before was scrolled to.
+  useLayoutEffect(() => window.scrollTo(0, 0), [step]);
+
   useLayoutEffect(() => {
     const move = () => {
       const to = depthHere();
