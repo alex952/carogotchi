@@ -11,6 +11,8 @@ export default defineConfig({
   testDir: './specs',
   forbidOnly: !!process.env.CI,
   retries: 0,
+  // One local database: the entry journey resets the PIN of the only clan admin.
+  workers: 1,
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL, locale: 'es-ES', trace: 'retain-on-failure' },
   projects: [
