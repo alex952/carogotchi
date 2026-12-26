@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.1.0
+version: 1.1.1
 category: delivery
 status: final
 created: "2026-12-26"
@@ -34,7 +34,7 @@ companions:
 - [Component and state flows](#component-and-state-flows) – estados, comandos y carreras
 - [Invariants and decisions](#invariants-and-decisions) – AD-23 a AD-31, secretos, tiempo y amenazas
 - [Spine impact and deferred](#spine-impact-and-deferred) – contradicciones, registro y lo aplazado
-- [Open questions](#open-questions) – una pregunta, no bloquea hasta la historia 1.3
+- [Open questions](#open-questions) – una pregunta, ya respondida
 - [Assumptions](#assumptions) – lo que nadie había fijado
 
 ## Context and inherited spine
@@ -625,7 +625,7 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 | `__Host-session` | `Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=31536000` |
 | `__Host-device` | `Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=34560000`; se vuelve a enviar en cada entrada |
 
-La caducidad real la decide el servidor. 400 días es el [máximo que admite Chrome](https://developer.chrome.com/blog/cookie-max-age-expires). La cookie de un pase anulado o liberado no se borra: hace falta para heredar el historial. En local, `Secure` [admite `http://localhost`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie); no se ha comprobado en un navegador que valga también para el prefijo `__Host-`, y el paso 0 de 1.5 lo comprueba.
+La caducidad real la decide el servidor. 400 días es el [máximo que admite Chrome](https://developer.chrome.com/blog/cookie-max-age-expires). La cookie de un pase anulado o liberado no se borra: hace falta para heredar el historial. En local, `Secure` [admite `http://localhost`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie); con el prefijo `__Host-` vale en Chromium y Firefox, pero WebKit descarta esas cookies sobre `http://localhost`. Se acepta: el desarrollo local y las pruebas automáticas en navegador usan Chromium o Firefox y Safari se comprueba en `preview`.
 
 ### Amenazas
 
@@ -667,7 +667,7 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 
 ## Open questions
 
-- **Retirar a un Miembro ya retirado.** E01-REQ-109 pide `state_changed`; E01-REQ-110 pide `not_found` para toda acción sobre un retirado salvo reactivar. La columna repite el choque entre AD-20 y AD-11. Valor de trabajo: `state_changed` solo en `member.retire` y solo para quien podría gestionar a ese Miembro; `not_found` en lo demás. Lo cierra el product owner antes del paso 0 de 1.3. No bloquea 1.5, 1.4 ni 1.2.
+- **Retirar a un Miembro ya retirado – respondida el 2026-12-26 por el product owner.** `member.retire` responde `state_changed` a quien podría gestionar a ese Miembro y `not_found` a los demás (ajusta E01-REQ-109 y E01-REQ-110).
 
 ## Assumptions
 
@@ -682,4 +682,4 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 - **A-E01-9 – Cambio al mismo rol:** responde `state_changed` y no cierra sesiones.
 - **A-E01-10 – Uso del pase:** toda petición que renueva la sesión renueva también el pase vigente.
 - **A-E01-11 – Listas sin cursor:** con 20 a 40 Miembros, `LIMIT 100` basta y se aparta de la convención de 20 por página.
-- **A-E01-12 – Rescate con código:** el operador puede pedir también un código nuevo. AD-12 reserva los códigos al Administrador del Clan, pero el operador ya emite el primero en el arranque. Conviene que el product owner lo confirme.
+- **A-E01-12 – Rescate con código:** el operador puede pedir también un código nuevo. AD-12 reserva los códigos al Administrador del Clan, pero el operador ya emite el primero en el arranque. Confirmado por el product owner el 2026-12-26.

@@ -9,7 +9,7 @@ baseline_revision: "dfee4d379c858815d570fdd432c887e0afd9e922"
 
 # Story 1.1 – build result
 
-Built, and every local gate passes. Not verified by a person: `done` belongs to the user or the orchestrator, after the human steps below. Nothing is committed. No Cloudflare or GitHub resource exists yet.
+Built, and every local gate passes. Not verified by a person: `done` belongs to the user or the orchestrator, after the human steps below. Story 1.1 was committed as `0f7aa42` on `epic/e01-entrar-en-el-clan`. No Cloudflare or GitHub resource exists yet.
 
 Local URL: `http://localhost:5173` (`pnpm dev`). Built output: `http://localhost:4173` (`pnpm preview`).
 

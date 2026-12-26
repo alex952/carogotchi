@@ -56,7 +56,7 @@ El operador arranca el Clan y su Administrador entra desde el móvil con código
 - **E01-REQ-142 – Entrada solo con pase:** IF llega un inicio de sesión sin un pase de dispositivo vigente, THEN el Sistema deberá rechazarlo y la web deberá volver a «Código de Familia».
 - **E01-REQ-144 – Pepper fuera de los datos:** El Sistema deberá guardar `AUTH_PEPPER` solo en los secretos del Worker y en el gestor de contraseñas de quien mantiene el juego.
 - **E01-REQ-145 – Comparación constante:** El Sistema deberá comparar el HMAC del PIN en tiempo constante.
-- **E01-REQ-151 – Datos inventados en `preview`:** WHEN la integración continua recrea la base D1 de `preview`, la integración continua deberá cargar en ella datos inventados.
+- **E01-REQ-151 – Datos inventados en `preview`:** WHEN el operador ejecuta el comando de siembra tras arrancar el Clan en `preview`, el comando de siembra deberá cargar Familias y Miembros inventados.
 
 ## Invariants & Boundaries
 
@@ -80,7 +80,7 @@ El operador arranca el Clan y su Administrador entra desde el móvil con código
 | E01-REQ-144, 145, 23, 24, 26, 27, 83 | Contador sembrado distinto de cero; PIN temporal; dos escrituras distintas y una válida; inspeccionar D1, repositorio y código | Solo deja elegir PIN; «No son iguales»; entra con el contador a 0; D1 sin PIN ni pepper; comparación en tiempo constante | Pruebas de API y app en móvil |
 | E01-REQ-35, 88, 89, 90, 91 | Entrar, inspeccionar cookies, D1 y almacenamiento; cambiar rol y estado en D1 con la sesión abierta; «Salir» | Cookies `__Host-`; solo hash; sin tokens en `localStorage`; la petición siguiente refleja el cambio; conserva el pase | Pruebas de API e inspección |
 | E01-REQ-39, 41, 94, 95, 96, 98, 99 | Recorrido en móvil y teclado, sin red, con respuesta lenta y con error forzado | Pantallas de `EXPERIENCE.md`, sin regresión de la CSP ni de los registros de la historia 1 | Humo de Playwright e inspección |
-| E01-REQ-151 | Pull request correcta, con las tablas de dominio migradas | La D1 de `preview` queda recreada y con datos inventados, ninguno real | Ejecución de CI y consulta a D1 |
+| E01-REQ-151 | `preview` desplegado y migrado por la CI, Clan arrancado a mano y comando de siembra | La D1 de `preview` queda con datos inventados, ninguno real; la CI no arranca el Clan ni publica credenciales | Ejecución del comando de siembra y consulta a D1 |
 
 Verify: En preview, tras el arranque, el Administrador del Clan canjea el código en un móvil, cambia su PIN temporal, sale y vuelve a entrar.
 
@@ -100,7 +100,8 @@ Verify: En preview, tras el arranque, el Administrador del Clan canjea el códig
 ## Notes
 
 - Comprobación adicional (riesgo alto): revisión de seguridad del diff de autenticación y sesión antes de fusionar.
-- Pasos de persona (`hitl`): secretos `AUTH_PEPPER` y `OPERATOR_TOKEN` en `preview`.
+- Pasos de persona (`hitl`): secreto `AUTH_PEPPER` en `preview` antes de abrir la pull request; `OPERATOR_TOKEN` solo durante el arranque del Clan, y borrarlo después; comando de siembra; prueba en un móvil y en Safari sobre `preview`.
 - Assumption: en E01 la pantalla tras entrar es una Casa provisional con la cabecera; la barra de 5 pestañas llega con las épicas que la llenan.
 - Assumption: hay 8 avatares predefinidos hechos con la paleta de DESIGN.md.
-- Provisional, pendiente de confirmación del product owner: para E01-REQ-151 la CI hace el arranque real del operador en `preview` con el token exclusivo de `preview`, después inserta los datos inventados y escribe las credenciales de un solo uso en el resumen del job; así no hace falta un arranque manual, que con un Clan ya creado se rechaza (E01-REQ-08). Producción se arranca siempre a mano (Decision en la épica).
+- La CI no arranca el Clan ni tiene el token de operador: solo despliega y migra la D1 recreada. El operador arranca el Clan a mano y después ejecuta el comando de siembra (E01-REQ-151). Producción se arranca también a mano (Decision en la épica).
+- WebKit descarta las cookies `__Host-` sobre `http://localhost`: en local se prueba con Chromium o Firefox y Safari se comprueba en `preview`.

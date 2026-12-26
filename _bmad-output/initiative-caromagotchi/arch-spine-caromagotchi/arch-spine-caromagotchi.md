@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.0
+version: 1.4.1
 category: delivery
 status: final
 created: "2026-12-26"
@@ -385,6 +385,8 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
 
 **Enmienda de E01** ([AD-24 de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#ad-24--el-dispositivo-compartido-se-mide-desde-el-último-uso-de-la-sesión)): los 30 días de un dispositivo compartido se cuentan desde el último uso de la sesión, no desde el instante actual.
 
+**Enmienda de E01, confirmada por el product owner:** WebKit descarta las cookies `__Host-` sobre `http://localhost` sin TLS y se acepta; el desarrollo local y las pruebas automáticas en navegador usan Chromium o Firefox y Safari se comprueba en `preview`.
+
 ### AD-15 – Arranque y rescate por el operador
 
 - **Binds:** E01
@@ -396,7 +398,7 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
   - El primer Administrador de cada Familia crea su perfil con el código como Miembro. Después, el Administrador del Clan lo designa (A-14 del PRD).
 - **Why:** un perfil de administrador sin PIN esperando dueño podría reclamarlo cualquiera que tenga el código.
 
-**Enmienda de E01, provisional, pendiente de confirmación del product owner** ([A-E01-12 de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#assumptions)): `reset-clan-admin` puede emitir además un Código de Familia (`issueFamilyCode`), como excepción de emergencia a AD-12.
+**Enmienda de E01, confirmada por el product owner** ([A-E01-12 de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#assumptions)): `reset-clan-admin` puede emitir además un Código de Familia (`issueFamilyCode`), como excepción de emergencia a AD-12.
 
 ### AD-16 – Datos personales mínimos también en registros
 
