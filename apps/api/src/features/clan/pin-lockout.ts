@@ -3,23 +3,23 @@ import type { Role } from '@caromagotchi/contracts/clan';
 
 const MINUTE_MS = 60 * 1000;
 
+/** The wait that a failure starts, by its number in a row (AD-13). The first four start none. */
+export const PIN_WAIT_MS = {
+  fifth: 15 * MINUTE_MS,
+  sixthToNinth: 60 * MINUTE_MS,
+  /** For the clan admin only: anybody else is blocked. */
+  fromTenth: 24 * 60 * MINUTE_MS,
+} as const;
+
 /** Failures in a row that block a profile until its PIN is reset. The clan admin only waits. */
 const BLOCKING_FAILURES = 10;
 
-/** What a reservation leaves in the row of the Member (AD-23). */
+/** What the row of a Member says about its PIN. */
 export interface PinLockState {
   readonly role: Role;
-  /** Failures in a row, the reserved attempt included. */
+  /** Failures in a row, with the attempt that is being checked. */
   readonly failedCount: number;
   readonly lockedUntil: number | null;
-}
-
-/** The wait that the failure number `failedCount` starts, in milliseconds; `null` if it starts none. */
-export function waitAfterFailure(role: Role, failedCount: number): number | null {
-  if (failedCount < 5) return null;
-  if (failedCount === 5) return 15 * MINUTE_MS;
-  if (failedCount < BLOCKING_FAILURES) return 60 * MINUTE_MS;
-  return role === 'clan_admin' ? 24 * 60 * MINUTE_MS : null;
 }
 
 /** The `details` of `pin_locked`, or `null` when the profile accepts an attempt. */

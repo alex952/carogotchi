@@ -192,9 +192,11 @@ describe('device pass', () => {
     const { app, cookie, login } = await redeemed();
     const session = cookieOf(await login());
 
-    app.clock.advance(179 * DAY);
-    expect((await app.request('/api/me', { headers: { cookie: session } })).status).toBe(200);
-    app.clock.advance(179 * DAY);
+    // More than the 180 days of the pass, and never the 90 of the session.
+    for (let visit = 0; visit < 3; visit += 1) {
+      app.clock.advance(89 * DAY);
+      expect((await app.request('/api/me', { headers: { cookie: session } })).status).toBe(200);
+    }
 
     expect((await app.request('/api/profiles', { headers: { cookie } })).status).toBe(200);
   });

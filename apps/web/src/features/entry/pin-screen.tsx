@@ -6,7 +6,9 @@ import { BackButton } from '../../app/button';
 import { ErrorCard, FailureToast, Notice, RetryButton } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
+import { usePause } from '../../app/use-pause';
 import { PinPad } from './pin-pad';
+import { type PinStop, PinStopNotice, pinStopOf } from './pin-stop';
 
 interface PinScreenProps {
   readonly profile: Profile;
@@ -27,9 +29,11 @@ export function PinScreen({
   onEntered,
   onRejected,
 }: PinScreenProps) {
-  const [wrongs, setWrongs] = useState(0);
+  /** PINs that were refused, for whatever reason: each one empties the pad. */
+  const [refusals, setRefusals] = useState(0);
   const [wrong, setWrong] = useState(false);
-  const { busy, slow, failed, run, retry, dismiss } = useAction();
+  const { reason: stop, pause } = usePause<PinStop>();
+  const { busy, slow, failed, error, run, retry, dismiss } = useAction();
 
   // A login that never answers must not lock the person in.
   const held = busy && !slow;
@@ -48,9 +52,11 @@ export function PinScreen({
       if (isApiError(error, 'unauthenticated', 'not_found')) {
         return onRejected();
       }
-      if (!isApiError(error, 'pin_incorrect')) throw error;
-      setWrongs((count) => count + 1);
-      setWrong(true);
+      const stopped = pinStopOf(error);
+      if (stopped) pause(...stopped);
+      else if (isApiError(error, 'pin_incorrect')) setWrong(true);
+      else throw error;
+      setRefusals((count) => count + 1);
       return;
     }
     onEntered(me);
@@ -69,13 +75,14 @@ export function PinScreen({
     >
       <Notice>
         {wrong && <ErrorCard>Prueba otra vez</ErrorCard>}
-        {failed && <FailureToast />}
+        {stop && <PinStopNotice stop={stop} />}
+        {failed && <FailureToast error={error} />}
         {busy && <p>Un momento…</p>}
       </Notice>
       {(failed || slow) && <RetryButton onRetry={retry} />}
       <PinPad
-        round={wrongs}
-        disabled={busy}
+        round={refusals}
+        disabled={busy || !!stop}
         onEdit={() => {
           setWrong(false);
           dismiss();

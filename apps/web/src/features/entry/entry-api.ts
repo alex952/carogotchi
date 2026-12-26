@@ -7,9 +7,12 @@ import {
   profilesResponseSchema,
   type RedeemRequest,
 } from '@caromagotchi/contracts/auth';
-import { apiGet, apiPost } from '../../app/api-client';
+import { apiGet, apiPost, apiRefresh } from '../../app/api-client';
 
 export const readMe = async (): Promise<Me> => meSchema.parse(await apiGet('/api/me'));
+
+/** Fails with `unauthenticated` when the session is over, and does not renew one that is not. */
+export const checkSession = () => apiRefresh('/api/me');
 
 export const listProfiles = async (): Promise<Profile[]> =>
   profilesResponseSchema.parse(await apiGet('/api/profiles')).profiles;

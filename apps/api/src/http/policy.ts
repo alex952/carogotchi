@@ -58,10 +58,15 @@ const withSession: Rule = {
   },
 };
 
-/** Refused to everybody: the row is here so that story 1.4 can test the rule of the recent PIN. */
-const notYet: Rule = {
+/** To administer the Clan. The recent PIN is asked for only if everything else allows the action. */
+const clanAdminWithRecentPin: Rule = {
   caller: 'session',
-  denial: (actor) => (actor.kind === 'anonymous' ? 'unauthenticated' : 'forbidden'),
+  denial: (actor, resource) => {
+    const denial = withSession.denial(actor, resource);
+    if (denial || actor.kind !== 'member') return denial;
+    if (actor.role !== 'clan_admin') return 'forbidden';
+    return actor.pinFresh ? null : 'pin_required';
+  },
 };
 
 /** The exception to `withSession`: what the web needs in order to ask for the new PIN. */
@@ -91,7 +96,7 @@ const rules = {
   // Its route comes with story 1.2.
   'me.updateProfile': withSession,
   // Its route comes with story 1.2.
-  'families.create': notYet,
+  'families.create': clanAdminWithRecentPin,
 } satisfies Record<string, Rule>;
 
 export type Action = keyof typeof rules;

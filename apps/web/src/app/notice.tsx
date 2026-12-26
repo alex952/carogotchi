@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { isApiError } from './api-client';
 import { Button } from './button';
 import { Icon } from './icon';
 
@@ -19,6 +20,17 @@ export function ErrorCard({ children }: { readonly children: string }) {
   );
 }
 
+/** Nothing was wrong with what the person did, but it cannot go on like this. */
+export function WarningCard({ children }: { readonly children: ComponentChildren }) {
+  return (
+    <p class="card">
+      <span aria-hidden="true">!</span> {children}
+    </p>
+  );
+}
+
+export const RateLimitedCard = () => <WarningCard>Vas muy deprisa. Espera un minuto.</WarningCard>;
+
 /** Goes beside a `Notice` and not inside: the button is not part of the announcement. */
 export function RetryButton({ onRetry }: { readonly onRetry: () => void }) {
   return (
@@ -29,7 +41,9 @@ export function RetryButton({ onRetry }: { readonly onRetry: () => void }) {
   );
 }
 
-export function FailureToast() {
+/** `error` is what the action threw. */
+export function FailureToast({ error }: { readonly error?: unknown }) {
+  if (isApiError(error, 'rate_limited')) return <RateLimitedCard />;
   return (
     <p class="toast">
       <span aria-hidden="true">!</span> No ha podido ser

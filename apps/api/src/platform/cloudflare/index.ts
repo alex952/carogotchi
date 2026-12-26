@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { createApp } from '../../http/app';
 import { loadAppConfig } from './app-config';
+import { clientKey } from './client-key';
 import { createD1Store } from './d1-store';
 import { createRateLimiter } from './rate-limiter';
 
@@ -10,7 +11,7 @@ const app = createApp({
   store: createD1Store(env.DB),
   clock: { now: () => Date.now() },
   limiter: createRateLimiter(env.ENTRY_LIMITER),
-  clientKey: (request) => request.headers.get('CF-Connecting-IP') ?? 'unknown',
+  clientKey,
 });
 
 // Only the request is passed on, so nothing outside `platform` can reach `env`.
