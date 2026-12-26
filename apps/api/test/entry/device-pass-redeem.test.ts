@@ -197,6 +197,13 @@ describe('POST /api/device-pass/redeem', () => {
     expect(await rows('device_passes')).toEqual([]);
   });
 
+  it('E01-REQ-33: the limit comes before the body («Orden de una petición»)', async () => {
+    const phone = newBrowser();
+    phone.app.limiter.allow = false;
+
+    await expectEnvelope(await phone.post('/api/device-pass/redeem', {}), 429, 'rate_limited');
+  });
+
   it.each(['replaced', 'annulled'])(
     'E01-REQ-21: a code %s while it is being redeemed answers family_code_invalid',
     async (status) => {

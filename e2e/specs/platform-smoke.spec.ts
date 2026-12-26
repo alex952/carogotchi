@@ -6,7 +6,10 @@ async function open(page: Page) {
   const consoleErrors: string[] = [];
   const requested: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error') consoleErrors.push(message.text());
+    // A first visit has no session and no pass: both reads answer 401 and Chromium logs them.
+    const expected =
+      /\/api\/(me|profiles)$/.test(message.location().url) && message.text().includes('401');
+    if (message.type() === 'error' && !expected) consoleErrors.push(message.text());
   });
   page.on('pageerror', (error) => consoleErrors.push(error.message));
   page.on('request', (request) => requested.push(request.url()));

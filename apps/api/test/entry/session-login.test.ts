@@ -20,7 +20,14 @@ import {
 import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
-import { rowById, rows, sha256, snapshot, update } from '../support/inspect';
+import {
+  rowById,
+  rows,
+  sha256,
+  snapshot,
+  snapshotExceptPassRenewal,
+  update,
+} from '../support/inspect';
 import { seedMember } from '../support/seed';
 import { hookedStore } from '../support/store-hooks';
 import {
@@ -158,6 +165,22 @@ describe('POST /api/session/login', () => {
     expect(algorithms).toContain('HMAC');
   });
 
+  it('E01-REQ-145: the attempt is already counted when the PIN is checked (AD-23)', async () => {
+    const { world, phone } = await atPinScreen();
+    const real = crypto.subtle.verify.bind(crypto.subtle);
+    const countedAtCheck: unknown[] = [];
+    vi.spyOn(crypto.subtle, 'verify').mockImplementation(async (...args) => {
+      countedAtCheck.push(await failures(world.kid.id));
+      return real(...args);
+    });
+
+    await expectEnvelope(await login(phone, world.kid.id, OTHER_PIN), 401, 'pin_incorrect');
+    expect((await login(phone, world.kid.id, PIN)).status).toBe(200);
+
+    expect(countedAtCheck).toEqual([1, 2]);
+    expect(await failures(world.kid.id)).toBe(0);
+  });
+
   it('E01-REQ-24: a temporary PIN opens a session that must choose a PIN, until it does', async () => {
     const { world, phone } = await atPinScreen();
     await update('members', world.kid.id, { pin_temporary: 1 });
@@ -196,7 +219,7 @@ describe('POST /api/session/login', () => {
   it('E01-REQ-93, E01-REQ-20: unknown, retired and other-Family profiles answer the same not_found', async () => {
     const { world, phone } = await atPinScreen();
     const retired = await seedMember(world.familyA.id, { name: 'Retirada', retired: true });
-    const before = await snapshot();
+    const before = await snapshotExceptPassRenewal();
 
     const answers = [];
     for (const memberId of [AN_UNKNOWN_ID, retired.id, world.other.id]) {
@@ -208,7 +231,7 @@ describe('POST /api/session/login', () => {
     }
 
     expect(answers).toEqual(answers.map(() => ({ code: 'not_found' })));
-    expect(await snapshot()).toEqual(before);
+    expect(await snapshotExceptPassRenewal()).toEqual(before);
   });
 
   it.each([
@@ -240,6 +263,16 @@ describe('POST /api/session/login', () => {
     const envelope = await expectEnvelope(response, 429, 'rate_limited');
     expect(rateLimitedDetailsSchema.parse(envelope.error.details).retryAfterSeconds).toBe(60);
     expect(await snapshot()).toEqual(before);
+  });
+
+  it('E01-REQ-33: the limit comes before the body and the pass («Orden de una petición»)', async () => {
+    const stranger = newBrowser();
+    stranger.app.limiter.allow = false;
+
+    for (const body of [{}, { memberId: AN_UNKNOWN_ID, pin: PIN }]) {
+      const response = await stranger.post('/api/session/login', body);
+      await expectEnvelope(response, 429, 'rate_limited');
+    }
   });
 
   it('E01-REQ-23: entering again replaces the session of the browser', async () => {

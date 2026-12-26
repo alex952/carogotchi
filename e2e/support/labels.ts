@@ -16,16 +16,25 @@ export const LABELS = {
   pinProgress: (digits: number) => `${digits} de 4`,
   /** State Patterns, «PIN temporal». */
   chooseNewPin: 'Elige un PIN nuevo',
+  /**
+   * Component Patterns only says «otra vez para confirmar», without a text for the screen.
+   * Not in EXPERIENCE.md – implementation's wording, flagged for UX.
+   */
+  repeatPin: 'Otra vez',
   /** State Patterns and UJ-1 «Fallos»; E01-REQ-26. */
   pinsDiffer: 'No son iguales',
   /** State Patterns, «PIN erróneo». */
   wrongPin: 'Prueba otra vez',
   /** Information Architecture, surface «Casa». ASSUMED to be the heading of the placeholder. */
   home: 'Casa',
-  /** Information Architecture, «"Yo" se abre desde el avatar de la cabecera». ASSUMED name. */
-  headerAvatar: /\bYo\b/,
-  /** Information Architecture, surface «Yo». */
+  /**
+   * The text is in Information Architecture, surface «Yo». Its place in the header of the
+   * provisional Casa is not in EXPERIENCE.md – implementation's wording, flagged for UX. It moves
+   * to «Yo» with story 1.2.
+   */
   signOut: 'Salir',
+  /** Not in EXPERIENCE.md – implementation's wording, flagged for UX. Body of the provisional Casa. */
+  homePlaceholder: 'Estamos preparando el juego. Vuelve pronto.',
   /** State Patterns, «Carga inicial». */
   loading: 'Un momento…',
   retry: 'Reintentar',

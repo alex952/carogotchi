@@ -6,7 +6,6 @@ import {
   DIGITS,
   enterButton,
   eraseKey,
-  headerAvatar,
   home,
   key,
   pinOtherThan,
@@ -128,6 +127,7 @@ test.describe('the clan admin', () => {
     await expect(home(page)).toHaveCount(0);
     await chooseTwice(page, newPin);
     await expect(home(page)).toBeVisible();
+    await expect(page.getByText(LABELS.homePlaceholder)).toBeVisible();
 
     const session = await sessionCookie(page);
     expect(session).toMatchObject({
@@ -146,7 +146,6 @@ test.describe('the clan admin', () => {
       expect(readable.cookie, `${name} in document.cookie`).not.toContain(value);
     }
 
-    await headerAvatar(page).click();
     await page.getByRole('button', { name: LABELS.signOut }).click();
     // The device keeps its pass: it goes back to the profiles, not to the code.
     await expect(profile(page, credentials.adminName)).toBeVisible();

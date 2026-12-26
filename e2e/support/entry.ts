@@ -14,12 +14,6 @@ export const eraseKey = (page: Page) => key(page, LABELS.erase);
 export const profile = (page: Page, name: string) => page.getByRole('button', { name });
 export const home = (page: Page) => page.getByRole('heading', { name: LABELS.home });
 
-/** The avatar of the header may be a button or a link. */
-export const headerAvatar = (page: Page) =>
-  page
-    .getByRole('button', { name: LABELS.headerAvatar })
-    .or(page.getByRole('link', { name: LABELS.headerAvatar }));
-
 export async function typePin(page: Page, pin: string) {
   for (const digit of pin) await key(page, digit).click();
 }
@@ -39,6 +33,7 @@ export async function reachPinPad(page: Page, credentials: Credentials) {
 export async function chooseTwice(page: Page, pin: string) {
   await expect(page.getByText(LABELS.chooseNewPin)).toBeVisible();
   await typePin(page, pin);
+  await expect(page.getByText(LABELS.repeatPin, { exact: true })).toBeVisible();
   await typePin(page, pin);
 }
 
