@@ -1,0 +1,258 @@
+---
+name: Caromagotchi
+status: final
+created: "2026-12-26"
+updated: "2026-12-26"
+sources:
+  - ../prd-caromagotchi/prd-caromagotchi.md
+---
+
+# Caromagotchi – Experiencia
+
+Contrato de comportamiento compartido por las épicas. Lo visual está en [DESIGN.md](./DESIGN.md). Los nombres (Miembro, Familia, Carogotchi, Carodex, Interacción, Amistad) son los del [PRD](../prd-caromagotchi/prd-caromagotchi.md#shared-nouns-and-seams).
+
+## Foundation
+
+- Web en español, pensada para móvil en vertical y una mano; jugable en tableta y ordenador ([layout](./DESIGN.md#layout--spacing)).
+- Sistema visual propio, sin librería de componentes heredada.
+- Público desde unos 6 años hasta mayores. **Regla de lectura cero:** el estado del Carogotchi y los cuidados se entienden por pose, icono y posición; el texto acompaña.
+- Todo ocurre contra el estado compartido (INV-10): jugar requiere conexión.
+- Social asíncrono. El único texto entre Miembros son los nombres (INV-4).
+- Sin sonido ni vibración en el MVP. [ASSUMPTION: A-UX-3]
+- Posterior, solo con hueco reservado: instalación (E09: iconos, safe areas y pantalla completa) y presencia en directo (E10: esquina libre en cada avatar).
+
+## Information Architecture
+
+Cinco pestañas fijas. «Yo» se abre desde el avatar de la cabecera. Las teclas de cuidado solo existen en Casa.
+
+```mermaid
+flowchart TD
+  C[Código de Familia] --> P[Elegir perfil o crear] --> N[PIN] --> R{¿Novedades?}
+  R -- sí --> W[Mientras no estabas] --> H
+  R -- no --> H
+  H[Casa] --- M[Mochila] --- CL[Clan] --- MU[Muro] --- CD[Carodex]
+  H --> MC[Mis Carogotchis]
+  CL --> F[Familia] --> MI[Miembro] --> V[Visita]
+  MU --> V
+  CD --> E[Ficha de especie]
+  H --> Y[Yo] --> AD[Mi Familia / Clan, según rol]
+```
+
+*Entrada y navegación principal.*
+
+| Superficie | Se llega desde | Contiene | Épica |
+|---|---|---|---|
+| Código de Familia | Primer uso, o código anulado | Un campo y «Entrar» | E01 |
+| Elegir perfil | Código válido; arranque en dispositivo conocido | Avatares y nombres de la Familia, «Soy nuevo» | E01 |
+| PIN | Perfil elegido; sesión caducada | Teclado propio de 4 dígitos | E01 |
+| **Casa** (pestaña 1, inicio) | PIN correcto | Tira de Mis Carogotchis, pantalla de la mascota, 4 medidores, 5 teclas | E02, E03 |
+| Mis Carogotchis | Tira de Casa; «Todos» abre un sheet | Miniaturas con estado; elegir cambia la mascota de Casa | E05 |
+| **Mochila** (2) | Pestaña; también como sheet al comer, curar o regalar | Objetos con cantidad | E04 |
+| **Clan** (3) | Pestaña | Franja «Necesitan ayuda», luego Familias → Miembros → sus Carogotchis | E06 |
+| Visita | Clan, Muro, ranking o resumen | Mascota ajena y sus Interacciones | E06, E07 |
+| **Muro** (4) | Pestaña | Segmentos «Familia», «Clan» y «Ranking» | E08 |
+| **Carodex** (5) | Pestaña | Segmentos «Mío» y «Familia»; ficha de especie | E05 |
+| Mientras no estabas | Tras entrar, si hay novedades | Resumen de lo ocurrido | E06–E08 |
+| Yo | Avatar de la cabecera | Avatar, nombre, «Cambiar PIN», «Menos movimiento», «Salir» | E01 |
+| Mi Familia | Yo, solo Administrador de Familia | Miembros: añadir, renombrar (también sus Carogotchis), restablecer PIN, retirar. Sin acciones de código | E01 |
+| Clan (administración) | Yo, solo Administrador del Clan | Familias, códigos (emitir o sustituir, anular), designar administradores, Miembros retirados (reactivar) | E01 |
+
+- **Profundidad:** máximo tres niveles bajo una pestaña y un sheet o diálogo abierto a la vez. «Atrás» (botón visible y gesto del navegador) deshace un nivel y cierra primero el sheet.
+- **Puntos de ruptura:** < 600 px, una columna. 600–1023 px, consola centrada y un panel lateral (Mis Carogotchis y últimas entradas del Muro). ≥ 1024 px, dos paneles (izquierda Mis Carogotchis y Mochila; derecha Muro). Los paneles duplican accesos; nunca son el único camino. La barra de pestañas permanece en la consola. En móvil apaisado, pantalla a la izquierda y teclas a la derecha.
+
+Mockups: [entrada y PIN](./mockups/entrada-pin.html), [Casa](./mockups/casa.html), [Visita](./mockups/visita.html), [Carodex](./mockups/carodex.html), [Muro](./mockups/muro.html). Son ilustrativos: las especificaciones mandan.
+
+## Voice and Tone
+
+Tú, frases de 6 palabras como máximo, cálido y sin culpa. Sin género del jugador («¡Hola!», no «Bienvenido»).
+
+| Sí | No |
+|---|---|
+| «Musgo tiene hambre» | «¡Lo has abandonado!» |
+| «Está malito. ¡Cúralo!» | «Estado: enfermo» |
+| «Sara te ha ayudado» | «Has recibido 1 interacción» |
+| «Vuelve mañana» | «Límite diario superado» |
+| «No hay conexión» | «Error de red 503» |
+
+## Component Patterns
+
+| Componente | Reglas de comportamiento |
+|---|---|
+| Teclas de cuidado | Comer, Baño, Jugar, Dormir y Curar, siempre en ese orden y sitio. Un toque actúa; se ve la animación y sube el medidor. Comer y Curar abren la Mochila como sheet si hay Objeto útil, con la opción básica gratis primera (A-12 del PRD). Curar solo se activa con el Carogotchi enfermo; desactivada, al tocarla dice «Está sano». Dormir alterna con «Arriba» (despertar; cabe en la tecla a 360 px) y la escena pasa a noche |
+| Acción en curso | La tecla queda hundida y no admite segundo toque hasta la respuesta. La animación empieza al confirmar el servidor |
+| Medidores | Comida (hambre), Limpieza (higiene), Alegría (felicidad) y Energía. Más segmentos siempre es mejor. Tocar uno muestra su nombre y resalta la tecla que lo sube. [ASSUMPTION: A-UX-4] |
+| Pantalla de la mascota | Muestra una sola animación según prioridad: dormido, enfermo, triste, bien. Tocar la mascota reproduce `happy` si está bien; no cambia estadísticas |
+| Huevo | Ocupa la pantalla con `wobble` y un medidor de «calor» hasta eclosionar. Solo se muestran las teclas que las reglas de E02 permitan. La eclosión es a pantalla completa, con «Ponle nombre» (máximo 12 caracteres) |
+| Mis Carogotchis | Tira horizontal; la seleccionada con borde doble. Insignia de estado en cada una. El orden es estable: no se reordena por urgencia |
+| Mochila | Rejilla de iconos con cantidad. Tocar: «Usar» o «Regalar». Lo usado o regalado desaparece |
+| Interacciones (Visita) | Ayuda (Dar comida, Limpiar, Animar), Regalo, Cita y Emote. Cada botón muestra los usos restantes como cuadritos; agotado, sigue visible con una luna y «Mañana» (INV-8). No existen teclas que cambien nada más (INV-7) |
+| Regalo | Elegir Objeto, confirmar. La comida y la medicina se aplican al Carogotchi visitado; los juguetes van a la Mochila de su dueño. La medicina solo se ofrece si está enfermo. [ASSUMPTION: A-UX-5] |
+| Cita | Elegir un Carogotchi propio (no huevo), confirmar, y ver a los dos en la misma pantalla con los corazones subiendo. Se resuelve al momento |
+| Emotes | Sheet con 6 iconos fijos: Hola, Corazón, ¡Ánimo!, Risa, ¡Bien! y Te echo de menos. Sin campo de texto. [ASSUMPTION: A-UX-6] |
+| Clan | «Necesitan ayuda» lista enfermos y tristes, primero enfermos. Cada Familia se despliega a sus Miembros y cada Miembro a sus Carogotchis. La propia Familia va primera |
+| Muro | Entradas: avatar, icono del hecho, sprite, frase corta y «Hoy», «Ayer» o día. Hechos: visita, Ayuda, Regalo, Cita, Emote, eclosión, evolución, huevo nuevo y ha enfermado. Tocar abre la Visita. Carga de 20 en 20 con «Ver más» |
+| Ranking | Todas las Familias con posición, nombre y barra; la propia resaltada. Sin rojos ni flechas de bajada. La fórmula es de E08 (OQ-10) |
+| Carodex | Descubierta: sprite, nombre, rareza. Por descubrir: silueta `ink` y «?»; las de amistad muestran corazones enlazados y «Nace de una amistad». En «Familia», avatares de quienes la tienen |
+| Teclado de PIN | 4 dígitos; envía solo al cuarto. «Borrar» siempre visible. Acepta teclado físico. [ASSUMPTION: A-UX-7] |
+| Cambiar mi PIN | Desde Yo, con el Teclado de PIN: «Escribe tu PIN», «Elige un PIN nuevo» y otra vez para confirmar. Si las dos veces no coinciden, «No son iguales». Un PIN actual erróneo se trata como [PIN erróneo](#state-patterns) y al quinto fallo seguido se cierra la sesión. Un PIN nuevo demasiado fácil usa el estado `pin_too_weak`. Al terminar, vuelve a Yo; las demás sesiones del Miembro se cierran ([AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo), [AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) |
+| Administración | Antes de una acción de administración, si el PIN no se ha escrito en los últimos 10 minutos, se abre el teclado con «Escribe tu PIN para seguir». Al acertar, la acción continúa. Al quinto fallo seguido se cierra la sesión ([AD-11](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-11--autorización-en-un-solo-sitio-y-denegada-por-defecto), [AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo)) |
+| Códigos de Familia | Solo en Clan (administración). «Emitir código», o «Emitir otro» si ya hay uno, lo muestra una vez con «Copiar» y «Solo se ve ahora»; después solo se lee «Código activo», sin verlo ni copiarlo. «Emitir otro» mantiene los dispositivos ya conocidos; «Anular» los obliga a escribir el código nuevo ([AD-12](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-12--código-de-familia-y-pase-de-dispositivo)) |
+| Tras retirar a un Miembro | Al Administrador del Clan: «¿Cambiar también el código?», con «Anular y emitir otro» y «Ahora no». Al Administrador de Familia: «Avisa a quien lleva el clan» |
+| Miembros retirados | Lista en Clan (administración): avatar, nombre, Familia, fecha y «Código sin cambiar» si no se ha anulado desde entonces. No muestra sus Carogotchis. Única acción: «Reactivar», con confirmación; al terminar se ve un PIN temporal una sola vez. Familia llena: «No caben más en la familia». Nombre ya en uso: «Ese nombre ya está. Pon otro.» ([AD-20](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-20--retirada-reversible-y-congelación)) |
+| Restablecer PIN de un administrador | Solo el Administrador del Clan. Un Administrador de Familia no puede restablecer, renombrar ni retirar a otro administrador: en su ficha no hay esas acciones y se lee «Lo restablece quien lleva el clan» ([AD-11](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-11--autorización-en-un-solo-sitio-y-denegada-por-defecto)) |
+
+### Mientras no estabas
+
+El social es asíncrono, así que el regreso es un momento propio.
+
+1. Al entrar, si hay hechos sobre mis Carogotchis desde la última vez que los vi, aparece una pantalla antes de Casa.
+2. Orden: huevo de amistad o eclosión (a pantalla completa, uno a uno), luego una fila por persona: avatar, iconos de lo que hizo y cantidad («Sara: 2 ayudas, 1 regalo, ❤»), y al final cómo están ahora mis Carogotchis.
+3. Máximo 5 filas y «Ver todo en el Muro».
+4. Cada fila permite «Responder» con un Emote (cuenta para su Límite diario).
+5. «¡Vale!» cierra y marca como visto para el Miembro en todos sus dispositivos. Si se cierra la aplicación antes, vuelve a salir.
+6. Tras cerrar, Casa muestra los efectos: el regalo en la escena durante esa sesión y la insignia en las mascotas visitadas.
+
+El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; en la Cita, ve reproducida la escena con los dos Carogotchis. [ASSUMPTION: A-UX-8]
+
+## State Patterns
+
+| Estado | Superficie | Tratamiento |
+|---|---|---|
+| Bien | Mascota | `idle`, cielo despejado y sol |
+| Triste | Mascota | `sad`, nube con lluvia e insignia de gota; la tecla que hace falta parpadea dos veces y queda marcada |
+| Enfermo | Mascota | `ill`, manta, termómetro, `badge-sick`; Curar resaltada. Nunca hay muerte ni plazo (INV-5) |
+| Dormido | Mascota | `sleep`, escena de noche, «Z»; la tecla dice «Arriba» |
+| Carga inicial | Todas | Huevo que se mece y «Un momento…»; a los 10 s, «Reintentar» |
+| Carga parcial | Listas | Cajas `mist` con la forma final, sin destellos |
+| Sin Carogotchi | Casa | Huevo en un nido y «Adoptar mi huevo» |
+| Mochila vacía | Mochila | «¡Juega y gana cosas!» y botón a Casa |
+| Muro vacío | Muro | «Aún no ha pasado nada» y botón «Visitar» |
+| Carodex inicial | Carodex | 8 siluetas y contador «0 de 8» |
+| Nadie necesita ayuda | Clan | «¡Todos están bien!» |
+| Familia sin mascotas | Clan | Avatares y «Aún sin Carogotchi» |
+| Sin conexión | Todas | Banda «No hay conexión», último estado visto atenuado, acciones desactivadas, reintento automático |
+| Error al actuar | Teclas, Interacciones | La tecla se levanta, `toast` «No ha podido ser» y «Reintentar». Nunca se finge el éxito |
+| El estado cambió | Cualquiera | Si otro actuó antes (Objeto ya usado, ya curado): refrescar y explicar en una frase («¡Ya está curado!») |
+| Límite agotado | Visita | Ver [Interacciones](#component-patterns) |
+| Código no válido | Entrada | Icono «✕» y «Ese código no vale. Pide otro.» (`family_code_invalid`). No distingue inexistente de anulado (INV-2) |
+| PIN erróneo | PIN | Los cuadrados se vacían, icono «✕» y «Prueba otra vez» |
+| PIN demasiado fácil (`pin_too_weak`) | Elegir o cambiar PIN | Los cuadrados se vacían, icono «!» y «Muy fácil. Elige otro.» Vuelve al primer paso. No cuenta como PIN erróneo |
+| Espera por fallos | PIN | Tras 5 fallos seguidos: teclado desactivado y «Prueba en 15 minutos». Fallos 6 a 9: «Prueba en 60 minutos». Al abrir la pantalla se ve el teclado normal: el mensaje de espera aparece tras un intento, con el tiempo que queda según la respuesta del servidor y sin cuenta atrás. Administrador del Clan, desde 10 fallos: «Prueba en 24 horas» ([AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo)) |
+| PIN bloqueado | PIN | Tras 10 fallos seguidos: teclado desactivado y «PIN bloqueado. Pide uno nuevo.» Si es administrador: «Pide ayuda a quien lleva el clan». El Administrador del Clan no llega a este estado |
+| Demasiadas peticiones (`rate_limited`) | Código de Familia, PIN | «Vas muy deprisa. Espera un minuto.» No cuenta como PIN erróneo |
+| PIN temporal | PIN | Tras un restablecimiento, una reactivación o un alta hecha por un administrador: «Escribe el PIN temporal» y después «Elige un PIN nuevo», dos veces. No se puede saltar |
+| Sesión caducada | Cualquiera | Vuelve a PIN del mismo perfil; al entrar, a la pantalla de origen. Caduca a los 90 días sin uso (365 como máximo) o, en un dispositivo compartido, a los 30 minutos sin uso ([AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) |
+| Miembro retirado | Todas | Él y sus Carogotchis desaparecen de perfiles, listas, Visitas, Carodex de Familia y ranking. Sus entradas del Muro siguen, sin abrir la Visita ni ofrecer «Responder». En su dispositivo, la sesión se cierra y vuelve a Elegir perfil, donde ya no está |
+| Sin permiso | Rutas de administración o datos ajenos | «Aquí no se puede pasar» y botón a Casa (INV-1, INV-7, INV-11) |
+| Foco | Todas | `focus-ring` visible siempre que se navega con teclado |
+| Acción destructiva | Anular código, retirar Miembro, restablecer PIN | Diálogo con consecuencia en una frase; botón seguro enfocado por defecto |
+
+## Interaction Primitives
+
+- **Tocar** es el único gesto necesario. Deslizar solo desplaza listas; nada depende de pulsación larga, arrastre o doble toque.
+- Confirmación solo cuando se gasta algo o no hay vuelta atrás (Regalo, Cita, usar un Objeto, administración). Cuidar no confirma.
+- Animaciones de acción de 2 s como máximo; no bloquean la navegación.
+- Cambiar de pestaña conserva la mascota elegida y la posición de la lista.
+- **Prohibido:** temporizadores en pantalla, mensajes de culpa, rachas rotas en rojo, contadores de no leídos en números grandes (solo un punto con forma de regalo), chat y compras.
+
+## Accessibility Floor
+
+Objetivo: WCAG 2.2 AA en texto, controles y foco.
+
+- **Contraste:** solo los pares de [Colors](./DESIGN.md#colors). Bordes e indicadores ≥ 3:1.
+- **Color nunca solo:** estado = pose + insignia + escenario; medidor = segmentos + «!»; rareza = número de estrellas + palabra; pestaña activa = fondo + subrayado.
+- **Táctil:** 48 px como mínimo; teclas 64 px.
+- **Teclado:** todo operable con Tab, Mayús+Tab, Intro, Espacio y Esc (cierra sheet). Pestañas y segmentos con flechas. En PIN, dígitos y Retroceso. Orden del foco igual al visual; al cerrar un sheet, el foco vuelve a su origen.
+- **Lector de pantalla:** cada botón con nombre completo («Comer», «Ayudar: dar comida, quedan 2 hoy»). La pantalla de la mascota es una imagen con texto alternativo vivo («Musgo, cría, está triste»). Medidores como `meter` («Comida, 2 de 5»). Resultados y toasts en una región `aria-live` educada. El PIN anuncia «2 de 4», nunca los dígitos. Los sprites decorativos quedan ocultos.
+- **Movimiento reducido** (`prefers-reduced-motion` o «Menos movimiento» en Yo): sin bucles ni transiciones; se ve el primer fotograma de cada estado y el resultado de la acción se indica con un icono fijo y texto. La eclosión son dos imágenes: huevo y cría. Ningún elemento parpadea más de 3 veces por segundo.
+- **Texto:** ampliable al 200 % sin cortes; los sprites bajan un paso de escala antes que provocar scroll horizontal.
+- **Comprobación de lectura cero (E03):** con la etiqueta tapada, un niño de unos 6 años distingue bien, triste, enfermo y dormido y encuentra qué tecla da de comer. Probar con fotogramas quietos y animados.
+
+## Key Flows
+
+### UJ-1 – Una familia entra en el juego
+
+Marta recibe el código por la mensajería de siempre; Leo tiene 8 años.
+
+1. Marta escribe el Código de Familia y toca «Entrar».
+2. Toca «Soy nuevo», pone nombre, elige avatar y fija su PIN dos veces. Entra como Miembro. Después, el Administrador del Clan la designa Administradora de su Familia (A-14 del PRD) y ella vuelve a escribir su PIN.
+3. Leo, en su móvil, escribe el código, toca «Soy nuevo», elige avatar y PIN.
+4. Casa muestra un huevo en un nido. Leo toca «Adoptar mi huevo».
+5. Leo lo cuida; el medidor de calor se llena.
+6. **Clímax:** el huevo se agrieta, sale la cría animada y Leo le pone nombre.
+
+Fallos: código no válido; PIN que no coincide («No son iguales»); sin conexión al adoptar (el huevo sigue en el nido).
+
+### UJ-2 – Un día cualquiera con premio
+
+Leo, después del colegio.
+
+1. Toca su avatar y marca el PIN. No hay novedades: va a Casa.
+2. Comida a 1 segmento con «!» y la escena triste. Toca Comer y elige la comida básica. `eat`, el medidor sube.
+3. Toca Baño: burbujas. Toca Jugar: `happy`.
+4. `toast` «¡Has ganado una pelota!»; la pestaña Mochila muestra el punto de regalo.
+5. Otro día, la racha concede un huevo: pantalla de premio y «Ver huevo».
+6. Lo cuida desde Mis Carogotchis hasta que eclosiona.
+7. **Clímax:** «¡Nueva especie!» y su silueta en el Carodex se llena de color; en «Familia» aparece el avatar de Leo.
+
+Fallo: la acción no llega al servidor; la tecla se levanta y ofrece «Reintentar».
+
+### UJ-3 – Un rescate que acaba en amistad
+
+Sara, prima de Leo y de otra Familia. Leo está de campamento.
+
+1. Sara abre Muro → «Clan» y ve «Musgo ha enfermado» (también en Clan → «Necesitan ayuda»).
+2. Toca la entrada: se abre la Visita con Musgo bajo la manta.
+3. Toca «Ayudar»: dar comida, limpiar. Los cuadritos de uso bajan.
+4. Toca «Regalo», elige una medicina de su Mochila y confirma.
+5. Si agota el Límite, los botones muestran la luna y «Mañana»; vuelve otro día.
+6. Musgo se recupera. Sara toca «Cita», elige a Chispa y ven subir los corazones.
+7. Tras más Citas, el medidor de Amistad se llena: huevo de amistad para Sara.
+8. **Clímax:** Leo vuelve, entra y la pantalla «Mientras no estabas» le muestra el huevo de amistad y «Sara te ha ayudado», sin que haya tenido que estar conectado.
+
+Fallos: otro familiar la cura antes («¡Ya está curado!»); Sara sin medicina (la Ayuda básica sigue disponible).
+
+### UX-4 – Un PIN olvidado
+
+1. Leo no recuerda su PIN. Marta entra, abre Yo → «Mi Familia».
+2. Toca a Leo → «Restablecer PIN» y confirma. Si hace más de 10 minutos que escribió su PIN, antes lo escribe otra vez.
+3. Marta ve un PIN temporal una sola vez y se lo dice a Leo en persona.
+4. Leo toca su avatar y escribe el PIN temporal.
+5. La aplicación le obliga a elegir un PIN nuevo, dos veces.
+6. **Clímax:** Leo ve a su Carogotchi, sin ayuda técnica.
+
+Fallo: si quien olvida el PIN es Administradora de Familia, otra administradora de la Familia no puede restablecerlo; la pantalla dice «Pide ayuda a quien lleva el clan».
+
+## Responsive & Platform
+
+Definido en [Information Architecture](#information-architecture). Navegadores móviles actuales (Android e iOS) y de escritorio. La orientación no se bloquea.
+
+## Open Questions
+
+| ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
+|---|---|---|---|
+| UXQ-1 | Catálogo y autoría del arte (OQ-2) | 8 especies, arte en el repositorio | Product owner, antes de E03 |
+| UXQ-2 | ¿Qué cuidados admite un Huevo y cómo se ve su avance? (OQ-5) | Medidor de calor; teclas según reglas | E02 |
+| UXQ-3 | ¿La medicina regalada cura sola o hace falta más? ¿La comida regalada se aplica o se guarda? (OQ-6) | Se aplica al momento | E06 |
+| UXQ-4 | Límites diarios, y si Ayudar cuenta como uno o por acción (OQ-8) | Cuadritos; mockups con 3 ilustrativos | E06 |
+| UXQ-5 | Longitud del PIN, intentos y duración de sesión (OQ-4) | **Cerrada:** 4 dígitos, bloqueo progresivo y sesión según el dispositivo ([AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo), [AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) | Cerrada por la arquitectura |
+| UXQ-6 | ¿Qué se ve de un Miembro retirado? (OQ-3) | **Cerrada:** nada. Él y sus Carogotchis desaparecen de las listas; las entradas pasadas del Muro se quedan. Solo el Administrador del Clan lo ve, en Miembros retirados, y puede reactivarlo ([AD-20](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-20--retirada-reversible-y-congelación)) | Cerrada por el product owner |
+| UXQ-7 | Tope de Carogotchis por Miembro (OQ-7) | La tira y el sheet admiten cualquier número | E05 |
+| UXQ-8 | ¿«Jugar» será un minijuego? | Un toque con animación | E02/E04 |
+| UXQ-9 | ¿Se necesita tema oscuro? | No en el MVP | Product owner, tras el lanzamiento |
+
+## Assumptions
+
+Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera confirmación.
+
+- **A-UX-1 – Fuentes:** Pixelify Sans y Atkinson Hyperlegible, autoalojadas.
+- **A-UX-2 – Especies:** nombres, siluetas y reparto 3 comunes, 2 raras, 1 muy rara y 2 de amistad.
+- **A-UX-3 – Sin sonido** ni vibración en el MVP.
+- **A-UX-4 – Etiquetas:** «Comida», «Limpieza», «Alegría», «Energía», en 5 segmentos.
+- **A-UX-5 – Regalos:** comida y medicina se aplican al recibir; juguetes van a la Mochila.
+- **A-UX-6 – Emotes:** los seis listados.
+- **A-UX-7 – PIN y dispositivo:** nombres de hasta 12 caracteres. El PIN de 4 dígitos queda decidido ([AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo)). El dispositivo no guarda el Código de Familia, sino un pase que caduca a los 180 días sin uso, se invalida si se anula el código o se borra al tocar «Otra familia» ([AD-12](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-12--código-de-familia-y-pase-de-dispositivo)).
+- **A-UX-8 – Visto:** «Mientras no estabas» guarda la marca de visto por Miembro en el servidor (afecta a la arquitectura).
+- **A-UX-9 – Muro:** incluye «ha enfermado», que E08 no lista pero UJ-3 necesita.
+- **A-UX-10 – Ajustes:** «Menos movimiento» propio además del ajuste del sistema; no se guarda como dato personal (INV-6): vive en el dispositivo.
+- **A-UX-11 – Recompensa de juego:** el momento y la frecuencia del Objeto ganado los fija E04.
