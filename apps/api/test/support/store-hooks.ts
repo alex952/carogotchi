@@ -1,0 +1,33 @@
+/** Places something between the read of a command and its batch (design, "Costuras de prueba"). */
+import { testEnv } from './env';
+import { createD1Store, type Store } from './seams';
+
+/**
+ * Hooks run around the batches that carry guards, so the guard-less batch that renews the
+ * session and the pass (step 7 of "Orden de una petición") does not trigger them.
+ */
+export function hookedStore(hooks: {
+  before?: () => Promise<unknown>;
+  after?: () => Promise<unknown>;
+  /** `false` runs the hooks on every attempt. */
+  once?: boolean;
+}) {
+  const real = createD1Store(testEnv.DB);
+  const { once = true } = hooks;
+  let guarded = 0;
+  const store: Store = {
+    ping: (() => real.ping()) as Store['ping'],
+    query: ((...args: Parameters<Store['query']>) => real.query(...args)) as Store['query'],
+    commitBatch: (async (...args: Parameters<Store['commitBatch']>) => {
+      const run = args[0].guards.length > 0 && (!once || guarded === 0);
+      if (args[0].guards.length > 0) guarded += 1;
+      if (run) await hooks.before?.();
+      try {
+        return await real.commitBatch(...args);
+      } finally {
+        if (run) await hooks.after?.();
+      }
+    }) as Store['commitBatch'],
+  };
+  return { store, guardedBatches: () => guarded };
+}
