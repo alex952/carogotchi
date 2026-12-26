@@ -60,6 +60,7 @@
     {
       "includes": [
         "apps/api/src/platform/cloudflare/**",
+        "apps/api/scripts/**",
         "apps/api/test/**",
         "apps/*/*.config.ts",
         "**/*.unit.test.ts"

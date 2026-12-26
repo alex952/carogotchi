@@ -16,6 +16,7 @@
     "dev": "pnpm dev:vars && pnpm db:migrate && pnpm --filter @caromagotchi/web dev",
     "build": "pnpm --filter @caromagotchi/web build",
     "preview": "pnpm dev:vars && pnpm db:migrate && LOCAL_PREVIEW=1 pnpm build && pnpm --filter @caromagotchi/web preview",
+    "seed:invented": "node apps/api/scripts/seed-invented.ts",
     "e2e": "pnpm --filter @caromagotchi/e2e e2e",
     "e2e:preview": "E2E_TARGET=preview pnpm e2e"
   },

@@ -1,3 +1,5 @@
+// First, because Zod reads it while the modules with schemas load.
+import './app/zod-config';
 import { render } from 'preact';
 import { App } from './app/app';
 
