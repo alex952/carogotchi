@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.1.7
+version: 1.2.0
 category: delivery
 status: final
 created: "2026-12-26"
@@ -114,6 +114,7 @@ Las 28 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 
 **Reglas que el esquema no expresa**
 
+- **Nombre del Clan (historia 1.2):** `bootstrap` exige `clanName`, con la regla de `DisplayName` y la normalización de AD-28, lo guarda en `clans.name` y lo devuelve. La web lo recibe en `clanName` de `Me`; no hay ninguna ruta nueva y ninguna respuesta sin sesión lo lleva (INV-1). El código no tiene ningún nombre de Clan propio. La columna ya existe: no hay migración.
 - **Código mal formado:** `redeem` responde `family_code_invalid`, no `validation_failed`, si el texto normalizado no tiene 10 caracteres del alfabeto.
 - **Qué falta cuando llega `unauthenticated`:** en las rutas de pase (`profiles.*` y `session.login`) falta un pase vigente y la web va a «Código de Familia». En las demás falta la sesión: la web pide `GET /api/profiles` y va al PIN del último perfil si sigue en la lista, o a «Elegir perfil» si no está (E01-REQ-36, E01-REQ-137, E01-REQ-142). La web recuerda solo el id del último perfil, en memoria: tras recargar la página, a «Elegir perfil».
 - **Sesión caducada (historia 1.7):** en una ruta que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión de la cookie existe, su Miembro sigue activo y ha superado un límite de vida ([AD-14](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)). La web guarda ese motivo hasta la pantalla de PIN, aunque entre medias pida `GET /api/profiles`.
@@ -322,6 +323,7 @@ El número es el previsto; vale el siguiente libre al escribirla (AD-19). Si una
 
 | Columna o índice | Regla |
 |---|---|
+| `clans.name` | El `clanName` que da el operador al arrancar, normalizado (AD-28). Sin migración de datos: no existe base de producción |
 | `clans.singleton` | Siempre 1. Su clave única hace imposible un segundo Clan aunque dos arranques coincidan |
 | `members_active_name` | Nombres distintos entre los activos de una Familia. Un nombre retirado queda libre |
 | `members_one_clan_admin` | Un solo Administrador del Clan |
@@ -481,7 +483,7 @@ RETURNING role, pin_salt, pin_hmac, pin_temporary, pin_failed_count, pin_locked_
 
 | Comando | Guardas | Sentencias |
 |---|---|---|
-| `operator.bootstrap` | Ninguna; decide `clans.singleton` | Insertar Clan «Caro», Familia, código y Miembro `clan_admin` con PIN temporal |
+| `operator.bootstrap` | Ninguna; decide `clans.singleton` | Insertar Clan con el `clanName` del operador, Familia, código y Miembro `clan_admin` con PIN temporal |
 | `operator.resetClanAdmin` | `versionIs` del Miembro; con `issueFamilyCode`, también de su Familia | PIN temporal, desbloquear, borrar sus sesiones; con `issueFamilyCode`, lo mismo que `familyCode.issue` en su Familia |
 | `devicePass.redeem` | `statusIs` código `active` | Insertar pase; copiar el historial del pase anterior de la cookie, sea cual sea su estado; pasarlo a `released` si estaba `active`; borrar la sesión de la cookie |
 | `devicePass.release` | Ninguna | Borrar la sesión de la cookie; pasar el pase a `released` si estaba `active` |
@@ -705,3 +707,4 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 - **A-E01-10 – Uso del pase:** toda petición que renueva la sesión renueva también el pase vigente.
 - **A-E01-11 – Listas sin cursor:** con 20 a 40 Miembros, `LIMIT 100` basta y se aparta de la convención de 20 por página.
 - **A-E01-12 – Rescate con código:** el operador puede pedir también un código nuevo. AD-12 reserva los códigos al Administrador del Clan, pero el operador ya emite el primero en el arranque. Confirmado por el product owner el 2026-12-26.
+- **A-E01-13 – Dónde se ve el nombre del Clan:** lo nombran los títulos de las pantallas con sesión; «Clan» como etiqueta de pestaña y «quien lleva el clan» son palabras comunes y no cambian.

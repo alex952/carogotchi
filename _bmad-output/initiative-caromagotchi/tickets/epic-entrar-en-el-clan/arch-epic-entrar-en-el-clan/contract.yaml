@@ -1,5 +1,5 @@
 openapi: 3.1.0
-info: {title: Caromagotchi – API de E01, version: 1.0.4, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
+info: {title: Caromagotchi – API de E01, version: 1.1.0, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
     Las reglas que un esquema no expresa están allí. Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es
     otro, forbidden. Toda respuesta de /api lleva Cache-Control: no-store. x-action es el nombre en http/policy.ts,
     x-story la historia que crea la ruta y x-codes los códigos posibles por estado. Los ejemplos de petición son
@@ -55,12 +55,13 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [familyName, adminDisplayName, adminAvatarId]
+              required: [clanName, familyName, adminDisplayName, adminAvatarId]
               properties:
+                clanName: {$ref: '#/components/schemas/DisplayName', description: 'Nombre del Clan (historia 1.2).'}
                 familyName: {$ref: '#/components/schemas/DisplayName'}
                 adminDisplayName: {$ref: '#/components/schemas/DisplayName'}
                 adminAvatarId: {$ref: '#/components/schemas/AvatarId'}
-            example: {familyName: Caro Uno, adminDisplayName: Inventado, adminAvatarId: avatar-1}
+            example: {clanName: Los Olivos, familyName: Olivo Uno, adminDisplayName: Inventado, adminAvatarId: avatar-1}
       responses:
         '201':
           description: Correcto.
@@ -69,8 +70,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: [familyId, memberId, familyCode, temporaryPin]
+                required: [clanName, familyId, memberId, familyCode, temporaryPin]
                 properties:
+                  clanName: {$ref: '#/components/schemas/DisplayName', description: 'Nombre guardado, ya normalizado (historia 1.2).'}
                   familyId: {$ref: '#/components/schemas/Id'}
                   memberId: {$ref: '#/components/schemas/Id'}
                   familyCode: {$ref: '#/components/schemas/FamilyCode'}
@@ -824,7 +826,7 @@ paths:
               required: [name]
               properties:
                 name: {$ref: '#/components/schemas/DisplayName'}
-            example: {name: Caro Dos}
+            example: {name: Olivo Dos}
       responses:
         '201':
           description: Correcto.
@@ -1668,8 +1670,9 @@ components:
     Me:
       type: object
       additionalProperties: false
-      required: [id, displayName, avatarId, role, family, mustChoosePin]
+      required: [id, displayName, avatarId, role, family, clanName, mustChoosePin]
       properties:
+        clanName: {$ref: '#/components/schemas/DisplayName', description: 'Nombre del Clan guardado al arrancar (historia 1.2).'}
         id: {$ref: '#/components/schemas/Id'}
         displayName: {$ref: '#/components/schemas/DisplayName'}
         avatarId: {$ref: '#/components/schemas/AvatarId'}
