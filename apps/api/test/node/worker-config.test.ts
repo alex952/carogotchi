@@ -91,4 +91,12 @@ describe('static asset headers', () => {
     expect(declared[0]).toBeTruthy();
     expect(new Set(declared).size, JSON.stringify(declared)).toBe(1);
   });
+
+  it.each(['apps/web/public/_headers', 'apps/web/vite.config.ts', 'apps/api/src/http/app.ts'])(
+    'E01-REQ-40: %s declares the other security headers',
+    (file) => {
+      expect(read(file)).toMatch(/Referrer-Policy['"]?[:,]\s*'?same-origin\b/);
+      expect(read(file)).toMatch(/X-Content-Type-Options['"]?[:,]\s*'?nosniff\b/);
+    },
+  );
 });

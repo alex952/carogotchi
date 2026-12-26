@@ -1,16 +1,15 @@
 import type { ErrorCode } from '@caromagotchi/contracts/errors';
 import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { routePath } from 'hono/route';
+import { createPepperedCrypto } from '../features/clan/crypto';
 import { ConflictError } from '../store/commit-batch';
-import type { Store } from '../store/store';
+import { clanRoutes } from './clan-routes';
 import type { HttpEnv } from './context';
 import { ApiError, errorResponse } from './errors';
-import type { AppConfig } from './platform-ports';
-import { assertRouteTable, type Route, registerRoutes } from './routes';
+import type { PipelinePorts, Route } from './pipeline';
+import { assertRouteTable, registerRoutes } from './routes';
 
-export interface AppDependencies {
-  readonly config: AppConfig;
-  readonly store: Store;
+export interface AppDependencies extends Omit<PipelinePorts, 'peppered'> {
   /** Added to the built-in routes. */
   readonly routes?: readonly Route[];
 }
@@ -20,7 +19,23 @@ export interface App {
   fetch(request: Request): Promise<Response>;
 }
 
-export function createApp({ store, routes = [] }: AppDependencies): App {
+/** Every route that the game serves. */
+export function builtInRoutes({ store }: Pick<AppDependencies, 'store'>): readonly Route[] {
+  return [
+    {
+      method: 'GET',
+      path: '/api/health',
+      action: 'health.read',
+      handler: async () => {
+        await store.ping();
+        return { body: { status: 'ok' } };
+      },
+    },
+    ...clanRoutes,
+  ];
+}
+
+export function createApp({ routes = [], ...dependencies }: AppDependencies): App {
   const app = new Hono<HttpEnv>();
 
   const observe: MiddlewareHandler<HttpEnv> = async (context, next) => {
@@ -28,7 +43,14 @@ export function createApp({ store, routes = [] }: AppDependencies): App {
     const requestId = crypto.randomUUID();
     context.set('requestId', requestId);
     await next();
-    context.res.headers.set('Content-Security-Policy', "default-src 'self'");
+    const { headers } = context.res;
+    headers.set('Cache-Control', 'no-store');
+    headers.set(
+      'Content-Security-Policy',
+      "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+    );
+    headers.set('Referrer-Policy', 'same-origin');
+    headers.set('X-Content-Type-Options', 'nosniff');
     console.log({
       requestId,
       route: routePath(context, -1),
@@ -39,18 +61,10 @@ export function createApp({ store, routes = [] }: AppDependencies): App {
   };
   app.use(observe);
 
-  const registered = registerRoutes(app, [
-    {
-      method: 'GET',
-      path: '/api/health',
-      action: 'health.read',
-      handler: async (context) => {
-        await store.ping();
-        return context.json({ status: 'ok' });
-      },
-    },
-    ...routes,
-  ]);
+  const registered = registerRoutes(app, [...builtInRoutes(dependencies), ...routes], {
+    ...dependencies,
+    peppered: createPepperedCrypto(dependencies.config.authPepper),
+  });
   assertRouteTable(app, new Set([observe, ...registered]));
 
   app.notFound((context) => fail(context, 'not_found'));

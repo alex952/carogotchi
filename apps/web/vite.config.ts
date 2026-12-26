@@ -19,11 +19,16 @@ export default defineConfig({
   ],
   // Inlined `data:` assets would break the `default-src 'self'` policy.
   build: { assetsInlineLimit: 0 },
-  // Same policy as public/_headers, which the dev server does not read for the page.
+  // Same headers as public/_headers, which the dev server does not read for the page.
   server: {
     port: 5173,
     strictPort: true,
-    headers: { 'Content-Security-Policy': "default-src 'self'" },
+    headers: {
+      'Content-Security-Policy':
+        "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+      'Referrer-Policy': 'same-origin',
+      'X-Content-Type-Options': 'nosniff',
+    },
   },
   preview: { port: PREVIEW_PORT, strictPort: true },
 });

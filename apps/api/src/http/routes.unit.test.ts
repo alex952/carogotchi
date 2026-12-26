@@ -2,12 +2,13 @@ import { env } from 'cloudflare:workers';
 import { Hono } from 'hono';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HttpEnv } from './context';
-import type { Route } from './routes';
+import type { Route } from './pipeline';
 
 // The only action today is always granted, so the decision is replaced to vary it.
 vi.mock('./policy', async (original) => ({
   ...(await original<typeof import('./policy')>()),
   authorise: vi.fn(),
+  denialReason: () => 'unauthenticated',
 }));
 
 // The Worker entry point has already loaded these modules without the mock.
@@ -18,14 +19,22 @@ const { assertRouteTable } = await import('./routes');
 const { createD1Store } = await import('../platform/cloudflare/d1-store');
 
 const store = createD1Store(env.DB);
-const config = { publicOrigin: 'http://localhost' };
+const config = { publicOrigin: 'http://localhost', authPepper: '' };
 
 const send = (route: Pick<Route, 'method' | 'handler'>) =>
   createApp({
     config,
     store,
+    clock: { now: () => 0 },
+    limiter: { limit: async () => ({ success: true }) },
+    clientKey: () => 'client',
     routes: [{ ...route, path: '/api/test', action: 'health.read' }],
-  }).fetch(new Request('http://localhost/api/test', { method: route.method }));
+  }).fetch(
+    new Request('http://localhost/api/test', {
+      method: route.method,
+      headers: { origin: config.publicOrigin },
+    }),
+  );
 
 beforeEach(async () => {
   vi.mocked(authorise).mockReset().mockReturnValue(true);
@@ -39,10 +48,10 @@ const collidingOnce = () => {
   let version = 0;
   return vi.fn(async () => {
     await store.commitBatch({
-      guards: [{ name: 'versionIs', table: 'things', id: 'a', version: version++ }],
+      guards: [{ name: 'versionIs', table: 'things' as never, id: 'a', version: version++ }],
       statements: [{ sql: 'UPDATE things SET version = version + 1', params: [] }],
     });
-    return Response.json({});
+    return { body: {} };
   });
 };
 
@@ -69,7 +78,7 @@ describe('command routes', () => {
 });
 
 it('a read route authorises and runs once', async () => {
-  const handler = vi.fn(() => Response.json({}));
+  const handler = vi.fn(() => ({ body: {} }));
 
   await send({ method: 'GET', handler });
 

@@ -2,11 +2,16 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../support/app';
 import { type Action, type Actor, isAllowed, PUBLIC_ACTION, type Route } from '../support/seams';
 
+const pin = { mustChoosePin: false, pinFresh: true };
+
 const actors: ReadonlyArray<[string, Actor]> = [
   ['anonymous', { kind: 'anonymous' }],
-  ['member', { kind: 'member', memberId: 'm-1', familyId: 'f-1', role: 'member' }],
-  ['family_admin', { kind: 'member', memberId: 'm-2', familyId: 'f-1', role: 'family_admin' }],
-  ['clan_admin', { kind: 'member', memberId: 'm-3', familyId: 'f-1', role: 'clan_admin' }],
+  ['member', { kind: 'member', memberId: 'm-1', familyId: 'f-1', role: 'member', ...pin }],
+  [
+    'family_admin',
+    { kind: 'member', memberId: 'm-2', familyId: 'f-1', role: 'family_admin', ...pin },
+  ],
+  ['clan_admin', { kind: 'member', memberId: 'm-3', familyId: 'f-1', role: 'clan_admin', ...pin }],
 ];
 
 // Includes names inherited from Object.prototype, which a lookup table could grant by mistake.
@@ -24,7 +29,7 @@ describe('authorise', () => {
   });
 
   it('E01-REQ-12: a route with an ungranted action is refused and its handler never runs', async () => {
-    const handler = vi.fn(() => Response.json({ ok: true }));
+    const handler = vi.fn(() => ({ body: { ok: true } }));
     const app = buildApp({
       routes: [
         {
@@ -56,7 +61,7 @@ describe('route registration', () => {
       method: 'GET',
       path: '/api/test/route',
       ...(action === undefined ? {} : { action }),
-      handler: () => Response.json({ ok: true }),
+      handler: () => ({ body: { ok: true } }),
     }) as Route;
 
   it('E01-REQ-13: the app refuses to boot when a route is registered without an action', () => {

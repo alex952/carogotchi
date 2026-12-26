@@ -1,13 +1,17 @@
-# Acceptance tests – story 1.1
+# Acceptance tests
 
 Written from the requirements, without reading the implementation.
 
 - `platform/` runs inside workerd against a local D1.
 - `node/` scans sources, configuration, migrations and the CI workflow.
+- `entry/` holds the tests of story 1.5. Its contracts are in [CONTRACTS-1.5.md](./CONTRACTS-1.5.md).
 - `support/seams.ts` is the only file that names implementation modules.
+- `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
+- `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
+- `support/secrets.ts` holds the invented secrets, also used by `vitest.config.ts`.
 - The browser smoke test is in `e2e/specs/platform-smoke.spec.ts`.
 
-## Not automatable locally
+## Not automatable locally – story 1.1
 
 | Requirement     | What a person or a deployed environment must check            | Reason                                                                       |
 | --------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------- |

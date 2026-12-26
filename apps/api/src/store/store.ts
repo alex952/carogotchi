@@ -5,18 +5,36 @@ export interface Statement {
   readonly params: readonly SqlValue[];
 }
 
-/**
- * The row `id` of `table` still has this `version`. Guarded tables have both columns.
- * `table` holds only lower-case letters and underscores; the adapter rejects anything else.
- */
+/** Tables whose rows a command may guard by version. A story that adds one names it here. */
+export type VersionedTable = 'families' | 'members';
+
+/** Tables whose rows a command may guard by status, because every request changes their version. */
+export type StatusTable = 'device_passes' | 'family_codes';
+
+/** The row `id` of `table` still has this `version`. */
 export interface VersionIs {
   readonly name: 'versionIs';
-  readonly table: string;
+  readonly table: VersionedTable;
   readonly id: string;
   readonly version: number;
 }
 
-export type Guard = VersionIs;
+/** The row `id` of `table` exists with this `status`. */
+export interface StatusIs {
+  readonly name: 'statusIs';
+  readonly table: StatusTable;
+  readonly id: string;
+  readonly status: string;
+}
+
+/** The Member is active and still has the PIN that was checked. */
+export interface CredentialIs {
+  readonly name: 'credentialIs';
+  readonly memberId: string;
+  readonly pinHmac: string;
+}
+
+export type Guard = VersionIs | StatusIs | CredentialIs;
 
 export interface Batch {
   readonly guards: readonly Guard[];

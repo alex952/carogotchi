@@ -6,27 +6,58 @@
  * Types are the real ones, so a mismatch fails the type check. A test that needs
  * invalid input casts it where it uses it and says why.
  */
-import { type Action, type Actor, authorise, type Resource } from '../../src/http/policy';
-import type { Guard } from '../../src/store/store';
+import { builtInRoutes } from '../../src/http/app';
+import { type Action, type Actor, authorise, callerOf, type Resource } from '../../src/http/policy';
+import { createD1Store } from '../../src/platform/cloudflare/d1-store';
+import type { Guard, StatusTable, VersionedTable } from '../../src/store/store';
+import { testEnv } from './env';
 
+export {
+  createPepperedCrypto,
+  hashToken,
+  newPinSalt,
+  newToken,
+} from '../../src/features/clan/crypto';
 export { type AppDependencies, createApp } from '../../src/http/app';
 export { ApiError } from '../../src/http/errors';
-export type { Route } from '../../src/http/routes';
+export type { Route } from '../../src/http/pipeline';
+export type { RateLimiter } from '../../src/http/platform-ports';
 export { loadAppConfig } from '../../src/platform/cloudflare/app-config';
-export { createD1Store } from '../../src/platform/cloudflare/d1-store';
 export { runWithRetry } from '../../src/store/commit-batch';
 export type { Statement, Store } from '../../src/store/store';
 export type { Action, Actor, Guard };
+export { createD1Store };
 
 /** Guard shape: a name plus data, never SQL. */
 export const guards = {
+  /** Any name, because some tests guard tables that exist only for them. */
   versionIs: (table: string, id: string, version: number): Guard => ({
     name: 'versionIs',
-    table,
+    table: table as VersionedTable,
     id,
     version,
   }),
+  statusIs: (table: StatusTable, id: string, status: string): Guard => ({
+    name: 'statusIs',
+    table,
+    id,
+    status,
+  }),
+  credentialIs: (memberId: string, pinHmac: string): Guard => ({
+    name: 'credentialIs',
+    memberId,
+    pinHmac,
+  }),
 };
+
+/** Every route that the app serves, as it registers them (E01-REQ-93). */
+export const registeredRoutes = () =>
+  builtInRoutes({ store: createD1Store(testEnv.DB) }).map(({ method, path, action }) => ({
+    method,
+    path,
+    action,
+    caller: callerOf(action),
+  }));
 
 export function isAllowed(actor: Actor, action: string, resource: Resource): boolean {
   // Deliberate: the policy must also deny names that are not actions at all.
