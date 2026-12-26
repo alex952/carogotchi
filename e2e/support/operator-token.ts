@@ -3,9 +3,11 @@ import path from 'node:path';
 
 const DEV_VARS = path.resolve(import.meta.dirname, '../../apps/api/.dev.vars');
 
-/** The operator secret of the local Worker. `pnpm dev` and `pnpm preview` create the file. */
-export function localOperatorToken(): string {
-  const token = /^OPERATOR_TOKEN=(\S+)$/m.exec(readFileSync(DEV_VARS, 'utf8'))?.[1];
-  if (!token) throw new Error(`No OPERATOR_TOKEN in ${DEV_VARS}`);
-  return token;
+/** An invented secret of the local Worker. `pnpm dev` and `pnpm preview` create the file. */
+export function localSecret(name: 'OPERATOR_TOKEN' | 'AUTH_PEPPER'): string {
+  const value = new RegExp(`^${name}=(\\S+)$`, 'm').exec(readFileSync(DEV_VARS, 'utf8'))?.[1];
+  if (!value) throw new Error(`No ${name} in ${DEV_VARS}`);
+  return value;
 }
+
+export const localOperatorToken = () => localSecret('OPERATOR_TOKEN');

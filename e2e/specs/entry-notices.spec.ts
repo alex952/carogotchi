@@ -4,10 +4,14 @@ import { type Credentials, freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
   addBlockedProfiles,
+  addNeighbour,
   BLOCKED,
   closeClanAdminSessions,
   expireClanAdminSessions,
+  expireNeighbourSessions,
+  NEIGHBOUR,
   removeBlockedProfiles,
+  removeNeighbour,
 } from '../support/database';
 import {
   backButton,
@@ -23,6 +27,7 @@ import {
   profile,
   reachPinPad,
   redeemCode,
+  retryButton,
   typePin,
 } from '../support/entry';
 import {
@@ -38,6 +43,7 @@ import {
   comeBackToTheApp,
   expectFocusInPad,
   expectIcon,
+  expectInSight,
   expectInView,
   expectLegibleFigures,
   expectNoSidewaysScroll,
@@ -182,11 +188,12 @@ test.describe('the warning before the wait', () => {
         const text = LABELS.attemptsLeft(left);
         await expect(message(page, text)).toBeVisible();
         await expectInView(page, text);
-        await expectLegibleFigures(page);
-        await expectNoSidewaysScroll(page);
+        // Before the check that changes the size of the window, which can scroll the page too.
         const seen = await page.evaluate(() => (window as unknown as { seen: number[] }).seen);
         // A transition would pass through many positions.
         expect(new Set(seen).size, `positions: ${seen}`).toBeLessThanOrEqual(2);
+        await expectLegibleFigures(page);
+        await expectNoSidewaysScroll(page);
       });
     }
   }
@@ -219,6 +226,9 @@ test.describe('the line of an expired session', () => {
     await expectAbove(expiredLine(page), key(page, '1'));
     await expect(warning(page)).toHaveCount(0);
     await expect(message(page, LABELS.wrongPin)).toHaveCount(0);
+    // DESIGN.md: a notice carries an icon, in the same card as the others.
+    await expectIcon(page, LABELS.expiredSession, LABELS.weakPinIcon);
+    await expect(expiredLine(page)).toHaveCSS('border-top-style', 'solid');
     await expectPadEnabled(page);
     await expectLegibleFigures(page);
     await expectNoSidewaysScroll(page);
@@ -339,6 +349,94 @@ test.describe('the line of an expired session', () => {
     await expect(expiredLine(page)).toHaveCount(0);
   });
 
+  test('E01-REQ-155: it is written into a live region that was already on the page', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await reachHome(page);
+    // The frame in which each came to the page: a region says nothing of what it brings with it.
+    await page.evaluate((text) => {
+      const seen = { frame: 0, region: -1, text: -1 };
+      Object.assign(window, { seen });
+      const count = () => {
+        seen.frame += 1;
+        requestAnimationFrame(count);
+      };
+      count();
+      new MutationObserver(() => {
+        const region = document.querySelector('main h1 ~ [role="status"]');
+        if (!region || !document.body.textContent?.includes('Escribe tu PIN')) return;
+        if (seen.region < 0) seen.region = seen.frame;
+        if (seen.text < 0 && region.textContent?.includes(text)) seen.text = seen.frame;
+      }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }, LABELS.expiredSession);
+    expireClanAdminSessions();
+
+    await comeBackToTheApp(page);
+
+    await expect(expiredLine(page)).toBeVisible();
+    const seen = await page.evaluate(
+      () => (window as unknown as { seen: { region: number; text: number } }).seen,
+    );
+    expect(seen.region).toBeGreaterThanOrEqual(0);
+    expect(seen.text, 'frames after the region').toBeGreaterThan(seen.region);
+  });
+
+  test.describe('with another tab', () => {
+    test.beforeEach(() => addNeighbour());
+    test.afterEach(() => removeNeighbour());
+
+    test('E01-REQ-155: absent when the session that expired is of another profile', async ({
+      page,
+    }) => {
+      await page.clock.install();
+      await reachHome(page);
+      const other = await page.context().newPage();
+      await other.goto('/');
+      await expect(home(other)).toBeVisible();
+      await other.getByRole('button', { name: LABELS.signOut }).click();
+      await profile(other, NEIGHBOUR.name).click();
+      await typePin(other, NEIGHBOUR.pin);
+      await expect(home(other)).toBeVisible();
+      expireNeighbourSessions();
+
+      await page.bringToFront();
+      const checked = page.waitForResponse('**/api/me');
+      await comeBackToTheApp(page);
+
+      expect(await (await checked).json()).toMatchObject({
+        error: { code: 'unauthenticated', details: { reason: 'expired' } },
+      });
+      await expect(heading(page, LABELS.writePin)).toBeVisible();
+      await expect(page.getByText(credentials.adminName)).toBeVisible();
+      // Longer than the line takes to come.
+      await page.waitForTimeout(500);
+      await expect(expiredLine(page)).toHaveCount(0);
+
+      // The tab whose session did expire says so.
+      await other.bringToFront();
+      await comeBackToTheApp(other);
+      await expect(other.getByText(NEIGHBOUR.name)).toBeVisible();
+      await expect(expiredLine(other)).toBeVisible();
+    });
+
+    test('E01-REQ-155: another tab that only shows the same session does not hide it', async ({
+      page,
+    }) => {
+      await page.clock.install();
+      await reachHome(page);
+      const other = await page.context().newPage();
+      await other.goto('/');
+      await expect(home(other)).toBeVisible();
+      expireClanAdminSessions();
+
+      await page.bringToFront();
+      await comeBackToTheApp(page);
+
+      await expect(expiredLine(page)).toBeVisible();
+    });
+  });
+
   test.describe('after going back', () => {
     test.beforeEach(() => addBlockedProfiles());
     test.afterEach(() => removeBlockedProfiles());
@@ -414,7 +512,7 @@ test.describe('the line of an expired session', () => {
 
       await expiredOnCasa(page);
 
-      await expect(expiredLine(page)).toBeInViewport({ ratio: 1 });
+      await expectInSight(expiredLine(page));
       await expectLegibleFigures(page);
       await expectNoSidewaysScroll(page);
     });
@@ -507,6 +605,7 @@ test.describe('choosing a PIN', () => {
     await expect(page.getByText(LABELS.pinProgress(0))).toBeAttached();
     await expect(hint(page)).toBeVisible();
     await expectPadEnabled(page);
+    await expectFocusInPad(page);
   });
 
   for (const width of [320, 360]) {
@@ -518,7 +617,7 @@ test.describe('choosing a PIN', () => {
 
       await reachChoice(page);
 
-      await expect(hint(page)).toBeInViewport({ ratio: 1 });
+      await expectInSight(hint(page));
       await expectLegibleFigures(page);
       await expectNoSidewaysScroll(page);
     });
@@ -553,8 +652,8 @@ test.describe('where a screen opens', () => {
     await page.keyboard.type(credentials.temporaryPin);
     await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
     await expectTop('the first writing');
-    await expect(heading(page, LABELS.chooseNewPin)).toBeInViewport({ ratio: 1 });
-    await expect(hint(page)).toBeInViewport({ ratio: 1 });
+    await expectInSight(heading(page, LABELS.chooseNewPin));
+    await expectInSight(hint(page));
 
     await scrollDown();
     await page.keyboard.type(pin);
@@ -565,8 +664,196 @@ test.describe('where a screen opens', () => {
     await page.goBack();
     await expect(page.getByText(LABELS.repeatPin, { exact: true })).toHaveCount(0);
     await expectTop('back at the first writing');
-    await expect(hint(page)).toBeInViewport({ ratio: 1 });
+    await expectInSight(hint(page));
   });
+});
+
+for (const [width, height] of [
+  [320, 640],
+  [360, 740],
+] as const) {
+  for (const size of ['normal text', 'text at 200 %'] as const) {
+    test.describe(`at ${width}×${height} with ${size}`, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        if (size === 'text at 200 %') await doubleTextSize(page);
+        await page.clock.install();
+      });
+
+      const place = (page: Page) => key(page, '5').boundingBox();
+      const scrollTo = (page: Page, where: 'top' | 'bottom') =>
+        page.evaluate(
+          (bottom) => window.scrollTo(0, bottom ? document.documentElement.scrollHeight : 0),
+          where === 'bottom',
+        );
+
+      /** The message is in sight and goes with the first digit, and «5» is always at `rest`. */
+      async function expectSteady(
+        page: Page,
+        text: string | RegExp,
+        rest: Awaited<ReturnType<typeof place>>,
+      ) {
+        await expect(message(page, text)).toBeVisible();
+        await expectInView(page, text);
+        expect(await place(page), `with «${text}»`).toEqual(rest);
+        await page.keyboard.press('6');
+        await expect(message(page, text)).toHaveCount(0);
+        expect(await place(page), `after «${text}»`).toEqual(rest);
+        await page.keyboard.press('Backspace');
+      }
+
+      for (const from of ['top', 'bottom'] as const) {
+        test(`E01-REQ-154, E01-REQ-97: no message of «Escribe tu PIN» moves the keys, seen from the ${from}`, async ({
+          page,
+        }) => {
+          await reachPinPad(page, credentials);
+          await scrollTo(page, from);
+          const rest = await place(page);
+          const pin = wrongPin();
+
+          for (const [answer, text] of [
+            [incorrect(), LABELS.wrongPin],
+            [incorrect(2), LABELS.attemptsLeft(2)],
+            [incorrect(1), LABELS.attemptsLeft(1)],
+            [{ status: 500, body: '' }, LABELS.actionFailed],
+          ] as const) {
+            await page.route(`**${LOGIN}`, (route) => route.fulfill(answer));
+            await scrollTo(page, from);
+            await page.keyboard.type(pin);
+            await expectSteady(page, text, rest);
+            await page.unroute(`**${LOGIN}`);
+          }
+
+          for (const [answer, text] of [
+            [pinLocked({ reason: 'wait', retryAfterSeconds: 900 }), LABELS.waitFor('15 minutos')],
+            [RATE_LIMITED, LABELS.rateLimited],
+          ] as const) {
+            await page.route(`**${LOGIN}`, (route) => route.fulfill(answer));
+            await scrollTo(page, from);
+            await page.keyboard.type(pin);
+            await expectInView(page, text);
+            expect(await place(page), `with «${text}»`).toEqual(rest);
+            await page.clock.fastForward(16 * 60_000);
+            await expect(message(page, text)).toHaveCount(0);
+            await expectPadEnabled(page);
+            expect(await place(page), `once «${text}» ends`).toEqual(rest);
+            await page.unroute(`**${LOGIN}`);
+          }
+        });
+      }
+
+      test('E01-REQ-155: the line of the expired session does not move the keys', async ({
+        page,
+      }) => {
+        await reachHome(page);
+        expireClanAdminSessions();
+        await page.route(`**${LOGIN}`, (route) => route.fulfill(incorrect()));
+        await comeBackToTheApp(page);
+        await expect(eraseKey(page)).toBeVisible();
+        const rest = await place(page);
+
+        await expect(expiredLine(page)).toBeVisible();
+        await expectInSight(expiredLine(page));
+        expect(await place(page), 'with the line').toEqual(rest);
+        await page.keyboard.type('628');
+        expect(await place(page), 'while it is typed').toEqual(rest);
+        await page.keyboard.type('4');
+        await expectSteady(page, LABELS.wrongPin, rest);
+        await expect(expiredLine(page)).toHaveCount(0);
+      });
+
+      test('E01-REQ-26, E01-REQ-157: no message of «Elige un PIN nuevo» moves the keys', async ({
+        page,
+      }) => {
+        await reachChoice(page);
+        const rest = await place(page);
+        for (const from of ['top', 'bottom'] as const) {
+          await scrollTo(page, from);
+          await page.keyboard.type('1234');
+          await expectSteady(page, LABELS.weakPin, rest);
+
+          await scrollTo(page, from);
+          await page.keyboard.type('4071');
+          await expect(message(page, LABELS.repeatPin)).toBeVisible();
+          expect(await place(page), 'the second writing').toEqual(rest);
+          await scrollTo(page, from);
+          await page.keyboard.type('6284');
+          await expect(message(page, LABELS.pinsDiffer)).toBeVisible();
+          await expect(backButton(page)).toHaveCount(0);
+          await expectSteady(page, LABELS.pinsDiffer, rest);
+        }
+
+        await page.route(`**${CHOOSE}`, (route) => route.abort());
+        await page.keyboard.type('4071');
+        await expect(message(page, LABELS.repeatPin)).toBeVisible();
+        await page.keyboard.type('4071');
+        await expectInView(page, LABELS.actionFailed);
+        await expectInSight(retryButton(page));
+        expect(await place(page), 'after a failed save').toEqual(rest);
+
+        // The band takes the room of «Reintentar», which does nothing now, and not of the message.
+        await page.context().setOffline(true);
+        await expectOfflineBand(page);
+        await expectInView(page, LABELS.actionFailed);
+        expect(await place(page), 'after a failed save, with the band').toEqual(rest);
+      });
+
+      test('E01-REQ-41, E01-REQ-159: the band moves no key, and hides neither the message nor «Atrás»', async ({
+        page,
+      }) => {
+        await reachPinPad(page, credentials);
+        const rest = await place(page);
+        const pin = wrongPin();
+
+        for (const [answer, text] of [
+          [incorrect(2), LABELS.attemptsLeft(2)],
+          [pinLocked({ reason: 'wait', retryAfterSeconds: 900 }), LABELS.waitFor('15 minutos')],
+        ] as const) {
+          await page.route(`**${LOGIN}`, (route) => route.fulfill(answer));
+          await scrollTo(page, 'bottom');
+          await page.keyboard.type(pin);
+          await expectInView(page, text);
+
+          await page.context().setOffline(true);
+          await expectOfflineBand(page);
+          await expectInView(page, text);
+          expect(await place(page), 'with the band').toEqual(rest);
+          await scrollTo(page, 'top');
+          await expectInSight(backButton(page));
+          expect(await place(page), 'with the band, from the top').toEqual(rest);
+
+          await page.context().setOffline(false);
+          await expect(offlineBand(page)).toHaveCount(0);
+          expect(await place(page), 'without the band').toEqual(rest);
+          await page.unroute(`**${LOGIN}`);
+        }
+
+        await page.goto('/');
+        await profile(page, credentials.adminName).click();
+        await typePin(page, credentials.temporaryPin);
+        await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
+        const choosing = await place(page);
+        await page.context().setOffline(true);
+        await expectOfflineBand(page);
+        expect(await place(page), 'choosing, with the band').toEqual(choosing);
+        await page.context().setOffline(false);
+        await expect(offlineBand(page)).toHaveCount(0);
+        expect(await place(page), 'choosing, without the band').toEqual(choosing);
+      });
+    });
+  }
+}
+
+test('E01-REQ-97: with the phone on its side the pad leaves the rest of the screen in reach', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await reachPinPad(page, credentials);
+
+  await expectInSight(backButton(page));
+  await expectInSight(heading(page, LABELS.writePin));
+  await eraseKey(page).scrollIntoViewIfNeeded();
+  await expectInSight(eraseKey(page));
 });
 
 test.describe('without connection', () => {

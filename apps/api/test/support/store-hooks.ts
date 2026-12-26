@@ -4,9 +4,14 @@ import { createD1Store, type Store } from './seams';
 
 /**
  * Hooks run around the batches that carry guards, so the guard-less batch that renews the
- * session and the pass (step 7 of "Orden de una petición") does not trigger them.
+ * session and the pass (step 7 of "Orden de una petición") only triggers `renewed`.
  */
 export function hookedStore(hooks: {
+  /**
+   * Once, after the batch without guards that renews the session and the pass: the request is
+   * already authorised and its command has not read anything yet.
+   */
+  renewed?: () => Promise<unknown>;
   before?: () => Promise<unknown>;
   after?: () => Promise<unknown>;
   /** `false` runs the hooks on every attempt. */
@@ -15,6 +20,7 @@ export function hookedStore(hooks: {
   const real = createD1Store(testEnv.DB);
   const { once = true } = hooks;
   let guarded = 0;
+  let renewals = 0;
   const store: Store = {
     ping: (() => real.ping()) as Store['ping'],
     query: ((...args: Parameters<Store['query']>) => real.query(...args)) as Store['query'],
@@ -26,6 +32,10 @@ export function hookedStore(hooks: {
         return await real.commitBatch(...args);
       } finally {
         if (run) await hooks.after?.();
+        if (args[0].guards.length === 0) {
+          renewals += 1;
+          if (renewals === 1) await hooks.renewed?.();
+        }
       }
     }) as Store['commitBatch'],
   };

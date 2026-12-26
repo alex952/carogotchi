@@ -29,7 +29,7 @@ function captureConsole() {
         return [];
       }
     });
-  return { text, records };
+  return { lines, text, records };
 }
 
 afterEach(() => {
@@ -99,6 +99,40 @@ describe('request logs', () => {
     const text = logs.text();
     expect(text).not.toBe('');
     for (const value of personal) expect(text).not.toContain(value);
+  });
+
+  it('E01-REQ-38, E01-REQ-152: the details of a refusal reach the answer and not the log', async () => {
+    const details = { attemptsLeft: 2, note: 'Leo-Navarro' };
+    const app = buildApp({
+      routes: [
+        {
+          method: 'GET',
+          path: '/api/test/details',
+          action: PUBLIC_ACTION,
+          handler: () => {
+            throw new ApiError('pin_incorrect', details);
+          },
+        },
+      ],
+    });
+    const { lines } = captureConsole();
+
+    const response = await app.request('/api/test/details');
+
+    const { error } = (await response.json()) as { error: Record<string, unknown> };
+    expect(error).toEqual({ code: 'pin_incorrect', requestId: expect.any(String), details });
+    // One call with one argument, and exactly these fields: an extra one fails whatever it holds.
+    expect(lines).toEqual([
+      [
+        {
+          [LOG_KEYS.requestId]: error.requestId,
+          [LOG_KEYS.route]: '/api/test/details',
+          [LOG_KEYS.status]: 401,
+          [LOG_KEYS.duration]: expect.any(Number),
+          [LOG_KEYS.errorCode]: 'pin_incorrect',
+        },
+      ],
+    ]);
   });
 
   it('E01-REQ-38: an unexpected failure does not log its message', async () => {

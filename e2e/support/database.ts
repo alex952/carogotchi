@@ -3,7 +3,9 @@
  * attempts through the screens. Only for a local server: see the skip in the specs.
  */
 import { execFileSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import path from 'node:path';
+import { localSecret } from './operator-token';
 
 const API = path.resolve(import.meta.dirname, '../../apps/api');
 
@@ -44,14 +46,39 @@ export function endClanAdminWait(): void {
 }
 
 /** As if the sessions of the clan admin had been unused for 91 days. */
-export function expireClanAdminSessions(): void {
+export const expireClanAdminSessions = () => expireSessions(CLAN_ADMIN);
+
+function expireSessions(members: string): void {
   const then = Date.now() - 91 * 86_400_000;
-  localSql(`UPDATE sessions SET last_used_at = ${then} WHERE member_id IN (${CLAN_ADMIN})`);
+  localSql(`UPDATE sessions SET last_used_at = ${then} WHERE member_id IN (${members})`);
 }
 
 /** As if somebody had closed the sessions of the clan admin: the browser keeps its cookie. */
 export function closeClanAdminSessions(): void {
   localSql(`DELETE FROM sessions WHERE member_id IN (${CLAN_ADMIN})`);
+}
+
+/** An invented profile of the clan admin's Family that enters with a PIN of its own. */
+export const NEIGHBOUR = { name: 'Prueba Ana', pin: '7392' };
+
+export function removeNeighbour(): void {
+  removeProfiles([NEIGHBOUR.name]);
+}
+
+/** Its PIN is stored as AD-27 says: an HMAC with the secret of the local Worker. */
+export function addNeighbour(): void {
+  removeNeighbour();
+  const id = crypto.randomUUID();
+  const salt = '0'.repeat(32);
+  const pinHmac = createHmac('sha256', Buffer.from(localSecret('AUTH_PEPPER'), 'hex'))
+    .update(`pin:v1:${id}${salt}${NEIGHBOUR.pin}`)
+    .digest('hex');
+  addProfile({ id, name: NEIGHBOUR.name, role: 'member', salt, pinHmac, failedCount: 0 });
+}
+
+/** As if the sessions of that profile had been unused for 91 days. */
+export function expireNeighbourSessions(): void {
+  expireSessions(`SELECT id FROM members WHERE display_name = '${NEIGHBOUR.name}'`);
 }
 
 /** Invented profiles of the clan admin's Family, blocked by ten failures. */
@@ -61,9 +88,11 @@ export const BLOCKED = {
 } as const;
 
 export function removeBlockedProfiles(): void {
-  const names = Object.values(BLOCKED)
-    .map(({ name }) => `'${name}'`)
-    .join(', ');
+  removeProfiles(Object.values(BLOCKED).map(({ name }) => name));
+}
+
+function removeProfiles(displayNames: string[]): void {
+  const names = displayNames.map((name) => `'${name}'`).join(', ');
   const ids = `SELECT id FROM members WHERE display_name IN (${names})`;
   localSql(
     `DELETE FROM device_pass_members WHERE member_id IN (${ids}); ` +
@@ -76,12 +105,27 @@ export function removeBlockedProfiles(): void {
 export function addBlockedProfiles(): void {
   removeBlockedProfiles();
   for (const { name, role } of Object.values(BLOCKED)) {
-    localSql(
-      'INSERT INTO members (id, family_id, display_name, display_name_key, avatar_id, role, ' +
-        'status, pin_salt, pin_hmac, pin_temporary, pin_failed_count, created_at, version) ' +
-        `SELECT '${crypto.randomUUID()}', family_id, '${name}', '${name.toLowerCase()}', ` +
-        `'avatar-2', '${role}', 'active', '${'0'.repeat(32)}', '${'0'.repeat(64)}', 0, 10, ` +
-        `${Date.now()}, 1 FROM members WHERE role = 'clan_admin'`,
-    );
+    const [salt, pinHmac] = ['0'.repeat(32), '0'.repeat(64)];
+    addProfile({ id: crypto.randomUUID(), name, role, salt, pinHmac, failedCount: 10 });
   }
+}
+
+interface InventedProfile {
+  readonly id: string;
+  readonly name: string;
+  readonly role: string;
+  readonly salt: string;
+  readonly pinHmac: string;
+  readonly failedCount: number;
+}
+
+/** In the clan admin's Family, with a PIN that is not temporary. */
+function addProfile({ id, name, role, salt, pinHmac, failedCount }: InventedProfile): void {
+  localSql(
+    'INSERT INTO members (id, family_id, display_name, display_name_key, avatar_id, role, ' +
+      'status, pin_salt, pin_hmac, pin_temporary, pin_failed_count, created_at, version) ' +
+      `SELECT '${id}', family_id, '${name}', '${name.toLowerCase()}', 'avatar-2', '${role}', ` +
+      `'active', '${salt}', '${pinHmac}', 0, ${failedCount}, ${Date.now()}, 1 ` +
+      "FROM members WHERE role = 'clan_admin'",
+  );
 }

@@ -17,9 +17,9 @@ export async function expectOfflineBand(page: Page) {
   await expect(icon).toHaveCount(1);
   await expect(icon).toBeVisible();
   await expect(icon).toHaveAttribute('aria-hidden', 'true');
-  const box = await icon.boundingBox();
-  expect(box?.width, 'width of the icon').toBeGreaterThanOrEqual(12);
-  expect(box?.height, 'height of the icon').toBeGreaterThanOrEqual(12);
+  // DESIGN.md: icons are 16×16, shown at twice their size.
+  await expect(icon).toHaveAttribute('viewBox', '0 0 16 16');
+  expect(await icon.boundingBox()).toMatchObject({ width: 32, height: 32 });
 }
 
 /** DESIGN.md, «Deshabilitado»: no shadow, `mist` and a dashed border; and said to assistive tech. */

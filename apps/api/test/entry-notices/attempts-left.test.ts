@@ -197,9 +197,10 @@ describe('the warning before the first wait', () => {
     await expectOk(await resetClanAdmin(new Browser(phone.app)), resetClanAdminResponseSchema);
 
     // The rescue issued a random PIN: one that is surely wrong is found by not being it.
-    const { pin_salt: salt, pin_hmac: stored } = (await rows('members')).find(
-      (row) => row.id === target.id,
-    ) as { pin_salt: string; pin_hmac: string };
+    const { pin_salt: salt, pin_hmac: stored } = (await rowById('members', target.id)) as {
+      pin_salt: string;
+      pin_hmac: string;
+    };
     const isRight = (await expectedPinHmac(target.id, salt, OTHER_PIN)) === stored;
     const wrong = isRight ? THIRD_PIN : OTHER_PIN;
 

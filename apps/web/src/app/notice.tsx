@@ -3,20 +3,26 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { isApiError } from './api-client';
 import { Button } from './button';
 import { Icon } from './icon';
+import { useOnline } from './use-online';
 
 interface NoticeProps {
   readonly children: ComponentChildren;
-  /** Something to see before going on: with large text the person may be too far down for it. */
-  readonly reveal?: boolean;
+  /**
+   * Names something to see before going on, which with large text may be out of view. Another name
+   * brings the notice into view again.
+   */
+  readonly reveal?: string | false;
 }
 
 /** Always on the page, because a live region only announces what changes inside it. */
 export function Notice({ children, reveal = false }: NoticeProps) {
   const region = useRef<HTMLDivElement>(null);
-  // At once, without a transition: there is no motion to reduce.
+  const online = useOnline();
+  // Also when the offline band comes, because it can cover a message that was in view. At once,
+  // without a transition: there is no motion to reduce.
   useLayoutEffect(() => {
     if (reveal) region.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-  }, [reveal]);
+  }, [reveal, online]);
   return (
     <div ref={region} class="notice" role="status">
       {children}

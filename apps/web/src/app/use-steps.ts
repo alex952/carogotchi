@@ -13,7 +13,7 @@ const depthHere = (): number => {
  * `mayMove` decides on what the person does with the browser; a refused move is undone.
  */
 export function useSteps<Step>(first: Step, mayMove: (from: Step, to: Step) => boolean) {
-  const [step, show] = useState(first);
+  const [step, setStep] = useState(first);
   const steps = useRef([first]);
   const depth = useRef(0);
   const allowed = useRef(mayMove);
@@ -39,7 +39,11 @@ export function useSteps<Step>(first: Step, mayMove: (from: Step, to: Step) => b
   }, []);
 
   // Like any page that opens, a step starts at its top and not where the one before was scrolled to.
-  useLayoutEffect(() => window.scrollTo(0, 0), [step]);
+  // This comes before the step renders, so that its message can still bring itself into view.
+  const show = useCallback((next: Step) => {
+    window.scrollTo(0, 0);
+    setStep(next);
+  }, []);
 
   useLayoutEffect(() => {
     const move = () => {
@@ -62,7 +66,7 @@ export function useSteps<Step>(first: Step, mayMove: (from: Step, to: Step) => b
     };
     window.addEventListener('popstate', move);
     return () => window.removeEventListener('popstate', move);
-  }, [travel]);
+  }, [travel, show]);
 
   /** The only step there is: back leaves the page. */
   const reset = useCallback(
@@ -72,22 +76,28 @@ export function useSteps<Step>(first: Step, mayMove: (from: Step, to: Step) => b
       travel(0);
       show(next);
     },
-    [travel],
+    [travel, show],
   );
 
-  const push = useCallback((next: Step) => {
-    depth.current += 1;
-    const entry = { depth: depth.current };
-    steps.current = [...steps.current.slice(0, depth.current), next];
-    moves.current = moves.current.then(() => history.pushState(entry, ''));
-    show(next);
-  }, []);
+  const push = useCallback(
+    (next: Step) => {
+      depth.current += 1;
+      const entry = { depth: depth.current };
+      steps.current = [...steps.current.slice(0, depth.current), next];
+      moves.current = moves.current.then(() => history.pushState(entry, ''));
+      show(next);
+    },
+    [show],
+  );
 
   /** Takes the place of the current step. */
-  const replace = useCallback((next: Step) => {
-    steps.current = [...steps.current.slice(0, depth.current), next];
-    show(next);
-  }, []);
+  const replace = useCallback(
+    (next: Step) => {
+      steps.current = [...steps.current.slice(0, depth.current), next];
+      show(next);
+    },
+    [show],
+  );
 
   /** The same as the back of the browser. */
   const back = useCallback(() => {

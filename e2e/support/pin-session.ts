@@ -1,5 +1,5 @@
 /** Steps and checks of the browser tests of story 1.4. */
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { DIGITS, key, typePin } from './entry';
 import { LABELS } from './labels';
 
@@ -113,9 +113,27 @@ export async function expectIcon(page: Page, text: string, glyph: string) {
     .toBe(true);
 }
 
-/** Whole and without scrolling: what the person has in front of them. */
-export async function expectInView(page: Page, text: string | RegExp) {
-  await expect(message(page, text)).toBeInViewport({ ratio: 1 });
+/** The message, whole and without scrolling: what the person has in front of them. */
+export const expectInView = (page: Page, text: string | RegExp) =>
+  expectInSight(message(page, text));
+
+/** Inside the window, and with nothing over it: neither the offline band nor the PIN pad. */
+export async function expectInSight(target: Locator) {
+  await expect(target).toBeInViewport({ ratio: 1 });
+  const hidden = () =>
+    target.evaluate((element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      const over: string[] = [];
+      // Clear of the rounded corners.
+      for (const y of [top + 4, (top + bottom) / 2, bottom - 4]) {
+        for (const x of [left + 4, (left + right) / 2, right - 4]) {
+          const found = document.elementFromPoint(x, y);
+          if (!element.contains(found)) over.push(`${found?.className} at ${x}, ${y}`);
+        }
+      }
+      return over;
+    });
+  await expect.poll(hidden, { message: 'nothing lies over it' }).toEqual([]);
 }
 
 /** The label of a key does not touch its border. */

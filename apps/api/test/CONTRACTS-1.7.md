@@ -96,20 +96,24 @@ Exact texts of `EXPERIENCE.md`:
 | «Muy fácil. Elige otro.»                          | «Elige un PIN nuevo» | A weak PIN written for the first time. Icon «!»            |
 | «No hay conexión»                                 | Every screen         | Offline, in the band at the top, with its icon             |
 
-- **Warning of attempts.** The web does not count: it says what the answer says. When the message appears the screen scrolls to it without a transition, also at 320 px with text at 200 %. The plain «Prueba otra vez» does not scroll. The pad is empty and enabled.
-- **Expired session.** The line goes above the pad. The web keeps the reason while it asks for `GET /api/profiles`. Without `details`, the same screen without the line. After a reload the profile is forgotten: «Elegir perfil», without the line there.
+- **Warning of attempts.** The web does not count: it says what the answer says. The pad is empty and enabled.
+- **Expired session.** The line goes above the pad, in the card of the other notices and with the sign «!». The web keeps the reason while it asks for `GET /api/profiles`. Without `details`, the same screen without the line. Also without it if another tab may have replaced the session that this one shows: the one that expired can be of another profile, and the web cannot tell. After a reload the profile is forgotten: «Elegir perfil», without the line there.
 - **Hint.** Only on «Elige un PIN nuevo», which today is reached with a temporary PIN. «Soy nuevo» and «Cambiar PIN» arrive with story 1.2 and reuse that screen. Never on «Escribe tu PIN».
 - **PINNED**: E01-REQ-156 says WHILE, so the hint is there on both writings and beside «Muy fácil. Elige otro.».
 - **Weak at the first writing.** No request to `/api/me/pin/choose` and no «Otra vez»; the pad empties, stays enabled and is still at the first writing. If the server is the one that answers `pin_too_weak`, the same is seen and it goes back to the first writing. The web never lets a weak PIN reach the server now, so that case needs a strong PIN and an answer invented with `page.route`.
 - **PINNED**: the messages about a PIN (warning, plain and weak) are in the live region of 1.4 (`role="status"`, between the title and the pad), and go away with the first key of the next PIN, as in 1.4.
 - **PINNED**: each text is whole inside one element, so `getByText` finds it, but its figures are in elements of their own: `DESIGN.md` wants every figure in bold (`expectLegibleFigures`).
-- **Offline band.** The icon is an `svg` inside the `role="status"` region that holds «No hay conexión», with `aria-hidden="true"` because the text already says it. It is provisional art: check that it is there and visible, not its drawing.
+- **Offline band.** The icon is an `svg` inside the `role="status"` region that holds «No hay conexión», with `aria-hidden="true"` because the text already says it. It is provisional art on a grid of 16×16, shown at 32×32: check that and not its drawing.
 - **Offline actions.** `aria-disabled="true"`, no shadow, `mist` background and dashed border. «Atrás» keeps working, because it changes nothing outside the screen. Nothing is dimmed: no `opacity` under 1 and no `filter` on the screen or above it. The keys of the PIN pad do not move when the band appears.
 
 **RULED** after the contracts commit, before both tracks met:
 
 - The expired-session line stays while the PIN is typed and goes away with the first answer to an attempt. A wrong-PIN, wait, blocked or limit message takes its place: they are never seen together.
 - The line is not seen when the person picks a profile by hand afterwards, after a reload or after going back.
+- Ruled after the security review and the browser QA:
+  - **The keys of the PIN pad do not move**, at any text size, when a message or the band appears, changes or goes away. The digits and the pad stay at the bottom of the window and the rest of the screen scrolls behind them. In a window less than 480 px high (a phone on its side) the pad scrolls with the page.
+  - **Every message about a PIN comes into view** when it appears, without a transition: wait, block, limit, «No ha podido ser», both warnings, the plain «Prueba otra vez», «Muy fácil. Elige otro.», «No son iguales» and the expired-session line. «Un momento…» and «Otra vez» do not. It is seen whole between the band and the digits of the PIN (`expectInView`).
+  - The expired-session line comes a moment after its screen, into a live region that was already there.
 - Ruled when both tracks met: each step of the entry opens at its top, also with the back and forward of the browser. With text at 200 % at 320 px the title and the hint of «Elige un PIN nuevo» are in view when it opens.
 
 ## Tests of earlier stories that step 3b breaks
