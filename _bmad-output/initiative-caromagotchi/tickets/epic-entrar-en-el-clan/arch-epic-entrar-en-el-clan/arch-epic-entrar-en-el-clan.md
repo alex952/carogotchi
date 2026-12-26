@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.1.5
+version: 1.1.6
 category: delivery
 status: final
 created: "2026-12-26"
@@ -156,7 +156,7 @@ El paso 0 se confirma antes de abrir las pistas de pruebas y de implementación.
 |---|---|---|---|
 | 1.5 | `0002_clan_access` | `auth.ts`: canje, perfiles, entrada, `Me`, elegir PIN. `clan.ts`: nombre, avatar, rol y operador | Migración, esquemas, 8 rutas, `authPepper`, `operatorToken`, `Clock`, guardas `statusIs` y `credentialIs`, módulo criptográfico (AD-27) y siembra de Miembro con PIN |
 | 1.4 | `0003_pin_session_security` | `auth.ts`: `details` de `pin_locked` y `rate_limited` | Migración, esquemas, `clientKey`, enlace del limitador y tipos de suceso |
-| 1.2 | Ninguna | `auth.ts`: alta, verificar y cambiar PIN. `clan.ts`: Familias, códigos, rol y lista de Miembros | Esquemas, 12 rutas, guardas `memberActive` y `activeMembersBelow` |
+| 1.2 | Ninguna | `auth.ts`: alta, verificar y cambiar PIN y `details` de `pin_incorrect`. `pin.ts`: regla de PIN débil (AD-27). `clan.ts`: Familias, códigos, rol y lista de Miembros | Esquemas, 12 rutas, guardas `memberActive` y `activeMembersBelow` |
 | 1.3 | `0004_member_retirements` | `clan.ts`: alta por administrador, renombrar, PIN temporal, retirados y reactivar | Migración, esquemas y 6 rutas |
 | 1.6 | Ninguna | `client-errors.ts` | Esquema, 1 ruta y el SQL de limpieza en un archivo que ejecutan el flujo y la prueba |
 
@@ -464,10 +464,11 @@ RETURNING role, pin_salt, pin_hmac, pin_temporary, pin_failed_count, pin_locked_
 
 - **`details`:** con espera, `reason: "wait"` y `retryAfterSeconds` igual a los segundos que faltan, redondeados hacia arriba. Con 10 fallos y sin espera, `reason: "reset"`; `resetBy` es `clan` si el rol es `family_admin` y `family` si es `member`.
 - **Sin fila y sin espera ni bloqueo al releer:** otro intento acertó entre medias. El comando repite la reserva, dentro de los 3 intentos.
-- **Reintento del lote:** no reserva otro intento. Vuelve a leer el perfil y a comprobar el PIN: si el PIN cambió, `pin_incorrect`; si el Miembro ya no está activo, `not_found`; si el pase ya no vale, `unauthenticated`.
+- **Reintento del lote:** no reserva otro intento. Vuelve a leer el perfil y a comprobar el PIN: si el PIN cambió, `pin_incorrect` sin `details`; si el Miembro ya no está activo, `not_found`; si el pase ya no vale, `unauthenticated`.
+- **Aviso antes de la espera (historia 1.2):** si la reserva devuelve fila con `pin_failed_count` 3 o 4 y el PIN es erróneo, `pin_incorrect` lleva `details` `{ "attemptsLeft": 5 - pin_failed_count }`, es decir 2 o 1. El número sale de la misma sentencia atómica que contó el intento. En cualquier otro caso no hay `details`, según la regla de [AD-13](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo).
 - **Corte a mitad:** el intento queda contado. Falla del lado seguro.
 
-**PIN dentro de la sesión** (`me.verifyPin`, `me.changePin`). La reserva es `UPDATE sessions SET pin_failed_count = pin_failed_count + 1, version = version + 1 WHERE id = ? AND pin_failed_count < 5 RETURNING pin_failed_count`. Al quinto fallo, o sin fila devuelta, el servidor borra la sesión y responde `unauthenticated`. Los fallos 1 a 4 responden `pin_incorrect`. No toca el contador ni la espera del perfil: un perfil bloqueado solo lo levanta un administrador (E01-REQ-29). `me.changePin` comprueba antes si el PIN nuevo es débil, así que `pin_too_weak` no cuenta como fallo.
+**PIN dentro de la sesión** (`me.verifyPin`, `me.changePin`). La reserva es `UPDATE sessions SET pin_failed_count = pin_failed_count + 1, version = version + 1 WHERE id = ? AND pin_failed_count < 5 RETURNING pin_failed_count`. Al quinto fallo, o sin fila devuelta, el servidor borra la sesión y responde `unauthenticated`. Los fallos 1 a 4 responden `pin_incorrect` sin `details`. No toca el contador ni la espera del perfil: un perfil bloqueado solo lo levanta un administrador (E01-REQ-29). `me.changePin` comprueba antes si el PIN nuevo es débil, así que `pin_too_weak` no cuenta como fallo.
 
 ### Lotes de cada comando
 
@@ -578,6 +579,7 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 | PIN `4071`, `memberId` `3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11`, `salt` `00112233445566778899aabbccddeeff` | `4e880131386752216b671247d08078897c7530156c250510792ff1841a88358d` |
 
 - **PIN débil:** son débiles exactamente el mismo dígito cuatro veces; cuatro dígitos que suben o bajan de uno en uno, donde 9→0 y 0→9 también son pasos; cualquier valor de 1900 a 2099; y `1212`, `1122`, `2580`, `0852`, `1313`, `6969` y `1004`. Un PIN temporal nunca lo es.
+- **Una sola regla (historia 1.2):** la regla anterior sale del módulo criptográfico de `features/clan` y pasa a ser una función pura en `packages/contracts/src/pin.ts`, sin copia de la lista en otro sitio. La usan la web, para rechazar al escribir el PIN la primera vez, y el servidor, que sigue siendo quien decide y responde `pin_too_weak`; el sorteo del PIN temporal usa la misma. Va en `packages/contracts` y no en `packages/rules`, que la columna reserva para las reglas de juego y E01 no crea. El comando de siembra ejecuta el módulo criptográfico en Node sin compilar, así que la importación nueva tiene que resolverse también allí.
 - **Comparación:** el PIN se comprueba con `crypto.subtle.verify("HMAC", ...)` sobre el HMAC guardado, nunca comparando textos. El secreto de operador usa la misma función: el servidor firma el valor esperado con el pepper y verifica el recibido. Códigos y tokens se buscan por su hash en un índice único.
 - **Prohibido:** `crypto.subtle.timingSafeEqual`, porque es una extensión de Workers que Web Crypto en Node no tiene.
 - **Verificado el 2026-12-26:** HMAC y SHA-256 en `subtle`, `getRandomValues` y `randomUUID` figuran en [Workers](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/) y en [Node 24](https://nodejs.org/docs/latest-v24.x/api/webcrypto.html). Cloudflare recomienda `verify` [contra ataques de tiempo](https://developers.cloudflare.com/workers/examples/signing-requests/). La documentación leída de Node no afirma que `verify` sea constante.
@@ -665,6 +667,7 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 
 | Dónde | Qué |
 |---|---|
+| AD-13 | Ya recogido en la columna: `attemptsLeft` en `pin_incorrect` y una sola función de PIN débil |
 | AD-15 | Anotar que `reset-clan-admin` puede emitir además un código (A-E01-12). Sin ello, el Clan puede quedarse sin nadie que pueda entrar, que es lo que AD-15 evita |
 | Contract index | Añadir la fila «Rutas de acceso y administración», definida en E01, con ruta `tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml` |
 | AD-4 | El orden empieza por validar el esquema. AD-13 comprueba el límite por IP «antes que nada» y AD-15 exige 404 sin secreto en toda ruta de operador. Aquí esas dos comprobaciones y la de `Origin` van antes del esquema |
@@ -682,6 +685,9 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 ## Open questions
 
 - **Retirar a un Miembro ya retirado – respondida el 2026-12-26 por el product owner.** `member.retire` responde `state_changed` a quien podría gestionar a ese Miembro y `not_found` a los demás (ajusta E01-REQ-109 y E01-REQ-110).
+
+- **Sesión caducada o cerrada (historia 1.2, abierta).** El servidor responde `unauthenticated` tanto si la sesión caducó como si se cerró (cambio de rol, cierre de sesiones de la Familia, restablecimiento de PIN o quinto fallo dentro de la sesión), así que la web no puede distinguirlo y E01-REQ-155 pide la línea solo para la caducidad. Decide el product owner antes de construir la 1.2.
+
 
 ## Assumptions
 

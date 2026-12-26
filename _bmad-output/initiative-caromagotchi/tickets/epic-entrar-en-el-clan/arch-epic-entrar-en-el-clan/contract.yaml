@@ -1,5 +1,5 @@
 openapi: 3.1.0
-info: {title: Caromagotchi – API de E01, version: 1.0.2, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
+info: {title: Caromagotchi – API de E01, version: 1.0.3, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
     Las reglas que un esquema no expresa están allí. Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es
     otro, forbidden. Toda respuesta de /api lleva Cache-Control: no-store. x-action es el nombre en http/policy.ts,
     x-story la historia que crea la ruta y x-codes los códigos posibles por estado. Los ejemplos de petición son
@@ -412,7 +412,9 @@ paths:
               description: __Host-session nueva y __Host-device renovada.
               schema: {type: string}
         '401':
-          description: unauthenticated, pin_incorrect
+          description: 'unauthenticated, pin_incorrect. pin_incorrect lleva details (PinIncorrectDetails) solo si el PIN
+            erróneo ya se ha contado y faltan 2 intentos o 1 para la espera (tercer y cuarto fallo seguido); en
+            cualquier otro caso va sin details.'
           x-codes: [unauthenticated, pin_incorrect]
           content:
             application/json:
@@ -1728,6 +1730,14 @@ components:
           reason: {const: reset}
           resetBy:
             enum: [family, clan]
+    PinIncorrectDetails:
+      type: object
+      description: details opcional de pin_incorrect, solo en session.login (AD-13). Nunca durante una espera o un
+        bloqueo, con un perfil inexistente, retirado o de otra Familia, ni en el PIN escrito dentro de una sesión.
+      additionalProperties: false
+      required: [attemptsLeft]
+      properties:
+        attemptsLeft: {type: integer, enum: [1, 2], description: Intentos que quedan antes de la espera.}
     RateLimitedDetails:
       type: object
       additionalProperties: false
@@ -1756,5 +1766,5 @@ components:
           properties:
             code: {$ref: '#/components/schemas/ErrorCode'}
             requestId: {type: string}
-            details: {type: object, description: 'Solo en pin_locked (PinLockedDetails), rate_limited (RateLimitedDetails)
+            details: {type: object, description: 'Solo en pin_incorrect (PinIncorrectDetails, opcional), pin_locked (PinLockedDetails), rate_limited (RateLimitedDetails)
                 y validation_failed (ValidationFailedDetails).'}

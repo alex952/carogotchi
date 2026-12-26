@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.4
+version: 1.4.5
 category: delivery
 status: final
 created: "2026-12-26"
@@ -99,7 +99,7 @@ flowchart TD
 |---|---|---|
 | `packages/rules` | Decaimiento, bienestar, etapas, cuidados, límites y Amistad | E/S, reloj, azar, `Intl`, dependencias de ejecución |
 | `packages/content` | Datos versionados y su validación | Lógica de juego |
-| `packages/contracts` | Esquemas de peticiones, respuestas, errores y Actividad | Importar `rules` o `store` |
+| `packages/contracts` | Esquemas de peticiones, respuestas, errores y Actividad, y la regla de PIN débil | Importar `rules` o `store` |
 | `apps/api/src/http` | Sesión, política, validación y errores | SQL |
 | `apps/api/src/features/<módulo>` | Comandos y consultas de una capacidad | Escribir tablas de otro módulo sin pasar por su función pública |
 | `apps/api/src/store` | Contrato de almacén, `commitBatch` y guardas con nombre | Reglas de juego, tipos de una plataforma |
@@ -337,7 +337,7 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
 - **Binds:** E01
 - **Prevents:** adivinar un PIN en línea y recuperar los PIN de una copia robada de la base de datos.
 - **Rule:**
-  - El PIN tiene 4 dígitos. El servidor rechaza exactamente estos PIN débiles: el mismo dígito cuatro veces; cuatro dígitos que suben o bajan de uno en uno, donde 9→0 y 0→9 también son pasos; cualquier valor de 1900 a 2099; y `1212`, `1122`, `2580`, `0852`, `1313`, `6969` y `1004`. Ningún otro lo es. Al elegir o cambiar uno responde entonces `pin_too_weak`, sin detalles. No cuenta como fallo. Un PIN temporal que emite el sistema nunca es débil.
+  - El PIN tiene 4 dígitos. El servidor rechaza exactamente estos PIN débiles: el mismo dígito cuatro veces; cuatro dígitos que suben o bajan de uno en uno, donde 9→0 y 0→9 también son pasos; cualquier valor de 1900 a 2099; y `1212`, `1122`, `2580`, `0852`, `1313`, `6969` y `1004`. Ningún otro lo es. Al elegir o cambiar uno responde entonces `pin_too_weak`, sin detalles. No cuenta como fallo. Un PIN temporal que emite el sistema nunca es débil. La regla es una sola función pura de `packages/contracts`, que usan la web y el servidor, sin otra copia de la lista; decide el servidor.
   - D1 guarda `HMAC-SHA-256(AUTH_PEPPER, "pin:v1:" + memberId + salt + PIN)` con un `salt` aleatorio de 128 bits por Miembro. El servidor compara en tiempo constante.
   - `AUTH_PEPPER` es un secreto aleatorio de 256 bits. Vive en los secretos del Worker y en el gestor de contraseñas de quien mantiene el juego, nunca en D1, en el repositorio ni en las copias.
   - Antes de comprobar el PIN, el servidor suma un intento con un `UPDATE ... RETURNING` atómico que solo actúa si no hay espera ni bloqueo. Sin fila devuelta, responde `pin_locked` y no suma nada ni evalúa el PIN: un PIN correcto recibe la misma respuesta que uno erróneo. Un acierto pone el contador a cero.
@@ -361,11 +361,12 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 
 | Situación | `code` | `details` |
 |---|---|---|
-| PIN erróneo, sin espera todavía | `pin_incorrect` 401 | Ninguno; no indica intentos restantes ni cercanía |
+| PIN erróneo, sin espera todavía | `pin_incorrect` 401 | Ninguno, salvo `{ "attemptsLeft": 2 \| 1 }` al entrar cuando faltan 2 intentos o 1 para la espera |
 | En espera, incluido el fallo que la inicia | `pin_locked` 423 | `{ "reason": "wait", "retryAfterSeconds": n }` |
 | Bloqueado hasta un restablecimiento, incluido el fallo que lo causa | `pin_locked` 423 | `{ "reason": "reset", "resetBy": "family" \| "clan" }` |
 | Límite por IP | `rate_limited` 429 | `{ "retryAfterSeconds": 60 }`; se comprueba antes que nada y no menciona perfil |
 
+- `attemptsLeft` va solo en la respuesta de `session.login` a un PIN erróneo ya contado en la reserva: vale 2 tras el tercer fallo seguido y 1 tras el cuarto, calculado con el contador que devuelve la reserva. Tras los dos primeros no va. Desde el quinto, cada fallo inicia ya una espera o un bloqueo y responde `pin_locked`, así que no queda nada que avisar, tampoco al terminar una espera. No va nunca durante una espera o un bloqueo (`pin_locked`), con un perfil inexistente, retirado o de otra Familia (`not_found`), en el PIN escrito dentro de una sesión, ni en ninguna otra respuesta, incluido el `pin_incorrect` de un PIN cambiado mientras se abría la sesión. No revela nada nuevo: quien tiene el dispositivo puede contar sus propios fallos.
 - `resetBy` vale `clan` si el perfil es de un administrador, para que la web indique a quién pedir ayuda. Es `family` en los demás.
 - No hay consulta del estado de bloqueo. El cliente conoce la espera que queda solo por la respuesta a un intento; un intento hecho durante el bloqueo no cuenta. Al abrir la pantalla de PIN, la web muestra el teclado normal.
 
