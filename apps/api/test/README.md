@@ -18,6 +18,11 @@ Written from the requirements, without reading the implementation.
 - The browser tests of story 1.5 are in `e2e/specs/entry.spec.ts`; their texts are all in
   `e2e/support/labels.ts`. They run one at a time against the local database.
 - The browser smoke test is in `e2e/specs/platform-smoke.spec.ts`.
+- The browser tests of story 1.4 are in `e2e/specs/pin-session.spec.ts`, with their steps in
+  `e2e/support/pin-session.ts`. `e2e/support/database.ts` changes the local D1 to start a wait,
+  end it, expire sessions and add blocked profiles. They cannot run against a deployed environment.
+- `pin-session/rate-limit.test.ts` drives the real Worker and the local simulation of the limiter
+  binding, to check which address it counts by.
 
 ## Not automatable locally – story 1.1
 
@@ -57,3 +62,30 @@ Written from the requirements, without reading the implementation.
 | E01-REQ-39  | The screens on a real phone, in portrait, including iOS                      | `__Host-` cookies do not work over plain http in WebKit                         |
 | E01-REQ-96  | WCAG 2.2 AA as a whole: screen reader, contrast of every pair, text at 200 % | Only keyboard, size, names, focus ring and motion of the entry flow are tested  |
 | E01-REQ-95  | The screens look like `DESIGN.md` and the avatars use its palette            | Only the PIN keys are measured                                                  |
+
+## Deferred to a later story – story 1.4
+
+| Requirement or behaviour                                                             | Story    | Reason                                                                                    |
+| ------------------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------- |
+| E01-REQ-29, 65, the reset by an administrator that lifts a member's block            | 1.3      | No route resets a member yet; only the state it leaves and the operator rescue are tested |
+| E01-REQ-25 and 97, weak PIN when creating a profile or changing the PIN              | 1.2      | Those routes do not exist yet                                                             |
+| E01-REQ-62, on real administration routes; E01-REQ-102, «Escribe tu PIN para seguir» | 1.2      | Only the test route with `families.create`                                                |
+| E01-REQ-60, the PIN asked inside a session                                           | 1.2      | `me.verifyPin` and `me.changePin` do not exist yet                                        |
+| E01-REQ-36, return to screens other than Casa and the choice of PIN                  | 1.2      | No other screen has a session                                                             |
+| E01-REQ-92, the profile creation that opens a session                                | 1.2      | Route does not exist yet                                                                  |
+| E01-REQ-100, retiring a Member by command                                            | 1.3      | The retired state is seeded                                                               |
+| E01-REQ-132, the new pass inherits the shared-device history                         | 1.2      | Ruling of story 1.4                                                                       |
+| E01-REQ-75, `family_code_issued` of a rescue with a code                             | 1.2      | Ruling of story 1.4: only the rescue is recorded now                                      |
+| Events of administration (E01-REQ-146, 147)                                          | 1.2, 1.3 | Their commands do not exist yet                                                           |
+| Cleanup of expired sessions and old security events                                  | 1.6      | E01-REQ-80                                                                                |
+
+## Not automatable locally – story 1.4
+
+| Requirement        | What a person or a deployed environment must check                                       | Reason                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| E01-REQ-33, 124    | The Cloudflare limiter exists on the Free plan and limits per IP address                 | Locally it is a simulation; the real one is approximate and counts per location |
+| E01-REQ-02         | The limiter adds no cost                                                                 | Needs the Cloudflare account                                                    |
+| E01-REQ-32         | Attempts from several places at once are each counted on a deployed D1                   | Local D1 is one process                                                         |
+| E01-REQ-36         | An open screen notices an expired session when a person comes back to it on a real phone | The browser tests simulate visibility, focus and reconnection                   |
+| E01-REQ-34, 54, 88 | Sessions on real phones and on Safari over `preview`                                     | `__Host-` cookies do not work over plain http in WebKit                         |
+| E01-REQ-97         | A screen reader announces the wait, the block and the weak PIN                           | Only the live region and the disabled state are checked                         |
