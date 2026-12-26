@@ -103,4 +103,4 @@ Verify: En preview, tras el arranque, el Administrador del Clan canjea el códig
 - Pasos de persona (`hitl`): secretos `AUTH_PEPPER` y `OPERATOR_TOKEN` en `preview`.
 - Assumption: en E01 la pantalla tras entrar es una Casa provisional con la cabecera; la barra de 5 pestañas llega con las épicas que la llenan.
 - Assumption: hay 8 avatares predefinidos hechos con la paleta de DESIGN.md.
-- Pendiente para el paso 0: los datos inventados de E01-REQ-151 no deben impedir el arranque manual de `preview`, porque con un Clan ya creado el arranque se rechaza (E01-REQ-08).
+- Provisional, pendiente de confirmación del product owner: para E01-REQ-151 la CI hace el arranque real del operador en `preview` con el token exclusivo de `preview`, después inserta los datos inventados y escribe las credenciales de un solo uso en el resumen del job; así no hace falta un arranque manual, que con un Clan ya creado se rechaza (E01-REQ-08). Producción se arranca siempre a mano (Decision en la épica).

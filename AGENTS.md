@@ -1,4 +1,4 @@
-<!-- Verified 2026-12-26 against dfee4d3 plus the uncommitted E01 story 1.1 work. -->
+<!-- Verified 2026-12-26 against 0f7aa42. -->
 
 # Caromagotchi
 
@@ -22,7 +22,9 @@ Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pn
 - UI components, colours or type: `_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md`.
 - Screens, flows, states or Spanish copy: `_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md` and `mockups/` beside it.
 - Hosting or portability to AWS: `_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md`.
-- Starting or closing an epic or story: `docs/process/epic-loop.md`.
+- Starting or closing an epic or story: `docs/process/epic-loop.md`. Steps only a person can do are queued in `docs/process/pasos-humanos.md`.
+  - A contracts-first commit comes before the two tracks split. The test track works in its own worktree and never reads implementation source. Each track formats only its own files. One commit per story.
+  - No provisional answers to product questions: batch them for the product owner. Only one agent at a time edits the coupled planning documents (PRD, UX system, architecture spine, epic design).
 - Writing API tests: `apps/api/test/README.md`.
 - Tickets: the tree is `_bmad-output/initiative-caromagotchi/tickets/`. Query it from the repo root with `uv run _bmad/method/scripts/tickets.py --project-root . status` (also `next` and `trace`).
 
@@ -52,4 +54,5 @@ Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pn
 - The dev server sends the production CSP (`default-src 'self'`). Link CSS from `apps/web/index.html`: a CSS import from TypeScript is blocked in dev.
 - `pnpm preview` builds with `LOCAL_PREVIEW=1`, which makes `apps/web/vite.config.ts` set `PUBLIC_ORIGIN` to port 4173. A plain `pnpm build` keeps port 5173, so an `Origin` check on `POST` (AD-14) would reject requests if you serve that build locally.
 - `@cloudflare/vite-plugin` stays on 1.x on purpose: 2.x does not read `apps/api/wrangler.jsonc` and Wrangler cannot deploy its output.
-- Read BMad skills from `.claude/skills/<name>/SKILL.md` in the main checkout (untracked, so absent from worktrees). The Skill tool can load a different global copy.
+- The BMad v7 skills are in `.claude/skills/` of the main checkout (untracked, so absent from worktrees). The Skill tool is fine unless the machine still has an old global copy in `~/.claude/skills`, which shadows them: then read `.claude/skills/<name>/SKILL.md` from the main checkout.
+- `pnpm lint` checks Markdown table formatting under `apps/`, `packages/` and `e2e/`, so a hand-edited table there can fail it. Format the touched file with `pnpm exec biome format --write <file>`. Other Markdown is outside Biome's scope.
