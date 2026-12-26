@@ -11,10 +11,10 @@ import { type Action, type Actor, authorise, callerOf, type Resource } from '../
 import { createD1Store } from '../../src/platform/cloudflare/d1-store';
 import type { Guard, StatusTable, VersionedTable } from '../../src/store/store';
 
+export { isWeakPin } from '@caromagotchi/contracts/pin';
 export {
   createPepperedCrypto,
   hashToken,
-  isWeakPin,
   newPinSalt,
   newToken,
 } from '../../src/features/clan/crypto';

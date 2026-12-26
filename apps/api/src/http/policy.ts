@@ -4,7 +4,12 @@ import type { DevicePass } from '../features/clan/access';
 
 export type Actor =
   | { readonly kind: 'operator' }
-  | { readonly kind: 'anonymous'; readonly pass?: DevicePass }
+  | {
+      readonly kind: 'anonymous';
+      readonly pass?: DevicePass;
+      /** Presented a session past one of its limits. It decides nothing: it only explains (AD-14). */
+      readonly sessionExpired?: true;
+    }
   | {
       readonly kind: 'member';
       readonly memberId: string;

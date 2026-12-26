@@ -47,7 +47,7 @@ pnpm seed:invented --local   # opcional: añade Familias y Miembros inventados
 ```sh
 pnpm lint          # Biome: formato y reglas, sin modificar archivos
 pnpm typecheck     # genera los tipos del Worker y comprueba todos los proyectos
-pnpm test          # pruebas unitarias y de integración de la API (Vitest, D1 local)
+pnpm test          # pruebas unitarias y de integración de la API y de los contratos (Vitest, D1 local)
 ```
 
 Las pruebas de extremo a extremo usan Playwright en tamaño móvil y de escritorio. La primera vez hay que instalar el navegador:
