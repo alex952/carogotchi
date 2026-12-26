@@ -3,13 +3,13 @@ title: "El Administrador del Clan abre el juego y entra con su PIN"
 ticket: "5"
 status: built
 interactive: false
-review: "none"
+review: "independent"
 baseline_revision: "1fea855"
 ---
 
 # Story 1.5 – build result
 
-The story is implemented and its two tracks have converged: every gate passes and no test is left failing. No independent review has run yet.
+The story is implemented, its two tracks have converged, and the findings of an independent security review and of an exploratory browser QA are fixed. Every gate passes.
 
 Local URL: `http://localhost:5173` (`pnpm dev`). Built output: `http://localhost:4173` (`pnpm preview`).
 
@@ -19,6 +19,38 @@ Local URL: `http://localhost:5173` (`pnpm dev`). Built output: `http://localhost
 2. Everything that needs `preview` or a real phone is NOT VERIFIED (see Human steps).
 3. **For UX:** «Otra vez», «Salir» in the header of the provisional Casa and «Estamos preparando el juego. Vuelve pronto.» are not in `EXPERIENCE.md`. They are marked in `e2e/support/labels.ts`.
 4. **For UX:** State Patterns asks for the last screen dimmed («atenuado») without connection. The web shows the band and the disabled actions of E01-REQ-41, but does not dim the rest. `DESIGN.md` forbids partial transparency, so how to dim it is open.
+
+5. **For the architecture:** AD-14 allows one session per browser, but the batch of `session.login` in the epic design only deletes the session of the cookie, so two simultaneous logins left two. The login now also deletes the other sessions of the pass. The row of that table does not say it yet.
+6. **For UX:** `EXPERIENCE.md` does not say how to leave a login that never answers. See S4 below.
+7. `ux-system-caromagotchi.md` still names Pixelify Sans in its summary, and `contract.yaml` describes `DisplayName` without the amendment of AD-28.
+
+## Review and QA
+
+Security review and browser QA of 2026-12-26. Each fix has a test that fails against the old behaviour, seen by mutating or reverting the code. API tests are under `apps/api`; the browser ones are in `e2e/specs/entry.spec.ts`.
+
+| Finding | Severity | Outcome | Covered by |
+|---|---|---|---|
+| S1 – no test for the retired Member in `resolveAccess` | Medium | Fixed, test only | `me.test`: «has no session on any route» |
+| S2 – three surviving mutants | Low | Fixed, tests only | `session-login.test` (wait cleared), `crypto.unit` (whole alphabet), `clan.unit` (renewal) |
+| S3 – session actions allowed a temporary PIN by default | Low, needed by 1.2 | Fixed. Exceptions: `me.read` and `me.choosePin`, plus the actions open to anyone and those of the pass. `me.updateProfile` is in the policy already, without a route, as the first action with the default rule | `me.test`: «a temporary PIN allows only…» |
+| S4 – an abandoned login opened the profile | High | Fixed. «Atrás» and the browser back wait for the login. After 10 s without an answer, or after a failure, they work again: the web cancels the login and logs out before it shows the profiles. The server keeps one session per pass | «nobody can leave a login…», «a login given up with…» (2), `session-login.test`: «two logins at once…» |
+| S5 – no limit on the body | Low | Fixed: 4 KiB, `validation_failed` with no fields; 10 names at most in `details.fields` | `pipeline.unit` |
+| S6 – the list order revealed the clan admin | Low | Fixed: by `display_name_key`. The browser tests read the name of the admin from the local D1 | `profiles.test`: «the order is by name…» |
+| S7 – `watchConsole` hid any 401 | Low | Fixed: each step names its paths | «the console watch reports…» |
+| S8 – invisible names | Low | Fixed in the shared schema; AD-28 amended | `operator-bootstrap.test`: «the invisible letters…» |
+| Q1 – «Elegir perAl» | High | Fixed | «headings and names use the display font…» |
+| Q2 – back left the page | Medium | Fixed with the History API (`use-steps.ts`). An entry holds only its depth. Choosing a PIN undoes the back; from Casa, back leaves the page | «back and forward…», «neither back nor forward…», «from Casa…», «after a reload…» |
+| Q3 – focus lost on the pad | Medium | Fixed: the pad stays on the page | «the focus and the live region…», «a login that fails…» |
+| Q4 – code cut at 200 % | Medium | Fixed: 24 px at 100 %; at 200 % it grows only to 29 px at 360 px and 26 px at 320 px | «at … px with text at … % nothing is cut» (4) |
+| Q5 – keys overlapped at 320 px and 200 % | Low | Fixed. A single word wider than the line still breaks («Caromagotchi» at 320 px and 200 %) | Same 4 tests |
+| Q6 – a login that never answers | Low | Fixed: «Un momento…», «Reintentar» at 10 s, «No ha podido ser» if it fails | «a login that does not answer…» |
+| Q7 – no «Atrás» on «Otra vez» | Low | Fixed | "«Atrás» on the second writing…" |
+
+The display font is now Jersey 20, chosen by the product owner on 2026-12-26, with `display` at 34 px and `title` at 26 px.
+
+**Noted, not fixed:** the open outline of the cloud avatar and the rest of the provisional 8×8 art; the two-panel desktop layout, the device frame, the place of the toasts and the tab bar (later stories); the dimmed state without connection (open item 4); the slow state of the other actions of these screens (code, new PIN, «Salir»), which show only the failed one.
+
+**NOT VERIFIED:** Safari and real phones, the back gesture of iOS and Android, a screen reader, `preview`.
 
 ## Convergence
 
@@ -35,7 +67,7 @@ The security properties were checked by breaking the implementation in 54 ways, 
 
 ## Verification
 
-Gate results after the convergence (2026-12-26): `pnpm lint` exit 0; `pnpm typecheck` exit 0; `pnpm test` 489/489; `pnpm e2e` 38/38; `pnpm e2e:preview` 38/38. The same with an empty local D1 and with a used one.
+Gate results after the review fixes (2026-12-26): `pnpm lint` exit 0; `pnpm typecheck` exit 0; `pnpm test` 507/507; `pnpm e2e` 72/72; `pnpm e2e:preview` 72/72, on a used local D1.
 
 "Journey" is a Chromium script run outside the repository, at 360×740 and against both the dev server and the built output. It is evidence, not a gate: the gates run the acceptance tests in `apps/api/test/entry` and `e2e/specs/entry.spec.ts`, which cite each requirement. `clan.unit` is `apps/api/src/features/clan/clan.unit.test.ts`; `pipeline.unit` is `apps/api/src/http/pipeline.unit.test.ts`.
 
@@ -52,7 +84,7 @@ Gate results after the convergence (2026-12-26): `pnpm lint` exit 0; `pnpm typec
 | E01-REQ-21 | `redeemFamilyCode` | `clan.unit` (replaced, annulled during the redeem); Journey (unknown) | Pass |
 | E01-REQ-22 | `crypto.ts` | AD-27 vector; lengths in local D1 | Pass |
 | E01-REQ-23, 83 | `login` | `clan.unit`; Journey | Pass |
-| E01-REQ-24 | `me.choosePin`, `choose-pin-screen.tsx` | `clan.unit`; Journey, also after a reload | Pass for what exists. Refusing other session actions: deferred |
+| E01-REQ-24 | `me.choosePin`, `choose-pin-screen.tsx` | `clan.unit`; Journey, also after a reload | Pass: other session actions are `forbidden` |
 | E01-REQ-26 | `choose-pin-screen.tsx` | Journey | Pass |
 | E01-REQ-27 | `crypto.ts` | AD-27 vector; lengths in local D1 | Pass |
 | E01-REQ-35 | `logout`, `home-screen.tsx` | Journey | Pass: back to «Elegir perfil» |
@@ -78,7 +110,6 @@ Gate results after the convergence (2026-12-26): `pnpm lint` exit 0; `pnpm typec
 
 | What | Until | Why |
 |---|---|---|
-| `forbidden` for other session actions with a temporary PIN (E01-REQ-24) | 1.2 | No other session route exists |
 | "Another Family" on `{id}` routes (E01-REQ-93) | 1.2 | No `{id}` route exists |
 | Session expiry, waits, `pin_locked`, `pin_too_weak`, IP limit and their texts | 1.4 | Boundary between 1.5 and 1.4 in the epic design |
 | Going back to the PIN of the last profile | 1.4 | E01-REQ-36 |
@@ -90,7 +121,7 @@ Gate results after the convergence (2026-12-26): `pnpm lint` exit 0; `pnpm typec
 - «Otra vez» titles the second writing of a new PIN. `EXPERIENCE.md` gives no text for it.
 - «Salir» is in the header of the provisional Casa, because «Yo» does not exist yet.
 - The profile screen is titled «Elegir perfil» (specification), not «¿Quién eres?» (mockup).
-- The Family Code field uses Atkinson Hyperlegible: in Pixelify Sans, B and 8, S and 5 or 2 and Z are easy to confuse.
+- The Family Code field uses Atkinson Hyperlegible: the display font confuses similar letters (in Jersey 20, I and l).
 - Zod runs with `jitless` in the web. Its probe for `eval` broke the CSP.
 - The seed command asks for `AUTH_PEPPER`, so that the invented codes and PINs work.
 - `login` reads the profile again after the reservation, instead of using the row it returns, so the first attempt and the repeated ones follow one path.

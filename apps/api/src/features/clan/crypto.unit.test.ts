@@ -60,6 +60,13 @@ it('draws credentials in the formats of AD-27', () => {
   expect(newTemporaryPin()).toMatch(/^[0-9]{4}$/);
 });
 
+it('draws the characters of a code from the whole alphabet', () => {
+  // 5000 characters: that one of the 32 is missing by chance is unthinkable.
+  const drawn = new Set(Array.from({ length: 500 }, newFamilyCode).join(''));
+
+  expect([...drawn].sort().join('')).toBe('0123456789ABCDEFGHJKMNPQRSTVWXYZ');
+});
+
 it('draws a temporary PIN again when the value would favour low numbers', () => {
   const draws = [65_535, 60_000, 59_999];
   const random = vi.spyOn(crypto, 'getRandomValues').mockImplementation((array) => {

@@ -18,11 +18,12 @@ export function apiGet(path: ApiPath): Promise<unknown> {
 }
 
 /** The only way the web sends a `POST`. */
-export function apiPost(path: ApiPath, body: unknown): Promise<unknown> {
+export function apiPost(path: ApiPath, body: unknown, signal?: AbortSignal): Promise<unknown> {
   return send(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
+    signal,
   });
 }
 

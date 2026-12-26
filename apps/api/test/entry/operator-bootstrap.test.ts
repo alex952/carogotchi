@@ -128,6 +128,14 @@ describe('POST /api/operator/bootstrap', () => {
       { ...BOOTSTRAP, adminDisplayName: 'Al\tba' },
       ['adminDisplayName'],
     ],
+    // Letters for Unicode, and nothing on the screen (AD-28).
+    ...['\u3164', '\u115F\u1160', '\uFFA0', 'Al\u3164ba'].map(
+      (name): [string, object, string[]] => [
+        `the invisible letters of ${JSON.stringify(name).replace(/[^ -~]/g, (c) => `U+${c.charCodeAt(0).toString(16)}`)}`,
+        { ...BOOTSTRAP, adminDisplayName: name },
+        ['adminDisplayName'],
+      ],
+    ),
     ['an unknown avatar', { ...BOOTSTRAP, adminAvatarId: 'avatar-9' }, ['adminAvatarId']],
     ['an unknown field', { ...BOOTSTRAP, role: 'clan_admin' }, ['role']],
     ['a body that is not an object', [], []],

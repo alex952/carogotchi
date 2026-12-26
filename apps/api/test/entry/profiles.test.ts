@@ -33,6 +33,20 @@ describe('GET /api/profiles', () => {
     ]);
   });
 
+  it('E01-REQ-20: the order is by name and does not tell who was created first', async () => {
+    const world = await seedWorld();
+    await update('members', world.admin.id, { display_name: 'Zoe', display_name_key: 'zoe' });
+    // A lower-case name goes by its key: by its text it would go last.
+    const last = await seedMember(world.familyA.id, { name: 'ana' });
+    await update('members', last.id, { created_at: TEST_NOW + DAY });
+    const phone = newBrowser();
+    await withPass(phone, world.familyA.id, world.codeA.id);
+
+    const body = await expectOk(await phone.get('/api/profiles'), profilesResponseSchema);
+
+    expect(body.profiles.map((p) => p.displayName)).toEqual(['ana', 'Bruno', 'Zoe']);
+  });
+
   it('E01-REQ-20, E01-REQ-93: a pass of another Family sees only its own', async () => {
     const world = await seedWorld();
     const phone = newBrowser();

@@ -49,7 +49,17 @@ const withPass: Rule = {
   denial: (actor) => (actor.kind !== 'operator' && actor.pass ? null : 'unauthenticated'),
 };
 
+/** The rule for a session. A temporary PIN allows nothing until another is chosen (AD-29). */
 const withSession: Rule = {
+  caller: 'session',
+  denial: (actor) => {
+    if (actor.kind !== 'member') return 'unauthenticated';
+    return actor.mustChoosePin ? 'forbidden' : null;
+  },
+};
+
+/** The exception to `withSession`: what the web needs in order to ask for the new PIN. */
+const withSessionOfAnyPin: Rule = {
   caller: 'session',
   denial: (actor) => (actor.kind === 'member' ? null : 'unauthenticated'),
 };
@@ -70,8 +80,10 @@ const rules = {
   'profiles.list': withPass,
   'session.login': withPass,
   'session.logout': anyone,
-  'me.read': withSession,
+  'me.read': withSessionOfAnyPin,
   'me.choosePin': withTemporaryPin,
+  // Its route comes with story 1.2.
+  'me.updateProfile': withSession,
 } satisfies Record<string, Rule>;
 
 export type Action = keyof typeof rules;

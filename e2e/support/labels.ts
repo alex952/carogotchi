@@ -38,6 +38,10 @@ export const LABELS = {
   /** State Patterns, «Carga inicial». */
   loading: 'Un momento…',
   retry: 'Reintentar',
+  /** Information Architecture, «"Atrás" (botón visible y gesto del navegador)». */
+  back: 'Atrás',
+  /** Information Architecture, surface «Elegir perfil o crear». */
+  chooseProfile: 'Elegir perfil',
   /** State Patterns, «Sin conexión». */
   offline: 'No hay conexión',
   /** State Patterns, «Error al actuar». */

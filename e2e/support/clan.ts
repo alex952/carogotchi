@@ -1,6 +1,10 @@
 /** Fresh credentials of the clan admin, obtained as the operator does (CONTRACTS-1.5.md). */
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 import { type APIRequestContext, type APIResponse, expect } from '@playwright/test';
 import { localOperatorToken } from './operator-token';
+
+const API = path.resolve(import.meta.dirname, '../../apps/api');
 
 /** Invented names of the Clan that these tests start on an empty database. */
 const FAMILY_NAME = 'Caro Uno';
@@ -17,41 +21,24 @@ async function json<T>(response: APIResponse, status: number): Promise<T> {
   return (await response.json()) as T;
 }
 
+let knownAdminName: string | undefined;
+
 /**
- * The name of the clan admin, which another run or a person may have chosen. The profile list does
- * not say who that is, so this enters with the new temporary PIN and reads the role. The first
- * profile is the oldest one, which is the clan admin even beside the Members of `seed:invented`.
+ * The name of the clan admin, which another run or a person may have chosen. No answer without a
+ * session tells who that is, and that is on purpose, so this reads the local database.
  */
-async function adminName(
-  api: APIRequestContext,
-  origin: string,
-  { familyCode, temporaryPin }: { familyCode: string; temporaryPin: string },
-): Promise<string> {
-  const redeemed = await api.post('/api/device-pass/redeem', {
-    headers: { origin },
-    data: { code: familyCode },
-  });
-  await json(redeemed, 200);
-  // Passed by hand: a `Secure` cookie is not sent over http by this request context.
-  const cookie = redeemed
-    .headersArray()
-    .filter((h) => h.name.toLowerCase() === 'set-cookie')
-    .map((h) => h.value.split(';')[0] as string)
-    .find((pair) => pair.startsWith('__Host-device=')) as string;
-  const { profiles } = await json<{ profiles: { id: string; displayName: string }[] }>(
-    await api.get('/api/profiles', { headers: { cookie } }),
-    200,
+function adminName(): string {
+  if (knownAdminName) return knownAdminName;
+  const sql = "SELECT display_name FROM members WHERE role = 'clan_admin'";
+  const output = execFileSync(
+    path.join(API, 'node_modules/.bin/wrangler'),
+    ['d1', 'execute', 'DB', '--local', '--json', '--command', sql],
+    { cwd: API, encoding: 'utf8' },
   );
-  const [oldest] = profiles;
-  const me = await json<{ role: string; displayName: string }>(
-    await api.post('/api/session/login', {
-      headers: { origin, cookie },
-      data: { memberId: oldest?.id, pin: temporaryPin },
-    }),
-    200,
-  );
-  expect(me.role, 'the oldest profile of the local Clan').toBe('clan_admin');
-  return me.displayName;
+  const name: unknown = JSON.parse(output)[0]?.results[0]?.display_name;
+  if (typeof name !== 'string') throw new Error('no clan admin in the local database');
+  knownAdminName = name;
+  return name;
 }
 
 /**
@@ -71,7 +58,7 @@ export async function freshClanAdmin(
   });
   if (reset.status() !== 409) {
     const body = await json<{ familyCode: string; temporaryPin: string }>(reset, 200);
-    return { ...body, adminName: await adminName(api, origin, body) };
+    return { ...body, adminName: adminName() };
   }
 
   const started = await api.post('/api/operator/bootstrap', {
@@ -79,5 +66,6 @@ export async function freshClanAdmin(
     data: { familyName: FAMILY_NAME, adminDisplayName: ADMIN_NAME, adminAvatarId: 'avatar-1' },
   });
   const body = await json<{ familyCode: string; temporaryPin: string }>(started, 201);
+  knownAdminName = ADMIN_NAME;
   return { ...body, adminName: ADMIN_NAME };
 }

@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { FailureToast, Notice, RetryButton } from '../../app/notice';
 import { mirror, PixelArt } from '../../app/pixel-art';
-
-const SLOW_MS = 10_000;
+import { SLOW_MS } from '../../app/use-action';
 
 const EGG = [
   '....kk',

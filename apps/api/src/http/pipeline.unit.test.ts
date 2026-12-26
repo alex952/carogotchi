@@ -1,5 +1,6 @@
 import { emptySchema } from '@caromagotchi/contracts/clan';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import type { AppOptions } from '../../test/support/app';
 import { TEST_NOW, TestClock } from '../../test/support/clock';
 import type { RetryableStoreError } from '../store/store';
@@ -124,6 +125,92 @@ describe('stages before the attempt', () => {
     expect(response.status).toBe(422);
     expect(await codeOf(response)).toMatchObject({ details: { fields: fields.toSorted() } });
     expect(resolveAccess).not.toHaveBeenCalled();
+  });
+
+  it('names ten invalid fields at most, the known ones first', async () => {
+    const unknown = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`x${i}`, 1]));
+
+    const response = await buildApp().post('/api/device-pass/redeem', { ...unknown, code: 7 });
+
+    expect(response.status).toBe(422);
+    const { details } = await codeOf(response);
+    const { fields } = details as { fields: string[] };
+    expect(fields).toHaveLength(10);
+    expect(fields[0]).toBe('code');
+  });
+
+  /** A body that arrives in pieces, without `Content-Length`. */
+  const inPieces = (piece: string, pieces: number) => {
+    const pulled = { count: 0, cancelled: false };
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull: (controller) => {
+          if (pulled.count === pieces) return controller.close();
+          pulled.count += 1;
+          controller.enqueue(new TextEncoder().encode(piece));
+        },
+        cancel: () => {
+          pulled.cancelled = true;
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    return { body, pulled };
+  };
+
+  it('stops reading a body over 4 KiB and answers as for one that is not JSON', async () => {
+    const { body, pulled } = inPieces(' '.repeat(1024), 40_000);
+    const init = { method: 'POST', headers: { origin: ORIGIN }, body };
+
+    const response = await buildApp().request('/api/device-pass/redeem', init);
+
+    expect(response.status).toBe(422);
+    expect(await codeOf(response)).toMatchObject({
+      code: 'validation_failed',
+      details: { fields: [] },
+    });
+    expect(pulled).toEqual({ count: 5, cancelled: true });
+  });
+
+  it('does not start to read a body that declares more than 4 KiB', async () => {
+    const { body, pulled } = inPieces('{}', 1);
+    const headers = { origin: ORIGIN, 'content-length': '4097' };
+
+    const response = await buildApp().request('/api/device-pass/redeem', {
+      method: 'POST',
+      headers,
+      body,
+    });
+
+    expect(response.status).toBe(422);
+    expect(pulled.count).toBe(0);
+  });
+
+  it.each([
+    [4096, 200],
+    [4097, 422],
+  ])('a valid body of %i bytes answers %i', async (length, status) => {
+    const { request } = appWith({ schema: emptySchema });
+    const init = { method: 'POST', headers: { origin: ORIGIN }, body: '{}'.padEnd(length) };
+
+    expect((await request('/api/test/x', init)).status).toBe(status);
+  });
+
+  it('reads a character that arrives cut in two', async () => {
+    const handler = vi.fn((_call: { input: unknown }) => ({ body: {} }));
+    const bytes = new TextEncoder().encode('{"name":"ñ"}');
+    const body = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        controller.enqueue(bytes.slice(0, 10));
+        controller.enqueue(bytes.slice(10));
+        controller.close();
+      },
+    });
+    const { request } = appWith({ schema: z.object({ name: z.string() }), handler });
+
+    await request('/api/test/x', { method: 'POST', headers: { origin: ORIGIN }, body });
+
+    expect(handler.mock.lastCall?.[0].input).toEqual({ name: 'ñ' });
   });
 });
 
