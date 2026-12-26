@@ -27,7 +27,7 @@
         {
           "binding": "DB",
           "database_name": "caromagotchi-preview",
-          "database_id": "REPLACE_WITH_PREVIEW_D1_DATABASE_ID",
+          "database_id": "349664e2-3013-4666-8135-d139ec26eba3",
           "migrations_dir": "migrations"
         }
       ]
