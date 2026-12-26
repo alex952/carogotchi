@@ -29,7 +29,6 @@ Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tic
 | 9. Autorizar el commit, el push y la pull request (el commit de la historia ya existe en la rama `epic/e01-entrar-en-el-clan`) | GitHub. Abrir o actualizar la pull request vacía la D1 compartida de `preview` | La primera ejecución de la CI en GitHub y el primer despliegue | pendiente |
 | 10. Después de la ejecución, comprobar las URL de `preview`, la cabecera CSP y que Workers Logs no muestra registros de invocación | `curl -i "$PREVIEW_ORIGIN/"` y `curl -i "$PREVIEW_ORIGIN/api/health"` (con `PREVIEW_ORIGIN` definida en la terminal); panel de Cloudflare | Verificar en real los requisitos marcados `NOT VERIFIED` | pendiente |
 | 11. Abrir una pull request con un test roto y confirmar que `preview` no se despliega | GitHub | Verificar E01-REQ-05 en real | pendiente |
-| 12. Comprobar que el limitador por IP (binding de Rate Limiting) está disponible en el plan Workers Free (lo asigna el plan de oleadas de la épica). Se puede comprobar cuando la historia 1.4 añada el limitador | Panel y documentación de Cloudflare; comando por confirmar al cerrar la historia 1.4 | Confirmar E01-REQ-33 sin coste (OKR-5) | pendiente |
 
 ## Historia 1.5 – El Administrador del Clan abre el juego y entra con su PIN
 
@@ -57,3 +56,11 @@ curl --fail-with-body -X POST "$PREVIEW_ORIGIN/api/operator/bootstrap" \
   -H 'Content-Type: application/json' \
   -d '{"familyName":"Caro Uno","adminDisplayName":"Inventado","adminAvatarId":"avatar-1"}'
 ```
+
+## Historia 1.4 – El PIN y la sesión resisten a quien no es su dueño
+
+Esta sección no cuenta para el tope hasta que la historia 1.4 esté construida: su paso solo se puede hacer cuando exista el limitador.
+
+| Paso | Comando o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Comprobar que el limitador por IP (binding de Rate Limiting) está disponible en el plan Workers Free (lo asigna el plan de oleadas de la épica) | Panel y documentación de Cloudflare; comando por confirmar al cerrar la historia 1.4 | Confirmar E01-REQ-33 sin coste (OKR-5) | pendiente |
