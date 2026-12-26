@@ -6,6 +6,7 @@ Written from the requirements, without reading the implementation.
 - `node/` scans sources, configuration, migrations and the CI workflow.
 - `entry/` holds the tests of story 1.5. Its contracts are in [CONTRACTS-1.5.md](./CONTRACTS-1.5.md).
 - `pin-session/` holds the tests of story 1.4. Its contracts are in [CONTRACTS-1.4.md](./CONTRACTS-1.4.md) and its helpers in `support/pin-session.ts`.
+- `entry-notices/` holds the tests of story 1.7. Its contracts are in [CONTRACTS-1.7.md](./CONTRACTS-1.7.md) and its helpers in `support/entry-notices.ts`.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.

@@ -26,7 +26,10 @@ export default defineConfig({
         ],
         test: {
           name: 'platform',
-          include: ['test/{platform,entry,pin-session}/**/*.test.ts', 'src/**/*.unit.test.ts'],
+          include: [
+            'test/{platform,entry,pin-session,entry-notices}/**/*.test.ts',
+            'src/**/*.unit.test.ts',
+          ],
           setupFiles: [path.join(import.meta.dirname, 'test/support/apply-migrations.ts')],
         },
       },

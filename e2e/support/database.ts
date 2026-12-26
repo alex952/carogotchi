@@ -49,6 +49,11 @@ export function expireClanAdminSessions(): void {
   localSql(`UPDATE sessions SET last_used_at = ${then} WHERE member_id IN (${CLAN_ADMIN})`);
 }
 
+/** As if somebody had closed the sessions of the clan admin: the browser keeps its cookie. */
+export function closeClanAdminSessions(): void {
+  localSql(`DELETE FROM sessions WHERE member_id IN (${CLAN_ADMIN})`);
+}
+
 /** Invented profiles of the clan admin's Family, blocked by ten failures. */
 export const BLOCKED = {
   family: { name: 'Prueba Diez', role: 'member' },

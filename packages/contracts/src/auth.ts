@@ -52,6 +52,16 @@ export const choosePinRequestSchema = z.strictObject({ newPin: pinSchema });
 
 export type ChoosePinRequest = z.infer<typeof choosePinRequestSchema>;
 
+/** `details` of `unauthenticated`: only for a session that exists and is past one of its limits. */
+export const unauthenticatedDetailsSchema = z.strictObject({ reason: z.literal('expired') });
+
+export type UnauthenticatedDetails = z.infer<typeof unauthenticatedDetailsSchema>;
+
+/** `details` of `pin_incorrect`: only at login, one or two attempts before the first wait. */
+export const pinIncorrectDetailsSchema = z.strictObject({ attemptsLeft: z.literal([1, 2]) });
+
+export type PinIncorrectDetails = z.infer<typeof pinIncorrectDetailsSchema>;
+
 /** `details` of `pin_locked`. */
 export const pinLockedDetailsSchema = z.discriminatedUnion('reason', [
   z.strictObject({ reason: z.literal('wait'), retryAfterSeconds: z.int().min(1) }),

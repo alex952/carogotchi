@@ -32,7 +32,7 @@ Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pn
 
 - Node 24 (`.node-version`) and the pnpm version pinned in `package.json`.
 - Gates, as in CI: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm e2e` (dev server) and `pnpm e2e:preview` (built output).
-- `pnpm test` runs only the Vitest suite in `apps/api`; it does not include Playwright.
+- `pnpm test` runs only the Vitest suites in `apps/api` and `packages/contracts`; it does not include Playwright.
 - `pnpm typecheck` first regenerates `apps/api/worker-configuration.d.ts` (ignored by git) from `apps/api/wrangler.jsonc`.
 - `pnpm dev` applies local D1 migrations and serves page and API on `http://localhost:5173`.
 - `pnpm dev` and `pnpm preview` first copy `apps/api/.dev.vars.example` (invented secrets) to `apps/api/.dev.vars` if that file does not exist.

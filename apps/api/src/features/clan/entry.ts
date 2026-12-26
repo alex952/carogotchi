@@ -1,11 +1,18 @@
 import type { LoginRequest, Me, ProfilesResponse } from '@caromagotchi/contracts/auth';
 import type { AvatarId, Role } from '@caromagotchi/contracts/clan';
+import { isWeakPin } from '@caromagotchi/contracts/pin';
 import { RetryableStoreError, type Statement, type Store } from '../../store/store';
 import { ApiError } from '../api-error';
 import type { AccessTokens, DevicePass } from './access';
-import { hashToken, isWeakPin, newPinSalt, newToken, type PepperedCrypto } from './crypto';
+import { hashToken, newPinSalt, newToken, type PepperedCrypto } from './crypto';
 import { normaliseFamilyCode } from './family-code';
-import { BLOCKING_FAILURES, PIN_WAIT_MS, type PinLockState, pinLockOf } from './pin-lockout';
+import {
+  BLOCKING_FAILURES,
+  PIN_WAIT_MS,
+  type PinLockState,
+  pinLockOf,
+  WAITING_FAILURES,
+} from './pin-lockout';
 import { recordSecurityEvent } from './security-log';
 
 interface Services {
@@ -106,8 +113,8 @@ export async function reservePinAttempt(
     `UPDATE members
      SET pin_failed_count = pin_failed_count + 1,
          pin_locked_until = CASE
-           WHEN pin_failed_count + 1 < 5 THEN NULL
-           WHEN pin_failed_count + 1 = 5 THEN ?
+           WHEN pin_failed_count + 1 < ${WAITING_FAILURES} THEN NULL
+           WHEN pin_failed_count + 1 = ${WAITING_FAILURES} THEN ?
            WHEN pin_failed_count + 1 < ${BLOCKING_FAILURES} THEN ?
            WHEN role = 'clan_admin' THEN ?
            ELSE NULL END,

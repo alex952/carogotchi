@@ -190,8 +190,8 @@ function invalidFields({ issues }: ZodError): string[] {
 
 const PIN_FRESH_MS = 10 * 60 * 1000;
 
-function toActor({ session, pass }: Access, now: number): Actor {
-  if (!session) return { kind: 'anonymous', pass };
+function toActor({ session, sessionExpired, pass }: Access, now: number): Actor {
+  if (!session) return { kind: 'anonymous', pass, sessionExpired };
   const { memberId, familyId, role, mustChoosePin, pinVerifiedAt } = session;
   const pinFresh = now - pinVerifiedAt <= PIN_FRESH_MS;
   return { kind: 'member', memberId, familyId, role, pass, mustChoosePin, pinFresh };
