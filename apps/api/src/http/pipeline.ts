@@ -14,7 +14,7 @@ import type { Store } from '../store/store';
 import type { HttpEnv } from './context';
 import { type CookieChanges, readTokens, writeCookies } from './cookies';
 import { ApiError } from './errors';
-import type { AppConfig, ClientKey, Clock, RateLimiter } from './platform-ports';
+import type { AppConfig, ClientKey, Clock, RateLimiter, Seed } from './platform-ports';
 import {
   type Action,
   type Actor,
@@ -28,6 +28,7 @@ export interface PipelinePorts {
   readonly config: AppConfig;
   readonly store: Store;
   readonly clock: Clock;
+  readonly seed: Seed;
   readonly limiter: RateLimiter;
   readonly clientKey: ClientKey;
   readonly peppered: PepperedCrypto;
@@ -42,6 +43,8 @@ export interface Call<Input> {
   /** The cookies as they came, for the commands that close what they point to. */
   readonly tokens: AccessTokens;
   readonly now: number;
+  /** For what the rules draw. The same in every attempt. */
+  readonly seed: number;
   readonly store: Store;
   readonly peppered: PepperedCrypto;
 }
@@ -89,6 +92,7 @@ export async function runRoute(
   const input = schema && (await readInput(request, schema));
   // The caller decides how long the body takes, so a clock read before it would be theirs to delay.
   const now = ports.clock.now();
+  const seed = ports.seed.next();
 
   const tokens = readTokens(context);
   const renewOnce = once((access: Access) => renewAccess(store, access, now));
@@ -106,7 +110,7 @@ export async function runRoute(
     }
     // Only what a person does keeps a session alive (AD-14).
     if (request.headers.get('X-Refresh') !== 'auto') await renewOnce(access);
-    const call = { input, actor, resource, tokens, now, store, peppered };
+    const call = { input, actor, resource, tokens, now, seed, store, peppered };
     return route.handler({ ...call, reserved: await reserveOnce(call) });
   };
 

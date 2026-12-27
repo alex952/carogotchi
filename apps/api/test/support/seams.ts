@@ -14,6 +14,8 @@ import type { Guard, StatusTable, VersionedTable } from '../../src/store/store';
 
 export { isWeakPin } from '@caromagotchi/contracts/pin';
 export { clanDay, startOfClanDay } from '../../src/features/activity/clan-day';
+export { type FactInput, newFact } from '../../src/features/activity/facts';
+export { loadVisibleCarogotchi } from '../../src/features/care/resources';
 export {
   createPepperedCrypto,
   hashToken,
@@ -26,7 +28,7 @@ export type { Route } from '../../src/http/pipeline';
 export type { RateLimiter } from '../../src/http/platform-ports';
 export { loadAppConfig } from '../../src/platform/cloudflare/app-config';
 export { runWithRetry } from '../../src/store/commit-batch';
-export type { Statement, Store } from '../../src/store/store';
+export type { ConfirmedFact, NewFact, Statement, Store } from '../../src/store/store';
 export type { Action, Actor, Guard };
 export { createD1Store };
 
@@ -58,6 +60,13 @@ export const guards = {
   activeMembersBelow: (familyId: string, max: number): Guard => ({
     name: 'activeMembersBelow',
     familyId,
+    max,
+  }),
+  usageBelow: (memberId: string, clanDay: string, max: number): Guard => ({
+    name: 'usageBelow',
+    memberId,
+    usageType: 'command',
+    clanDay,
     max,
   }),
 };

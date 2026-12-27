@@ -1,4 +1,10 @@
-import { type Guard, RetryableStoreError, type SqlValue, type Store } from '../../store/store';
+import {
+  type Guard,
+  type NewFact,
+  RetryableStoreError,
+  type SqlValue,
+  type Store,
+} from '../../store/store';
 
 const RETRYABLE = /CHECK constraint failed: batch_guard_ok|UNIQUE constraint failed/;
 
@@ -12,14 +18,23 @@ export function createD1Store(db: D1Database): Store {
       return results;
     },
 
-    async commitBatch({ guards, statements }) {
+    async commitBatch({ guards, statements, facts = [] }) {
       const checks = guards.map((guard) => guardStatement(db, guard));
       try {
-        await db.batch([
+        const results = await db.batch<{ seq: number }>([
           ...checks,
           ...statements.map(({ sql, params }) => db.prepare(sql).bind(...params)),
+          ...facts.map((fact) => factStatement(db, fact)),
           db.prepare('DELETE FROM batch_guard'),
         ]);
+        const first = checks.length + statements.length;
+        return {
+          facts: facts.map((fact, index) => {
+            const seq = results[first + index]?.results[0]?.seq;
+            if (seq === undefined) throw new Error('D1 returned no seq for a fact');
+            return { ...fact, seq };
+          }),
+        };
       } catch (error) {
         if (error instanceof Error && RETRYABLE.test(error.message)) {
           throw new RetryableStoreError('Batch rejected', { cause: error });
@@ -65,9 +80,44 @@ function guardStatement(db: D1Database, guard: Guard): D1PreparedStatement {
          WHERE active.total < ?`,
         [guard.familyId, guard.max],
       );
+    case 'usageBelow':
+      return holds(
+        db,
+        `(SELECT COALESCE(MAX(count), 0) AS total FROM daily_usage
+          WHERE member_id = ? AND usage_type = ? AND clan_day = ?) AS used
+         WHERE used.total < ?`,
+        [guard.memberId, guard.usageType, guard.clanDay, guard.max],
+      );
     default:
       throw new Error(`Unknown guard: ${(guard as Guard).name}`);
   }
+}
+
+/** D1 runs its batches one at a time, so the next `seq` cannot be taken twice (AD-40). */
+function factStatement(db: D1Database, fact: NewFact): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO activity (seq, id, type, actor_member_id, actor_family_id, carogotchi_id,
+         other_carogotchi_id, owner_member_id, owner_family_id, origin, clan_day, occurred_at,
+         recorded_at, payload)
+       SELECT COALESCE(MAX(seq), 0) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM activity
+       RETURNING seq`,
+    )
+    .bind(
+      fact.id,
+      fact.type,
+      fact.actorMemberId,
+      fact.actorFamilyId,
+      fact.carogotchiId,
+      fact.otherCarogotchiId,
+      fact.ownerMemberId,
+      fact.ownerFamilyId,
+      fact.origin,
+      fact.clanDay,
+      fact.occurredAt,
+      fact.recordedAt,
+      JSON.stringify(fact.payload),
+    );
 }
 
 /** Inserts 1 when `rows` finds one and 0, which aborts the batch, when it does not. */

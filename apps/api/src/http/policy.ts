@@ -24,11 +24,16 @@ interface MemberActor {
   readonly pinFresh: boolean;
 }
 
-/** What the `{id}` of a route points to: a Family or a Member. Empty when there is no such one. */
+/**
+ * What the `{id}` of a route points to: a Family, a Member or a Carogotchi. Empty when there is no
+ * such one.
+ */
 export interface Resource {
   /** The Family, or that of the Member. */
   readonly familyId?: string;
+  /** The Member, or the owner of the Carogotchi. */
   readonly memberId?: string;
+  readonly carogotchiId?: string;
   /** Of the Member. */
   readonly role?: Role;
   /** Of the row, for the `versionIs` of the command: what was judged is what changes. */
@@ -68,6 +73,17 @@ const withSession: Rule = {
   denial: (actor) => {
     if (actor.kind !== 'member') return 'unauthenticated';
     return actor.mustChoosePin ? 'forbidden' : null;
+  },
+};
+
+/** Each one takes care of their own, whatever their role (INV-7). */
+const ownerOnly: Rule = {
+  caller: 'session',
+  denial: (actor, resource) => {
+    const denial = withSession.denial(actor, resource);
+    if (denial || actor.kind !== 'member') return denial;
+    if (!resource.carogotchiId) return 'not_found';
+    return actor.memberId === resource.memberId ? null : 'forbidden';
   },
 };
 
@@ -145,6 +161,10 @@ const rules = {
   'familySessions.close': administration(CLAN_ADMIN, familyExists, recentPin),
   'familyMembers.list': administration(ADMINS, familyExists, withinReach),
   'member.setRole': administration(CLAN_ADMIN, memberExists, notOneself, recentPin),
+  'carogotchis.listMine': withSession,
+  'carogotchi.adopt': withSession,
+  'carogotchi.care': ownerOnly,
+  'carogotchi.hatch': ownerOnly,
 } satisfies Record<string, Rule>;
 
 export type Action = keyof typeof rules;

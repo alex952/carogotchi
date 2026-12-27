@@ -3,6 +3,7 @@ import { type Context, Hono, type MiddlewareHandler } from 'hono';
 import { routePath } from 'hono/route';
 import { createPepperedCrypto } from '../features/clan/crypto';
 import { ConflictError } from '../store/commit-batch';
+import { carogotchiRoutes } from './carogotchi-routes';
 import { clanRoutes } from './clan-routes';
 import type { HttpEnv } from './context';
 import { ApiError, errorResponse } from './errors';
@@ -31,6 +32,7 @@ export const builtInRoutes: readonly Route[] = [
     },
   },
   ...clanRoutes,
+  ...carogotchiRoutes,
 ];
 
 export function createApp({ routes = [], ...dependencies }: AppDependencies): App {

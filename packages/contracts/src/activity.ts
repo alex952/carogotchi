@@ -1,0 +1,30 @@
+import { z } from 'zod';
+import { careActionSchema, speciesIdSchema, statNameSchema } from './carogotchi';
+
+/** Where a Species comes from. A column of its own in the Activity, because a goal filters by it. */
+export const originSchema = z.enum(['normal', 'friendship']);
+
+export type Origin = z.infer<typeof originSchema>;
+
+const nothing = z.strictObject({});
+
+/**
+ * The `payload` of each type of fact of the Activity (AD-8). Strict, and never with a name: a fact
+ * cannot be corrected or deleted afterwards.
+ */
+export const activityPayloadSchemas = {
+  'egg.granted': z.strictObject({ speciesId: speciesIdSchema, reason: z.literal('adoption') }),
+  'carogotchi.adopted': nothing,
+  /** Waking it up is not taking care of it: `wake` leaves no fact. */
+  'care.performed': z.strictObject({ action: careActionSchema.exclude(['wake']) }),
+  'carogotchi.hatched': z.strictObject({ speciesId: speciesIdSchema }),
+  'carogotchi.became_sad': z.strictObject({ stats: z.array(statNameSchema).min(1) }),
+  'carogotchi.became_sick': nothing,
+  'carogotchi.recovered': z.strictObject({ by: z.literal('owner') }),
+} as const;
+
+export type ActivityType = keyof typeof activityPayloadSchemas;
+
+export type ActivityPayload<Type extends ActivityType> = z.infer<
+  (typeof activityPayloadSchemas)[Type]
+>;
