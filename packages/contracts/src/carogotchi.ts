@@ -161,7 +161,11 @@ export const evolveRequestSchema = z.strictObject({ commandId: commandIdSchema }
 export type EvolveRequest = z.infer<typeof evolveRequestSchema>;
 
 /** `POST /api/carogotchis/{id}/rename`. No `commandId`: repeating it changes nothing. */
-export const renameCarogotchiRequestSchema = z.strictObject({ name: displayNameSchema });
+export const renameCarogotchiRequestSchema = z.strictObject({
+  /** The profile that the screen shows, whoever the owner is. As in `adoptRequestSchema`. */
+  memberId: idSchema,
+  name: displayNameSchema,
+});
 
 export type RenameCarogotchiRequest = z.infer<typeof renameCarogotchiRequestSchema>;
 

@@ -141,12 +141,16 @@ describe('renaming one’s own', () => {
     ['another key', { name: 'Musgo', ownerId: 'x' }],
     ['a commandId', { name: 'Musgo', commandId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11' }],
     ['no name', {}],
+    ['no memberId', { memberId: undefined, name: 'Musgo' }],
   ])('E02-REQ-99: a request with %s is refused', async (_, body) => {
     const { phone } = await phoneFor(world, 'kid');
     const baby = await seedBaby(world.kid.id);
     const before = await everything();
 
-    const response = await phone.post(`/api/carogotchis/${baby.id}/rename`, body);
+    const response = await phone.post(`/api/carogotchis/${baby.id}/rename`, {
+      memberId: world.kid.id,
+      ...body,
+    });
 
     await expectEnvelope(response, 422, 'validation_failed');
     expect(await everything()).toEqual(before);

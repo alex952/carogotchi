@@ -216,8 +216,10 @@ export async function rename(
   actor: { readonly memberId: string; readonly role: Role },
   owner: Owner,
   judged: JudgedCarogotchi,
-  { name }: RenameCarogotchiRequest,
+  { memberId, name }: RenameCarogotchiRequest,
 ): Promise<CarogotchiResponse> {
+  // As in `adopt`: another tab entered with another profile.
+  if (memberId !== actor.memberId) throw new ApiError('forbidden');
   const isOwner = actor.memberId === owner.memberId;
   const before = await readJudged(store, judged);
   if (before.state.stage === 'egg') throw refused('egg');

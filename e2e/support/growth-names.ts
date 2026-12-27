@@ -54,6 +54,9 @@ export const renameButtons = (scope: Locator) => button(scope, LABELS.renamePet)
 
 const idOf = (member: string) => `(SELECT id FROM members WHERE display_name = '${member}')`;
 
+export const memberId = (member: string) =>
+  String(localRow(`SELECT id FROM members WHERE display_name = '${member}'`)?.id);
+
 /** The oldest stored Carogotchi of that Member. */
 export const storedPet = (member: string) =>
   localRow(

@@ -462,6 +462,7 @@ export function HomeScreen({
       </Screen>
       {renaming && (
         <RenameSheet
+          memberId={me.id}
           pet={renaming}
           onHold={onHold}
           onClose={stopRenaming}

@@ -51,6 +51,40 @@ describe('the matrix of role, reach and PIN', () => {
   );
 });
 
+describe('the screen of another profile', () => {
+  it.each([
+    ['their own', 'kid', 'kid'],
+    ['that of another, as an administrator', 'tutor', 'kid'],
+  ] as const)('INV-10: renaming %s is forbidden and saves nothing', async (_, who, owner) => {
+    const { phone } = await phoneFor(world, who);
+    const baby = await seedBaby(world[owner].id, { name: 'Brote' });
+    const egg = await seedCarogotchi(world[owner].id);
+    const before = await everything();
+
+    // The session of the browser is of `who`; the screen still shows somebody else.
+    for (const shown of [world.admin.id, world.other.id, AN_UNKNOWN_ID]) {
+      expect(await answerOf(await renamePet(phone, baby.id, 'Musgo', shown))).toBe('403 forbidden');
+      // Before the name and the stage are looked at.
+      expect(await answerOf(await renamePet(phone, baby.id, 'Brote', shown))).toBe('403 forbidden');
+      expect(await answerOf(await renamePet(phone, egg.id, 'Musgo', shown))).toBe('403 forbidden');
+    }
+
+    expect(await everything()).toEqual(before);
+    expect(await answerOf(await renamePet(phone, baby.id))).toBe('200');
+  });
+
+  it('INV-10: the id and the PIN are refused before it', async () => {
+    const { phone } = await phoneFor(world, 'tutor', 'stale');
+    const baby = await seedBaby(world.kid.id);
+    const as = world.admin.id;
+
+    expect(await answerOf(await renamePet(phone, AN_UNKNOWN_ID, 'Musgo', as))).toBe(
+      '404 not_found',
+    );
+    expect(await answerOf(await renamePet(phone, baby.id, 'Musgo', as))).toBe('403 pin_required');
+  });
+});
+
 describe('the order of the refusals', () => {
   it('E02-REQ-101: without a session it is unauthenticated, whatever the id', async () => {
     const baby = await seedBaby(world.kid.id);

@@ -310,6 +310,7 @@ export function useAdministration({
       {/* Before the PIN, so that its dialog has closed when that screen takes the focus. */}
       {renaming && (
         <RenameSheet
+          memberId={me.id}
           pet={renaming.pet}
           covered={hidden}
           onHold={onHold}
