@@ -260,3 +260,12 @@ at about 40 to 60 tests.
 | E02-REQ-87  | A child tells the four states apart                                 | A person judges the drawing                          |
 | E02-REQ-89  | A screen reader announces the meters, reasons and results           | Only roles, names and the live region are checked    |
 | E02-REQ-93  | No text blames anybody                                              | Only a list of expressions is searched on one screen |
+
+## Not automatable locally – story 2.6
+
+| Requirement      | What a person or a deployed environment must check                                 | Reason                                                                      |
+| ---------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| E02-REQ-132      | The figures of a closed week of the real server in a browser                       | No week has closed yet and no browser test controls the clock of the server |
+| E02-REQ-131      | A request takes at most 10 ms of CPU                                               | Only the panel of Cloudflare says it                                        |
+| E02-REQ-134      | A person sets `openingDay` before the game opens                                   | A step of a person                                                          |
+| E02-REQ-132, 133 | A screen reader says the new week, and the screen on a real phone, Safari included | Only the live region, the roles and the layout in Chromium are tested       |

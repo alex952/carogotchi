@@ -465,7 +465,8 @@ test.describe('the clan admin', () => {
     ['the browser', (page: Page) => page.evaluate(() => history.back())],
   ] as const) {
     test(`E01-REQ-23, AD-14: a login given up with ${how} opens nothing for the next person`, {
-      tag: '@ci',
+      // «Atrás» is a variant of the same refusal: the browser one stays in CI.
+      tag: how === 'the browser' ? '@ci' : [],
     }, async ({ page }) => {
       await page.clock.install();
       await addNeighbour(page);
@@ -597,9 +598,7 @@ test.describe('the clan admin', () => {
     await expect(home(page)).toBeVisible();
   });
 
-  test('from Casa no move of the browser opens an earlier step', { tag: '@ci' }, async ({
-    page,
-  }) => {
+  test('from Casa no move of the browser opens an earlier step', async ({ page }) => {
     await reachPinPad(page, credentials);
     await typePin(page, credentials.temporaryPin);
     await chooseTwice(page, pinOtherThan(credentials.temporaryPin));
