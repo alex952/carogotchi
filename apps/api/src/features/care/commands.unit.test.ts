@@ -332,6 +332,7 @@ it('from the nest to a name', async () => {
   const { world, phone } = await signedIn();
   expect(await (await listMine(phone)).json()).toEqual({
     serverNow: TEST_NOW,
+    memberId: world.kid.id,
     canAdopt: true,
     carogotchis: [],
   });

@@ -14,7 +14,10 @@ const BODIES: Record<string, object> = {
   // Not one of the Families of `seedWorld`.
   '/api/families': { name: `${INVENTED_FAMILY_NAMES[1]} Bis` },
   '/api/members/:id/role': { role: 'family_admin' },
-  '/api/carogotchis/adopt': { commandId: '0d9e7c1a-5b34-4a8e-9f62-1c7a3e5b8d20' },
+  '/api/carogotchis/adopt': {
+    commandId: '0d9e7c1a-5b34-4a8e-9f62-1c7a3e5b8d20',
+    memberId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11',
+  },
   '/api/carogotchis/:id/care': {
     commandId: 'a4c2f8e6-1d3b-4f70-b95a-6e0c2a8d4f13',
     action: 'feed',

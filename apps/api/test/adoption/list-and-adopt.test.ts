@@ -28,6 +28,7 @@ import {
 } from '../support/carogotchis';
 import { TEST_NOW, TestSeed } from '../support/clock';
 import { resetDatabase } from '../support/database';
+import { expectEnvelope } from '../support/envelope';
 import { rowById, rows, snapshot, snapshotExceptRenewal } from '../support/inspect';
 import { clanDay, startOfClanDay } from '../support/seams';
 import { expectOk, withSession } from '../support/world';
@@ -39,11 +40,29 @@ const UUID = /^[0-9a-f-]{36}$/;
 
 describe('listing my Carogotchis', () => {
   it('E02-REQ-36: answers that a Member without one can adopt', async () => {
-    const { phone } = await kidAtHome();
+    const { phone, kid } = await kidAtHome();
 
     const found = await success(await listMine(phone));
 
-    expect(found.body).toEqual({ serverNow: TEST_NOW, canAdopt: true, carogotchis: [] });
+    expect(found.body).toEqual({
+      serverNow: TEST_NOW,
+      memberId: kid.id,
+      canAdopt: true,
+      carogotchis: [],
+    });
+  });
+
+  it('INV-10: an adoption from the screen of another profile is forbidden and saves nothing', async () => {
+    const { phone, world } = await kidAtHome();
+    const before = await gameRows();
+
+    // The session of the browser is of the kid; the screen still shows somebody else.
+    for (const shown of [world.admin.id, world.other.id, crypto.randomUUID()]) {
+      await expectEnvelope(await adopt(phone, crypto.randomUUID(), shown), 403, 'forbidden');
+    }
+
+    expect(await gameRows()).toEqual(before);
+    expect((await listed(phone)).canAdopt).toBe(true);
   });
 
   it('E02-REQ-36: writes nothing but the renewal of the session and the pass', async () => {
@@ -371,17 +390,22 @@ describe('adopting', () => {
 
 describe('the contracts of the answers', () => {
   it('E02-REQ-49: ignore keys that they do not know, and requests do not', async () => {
-    const { phone } = await kidAtHome();
+    const { phone, kid } = await kidAtHome();
     const { carogotchi } = await adopted(await adopt(phone));
     const grown = { serverNow: TEST_NOW, carogotchi: { ...carogotchi, later: 1 }, later: 1 };
 
     expect(
-      myCarogotchisSchema.safeParse({ ...grown, canAdopt: false, carogotchis: [grown.carogotchi] })
-        .success,
+      myCarogotchisSchema.safeParse({
+        ...grown,
+        memberId: kid.id,
+        canAdopt: false,
+        carogotchis: [grown.carogotchi],
+      }).success,
     ).toBe(true);
     expect(careResponseSchema.safeParse({ ...grown, transitions: [] }).success).toBe(true);
-    expect(adoptRequestSchema.safeParse({ commandId: crypto.randomUUID(), later: 1 }).success).toBe(
-      false,
-    );
+    expect(
+      adoptRequestSchema.safeParse({ commandId: crypto.randomUUID(), memberId: kid.id, later: 1 })
+        .success,
+    ).toBe(false);
   });
 });

@@ -2,6 +2,7 @@
 
 import { care, clan, speciesById } from '@caromagotchi/content/data';
 import type {
+  AdoptRequest,
   CareRequest,
   CareResponse,
   CarogotchiResponse,
@@ -59,6 +60,7 @@ export async function listMine({ store, now }: Services, memberId: string): Prom
   ]);
   return {
     serverNow: now,
+    memberId,
     canAdopt: !adopted,
     carogotchis: carogotchis.map((carogotchi) => viewForOwner(carogotchi, now)),
   };
@@ -67,8 +69,11 @@ export async function listMine({ store, now }: Services, memberId: string): Prom
 export async function adopt(
   services: Services & { readonly seed: number },
   owner: Owner,
+  { memberId }: AdoptRequest,
 ): Promise<CarogotchiResponse> {
   const { store, now, seed } = services;
+  // Another tab entered with another profile: the person believes they adopt for the first one.
+  if (memberId !== owner.memberId) throw new ApiError('forbidden');
   if (await hasAdopted(store, owner.memberId)) throw refused('already_adopted');
 
   const { adoptionSpeciesIds } = clan;

@@ -105,6 +105,8 @@ export type Transition = z.infer<typeof transitionSchema>;
 /** `GET /api/carogotchis` */
 export const myCarogotchisSchema = z.object({
   serverNow: instantSchema,
+  /** Whose list it is: an empty one says nothing else about it. */
+  memberId: idSchema,
   /** The Member has never adopted. */
   canAdopt: z.boolean(),
   /** From the oldest to the newest. */
@@ -114,7 +116,11 @@ export const myCarogotchisSchema = z.object({
 export type MyCarogotchis = z.infer<typeof myCarogotchisSchema>;
 
 /** `POST /api/carogotchis/adopt` */
-export const adoptRequestSchema = z.strictObject({ commandId: commandIdSchema });
+export const adoptRequestSchema = z.strictObject({
+  commandId: commandIdSchema,
+  /** The profile that the screen shows. The browser may have the session of another by now. */
+  memberId: idSchema,
+});
 
 export type AdoptRequest = z.infer<typeof adoptRequestSchema>;
 

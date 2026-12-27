@@ -37,6 +37,8 @@ New API tests go in `apps/api/test/adoption/`, which Vitest already includes, an
 | `POST /api/carogotchis/{id}/care`  | `carogotchi.care`      | `careRequestSchema`  | 200 `careResponseSchema`       |
 | `POST /api/carogotchis/{id}/hatch` | `carogotchi.hatch`     | `hatchRequestSchema` | 200 `carogotchiResponseSchema` |
 
+`GET /api/carogotchis` says whose list it is in `memberId`, and `adopt` sends in `memberId` the profile that the screen shows. If the session is of another by then, `adopt` answers `forbidden` and saves nothing: two tabs of one browser share the session.
+
 Requests are strict; responses ignore unknown keys (AD-44). `Me` does not change. `actions` comes in all four, because only the owner calls them.
 
 ### Order of the refusals
@@ -120,6 +122,7 @@ Casa keeps its `h1` «Casa», which since this story is only for screen readers:
 | `daily_limit_reached`  | `dailyLimit`, without `retry` (PINNED). The next touch is a new `commandId`                                                                                                                                             |
 | Session over           | The same as in the other screens with a session                                                                                                                                                                         |
 
+- An answer of another Member, an empty list included, is never shown: Casa finds out again whose session it is.
 - Messages are in a polite live region. Each change of the meter is announced there as «Calor, n de 5» (PINNED).
 - Tab goes through «Yo», the main button if there is one and the key, in the order in which they are seen. A refresh does not move the focus.
 - Casa reads again when the page gets the focus back and every 60 s while visible, with `X-Refresh: auto`. It drops an answer with a lower `version` or, with the same one, a lower `serverNow`.
