@@ -5,7 +5,7 @@ What the acceptance tests of story 1.3 can use without reading `src`. It adds to
 - **PINNED**: not written in the design in so many words. This file fixes it so that both tracks agree.
 - **PROVISIONAL**: words of the screen that no document gives. They are in `LABELS`; if they change, only that file does.
 
-The six routes are registered with their policy and answer `internal` until their slice gives them logic. The slice takes them out of `PENDING` in `families/unimplemented-routes.test.ts`.
+The six routes are registered with their policy. Those of slice B answer `internal` until they get their logic; `families/unimplemented-routes.test.ts` expects none left.
 
 | Slice | Requirements                                                                       | Routes                              |
 | ----- | ---------------------------------------------------------------------------------- | ----------------------------------- |
@@ -26,7 +26,8 @@ The six routes are registered with their policy and answer `internal` until thei
 | Browser: a blocked profile                          | `addBlockedProfiles`, `BLOCKED`, same file. Of the clan admin's Family                             |
 | Browser: undo it all, the periods included          | `removeFamily`, `removeProfiles`, same file                                                        |
 
-New tests go in `apps/api/test/members/` and `e2e/specs/members.spec.ts`. `makeClanAdminPinStale` is for the clan admin only: a family admin with a stale PIN needs a helper of its own.
+Tests go in `apps/api/test/members/`, `e2e/specs/members.spec.ts` (slice A) and
+`e2e/specs/retirement.spec.ts` (slice B, with `e2e/support/retirement.ts`). `makeClanAdminPinStale` is for the clan admin only: a family admin with a stale PIN needs a helper of its own.
 
 ## Routes
 
@@ -141,10 +142,15 @@ Settled at the convergence of slice A:
 
 - **Retire.** «¿Retirar a {nombre}? Ya no podrá entrar.», with «Retirar» and «No». The Member leaves the list. A family admin then reads «Avisa a quien lleva el clan».
 - The clan admin is asked «¿Cambiar también el código?», with «Anular y emitir otro» and «Ahora no», unless the Family has no active code (ruled, D2). The first annuls, issues and shows the code as in 1.2. If only the second call fails, the Family has «Emitir código».
-- **Miembros retirados.** A button of Clan (administración) with `aria-expanded` that unfolds the list, after the PIN if it is stale. Each item has the avatar, the name, the Family, the date as «3 dic», «Código sin cambiar» when `codeAnnulledSince` is false, and «Reactivar».
+- **Miembros retirados.** A button of Clan (administración) with `aria-expanded` that unfolds the list, after the PIN if it is stale. Each item is a list item with the avatar, the name (a text of its own), the Family, the role in words (ruled), the date as «3 dic», «Código sin cambiar» when `codeAnnulledSince` is false, and «Reactivar».
 - **Reactivate.** «¿Reactivar a {nombre}? Volverá a su familia.», with «Reactivar» and «No»; for a family admin the dialog adds «Volverá como administrador de su familia.» (ruled, D1). Then the temporary PIN, as above.
 - A full Family says «No caben más en la familia» and a taken name «Ese nombre ya está. Pon otro.», with the text box «Nombre»: these two are those of `EXPERIENCE.md`, which wins over the rulings.
 - An open device of a retired Member goes to «Elegir perfil», without them and without «Ha pasado mucho tiempo».
+- The dialogs have two buttons with «No» focused, and give the focus back to what opened them.
+- **PINNED**: «Anular y emitir otro» needs no further confirmation and goes to the code of 1.2, with «Copiar».
+- **PINNED**: after «No caben más en la familia» or a `state_changed`, a Member who is still retired is still in the list.
+- **PINNED**: the text box of the new name is in the item of the Member, and a «Reactivar» of that item sends it. It may ask again.
+- Not settled, so the tests accept either: whether the question about the code is a dialog or part of the screen; whether a family admin whose retirement was `state_changed` reads «Hecho» or «Avisa a quien lleva el clan».
 
 A name inside a sentence is isolated from its direction, so compare the text of the whole dialog.
 
@@ -175,3 +181,40 @@ API tests are in `apps/api/test/members/`; browser tests in `e2e/specs/members.s
 
 `@ci`: a family admin adds a child who enters; resetting a blocked profile; renaming; the card of
 another administrator and no «Mi Familia» for a member; the temporary PIN is gone.
+
+## Slice B: requirement to tests
+
+API tests are in `apps/api/test/members/`; browser tests in `e2e/specs/retirement.spec.ts`.
+
+| Requirement | API tests                                                            | Browser tests                                        |
+| ----------- | -------------------------------------------------------------------- | ---------------------------------------------------- |
+| E01-REQ-66  | `retirement-permissions`, `retirement-races` (named family admin)    | No «Retirar» on another administrator or oneself     |
+| E01-REQ-67  | `retirement-permissions`                                             | «the clan admin retires»                             |
+| E01-REQ-68  | – (web only)                                                         | «asks first, and «No», Esc and Enter change nothing» |
+| E01-REQ-69  | `retire`, `retirement-permissions`                                   | «a family admin retires»                             |
+| E01-REQ-70  | – (web only; `codeAnnulledSince` in `retired-list`)                  | Both answers, no active code, only the issuing fails |
+| E01-REQ-71  | `reactivate`                                                         | «reactivating»                                       |
+| E01-REQ-72  | `retirement-permissions`                                             | No way to the list for a family admin                |
+| E01-REQ-73  | `reactivate`, `retirement-races`                                     | A full Family                                        |
+| E01-REQ-74  | `retire`, `reactivate`, `retirement-races`                           | –                                                    |
+| E01-REQ-82  | `retire`, `retirement-races`                                         | Not at «Elegir perfil»                               |
+| E01-REQ-105 | `retire`, `retirement-races` (changing the PIN)                      | A family admin retires                               |
+| E01-REQ-106 | `reactivate`                                                         | The Member enters with the temporary PIN             |
+| E01-REQ-107 | `retire`, `retirement-races`                                         | –                                                    |
+| E01-REQ-108 | `reactivate`, `retirement-races`                                     | A taken name                                         |
+| E01-REQ-109 | `retire`, `reactivate`, `retirement-permissions`, `retirement-races` | Retired or reactivated meanwhile                     |
+| E01-REQ-110 | `retire` (rename, reset), `retirement-permissions`                   | – (slice A: retired meanwhile)                       |
+| E01-REQ-111 | `retire`                                                             | Gone from the lists and «Elegir perfil»              |
+| E01-REQ-112 | `retirement-races`                                                   | –                                                    |
+| E01-REQ-113 | `retired-list`, `retirement-permissions`                             | «Miembros retirados»                                 |
+| E01-REQ-114 | – (web only)                                                         | A family admin retires                               |
+| E01-REQ-134 | `retire`, `reactivate`, `retirement-races`                           | The open device                                      |
+| E01-REQ-135 | `reactivate`, `retirement-races`                                     | –                                                    |
+| E01-REQ-136 | `retirement-races`                                                   | –                                                    |
+| E01-REQ-137 | `retire`                                                             | The open device returns to «Elegir perfil»           |
+| E01-REQ-140 | – (web only)                                                         | The dialog; «No», Esc and Enter send nothing         |
+| E01-REQ-141 | – (web only)                                                         | A full Family, a taken name                          |
+| E01-REQ-147 | `retirement-record`                                                  | –                                                    |
+
+`@ci`: a family admin retires; the open device of the retired Member; the clan admin retires and
+«Anular y emitir otro»; the clan admin reactivates and the Member enters.
