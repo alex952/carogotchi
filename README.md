@@ -64,8 +64,8 @@ flowchart TD
 
 | Rol | Qué hace |
 |---|---|
-| Administrador del Clan | Pone en marcha el juego, crea las Familias, emite sus códigos y designa a sus administradores |
-| Administrador de Familia | Un adulto que da acceso a los suyos y resuelve un PIN olvidado |
+| Administrador del Clan | Pone en marcha el juego, crea las Familias, emite sus códigos, designa a sus administradores, gestiona a cualquier Miembro y reactiva a quien se retiró |
+| Administrador de Familia | Un adulto que da de alta, renombra y retira a los suyos y resuelve un PIN olvidado |
 | Miembro | Cuida, colecciona y visita |
 
 Para entrar en un dispositivo nuevo se escribe el **Código de Familia**, se elige el perfil (o se crea uno con «Soy nuevo») y se marca un **PIN personal** de cuatro cifras. Nadie puede cambiar el Carogotchi de otra persona salvo mediante las interacciones del juego, y un Administrador de Familia solo gestiona a su propia Familia.
