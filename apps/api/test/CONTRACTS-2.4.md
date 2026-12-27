@@ -121,6 +121,7 @@ It is the `sheet` of `DESIGN.md`. Decidido por el orquestador; pendiente de revi
 - It stays sunken until the answer, and no key sends meanwhile. Failure, `retry`, the daily limit and no connection: as in the other commands, without leaving Casa.
 - `state_changed`: Casa reads again and says `alreadyGrown` for `not_baby` and `hasChanged` for `not_ready`.
 - Confirmed, a full screen with the `h1` `grown(name)`, the drawing and one button, `okay`. The images, of 300 ms each, once: the baby, the baby one pixel up, the baby and the adult, which stays. With less motion: the baby for 300 ms and the adult (PINNED, as in hatching).
+- The title is on top, the drawing in the middle and `okay` at the bottom, at the same height as `ready` when hatching, whose field is above it. With large text the page scrolls. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - `okay` works from the start (PINNED). It and the back of the browser go to Casa, with the adult; forward does not open the screen again (PINNED). There is no «Atrás» button: the documents only name `okay`.
 - The drawing is named `petAlt(name, 'cría' | 'adulto', state)` with the state that it has.
 

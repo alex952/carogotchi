@@ -3,15 +3,19 @@
  * card of a Member lists their Carogotchis. Screens in `apps/api/test/CONTRACTS-2.4.md`; texts in
  * `support/labels.ts`.
  */
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import {
   announced,
   commands,
+  expectBorn,
   failure,
   hold,
   home,
   loseAnswer,
+  openNaming,
+  petName,
   post,
+  readyButton,
   retry,
   said,
 } from '../support/adoption';
@@ -332,6 +336,42 @@ test.describe('growing', () => {
       expect(delay).toBeGreaterThanOrEqual(after - 20);
       expect(delay).toBeLessThan(after + 500);
       if (after === 300) await expectStill(page);
+    });
+  }
+});
+
+test.describe('within reach of the thumb', () => {
+  /** What is left under it in the window. */
+  const under = async (page: Page, target: Locator) => {
+    const box = await target.boundingBox();
+    if (!box) throw new Error('not on screen');
+    return (page.viewportSize()?.height ?? 0) - box.y - box.height;
+  };
+
+  for (const [width, height] of [
+    [360, 740],
+    [412, 915],
+    [1280, 800],
+  ] as const) {
+    test(`E02-REQ-106: at ${width} × ${height}, «¡Vale!» and «Listo» are at the bottom`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      givePet(KID, { warmth: 5 });
+      await enterFamily(page, KID);
+      await openNaming(page);
+      const naming = await under(page, readyButton(page));
+      await petName(page).fill(PET);
+      await readyButton(page).click();
+      await expectBorn(page, PET);
+      changePet(KID, `growth_minutes = ${MINUTES_TO_GROW}`);
+      await page.reload();
+      await growButton(page).click();
+      await expect(grownHeading(page)).toBeVisible();
+
+      expect(await under(page, okayButton(page))).toBe(naming);
+      expect(naming).toBeGreaterThanOrEqual(0);
+      expect(naming).toBeLessThanOrEqual(24);
     });
   }
 });
