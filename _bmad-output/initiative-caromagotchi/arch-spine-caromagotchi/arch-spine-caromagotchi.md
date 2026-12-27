@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.5
+version: 1.5.6
 category: delivery
 status: final
 created: "2026-12-26"
@@ -170,7 +170,7 @@ applyCare(state, action, ctx, species): { state, outcome }  // ctx: dueño o fam
 rebase(state, deltaMs): state                               // solo al reactivar a un Miembro (AD-20)
 ```
 
-**Enmienda de E02** ([«Reglas de tiempo y decaimiento» de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#reglas-de-tiempo-y-decaimiento)): las firmas reciben además las reglas globales de cuidado y el instante; `advance` informa `hatchReady` y `evolveReady`, y `rules` exporta también `hatch`, `evolve`, `availableActions`, `metersOf` y `transitionId`. Los minutos completos se cuentan desde `last_updated_at`, no desde una rejilla absoluta.
+**Enmienda de E02** ([«Reglas de tiempo y decaimiento» de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#reglas-de-tiempo-y-decaimiento)): las firmas reciben además las reglas globales de cuidado y el instante; `advance` informa `hatchReady` y `evolveReady`, y `rules` exporta también `hatch`, `evolve`, `availableActions`, `metersOf` y `transitionId`. Los minutos completos se cuentan desde `last_updated_at`, no desde una rejilla absoluta. `applyCare` responde `{ ok: true, state, transitions }` o `{ ok: false, reason }`.
 
 **Enmienda de E04** ([AD-63 de `arch-epic-objetos-y-mochila`](../tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/arch-epic-objetos-y-mochila.md#invariants-and-decisions)): la semilla llega por el puerto `Seed { next(): number }` (entero sin signo de 32 bits), leído una vez por petición y reutilizado en los reintentos. Todo sorteo usa la función pura `pick` de `packages/rules/src/pick.ts`; cada sorteo de una petición consume la semilla actual y la avanza con `nextSeed`, en el orden fijo Objeto del primer cuidado del día, Objeto del primer juego del día, Objeto de hito y Huevo, y un sorteo que no ocurre no la avanza. `applyCare` recibe el Objeto en su contexto.
 
@@ -297,6 +297,8 @@ sequenceDiagram
 - **Binds:** E02, E05, E06, E07, E08
 - **Prevents:** rachas y límites que cambian de día a horas distintas.
 - **Rule:** El servidor calcula `clan_day` (`YYYY-MM-DD`) con una única función y la constante `CLAN_TIME_ZONE = "Europe/Madrid"`. Cada fila que depende del día guarda ese valor. Ninguna consulta deriva el día con funciones de fecha de SQL. La semana de los OKR empieza el lunes.
+
+**Enmienda de E02** ([«Reglas de tiempo y decaimiento» de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#reglas-de-tiempo-y-decaimiento)): la zona no es una constante del código, sino el campo `timeZone` de `packages/content/src/clan.json` (`Europe/Madrid`). La función es `clanDay(now)`, en `apps/api/src/features/activity/clan-day.ts`.
 
 ### AD-10 – Contenido como datos
 

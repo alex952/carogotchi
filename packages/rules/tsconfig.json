@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // No DOM and no Node: the rules have no I/O, timers or crypto to call.
+  "compilerOptions": { "lib": ["es2024"] },
+  "include": ["src"],
+  "exclude": ["src/**/*.unit.test.ts"]
+}
