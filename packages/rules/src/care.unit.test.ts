@@ -10,6 +10,7 @@ import {
   evolve,
   hatch,
   metersOf,
+  newEgg,
   rebase,
   type SpeciesRules,
   type StatName,
@@ -400,5 +401,54 @@ describe('rebase, meters and ids', () => {
     expect(transitionId('c1', { type: 'carogotchi.became_sick', occurredAt: L })).toBe(
       `carogotchi.became_sick:c1:${L}`,
     );
+  });
+});
+
+describe('newEgg', () => {
+  it('starts cold, well and awake, with the stats that its Species hatches with', () => {
+    expect(newEgg(L, musguin)).toEqual({
+      stage: 'egg',
+      warmth: 0,
+      lastWarmedAt: null,
+      food: 4320,
+      hygiene: 5760,
+      happiness: 5760,
+      energy: 7200,
+      asleep: false,
+      wellbeing: 'well',
+      sadSince: null,
+      growthMinutes: 0,
+      lastUpdatedAt: L,
+    });
+  });
+
+  it('takes the figures of whichever Species it is given', () => {
+    const other = {
+      ...musguin,
+      hatch: { food: 1500, hygiene: 1600, happiness: 1700, energy: 1800 },
+    };
+    expect(newEgg(L, other)).toMatchObject(other.hatch);
+  });
+
+  it('is warmed as many times as its Species asks and then hatches with the stats it had', () => {
+    let state = newEgg(L, musguin);
+    expect(availableActions(state, L, musguin, care)).toEqual({
+      warm: 'ok',
+      feed: 'egg',
+      clean: 'egg',
+      play: 'egg',
+      sleep: 'egg',
+      wake: 'egg',
+      heal: 'egg',
+    });
+    for (let touch = 1; touch <= musguin.egg.warmthToHatch; touch += 1) {
+      expect(hatch(state, L, musguin, care)).toEqual({ ok: false, reason: 'not_ready' });
+      const warmed = applyCare(state, 'warm', { by: 'owner', now: L }, musguin, care);
+      if (!warmed.ok) throw new Error(warmed.reason);
+      state = warmed.state;
+    }
+    expect(advance(state, L, musguin, care).hatchReady).toBe(true);
+    const born = hatch(state, L, musguin, care);
+    expect(born).toMatchObject({ ok: true, state: { stage: 'baby', ...musguin.hatch } });
   });
 });

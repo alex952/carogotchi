@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { care, clan, species } from './data';
+import { care, clan, species, speciesById } from './data';
 
 // Only add to this list: an id that was published is never removed or reused (E02-REQ-23).
 const PUBLISHED_SPECIES_IDS = ['musguin'];
@@ -17,6 +17,13 @@ it('E02-REQ-23: keeps every published Species, once', () => {
 it('offers for adoption only Species that exist and are not retired', () => {
   const adoptable = species.filter(({ retired }) => !retired).map(({ id }) => id);
   expect(adoptable).toEqual(expect.arrayContaining(clan.adoptionSpeciesIds));
+});
+
+it('finds each Species by its id, and says which id it does not know', () => {
+  for (const one of species) expect(speciesById(one.id)).toBe(one);
+  for (const id of ['nobody', '', 'toString']) {
+    expect(() => speciesById(id)).toThrow(`No Species with the id «${id}»`);
+  }
 });
 
 it('hatches within the scale and with no stat low', () => {

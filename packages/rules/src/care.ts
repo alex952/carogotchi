@@ -93,6 +93,28 @@ const MINUTE = 60_000;
 const STAT_NAMES: readonly StatName[] = ['food', 'hygiene', 'happiness', 'energy'];
 
 /**
+ * An egg as it arrives, cold and with the stats of a newborn. Whoever creates one chooses the
+ * Species: here no Species is the usual one.
+ */
+export function newEgg(now: number, species: SpeciesRules): CareState {
+  const { food, hygiene, happiness, energy } = species.hatch;
+  return {
+    stage: 'egg',
+    warmth: 0,
+    lastWarmedAt: null,
+    food,
+    hygiene,
+    happiness,
+    energy,
+    asleep: false,
+    wellbeing: 'well',
+    sadSince: null,
+    growthMinutes: 0,
+    lastUpdatedAt: now,
+  };
+}
+
+/**
  * Applies the whole minutes between `lastUpdatedAt` and `now`. It never changes the stage: it says
  * whether the next one is ready.
  *

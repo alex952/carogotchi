@@ -10,6 +10,7 @@
   "dependencies": {
     "@caromagotchi/content": "workspace:*",
     "@caromagotchi/contracts": "workspace:*",
+    "@caromagotchi/rules": "workspace:*",
     "hono": "5.0.6",
     "zod": "4.6.7"
   },

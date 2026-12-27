@@ -9,13 +9,14 @@ The contract commit had the types, the signatures, the schemas and the final con
 
 ## Where things are
 
-| Need                                                      | Import                                                                       |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| The eight functions and their types                       | `../src/care` (from other packages, `@caromagotchi/rules/care`)              |
-| The parsed content: `care`, `clan` and `species` (a list) | `@caromagotchi/content/data`                                                 |
-| The schemas: `careSchema`, `clanSchema`, `speciesSchema`  | `@caromagotchi/content/care-schema`, `.../clan-schema`, `.../species-schema` |
-| `clanDay`, `startOfClanDay`                               | `../support/seams`, from `apps/api/test/clan-day/`                           |
-| Repository files, for the scans                           | `../support/repo`, from `apps/api/test/node/`                                |
+| Need                                                      | Import                                                                                                                     |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| The nine functions and their types                        | `../src/care` (from other packages, `@caromagotchi/rules/care`)                                                            |
+| The parsed content: `care`, `clan` and `species` (a list) | `@caromagotchi/content/data`                                                                                               |
+| A Species by its id (story 2.2)                           | `speciesById(id)` from `@caromagotchi/content/data`. Also a retired one. An unknown id throws `No Species with the id «…»` |
+| The schemas: `careSchema`, `clanSchema`, `speciesSchema`  | `@caromagotchi/content/care-schema`, `.../clan-schema`, `.../species-schema`                                               |
+| `clanDay`, `startOfClanDay`                               | `../support/seams`, from `apps/api/test/clan-day/`                                                                         |
+| Repository files, for the scans                           | `../support/repo`, from `apps/api/test/node/`                                                                              |
 
 Tests go in `packages/rules/test/**/*.test.ts` and `apps/api/test/clan-day/**/*.test.ts`; Vitest already includes both. The scans of the repository go in `apps/api/test/node/`, because `packages/rules` has no types of Node. Tests run with `pnpm test`, which CI runs before it deploys.
 
@@ -23,18 +24,19 @@ Units: instants and `deltaMs` in milliseconds, intervals of the content in minut
 
 ## Functions
 
-| Function                                       | Contract                                                                                                                                                                                                                                      |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `advance(state, now, species, care)`           | Applies `m = floor((now - lastUpdatedAt) / 60000)` times the rule of one minute and adds `m * 60000` to `lastUpdatedAt`. Returns the state, its transitions in order of `occurredAt`, `hatchReady` and `evolveReady`. Never changes the stage |
-| `applyCare(state, action, ctx, species, care)` | For a state already advanced to `ctx.now`. Applies the effect, or answers `ok: false` with the first reason that applies. Does not call `advance` nor move `lastUpdatedAt`                                                                    |
-| `availableActions(state, now, species, care)`  | All seven actions, each with `ok` or with the reason that `applyCare` would give for the same state and instant                                                                                                                               |
-| `hatch(state, now, species, care)`             | `not_egg`, then `not_ready` (`warmth < warmthToHatch`). Otherwise `baby`, stats of `species.hatch`, awake, `well`, `sadSince` null, `growthMinutes` 0; `lastUpdatedAt`, `warmth` and `lastWarmedAt` do not change                             |
-| `evolve(state, now, species, care)`            | `not_baby`, then `not_ready` (`growthMinutes < minutesWellToEvolve`). Otherwise only `stage` changes, to `adult`                                                                                                                              |
-| `rebase(state, deltaMs)`                       | Adds `deltaMs` to `lastUpdatedAt`, `sadSince` and `lastWarmedAt`; an instant that is null stays null. Nothing else changes                                                                                                                    |
-| `metersOf(state, care)`                        | `ceil(value / segment)` of each stat, 0 to 5                                                                                                                                                                                                  |
-| `transitionId(carogotchiId, transition)`       | `{type}:{carogotchiId}:{occurredAt}`, with the instant in milliseconds as a decimal integer                                                                                                                                                   |
-| `clanDay(now)`                                 | `YYYY-MM-DD` of the instant in the zone of `clan.json`                                                                                                                                                                                        |
-| `startOfClanDay(day)`                          | The instant at which that local day starts                                                                                                                                                                                                    |
+| Function                                       | Contract                                                                                                                                                                                                                                         |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `newEgg(now, species)` (story 2.2)             | The state of an egg that has just arrived: stage `egg`, `warmth` 0, `lastWarmedAt` null, the stats of `species.hatch`, awake, `well`, `sadSince` null, `growthMinutes` 0 and `lastUpdatedAt = now`, seconds included. The Species is not changed |
+| `advance(state, now, species, care)`           | Applies `m = floor((now - lastUpdatedAt) / 60000)` times the rule of one minute and adds `m * 60000` to `lastUpdatedAt`. Returns the state, its transitions in order of `occurredAt`, `hatchReady` and `evolveReady`. Never changes the stage    |
+| `applyCare(state, action, ctx, species, care)` | For a state already advanced to `ctx.now`. Applies the effect, or answers `ok: false` with the first reason that applies. Does not call `advance` nor move `lastUpdatedAt`                                                                       |
+| `availableActions(state, now, species, care)`  | All seven actions, each with `ok` or with the reason that `applyCare` would give for the same state and instant                                                                                                                                  |
+| `hatch(state, now, species, care)`             | `not_egg`, then `not_ready` (`warmth < warmthToHatch`). Otherwise `baby`, stats of `species.hatch`, awake, `well`, `sadSince` null, `growthMinutes` 0; `lastUpdatedAt`, `warmth` and `lastWarmedAt` do not change                                |
+| `evolve(state, now, species, care)`            | `not_baby`, then `not_ready` (`growthMinutes < minutesWellToEvolve`). Otherwise only `stage` changes, to `adult`                                                                                                                                 |
+| `rebase(state, deltaMs)`                       | Adds `deltaMs` to `lastUpdatedAt`, `sadSince` and `lastWarmedAt`; an instant that is null stays null. Nothing else changes                                                                                                                       |
+| `metersOf(state, care)`                        | `ceil(value / segment)` of each stat, 0 to 5                                                                                                                                                                                                     |
+| `transitionId(carogotchiId, transition)`       | `{type}:{carogotchiId}:{occurredAt}`, with the instant in milliseconds as a decimal integer                                                                                                                                                      |
+| `clanDay(now)`                                 | `YYYY-MM-DD` of the instant in the zone of `clan.json`                                                                                                                                                                                           |
+| `startOfClanDay(day)`                          | The instant at which that local day starts                                                                                                                                                                                                       |
 
 ### The rule of one minute
 

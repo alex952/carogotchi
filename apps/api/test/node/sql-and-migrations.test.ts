@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { read, sources, stripComments, walk } from '../support/repo';
+import { splitStatements } from '../support/sql';
 
 const migrations = () =>
   walk('apps/api/migrations')
@@ -8,12 +9,7 @@ const migrations = () =>
 
 const stripSqlComments = (sql: string) => sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, ' ');
 
-/** Splits on `;`, keeping a trigger body together. */
-function statements(file: string): string[] {
-  const sql = stripSqlComments(read(file));
-  const found = sql.match(/CREATE\s+TRIGGER[\s\S]*?\bEND\s*;|[^;]+;?/gi) ?? [];
-  return found.map((s) => s.trim().replace(/;$/, '')).filter(Boolean);
-}
+const statements = (file: string): string[] => splitStatements(read(file));
 
 const STRUCTURE = /^(CREATE|ALTER|DROP)\b/i;
 const DATA = /^(INSERT|UPDATE|DELETE)\b/i;
@@ -45,6 +41,48 @@ const NOT_PORTABLE: ReadonlyArray<[string, RegExp]> = [
   ['virtual or temporary tables', /\bCREATE\s+(VIRTUAL|TEMP|TEMPORARY)\b/i],
   ['ATTACH', /\bATTACH\b/i],
 ];
+
+describe('the statements of a migration', () => {
+  const TRIGGER = `CREATE TRIGGER things_no_update BEFORE UPDATE ON things
+BEGIN
+  SELECT RAISE(ABORT, 'things; are -- append only');
+  DELETE FROM others;
+END`;
+  const TABLE = 'CREATE TABLE things (id TEXT) STRICT';
+
+  it('end at each `;`, with or without the last one', () => {
+    expect(splitStatements(`${TABLE};\n\nCREATE INDEX a ON things (id);`)).toEqual([
+      TABLE,
+      'CREATE INDEX a ON things (id)',
+    ]);
+    expect(splitStatements(TABLE)).toEqual([TABLE]);
+    expect(splitStatements(' \n-- Nothing yet;\n')).toEqual([]);
+  });
+
+  it.each([
+    ['nothing', ''],
+    ['a line break', '\n'],
+    ['a line comment', '-- SQLite only; rewrite it.\n'],
+    ['a block comment', '/* SQLite only;\n rewrite it. */ '],
+    ['another statement', `${TABLE};\n\n`],
+    ['another trigger', `${TRIGGER};\n\n-- And now:\n`],
+  ])('keep a trigger whole after %s', (_name, before) => {
+    const found = splitStatements(`${before}${TRIGGER};\n${TABLE};`);
+    expect(found.slice(-2)).toEqual([TRIGGER, TABLE]);
+    expect(found).toHaveLength(before.includes('CREATE') ? 3 : 2);
+  });
+
+  it('keep whole a trigger with a CASE that ends in it', () => {
+    const trigger =
+      'CREATE TRIGGER a AFTER INSERT ON b BEGIN SELECT CASE WHEN 1 THEN 2 END; SELECT 3; END';
+    expect(splitStatements(`\n${trigger};\n${TABLE};`)).toEqual([trigger, TABLE]);
+  });
+
+  it('are not cut by a `;` or a comment mark inside a text', () => {
+    const insert = `INSERT INTO things VALUES ('it''s; one -- text')`;
+    expect(splitStatements(`${insert};${TABLE};`)).toEqual([insert, TABLE]);
+  });
+});
 
 describe('migrations', () => {
   it('E01-REQ-06: are SQL files numbered 0001 onwards without gaps or repeats', () => {
