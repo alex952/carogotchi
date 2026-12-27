@@ -163,6 +163,31 @@ Generate states and cuts with a small generator inside the tests, from fixed see
 - No source under `apps/*/src` or `packages/*/src` has a Species id of the content in it, except the import of its JSON file in `packages/content/src/data.ts` (E02-REQ-24).
 - `packages/rules/package.json` has no `dependencies`, and `packages/rules/src` imports only relative paths and does not use `Date`, `Intl`, `Math.random`, `performance`, `crypto`, `console`, timers or `fetch` (E02-REQ-20). Biome already refuses `Date` and `Intl` there.
 
+## Requirement → test
+
+`rules/` is `packages/rules/test/`, `api/` is `apps/api/test/`. `support/reference.ts` is the rule of one minute and the table of actions written again, naively; `support/random.ts` has the two fixed seeds.
+
+| E02-REQ    | Tests                                                                                               |
+| ---------- | --------------------------------------------------------------------------------------------------- |
+| 01, 02     | `rules/care-actions` (meters, limits of each action), `rules/advance` (A, D)                        |
+| 03, 04     | `rules/advance` (whole minutes)                                                                     |
+| 05, 06, 08 | `rules/advance` (A, C, adult), `rules/properties` (reference, monotonicity)                         |
+| 07         | `rules/advance` (clipping), `rules/care-actions` (effects), `rules/properties` (scale)              |
+| 09, 10, 11 | `rules/advance` (B, C, D, wellbeing), `rules/care-actions` (wellbeing after an action)              |
+| 12         | `rules/advance`, `rules/care-actions` (care of a sick one)                                          |
+| 13, 14, 15 | `rules/advance` (egg, growth and ready flags), `rules/care-actions` (`warm`, `hatch`, `evolve`)     |
+| 16         | `rules/advance` (ids)                                                                               |
+| 17         | `rules/properties` (reference, cuts, thresholds, determinism, machine)                              |
+| 18         | `rules/properties` (bounded cost)                                                                   |
+| 19         | `rules/care-actions` (E, limits, refusals), `rules/properties` (table, recovery)                    |
+| 20         | `rules/properties` (machine, `availableActions`), `api/node/care-rules-boundaries`                  |
+| 21         | `rules/rebase` (F and variant), `rules/properties` (commutes)                                       |
+| 22         | `rules/content`, `packages/content/src/data.unit.test.ts`                                           |
+| 23         | `packages/content/src/data.unit.test.ts`, `rules/content` (the `retired` mark is required)          |
+| 24         | `rules/content` (altered figures), `api/node/care-rules-boundaries` (no ids)                        |
+| 25, 26     | `api/clan-day/clan-day` (G, every day of 2027), `api/node/care-rules-boundaries` (no zone in code)  |
+| 27         | `rules/properties` (clock changes) and the suites above, run by `pnpm test`; `api/node/ci-workflow` |
+
 ## Not testable here
 
 - E02-REQ-27, «a pull request that breaks a test is not deployed»: it needs a real CI run. `apps/api/test/node/ci-workflow.test.ts` checks that the deploy waits for `pnpm test`, and `pnpm test` runs the suites of every package.
