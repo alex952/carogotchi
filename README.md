@@ -166,6 +166,8 @@ pnpm e2e           # contra el servidor de desarrollo, que arranca si no hay nad
 pnpm e2e:preview   # construye la versión compilada, la sirve en el puerto 4173 y la prueba
 ```
 
+La integración continua de cada pull request ejecuta las tres comprobaciones anteriores y un subconjunto de las pruebas de navegador, las etiquetadas `@ci` (`pnpm e2e:ci`), contra la versión compilada y repartidas en tres partes. La suite completa (`pnpm e2e` y `pnpm e2e:preview`) se ejecuta en local. También se puede lanzar a mano en GitHub Actions contra la versión compilada (flujo `CI`, opción `full`).
+
 Las pruebas de navegador modifican la base local (entre otras cosas, el PIN y el código del Administrador del Clan): no las lances contra un servidor que alguien esté usando.
 
 ## Estructura del repositorio

@@ -19,7 +19,9 @@ async function open(page: Page) {
   return { response, consoleErrors, requested };
 }
 
-test('E01-REQ-01: the placeholder page loads from the Worker in Spanish', async ({ page }) => {
+test('E01-REQ-01: the placeholder page loads from the Worker in Spanish', { tag: '@ci' }, async ({
+  page,
+}) => {
   const { response, consoleErrors } = await open(page);
 
   expect(response.status()).toBe(200);
@@ -31,7 +33,9 @@ test('E01-REQ-01: the placeholder page loads from the Worker in Spanish', async 
   expect(consoleErrors).toEqual([]);
 });
 
-test('E01-REQ-01, E01-REQ-148: /api/health answers through the same origin', async ({ page }) => {
+test('E01-REQ-01, E01-REQ-148: /api/health answers through the same origin', {
+  tag: '@ci',
+}, async ({ page }) => {
   await open(page);
 
   const health = await page.evaluate(async () => {
@@ -49,9 +53,9 @@ test('E01-REQ-01, E01-REQ-148: /api/health answers through the same origin', asy
   expect(new URL(health.url).origin).toBe(health.origin);
 });
 
-test('E01-REQ-01: navigating to an unknown /api path does not return the web shell', async ({
-  page,
-}) => {
+test('E01-REQ-01: navigating to an unknown /api path does not return the web shell', {
+  tag: '@ci',
+}, async ({ page }) => {
   const response = await page.goto('/api/does-not-exist');
 
   expect(response?.status()).toBe(404);
@@ -60,7 +64,9 @@ test('E01-REQ-01: navigating to an unknown /api path does not return the web she
   expect(body.error.requestId).toBeTruthy();
 });
 
-test("E01-REQ-40: CSP is default-src 'self' and admits no third party", async ({ page }) => {
+test("E01-REQ-40: CSP is default-src 'self' and admits no third party", { tag: '@ci' }, async ({
+  page,
+}) => {
   const { response, consoleErrors } = await open(page);
 
   const header = response.headers()['content-security-policy'];
@@ -84,7 +90,9 @@ test("E01-REQ-40: CSP is default-src 'self' and admits no third party", async ({
   expect(consoleErrors, 'CSP violations are reported as console errors').toEqual([]);
 });
 
-test('E01-REQ-40: every script, style and font comes from the same origin', async ({ page }) => {
+test('E01-REQ-40: every script, style and font comes from the same origin', { tag: '@ci' }, async ({
+  page,
+}) => {
   const { requested } = await open(page);
   await page.evaluate(() => document.fonts.ready);
 

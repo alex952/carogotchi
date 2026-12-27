@@ -115,9 +115,9 @@ const sessionCookie = async (page: Page) =>
   (await page.context().cookies()).find((c) => c.name === '__Host-session');
 
 test.describe('«Soy nuevo»', () => {
-  test('E01-REQ-47: from «Elegir perfil» to Casa as a new member of the Family', async ({
-    page,
-  }) => {
+  test('E01-REQ-47: from «Elegir perfil» to Casa as a new member of the Family', {
+    tag: '@ci',
+  }, async ({ page }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await reachProfiles(page);
@@ -378,9 +378,9 @@ test.describe('«Otra familia»', () => {
     await expect.poll(left).toBe(0);
   });
 
-  test('E01-REQ-57, E01-REQ-149, E01-REQ-150: «Sí» returns to the code screen and the list is gone', async ({
-    page,
-  }) => {
+  test('E01-REQ-57, E01-REQ-149, E01-REQ-150: «Sí» returns to the code screen and the list is gone', {
+    tag: '@ci',
+  }, async ({ page }) => {
     addMembers(FAMILY.name, ['Elsa'], PIN);
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
@@ -405,11 +405,9 @@ test.describe('«Otra familia»', () => {
 });
 
 test.describe('a second person on the same device', () => {
-  test('E01-REQ-56: joins after the first one leaves, and the first session is no longer open', async ({
-    page,
-    playwright,
-    baseURL,
-  }) => {
+  test('E01-REQ-56: joins after the first one leaves, and the first session is no longer open', {
+    tag: '@ci',
+  }, async ({ page, playwright, baseURL }) => {
     await reachProfiles(page);
     await join(page, 'Dora', PIN);
     const first = await sessionCookie(page);
@@ -460,9 +458,9 @@ test.describe('«Yo»', () => {
     await expect(home(page)).toBeVisible();
   });
 
-  test('E01-REQ-58: a new name and avatar are on Casa, in the list and after going through history', async ({
-    page,
-  }) => {
+  test('E01-REQ-58: a new name and avatar are on Casa, in the list and after going through history', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await onMe(page);
     const before = await whoAmI(page);
     const other = before.avatarId === 'avatar-6' ? 6 : 5;
@@ -508,9 +506,9 @@ test.describe('«Yo»', () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test('E01-REQ-59: «Cambiar PIN» refuses a wrong current PIN and a weak new one, then saves and signs in with it', async ({
-    page,
-  }) => {
+  test('E01-REQ-59: «Cambiar PIN» refuses a wrong current PIN and a weak new one, then saves and signs in with it', {
+    tag: '@ci',
+  }, async ({ page }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await onMe(page);
@@ -558,9 +556,9 @@ test.describe('«Yo»', () => {
     expect(sent).toEqual([]);
   });
 
-  test('E01-REQ-60: the fifth wrong PIN closes the session, without the expired line', async ({
-    page,
-  }) => {
+  test('E01-REQ-60: the fifth wrong PIN closes the session, without the expired line', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await onMe(page);
     await button(page, LABELS.changePin).click();
     await expect(eraseKey(page)).toBeVisible();
@@ -583,9 +581,9 @@ test.describe('«Yo»', () => {
     expect(await whoAmI(page)).toMatchObject({ displayName: 'Dora' });
   });
 
-  test('E01-REQ-36: a session that expires on «Yo» returns there after the PIN', async ({
-    page,
-  }) => {
+  test('E01-REQ-36: a session that expires on «Yo» returns there after the PIN', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await page.clock.install();
     await reachPinPad(page, credentials);
     await typePin(page, credentials.temporaryPin);
@@ -641,9 +639,9 @@ test.describe('«Yo»', () => {
     await expect(nameField(page)).toHaveValue('Elsa');
   });
 
-  test('E01-REQ-59: forward does not reopen the choice of a PIN with the current one still in memory', async ({
-    page,
-  }) => {
+  test('E01-REQ-59: forward does not reopen the choice of a PIN with the current one still in memory', {
+    tag: '@ci',
+  }, async ({ page }) => {
     addMembers(FAMILY.name, ['Gala'], PIN);
     const changes = posts(page, CHANGE);
     await reachProfiles(page);
@@ -739,7 +737,9 @@ test.describe('«Yo»', () => {
     await expect(headingOne(page, LABELS.writePin)).toBeVisible();
   });
 
-  test('E01-REQ-57: «Salir» closes the session and goes to «Elegir perfil»', async ({ page }) => {
+  test('E01-REQ-57: «Salir» closes the session and goes to «Elegir perfil»', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await onMe(page);
 
     await button(page, LABELS.signOut).click();
@@ -748,9 +748,9 @@ test.describe('«Yo»', () => {
     expect(await sessionCookie(page)).toBeUndefined();
   });
 
-  test('E01-REQ-58: the clan admin sees «Administrar el clan», a family admin does not', async ({
-    page,
-  }) => {
+  test('E01-REQ-58: the clan admin sees «Administrar el clan», a family admin does not', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await onMe(page);
     makeFamilyAdmin('Dora');
     await page.reload();

@@ -21,7 +21,7 @@ const rootScripts = () =>
 describe('CI workflow', () => {
   it('E01-REQ-03: the root defines the gate scripts', () => {
     expect(Object.keys(rootScripts())).toEqual(
-      expect.arrayContaining(['lint', 'typecheck', 'test', 'e2e', 'dev']),
+      expect.arrayContaining(['lint', 'typecheck', 'test', 'e2e', 'e2e:ci', 'dev']),
     );
   });
 
@@ -52,7 +52,7 @@ describe('CI workflow', () => {
       expect(job, 'deploy must not ignore failures').not.toMatch(
         /\b(always|failure)\(\)|!cancelled\(\)/,
       );
-      expect(job, 'the deploy job needs the gates').toMatch(/^ {4}needs: gates$/m);
+      expect(job, 'the deploy job needs the gates').toMatch(/^ {4}needs: \[checks, e2e\]$/m);
     }
   });
 
@@ -86,7 +86,17 @@ describe('CI workflow', () => {
 
   it('E01-REQ-40: runs the smoke suite against the built output too', () => {
     expect(rootScripts()['e2e:preview']).toContain('E2E_TARGET=preview');
-    expect(workflow()).toMatch(/^ {6}- run: pnpm e2e:preview$/m);
+    const scripts = parseJsonc<{ scripts: Record<string, string> }>(read('e2e/package.json'));
+    expect(scripts.scripts['e2e:ci']).toContain('E2E_TARGET=preview');
+    expect(workflow()).toMatch(
+      /^ {8}run: pnpm e2e:ci --shard=\$\{\{ matrix\.shard \}\}\/\$\{\{ strategy\.job-total \}\}$/m,
+    );
+    expect(read('e2e/specs/platform-smoke.spec.ts')).toContain("{ tag: '@ci' }");
+  });
+
+  it('E01-REQ-03: every shard of the browser tests runs, whatever another does', () => {
+    expect(workflow()).toContain("fromJSON(inputs.full && '[1,2,3,4,5,6]' || '[1,2,3]')");
+    expect(workflow()).toMatch(/^ {6}fail-fast: false$/m);
   });
 
   it('E01-REQ-06: applies the migrations before deploying', () => {

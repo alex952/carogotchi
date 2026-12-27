@@ -9,12 +9,41 @@ import { localSecret } from './operator-token';
 
 const API = path.resolve(import.meta.dirname, '../../apps/api');
 
+/**
+ * The server has the same database open, and Wrangler gives up at once if it meets a lock there.
+ * A failed command leaves nothing written, all its statements together, so it can be sent again.
+ */
+const BUSY = /SQLITE_BUSY|database is locked/;
+const ATTEMPTS = 6;
+
+const pause = (milliseconds: number) =>
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
+
 function d1(command: string, ...flags: string[]): string {
-  return execFileSync(
-    path.join(API, 'node_modules/.bin/wrangler'),
-    ['d1', 'execute', 'DB', '--local', ...flags, '--command', command],
-    { cwd: API, encoding: 'utf8', stdio: 'pipe' },
-  );
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return execFileSync(
+        path.join(API, 'node_modules/.bin/wrangler'),
+        ['d1', 'execute', 'DB', '--local', ...flags, '--command', command],
+        {
+          cwd: API,
+          encoding: 'utf8',
+          stdio: 'pipe',
+          env: { ...process.env, WRANGLER_HIDE_BANNER: 'true' },
+          timeout: 60_000,
+        },
+      );
+    } catch (error) {
+      // With `--json` Wrangler writes the cause to stdout, otherwise to stderr.
+      const { code, stdout, stderr } = error as { code?: string; stdout?: string; stderr?: string };
+      const cause = [code, stderr, stdout].filter(Boolean).join('\n');
+      if (attempt === ATTEMPTS || !BUSY.test(cause)) {
+        // The cause goes first: a command this long hides whatever follows it in the CI report.
+        throw new Error(`wrangler d1 execute failed:\n${cause}\nCommand: ${command}`);
+      }
+      pause(attempt * 500);
+    }
+  }
 }
 
 export function localSql(command: string): void {

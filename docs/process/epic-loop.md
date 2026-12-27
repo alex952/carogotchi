@@ -66,7 +66,7 @@ Cada historia sigue tres pasos.
 
 ## Fase 4 – QA en navegador
 
-1. **Suite automatizada.** Playwright ejecuta los recorridos de la historia y la regresión anterior en vista móvil (360 px) y de escritorio, contra el servidor de desarrollo y contra el build (`pnpm e2e:preview`).
+1. **Suite automatizada.** Playwright ejecuta los recorridos de la historia y la regresión anterior en vista móvil (360 px) y de escritorio, contra el servidor de desarrollo (`pnpm e2e`) y contra el build (`pnpm e2e:preview`). La suite completa es una puerta local del loop: la CI de la pull request solo ejecuta los tests etiquetados `@ci` contra el build. La suite completa contra el build se puede lanzar a mano en la CI (opción `full`) antes de un merge. Cada test nuevo que cumpla los criterios de `apps/api/test/README.md` se etiqueta `@ci`.
 2. **Recorrido exploratorio.** Solo en historias con pantallas: un agente conduce un navegador real contra el build, sigue los recorridos del PRD y compara cada pantalla con `DESIGN.md`, `EXPERIENCE.md` y los mockups. La especificación manda sobre los mockups.
 3. **Auditoría UX.** En historias con pantallas nuevas, Sally hace un `ux-audit`.
 4. Cada fallo se registra con pasos de reproducción. Lo que no se pudo probar se anota como `NOT VERIFIED`, nunca como aprobado.

@@ -169,9 +169,9 @@ function commands(page: Page) {
 }
 
 test.describe('Clan (administración)', () => {
-  test('E01-REQ-164, E01-REQ-133: opens from «Yo» with the stored name of the Clan, and shows no code', async ({
-    page,
-  }) => {
+  test('E01-REQ-164, E01-REQ-133: opens from «Yo» with the stored name of the Clan, and shows no code', {
+    tag: '@ci',
+  }, async ({ page }) => {
     const watch = watchAnswers(page);
     await signInAsClanAdmin(page);
     watch.errors.length = 0;
@@ -190,7 +190,9 @@ test.describe('Clan (administración)', () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test('E01-REQ-168: renames the Clan, and the name stays after a reload', async ({ page }) => {
+  test('E01-REQ-168: renames the Clan, and the name stays after a reload', { tag: '@ci' }, async ({
+    page,
+  }) => {
     await atClan(page);
 
     await renameClan(page, NEW_CLAN);
@@ -212,12 +214,9 @@ test.describe('Clan (administración)', () => {
     expect(localRow('SELECT name FROM clans')?.name).toBe(clanName);
   });
 
-  test('E01-REQ-42, E01-REQ-133: a new Family shows its code once, to copy, and it works', async ({
-    page,
-    context,
-    browser,
-    baseURL,
-  }) => {
+  test('E01-REQ-42, E01-REQ-133: a new Family shows its code once, to copy, and it works', {
+    tag: '@ci',
+  }, async ({ page, context, browser, baseURL }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await atClan(page);
 
@@ -266,11 +265,9 @@ test.describe('Clan (administración)', () => {
     await expectNoCode(page);
   });
 
-  test('E01-REQ-43: «Emitir otro» asks first, shows the new code once and keeps the devices', async ({
-    page,
-    browser,
-    baseURL,
-  }) => {
+  test('E01-REQ-43: «Emitir otro» asks first, shows the new code once and keeps the devices', {
+    tag: '@ci',
+  }, async ({ page, browser, baseURL }) => {
     const other = await browser.newContext({ baseURL: baseURL as string });
     await useOwnAddress(other, baseURL as string);
     const phone = await other.newPage();
@@ -322,11 +319,9 @@ test.describe('Clan (administración)', () => {
     expect(codeStatus(FAMILY.name)).toBe('active');
   });
 
-  test('E01-REQ-44: annulling leaves the devices of the Family at the code screen', async ({
-    page,
-    browser,
-    baseURL,
-  }) => {
+  test('E01-REQ-44: annulling leaves the devices of the Family at the code screen', {
+    tag: '@ci',
+  }, async ({ page, browser, baseURL }) => {
     const other = await browser.newContext({ baseURL: baseURL as string });
     await useOwnAddress(other, baseURL as string);
     const phone = await other.newPage();
@@ -351,11 +346,9 @@ test.describe('Clan (administración)', () => {
     await shownCode(page);
   });
 
-  test('E01-REQ-46: «Cerrar sesiones» asks first, and sends the Family back to the PIN', async ({
-    page,
-    browser,
-    baseURL,
-  }) => {
+  test('E01-REQ-46: «Cerrar sesiones» asks first, and sends the Family back to the PIN', {
+    tag: '@ci',
+  }, async ({ page, browser, baseURL }) => {
     const phone = await phoneOfMember(browser, baseURL as string);
     await atClan(page);
     const family = await findFamily(page, FAMILY.name);
@@ -375,11 +368,9 @@ test.describe('Clan (administración)', () => {
     await phone.context().close();
   });
 
-  test('E01-REQ-53, E01-REQ-37: names a family admin without asking, and their session closes', async ({
-    page,
-    browser,
-    baseURL,
-  }) => {
+  test('E01-REQ-53, E01-REQ-37: names a family admin without asking, and their session closes', {
+    tag: '@ci',
+  }, async ({ page, browser, baseURL }) => {
     const phone = await phoneOfMember(browser, baseURL as string);
     await atClan(page);
     await unfoldMembers(page, FAMILY.name);
@@ -395,7 +386,9 @@ test.describe('Clan (administración)', () => {
     await phone.context().close();
   });
 
-  test('E01-REQ-53: «Quitar administrador» asks first, with the name', async ({ page }) => {
+  test('E01-REQ-53: «Quitar administrador» asks first, with the name', { tag: '@ci' }, async ({
+    page,
+  }) => {
     await atClan(page);
     await unfoldMembers(page, FAMILY.name);
     const row = await findMember(page, TUTOR);
@@ -646,9 +639,9 @@ test.describe('the PIN to administer', () => {
     await answered;
   }
 
-  test('E01-REQ-102, E01-REQ-62: asks «Escribe tu PIN para seguir» and goes on with the right PIN', async ({
-    page,
-  }) => {
+  test('E01-REQ-102, E01-REQ-62: asks «Escribe tu PIN para seguir» and goes on with the right PIN', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await asked(page);
     await expect(page.getByText('Para seguir, escribe tu PIN')).toHaveCount(0);
     expect(familiesNamed(CREATED)).toBe(0);
@@ -694,9 +687,9 @@ test.describe('the PIN to administer', () => {
     });
   }
 
-  test('E01-REQ-102, E01-REQ-60: the fifth wrong PIN closes the session and does nothing', async ({
-    page,
-  }) => {
+  test('E01-REQ-102, E01-REQ-60: the fifth wrong PIN closes the session and does nothing', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await asked(page);
 
     for (let failure = 1; failure <= 5; failure += 1) await attempt(page, WRONG_PIN);
@@ -711,9 +704,9 @@ test.describe('the PIN to administer', () => {
     expect(familiesNamed(CREATED)).toBe(0);
   });
 
-  test('E01-REQ-102, E01-REQ-155: a session that expired on the prompt goes to the PIN of the same profile, and back', async ({
-    page,
-  }) => {
+  test('E01-REQ-102, E01-REQ-155: a session that expired on the prompt goes to the PIN of the same profile, and back', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await asked(page);
     expireClanAdminSessions();
 
@@ -735,9 +728,9 @@ test.describe('somebody who is not the clan admin', () => {
     ['a member', MEMBER],
     ['a family admin', TUTOR],
   ] as const) {
-    test(`E01-REQ-15, E01-REQ-103: ${role} has no way to Clan (administración)`, async ({
-      page,
-    }) => {
+    test(`E01-REQ-15, E01-REQ-103: ${role} has no way to Clan (administración)`, {
+      tag: '@ci',
+    }, async ({ page }) => {
       await page.goto('/');
       await redeemCode(page, FAMILY.code);
       await enter(page, name, PIN);
@@ -748,9 +741,9 @@ test.describe('somebody who is not the clan admin', () => {
     });
   }
 
-  test('E01-REQ-103, E01-REQ-56: does not reach it through the history that the clan admin left', async ({
-    page,
-  }) => {
+  test('E01-REQ-103, E01-REQ-56: does not reach it through the history that the clan admin left', {
+    tag: '@ci',
+  }, async ({ page }) => {
     addNeighbour();
     await atClan(page);
     await backButton(page).click();
@@ -770,9 +763,9 @@ test.describe('somebody who is not the clan admin', () => {
     }
   });
 
-  test('E01-REQ-103: a screen answered `forbidden` says «Aquí no se puede pasar», with «Casa»', async ({
-    page,
-  }) => {
+  test('E01-REQ-103: a screen answered `forbidden` says «Aquí no se puede pasar», with «Casa»', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await signInAsClanAdmin(page);
     await page.route(`**${LIST}`, (route) =>
       route.fulfill({
@@ -790,9 +783,9 @@ test.describe('somebody who is not the clan admin', () => {
     await expect(home(page)).toBeVisible();
   });
 
-  test('E01-REQ-103, E01-REQ-15: a command answered `forbidden` says the same', async ({
-    page,
-  }) => {
+  test('E01-REQ-103, E01-REQ-15: a command answered `forbidden` says the same', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await atClan(page);
     await page.route(`**${FAMILIES}`, (route) =>
       route.fulfill({
