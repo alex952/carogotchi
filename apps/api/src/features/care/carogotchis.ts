@@ -2,7 +2,13 @@
 
 import { care, speciesById } from '@caromagotchi/content/data';
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
-import { advance, availableActions, type CareState, metersOf } from '@caromagotchi/rules/care';
+import {
+  type AdvanceResult,
+  advance,
+  availableActions,
+  type CareState,
+  metersOf,
+} from '@caromagotchi/rules/care';
 import type { SqlValue, Statement, Store } from '../../store/store';
 
 export interface Carogotchi {
@@ -53,6 +59,26 @@ export async function listCarogotchis(store: Store, ownerId: string): Promise<Ca
 
 export async function findCarogotchi(store: Store, id: string): Promise<Carogotchi | undefined> {
   const [row] = await store.query<Row>(`${SELECT} WHERE id = ?`, [id]);
+  return row && fromRow(row);
+}
+
+/** Only while its owner is active: nobody can tell a retired one from one that never existed. */
+const OWNER_IS_ACTIVE = `EXISTS (SELECT 1 FROM members
+  WHERE members.id = carogotchis.member_id AND members.status = 'active')`;
+
+export async function listVisibleCarogotchis(store: Store, ownerId: string): Promise<Carogotchi[]> {
+  const rows = await store.query<Row>(
+    `${SELECT} WHERE member_id = ? AND ${OWNER_IS_ACTIVE} ORDER BY created_at, id LIMIT 50`,
+    [ownerId],
+  );
+  return rows.map(fromRow);
+}
+
+export async function findVisibleCarogotchi(
+  store: Store,
+  id: string,
+): Promise<Carogotchi | undefined> {
+  const [row] = await store.query<Row>(`${SELECT} WHERE id = ? AND ${OWNER_IS_ACTIVE}`, [id]);
   return row && fromRow(row);
 }
 
@@ -124,9 +150,22 @@ export const updateCarogotchi = (carogotchi: Carogotchi): Statement => ({
 
 /** As it is at `now`, for its owner: with what they can do. Nothing is saved (AD-45). */
 export function viewForOwner(carogotchi: Carogotchi, now: number): CarogotchiView {
-  const { id, ownerId, speciesId, name, version } = carogotchi;
-  const species = speciesById(speciesId);
-  const { state, hatchReady, evolveReady } = advance(carogotchi.state, now, species, care);
+  const advanced = advanceTo(carogotchi, now);
+  const species = speciesById(carogotchi.speciesId);
+  return {
+    ...viewOf(carogotchi, advanced),
+    actions: availableActions(advanced.state, now, species, care),
+  };
+}
+
+export const advanceTo = ({ state, speciesId }: Carogotchi, now: number): AdvanceResult =>
+  advance(state, now, speciesById(speciesId), care);
+
+/** What anybody may see of it, once advanced: never what can be done. */
+export function viewOf(
+  { id, ownerId, speciesId, name, version }: Carogotchi,
+  { state, hatchReady, evolveReady }: AdvanceResult,
+): CarogotchiView {
   const { stage, wellbeing, asleep, food, hygiene, happiness, energy, warmth } = state;
   return {
     id,
@@ -138,10 +177,10 @@ export function viewForOwner(carogotchi: Carogotchi, now: number): CarogotchiVie
     asleep,
     stats: { food, hygiene, happiness, energy },
     meters: metersOf(state, care),
-    egg: stage === 'egg' ? { warmth, warmthToHatch: species.egg.warmthToHatch } : null,
+    egg:
+      stage === 'egg' ? { warmth, warmthToHatch: speciesById(speciesId).egg.warmthToHatch } : null,
     hatchReady,
     evolveReady,
-    actions: availableActions(state, now, species, care),
     version,
   };
 }
