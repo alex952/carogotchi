@@ -16,15 +16,24 @@ import {
   setRoleRequestSchema,
 } from '@caromagotchi/contracts/clan';
 import {
-  choosePin,
+  createProfile,
   listProfiles,
   login,
   logout,
   readMe,
   redeemFamilyCode,
+  releaseDevice,
   reservePinAttempt,
 } from '../features/clan/entry';
 import { bootstrapClan, resetClanAdmin } from '../features/clan/operator';
+import {
+  changePin,
+  choosePin,
+  reservePinChange,
+  reserveSessionPinAttempt,
+  updateProfile,
+  verifyPin,
+} from '../features/clan/own-profile';
 import { loadActiveMember, loadFamily } from '../features/clan/resources';
 import { ApiError } from './errors';
 import type { Route } from './pipeline';
@@ -117,35 +126,52 @@ export const clanRoutes: readonly Route[] = [
     path: '/api/device-pass/release',
     action: 'devicePass.release',
     schema: emptySchema,
-    handler: notImplemented,
+    handler: async ({ store, tokens, now }) => {
+      await releaseDevice(store, tokens, now);
+      return { body: {}, cookies: { session: null } };
+    },
   }),
   route({
     method: 'POST',
     path: '/api/profiles',
     action: 'profiles.create',
     schema: createProfileRequestSchema,
-    handler: notImplemented,
+    handler: async (call) => {
+      const { me, sessionToken } = await createProfile(call, passOf(call.actor), call.input);
+      const cookies = { session: sessionToken, device: call.tokens.device };
+      return { status: 201, body: me, cookies };
+    },
   }),
   route({
     method: 'POST',
     path: '/api/me/profile',
     action: 'me.updateProfile',
     schema: updateProfileRequestSchema,
-    handler: notImplemented,
+    handler: async (call) => ({
+      body: await updateProfile(call, memberOf(call.actor).memberId, call.input),
+    }),
   }),
   route({
     method: 'POST',
     path: '/api/me/pin/verify',
     action: 'me.verifyPin',
     schema: verifyPinRequestSchema,
-    handler: notImplemented,
+    reserve: ({ store, tokens }) => reserveSessionPinAttempt(store, tokens),
+    handler: async (call) => {
+      await verifyPin(call, memberOf(call.actor).memberId, call.input, call.reserved);
+      return { body: {} };
+    },
   }),
   route({
     method: 'POST',
     path: '/api/me/pin/change',
     action: 'me.changePin',
     schema: changePinRequestSchema,
-    handler: notImplemented,
+    reserve: ({ store, tokens, input }) => reservePinChange(store, tokens, input),
+    handler: async (call) => {
+      await changePin(call, memberOf(call.actor).memberId, call.input, call.reserved);
+      return { body: {} };
+    },
   }),
   route({
     method: 'POST',

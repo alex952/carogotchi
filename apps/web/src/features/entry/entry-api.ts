@@ -15,7 +15,7 @@ export const readMe = (): Promise<Me> =>
   confirmSession(async () => meSchema.parse(await apiGet('/api/me')));
 
 /** Fails with `unauthenticated` when the session is over, and does not renew one that is not. */
-export const checkSession = () => apiRefresh('/api/me');
+export const checkSession = async (): Promise<Me> => meSchema.parse(await apiRefresh('/api/me'));
 
 export const listProfiles = async (): Promise<Profile[]> =>
   profilesResponseSchema.parse(await apiGet('/api/profiles')).profiles;

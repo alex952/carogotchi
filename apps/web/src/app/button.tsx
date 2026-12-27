@@ -6,7 +6,7 @@ interface ButtonProps {
   readonly children: ComponentChildren;
   readonly onClick?: () => void;
   readonly type?: 'button' | 'submit';
-  readonly variant?: 'primary' | 'key' | 'profile';
+  readonly variant?: 'primary' | 'key' | 'profile' | 'avatar';
   readonly disabled?: boolean;
   /** Only for what changes nothing outside the screen. */
   readonly worksOffline?: boolean;

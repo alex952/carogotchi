@@ -1,8 +1,23 @@
 import type { Me } from '@caromagotchi/contracts/auth';
+import { useLayoutEffect, useState } from 'preact/hooks';
+import { isApiError } from '../../app/api-client';
+import { BackButton, Button } from '../../app/button';
+import { Icon } from '../../app/icon';
+import { prefersLessMotion, setLessMotion } from '../../app/less-motion';
+import { DoneCard, ErrorCard, FailureToast, RetryButton } from '../../app/notice';
+import { type ProfileDraft, ProfileForm } from '../../app/profile-form';
 import { Screen } from '../../app/screen';
+import { useAction } from '../../app/use-action';
+import { useSettled } from '../../app/use-settled';
+import { logout } from '../entry/entry-api';
+import { updateProfile } from './me-api';
 
-export interface MeScreenProps {
+interface MeScreenProps {
   readonly me: Me;
+  /** The person comes from changing the PIN. */
+  readonly pinChanged: boolean;
+  /** The person did something else, or leaves: the new PIN is no longer news. */
+  readonly onMovedOn: () => void;
   readonly onBack: () => void;
   /** The name or the avatar changed: every screen of the session shows the new one. */
   readonly onUpdated: (me: Me) => void;
@@ -15,7 +30,112 @@ export interface MeScreenProps {
   readonly onClosed: (error: unknown) => void;
 }
 
-/** Placeholder of the contracts of story 1.2. */
-export function MeScreen(_props: MeScreenProps) {
-  return <Screen title="Yo">{null}</Screen>;
+export function MeScreen({
+  me,
+  pinChanged,
+  onMovedOn,
+  onBack,
+  onUpdated,
+  onChangePin,
+  onAdminClan,
+  onLeft,
+  onClosed,
+}: MeScreenProps) {
+  const [result, setResult] = useState<'saved' | 'name_taken' | 'validation_failed'>();
+  const [lessMotion, setMotion] = useState(prefersLessMotion);
+  const { busy, slow, failed, error, run, retry, dismiss } = useAction();
+  const settled = useSettled();
+
+  useLayoutEffect(() => onMovedOn, [onMovedOn]);
+
+  const forget = () => {
+    setResult(undefined);
+    onMovedOn();
+    dismiss();
+  };
+
+  const save = async (draft: ProfileDraft) => {
+    try {
+      onUpdated(await updateProfile(draft));
+    } catch (refusal) {
+      if (isApiError(refusal, 'unauthenticated')) return onClosed(refusal);
+      if (isApiError(refusal, 'name_taken')) return setResult('name_taken');
+      if (isApiError(refusal, 'validation_failed')) return setResult('validation_failed');
+      throw refusal;
+    }
+    setResult('saved');
+  };
+
+  const leave = async () => {
+    await logout();
+    onLeft();
+  };
+
+  const message = () => {
+    if (failed) return <FailureToast error={error} />;
+    if (busy) return <p>Un momento…</p>;
+    switch (result) {
+      case 'saved':
+        return <DoneCard>Guardado</DoneCard>;
+      case 'name_taken':
+        return <ErrorCard>Ese nombre ya está</ErrorCard>;
+      case 'validation_failed':
+        return <ErrorCard>Ese nombre no vale</ErrorCard>;
+      default:
+        return pinChanged && settled && <DoneCard>PIN cambiado</DoneCard>;
+    }
+  };
+
+  return (
+    <Screen
+      title="Yo"
+      before={
+        <div class="row">
+          <BackButton onClick={onBack} />
+        </div>
+      }
+    >
+      <ProfileForm
+        initial={me}
+        avatarLabel="Tu dibujo"
+        submitLabel="Guardar"
+        disabled={busy}
+        nameRefused={result === 'name_taken' || result === 'validation_failed'}
+        notice={message()}
+        onEdit={forget}
+        onSubmit={(draft) => run(() => save(draft))}
+      />
+      {(failed || slow) && <RetryButton onRetry={retry} />}
+      <Button disabled={busy} onClick={onChangePin}>
+        Cambiar PIN
+      </Button>
+      <label class="toggle">
+        <input
+          class="toggle-box"
+          type="checkbox"
+          checked={lessMotion}
+          onChange={(event) => {
+            setLessMotion(event.currentTarget.checked);
+            setMotion(event.currentTarget.checked);
+          }}
+        />
+        Menos movimiento
+      </label>
+      {me.role === 'clan_admin' && (
+        <Button disabled={busy} onClick={onAdminClan}>
+          Administrar el clan
+        </Button>
+      )}
+      <Button
+        disabled={busy}
+        onClick={() => {
+          forget();
+          run(leave);
+        }}
+      >
+        <Icon name="leave" />
+        Salir
+      </Button>
+    </Screen>
+  );
 }
