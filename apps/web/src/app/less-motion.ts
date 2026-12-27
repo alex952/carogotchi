@@ -10,6 +10,10 @@ export function prefersLessMotion(): boolean {
   }
 }
 
+/** Whether nothing should move now: «Menos movimiento» or the setting of the system. */
+export const asksLessMotion = (): boolean =>
+  isLessMotion() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /** The style sheet reads the class. */
 export function applyLessMotion(on = prefersLessMotion()): void {
   document.documentElement.classList.toggle(KEY, on);

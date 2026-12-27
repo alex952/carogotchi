@@ -1,5 +1,6 @@
 import type { Me } from '@caromagotchi/contracts/auth';
 import type {
+  CareAction,
   CarogotchiResponse,
   CarogotchiView,
   MyCarogotchis,
@@ -8,26 +9,42 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
+import { asksLessMotion } from '../../app/less-motion';
 import { FailureToast, Notice, RetryButton } from '../../app/notice';
+import { PixelArt } from '../../app/pixel-art';
+import { BADGE_SAD, BADGE_SICK, BADGE_SLEEP } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { useAction } from '../../app/use-action';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
 import { LoadingScreen } from '../entry/loading-screen';
-import { ALREADY_WARM, changedText } from './changed-text';
+import { changedText, HAS_CHANGED, refusalText } from './changed-text';
 import { type Known, keepNewest } from './freshness';
 import { adopt, listMyCarogotchis, refreshMyCarogotchis, takeCare } from './home-api';
-import { EggBadge, eggText, ProvisionalPet, WarmthIcon } from './provisional-pet';
+import { ACTION_ICONS, METERS, PetCare } from './pet-care';
+import { EggBadge, eggText, ProvisionalPet, petText, WarmthIcon } from './provisional-pet';
+import { sceneOf } from './scene';
 
 const REFRESH_MS = 60_000;
-/** How long the sign of a confirmed care stays. */
+/** How long the sign of a confirmed care stays, and the most that a hop takes. */
 const CARE_MS = 2000;
+
+const BADGES = { sad: BADGE_SAD, sick: BADGE_SICK, sleep: BADGE_SLEEP };
+
+/** What is said of an accepted care when nothing moves. `warm` has its meter. */
+const RESULTS: Partial<Record<CareAction, string>> = {
+  feed: 'Ha comido',
+  clean: 'Está limpio',
+  play: 'Ha jugado',
+  sleep: 'A dormir',
+  wake: '¡Arriba!',
+};
 
 // Casa is the only one so far: the bar comes with the second.
 const TABS: readonly Tab[] = [{ label: 'Casa', current: true, onSelect: () => {} }];
 
-type Command = 'adopt' | 'warm';
+type Command = 'adopt' | CareAction;
 
 /** What a toast of Casa says. `done` is for good news: it changes the icon. */
 export interface Message {
@@ -74,9 +91,12 @@ export function HomeScreen({
   }>({ attempt: 0, failed: false });
   const [message, setMessage] = useState(arrival);
   const [pending, setPending] = useState<Command>();
-  /** Counts the confirmed cares; zero when there is no sign to show. */
-  const [cared, setCared] = useState(0);
-  const [announced, setAnnounced] = useState('');
+  /** The confirmed care whose icon is shown. */
+  const [cared, setCared] = useState<{ readonly action: CareAction }>();
+  /** Counts the hops of the drawing; zero when it is still. */
+  const [hop, setHop] = useState(0);
+  /** One line for each meter that has just changed. */
+  const [announced, setAnnounced] = useState<readonly string[]>([]);
   const settled = useSettled();
   const action = useAction({ givesUp: true });
   /** An answer can come when Casa is no longer on the screen. */
@@ -144,23 +164,36 @@ export function HomeScreen({
 
   useEffect(() => {
     if (!cared) return;
-    const timer = setTimeout(() => setCared(0), CARE_MS);
+    const timer = setTimeout(() => setCared(undefined), CARE_MS);
     return () => clearTimeout(timer);
   }, [cared]);
+
+  useEffect(() => {
+    if (!hop) return;
+    const timer = setTimeout(() => setHop(0), CARE_MS);
+    return () => clearTimeout(timer);
+  }, [hop]);
 
   const pet = known?.carogotchis[0];
   const egg = pet?.egg;
 
-  const warmth = egg?.warmth;
-  const warmthToHatch = egg?.warmthToHatch;
-  const warmthBefore = useRef(warmth);
+  const scene = pet && !egg ? sceneOf(pet) : undefined;
+
+  const seen = useRef(pet);
   useEffect(() => {
-    const before = warmthBefore.current;
-    warmthBefore.current = warmth;
-    if (before !== undefined && warmth !== undefined && warmth !== before) {
-      setAnnounced(`Calor, ${warmth} de ${warmthToHatch}`);
-    }
-  }, [warmth, warmthToHatch]);
+    const before = seen.current;
+    seen.current = pet;
+    // Neither the first load nor the birth is a change of a meter.
+    if (!pet || before?.id !== pet.id || !before.egg !== !pet.egg) return;
+    const changed = pet.egg
+      ? before.egg?.warmth === pet.egg.warmth
+        ? []
+        : [`Calor, ${pet.egg.warmth} de ${pet.egg.warmthToHatch}`]
+      : METERS.filter(({ stat }) => before.meters[stat] !== pet.meters[stat]).map(
+          ({ stat, name }) => `${name}, ${pet.meters[stat]} de 5`,
+        );
+    if (changed.length) setAnnounced(changed);
+  }, [pet]);
 
   /** One per touch: «Reintentar» runs the same closure, so it sends the same request. */
   const command = (name: Command, send: (signal: AbortSignal) => Promise<CarogotchiResponse>) =>
@@ -179,11 +212,17 @@ export function HomeScreen({
         }
         if (!isApiError(error, 'state_changed', 'not_found')) throw error;
         await refresh();
-        if (!signal.aborted) setMessage({ text: changedText(error) });
+        if (!signal.aborted) {
+          setMessage({ text: changedText(error, name === 'adopt' ? undefined : name) });
+        }
         return;
       }
-      if (signal.aborted || !take(answer)) return;
-      if (name === 'warm') setCared((count) => count + 1);
+      if (signal.aborted || !take(answer) || name === 'adopt') return;
+      setCared({ action: name });
+      if (!answer.carogotchi.asleep) setHop((count) => count + 1);
+      const result = asksLessMotion() ? RESULTS[name] : undefined;
+      const text = name === 'heal' ? '¡Ya está bien!' : result;
+      if (text) setMessage({ text, done: true });
     });
 
   const adoptEgg = () => {
@@ -191,13 +230,22 @@ export function HomeScreen({
     command('adopt', (signal) => adopt({ commandId, memberId: me.id }, signal));
   };
 
-  const warm = ({ id, actions }: CarogotchiView) => {
-    if (actions?.warm !== 'ok') {
+  const care = ({ id, actions }: CarogotchiView, name: CareAction) => {
+    // While a command is on its way no key does anything, not even say its text.
+    if (action.busy) return;
+    const can = actions?.[name];
+    if (can !== 'ok') {
       action.dismiss();
-      return setMessage({ text: ALREADY_WARM });
+      return setMessage({ text: refusalText(name, can) ?? HAS_CHANGED });
     }
     const commandId = crypto.randomUUID();
-    command('warm', (signal) => takeCare(id, { commandId, action: 'warm' }, signal));
+    command(name, (signal) => takeCare(id, { commandId, action: name }, signal));
+  };
+
+  /** Calls nobody, so a «Reintentar» on offer stays. */
+  const touchDrawing = () => {
+    setMessage(undefined);
+    if (!asksLessMotion()) setHop((count) => count + 1);
   };
 
   if (!known) {
@@ -225,7 +273,11 @@ export function HomeScreen({
             </Button>
             <span class="title">{!pet ? me.displayName : egg ? 'Huevo' : pet.name}</span>
           </header>
-          <div class={cared ? 'pet-screen pet-cared' : 'pet-screen'}>
+          <div
+            class={['pet-screen', scene && `sky-${scene.sky}`, hop > 0 && 'pet-cared']
+              .filter(Boolean)
+              .join(' ')}
+          >
             {!pet ? (
               <ProvisionalPet stage="egg" nest label="Huevo en un nido" />
             ) : egg ? (
@@ -233,20 +285,49 @@ export function HomeScreen({
                 <EggBadge />
                 <ProvisionalPet
                   // A new element each time, so that the movement starts again.
-                  key={cared}
+                  key={hop}
                   stage="egg"
                   label={eggText(egg)}
                 />
               </>
             ) : (
-              <ProvisionalPet stage="baby" label={`${pet.name}, cría, está bien`} />
+              scene && (
+                <>
+                  {scene.badge && (
+                    <span class={scene.badge === 'sick' ? 'badge badge-sick' : 'badge'}>
+                      <PixelArt rows={BADGES[scene.badge]} scale={2} />
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    class="pet-button"
+                    onClick={scene.state === 'well' ? touchDrawing : undefined}
+                  >
+                    <ProvisionalPet
+                      key={hop}
+                      stage={pet.stage}
+                      label={petText(pet.name, pet.stage, scene.phrase)}
+                    />
+                  </button>
+                </>
+              )
             )}
-            {cared > 0 && (
+            {cared && (
               <span class="care-mark">
-                <WarmthIcon scale={2} />
+                <PixelArt rows={ACTION_ICONS[cared.action]} scale={2} />
               </span>
             )}
           </div>
+          {pet && scene && (
+            <PetCare
+              key={pet.id}
+              pet={pet}
+              needed={scene.needed}
+              sending={action.busy ? pending : undefined}
+              onMeter={() => setMessage(undefined)}
+              onKey={(name) => care(pet, name)}
+            />
+          )}
           {!pet && known.canAdopt && (
             <Button variant="primary" pressed={isSending('adopt')} onClick={adoptEgg}>
               Adoptar mi huevo
@@ -288,7 +369,7 @@ export function HomeScreen({
                   focusHome
                   pressed={isSending('warm')}
                   unavailable={pet.actions?.warm !== 'ok'}
-                  onClick={() => warm(pet)}
+                  onClick={() => care(pet, 'warm')}
                 >
                   <WarmthIcon scale={2} />
                   Calor
@@ -297,9 +378,11 @@ export function HomeScreen({
             </>
           )}
         </div>
-        <p class="visually-hidden" aria-live="polite">
-          {announced}
-        </p>
+        <div class="visually-hidden" aria-live="polite">
+          {announced.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
         <Notice reveal={action.failed ? 'failed' : (said?.text ?? false)}>
           {isSending('adopt') ? (
             <p>Un momento…</p>

@@ -4,13 +4,14 @@ import { validationFailedDetailsSchema } from '@caromagotchi/contracts/errors';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, isApiError } from '../../app/api-client';
 import { BackRow } from '../../app/button';
+import { asksLessMotion } from '../../app/less-motion';
 import { NameForm } from '../../app/name-form';
 import { ErrorCard, FailureToast, RetryButton } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
 import { useHold } from '../../app/use-hold';
 import { hatch } from './home-api';
-import { eggText, ProvisionalPet } from './provisional-pet';
+import { eggText, ProvisionalPet, petText } from './provisional-pet';
 
 export interface HatchScreenProps {
   /** The egg, with `hatchReady`. */
@@ -45,10 +46,6 @@ const STILL: readonly Frame[] = [
   { stage: 'egg', ms: 300 },
   { stage: 'baby', ms: 1000 },
 ];
-
-const isLessMotion = (): boolean =>
-  document.documentElement.classList.contains('less-motion') ||
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const refusesName = (error: unknown): boolean =>
   error instanceof ApiError &&
@@ -95,7 +92,7 @@ export function HatchScreen({
         const answer = await hatch(egg.id, { commandId, name }, signal);
         if (signal.aborted) return;
         if (answer.carogotchi.ownerId !== egg.ownerId) return onSomebodyElse();
-        setBorn({ answer, frames: isLessMotion() ? STILL : MOTION });
+        setBorn({ answer, frames: asksLessMotion() ? STILL : MOTION });
       } catch (error) {
         if (signal.aborted) return;
         if (isApiError(error, 'unauthenticated')) return onClosed(error);
@@ -118,7 +115,7 @@ export function HatchScreen({
           shift={frame?.shift}
           label={
             born && frame?.stage === 'baby'
-              ? `${born.answer.carogotchi.name}, cría, está bien`
+              ? petText(born.answer.carogotchi.name, 'baby', 'está bien')
               : eggText(egg.egg)
           }
         />

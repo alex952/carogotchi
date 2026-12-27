@@ -19,6 +19,8 @@ interface ButtonProps {
   readonly describedBy?: string;
   /** Takes the focus of a control beside it that goes away. */
   readonly focusHome?: boolean;
+  /** Besides those of its variant. */
+  readonly class?: string;
   /** Only for what changes nothing outside the screen. */
   readonly worksOffline?: boolean;
 }
@@ -38,11 +40,12 @@ export function Button({
   expanded,
   describedBy,
   focusHome = false,
+  class: extra,
   worksOffline = false,
 }: ButtonProps) {
   const online = useOnline();
   const blocked = disabled || pressed || !(online || worksOffline);
-  const classes = ['button', variant && `button-${variant}`, pressed && 'button-pressed'];
+  const classes = ['button', variant && `button-${variant}`, pressed && 'button-pressed', extra];
   return (
     <button
       type={type}
