@@ -1,115 +1,7 @@
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import { PixelArt } from '../../app/pixel-art';
-
-// Provisional art of E02, pixel by pixel from «Arte provisional de E02» of DESIGN.md.
-
-const EGG = [
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '.............KKKKKK.............',
-  '...........KKCCCCCCKK...........',
-  '..........KCCCCCCCCCCK..........',
-  '.........KCCCCCCCCCCCCK.........',
-  '........KCCCCCCCCCCCCCCK........',
-  '........KCCCCCCCCCCCCCCK........',
-  '.......KCCCCCCCCCCCCCCCCK.......',
-  '.......KCCCCCCCCCCCCCCCCK.......',
-  '......KCCCCCCCCCCCCCCCCCCK......',
-  '......KCCCCCCCCCCCCCCCCCCK......',
-  '......KCCCCCCCCCCCCCCCCCCK......',
-  '......KCCCCCCCCCCCCCCCCCCK......',
-  '......KCCCCCCCCCCCCCCCCCCK......',
-  '......KCCCCCCCCCCCCCCCCCCK......',
-  '......KCCCCCCCCCCCCCCCCCCK......',
-  '.......KLCCCLLCCLCCCLLCCK.......',
-  '.......KLLCLLLLLLLCLLLLLK.......',
-  '........KLLLLLLLLLLLLLLK........',
-  '.........KFFLLLFFLLLFFK.........',
-  '..........KKKFFFFFFKKK..........',
-  '.............KKKKKK.............',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-];
-
-const BABY = [
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-  '...................KKK..........',
-  '..................KLLLK.........',
-  '..........KKKK...KFLLLK.........',
-  '.........KLLLFK.KFKKKK..........',
-  '..........KKKKFKFK..............',
-  '..............KFFK..............',
-  '..............KFFK..............',
-  '............KKLLLLKK............',
-  '..........KKLLLLLLLLKK..........',
-  '.........KLLLLLLLLLLLLK.........',
-  '........KLLLLLLLLLLLLLFK........',
-  '........KLLCKLLLLLLCKFFK........',
-  '.......KLLLKKLLLLLLKKFFFK.......',
-  '.......KLLLKKLLLLLLKKFFFK.......',
-  '........KLLLLLLLLLLFFFFK........',
-  '........KLLLLLKLLKFFFFFK........',
-  '.........KFFFFFKKFFFFFK.........',
-  '..........KFFFFFFFFFFK..........',
-  '..........KFFFKKKKFFFK..........',
-  '..........KKKK....KKKK..........',
-  '................................',
-  '................................',
-  '................................',
-  '................................',
-];
-
-const WARMTH = [
-  '................',
-  '........K.......',
-  '.......KTK......',
-  '.......KTTK.....',
-  '......KTTTK.....',
-  '....K.KTTTTK....',
-  '...KTKTTTTTTK...',
-  '...KTTTTTSTTTK..',
-  '..KTTTTTSSTTTK..',
-  '..KTTTTSSSSTTK..',
-  '..KTTTSSSSSSTK..',
-  '..KTTTSSCSSSTK..',
-  '...KTTSCCCSTTK..',
-  '....KTTSSSTTK...',
-  '.....KKKKKKK....',
-  '................',
-];
-
-const BADGE_EGG = [
-  '................',
-  '......KKKK......',
-  '.....KCCCCK.....',
-  '....KCCCCCCK....',
-  '....KCCCCCCK....',
-  '...KCCCCCCCCK...',
-  '...KCCCCCCCCK...',
-  '..KCCCCCCCCCCK..',
-  '..KCCCCCCCCCCK..',
-  '..KCCCCCCCCCCK..',
-  '..KCLCCCCCCCCK..',
-  '..KLLLCCLLCCLK..',
-  '...KLLLLLLLLK...',
-  '....KKLLLLKK....',
-  '......KKKK......',
-  '................',
-];
+import { ADULT, BABY, BADGE_EGG, EGG, WARMTH } from '../../app/provisional-art';
+import type { StatePhrase } from './scene';
 
 /** A strip of the nest, from its first and last column, counted from 1 as DESIGN.md does. */
 const strip = (row: string, first: number, last: number, inside: string): string => {
@@ -131,8 +23,15 @@ const EGG_IN_NEST = EGG.map((row, index) => {
 export const eggText = (egg: CarogotchiView['egg']): string =>
   egg ? `Huevo, calor ${egg.warmth} de ${egg.warmthToHatch}` : 'Huevo';
 
+/** What the drawing of a baby or an adult says to a screen reader. */
+export const petText = (
+  name: CarogotchiView['name'],
+  stage: CarogotchiView['stage'],
+  state: StatePhrase,
+): string => `${name}, ${stage === 'adult' ? 'adulto' : 'cría'}, ${state}`;
+
 interface ProvisionalPetProps {
-  readonly stage: 'egg' | 'baby';
+  readonly stage: CarogotchiView['stage'];
   /** The accessible name of the image. */
   readonly label: string;
   /** Only an egg that nobody has adopted. */
@@ -148,7 +47,7 @@ const shifted = (row: string, to: ProvisionalPetProps['shift']): string => {
 
 /** The size on screen follows the width of the `pet-screen` around it, in `styles.css`. */
 export function ProvisionalPet({ stage, label, nest = false, shift }: ProvisionalPetProps) {
-  const rows = stage === 'baby' ? BABY : nest ? EGG_IN_NEST : EGG;
+  const rows = stage === 'adult' ? ADULT : stage === 'baby' ? BABY : nest ? EGG_IN_NEST : EGG;
   return (
     <PixelArt class="pet" label={label} rows={rows.map((row) => shifted(row, shift))} scale={4} />
   );

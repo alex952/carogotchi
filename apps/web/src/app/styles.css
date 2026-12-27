@@ -594,6 +594,36 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   background: var(--leaf);
 }
 
+/* The sky of a state that is not well. The ground stays. */
+.sky-night {
+  background: var(--night);
+}
+
+.sky-paper {
+  background: var(--paper);
+}
+
+.sky-mist {
+  background: var(--mist);
+}
+
+/* The drawing of a baby or an adult, which can be touched. Over the ground, with its focus ring. */
+.pet-button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* `ink` is not seen well on the night. */
+.device-frame .sky-night .pet-button:focus-visible {
+  outline-color: var(--cream);
+}
+
 /* A whole number of pixels per pixel of the drawing. */
 .pet-screen .pet {
   position: relative;
@@ -653,6 +683,10 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   background: var(--sun);
 }
 
+.badge-sick {
+  background: var(--brick);
+}
+
 /* The icon of a confirmed care, beside the drawing. */
 .care-mark {
   position: absolute;
@@ -701,6 +735,78 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   background: var(--ink);
 }
 
+/* `stat-meter`: two by two. */
+.stat-meters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stat {
+  position: relative;
+  display: grid;
+}
+
+.stat-meter {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 48px;
+  padding: 4px 8px;
+}
+
+/* A name that does not fit beside its icon goes under it, over the segments. */
+.stat-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 4px;
+  overflow-wrap: anywhere;
+  font: 700 0.875rem / 1rem var(--font-text);
+  font-size: min(0.875rem, 8vw);
+}
+
+.stat-level {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font: 700 0.875rem / 1rem var(--font-text);
+}
+
+.stat-segments {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+}
+
+.stat-segment {
+  flex: 1;
+  height: 12px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+}
+
+.stat-segment-on {
+  background: var(--forest);
+}
+
+.stat-low .stat-segment-on {
+  background: var(--brick);
+}
+
+/* The button beside a meter covers its card. */
+.stat-raise {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
 /* `action-key`: five columns, and a single key in the middle one. */
 .keys {
   display: grid;
@@ -719,7 +825,7 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   min-height: 64px;
   padding: 4px 0;
   /* With large text the label grows only as far as it fits in a line. */
-  font-size: clamp(14px, 4vw, 0.875rem);
+  font-size: clamp(14px, 3.9vw, 0.875rem);
 }
 
 /* Sunken until the answer comes, and not the look of what cannot be done. */
@@ -734,9 +840,40 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   background: var(--sun);
 }
 
+/* The key that is needed, or that a meter points at. The padding gives back what the border takes,
+   so the key does not change its size. */
+.button-action.key-marked {
+  padding-block: 2px;
+  border-width: 4px;
+}
+
+.button-action.key-marked:not([aria-disabled="true"]) {
+  background: var(--sun);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.less-motion) .key-needed {
+    animation: blink 500ms steps(1) 2;
+  }
+}
+
+@keyframes blink {
+  0% {
+    background: var(--cream);
+  }
+  50% {
+    background: var(--sun);
+  }
+}
+
 @media (max-width: 320px) {
   .device-frame {
     padding: 4px;
+  }
+
+  /* With large text the margin would leave no room for the labels of the five keys. */
+  .screen:has(.stat-meters) {
+    padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
   }
 }
 

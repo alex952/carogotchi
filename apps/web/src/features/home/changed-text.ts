@@ -1,15 +1,43 @@
-import { stateChangedDetailsSchema } from '@caromagotchi/contracts/carogotchi';
+import {
+  type CareAction,
+  type StateChangedReason,
+  stateChangedDetailsSchema,
+} from '@caromagotchi/contracts/carogotchi';
 import { ApiError, isApiError } from '../../app/api-client';
 
-export const ALREADY_WARM = 'Ya está calentito';
+const ALREADY_WARM = 'Ya está calentito';
+const IS_ASLEEP = 'Está dormido';
 
-const HAS_CHANGED = 'Ha cambiado. Mira otra vez';
+export const HAS_CHANGED = 'Ha cambiado. Mira otra vez';
+
+/** Why a key cannot be used, both when it says so and when the server refuses its command. */
+const REFUSALS: Record<CareAction, Partial<Record<StateChangedReason, string>>> = {
+  warm: { not_needed: ALREADY_WARM, cooling: ALREADY_WARM },
+  feed: { not_needed: 'No tiene hambre', asleep: IS_ASLEEP },
+  clean: { not_needed: 'Ya está limpio', asleep: IS_ASLEEP },
+  play: {
+    not_needed: 'No quiere jugar más',
+    too_tired: 'Está cansado',
+    sick: 'Está malito. ¡Cúralo!',
+    asleep: IS_ASLEEP,
+  },
+  sleep: { not_needed: 'No tiene sueño', asleep: IS_ASLEEP },
+  wake: { awake: 'Ya está despierto' },
+  heal: { not_sick: 'Está sano' },
+};
+
+export const refusalText = (
+  action: CareAction,
+  reason: StateChangedReason | 'ok' | undefined,
+): string | undefined => (reason && reason !== 'ok' ? REFUSALS[action][reason] : undefined);
 
 /** What to say when the server refused a command because things are no longer as they were seen. */
-export function changedText(error: unknown): string {
+export function changedText(error: unknown, action?: CareAction): string {
   if (!(error instanceof ApiError) || !isApiError(error, 'state_changed')) return HAS_CHANGED;
-  const details = stateChangedDetailsSchema.safeParse(error.details);
-  switch (details.data?.reason) {
+  const reason = stateChangedDetailsSchema.safeParse(error.details).data?.reason;
+  const ofKey = action && refusalText(action, reason);
+  if (ofKey) return ofKey;
+  switch (reason) {
     case 'already_adopted':
       return 'Ya tienes tu huevo';
     case 'not_needed':
