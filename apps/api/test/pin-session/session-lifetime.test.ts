@@ -5,6 +5,7 @@ import { Browser, DEVICE, newBrowser, SESSION, setCookies } from '../support/bro
 import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
+import { exampleBody } from '../support/examples';
 import { onlyRow, rowById, rows, snapshot, update } from '../support/inspect';
 import {
   atPinScreenOf,
@@ -281,9 +282,7 @@ describe('an expired session (E01-REQ-36)', () => {
     for (const { method, path } of routes) {
       const url = path.replace(/[:{]id\}?/, world.kid.id);
       const response =
-        method === 'GET'
-          ? await phone.get(url)
-          : await phone.post(url, url.endsWith('choose') ? { newPin: OTHER_PIN } : {});
+        method === 'GET' ? await phone.get(url) : await phone.post(url, exampleBody(path));
       expect(response.status, `${method} ${path}`).toBe(401);
     }
     expect(await snapshot()).toEqual(before);

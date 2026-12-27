@@ -222,7 +222,7 @@ describe('the attempt', () => {
       clock.advance(5000);
       throw collision();
     });
-    const loadResource = vi.fn(async (id: string) => ({ memberId: id }));
+    const loadResource = vi.fn(async (_store: unknown, id: string) => ({ memberId: id }));
     const { post } = appWith({ handler, loadResource }, { clock });
     const cookie = '__Host-session=one; __Host-device=two';
 

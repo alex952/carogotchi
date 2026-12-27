@@ -7,9 +7,10 @@ import { useSteps } from '../../app/use-steps';
 import { isSessionConfirmed } from './browser-session';
 import { ChoosePinScreen } from './choose-pin-screen';
 import { CodeScreen } from './code-screen';
-import { checkSession, listProfiles, login, logout, readMe } from './entry-api';
+import { checkSession, choosePin, listProfiles, login, logout, readMe } from './entry-api';
 import { HomeScreen } from './home-screen';
 import { LoadingScreen } from './loading-screen';
+import type { ProfileDraft } from './new-profile-screen';
 import { PinScreen } from './pin-screen';
 import { ProfilesScreen } from './profiles-screen';
 
@@ -23,7 +24,26 @@ type Step =
     }
   | { readonly name: 'pin'; readonly profile: Profile }
   | { readonly name: 'choose-pin'; readonly me: Me; readonly repeat: boolean }
-  | { readonly name: 'home'; readonly me: Me };
+  | { readonly name: 'home'; readonly me: Me }
+  // The steps of story 1.2. Those of a session hold `me`, like `home`: they are checked on return.
+  /** «Soy nuevo», from `profiles`. */
+  | { readonly name: 'new-profile'; readonly draft?: ProfileDraft }
+  /** Its PIN, twice. */
+  | { readonly name: 'new-profile-pin'; readonly draft: ProfileDraft; readonly repeat: boolean }
+  /** «Yo», from `home`. */
+  | { readonly name: 'me'; readonly me: Me }
+  /** «Cambiar PIN», from `me`: the current PIN and then the new one, twice. */
+  | { readonly name: 'change-pin'; readonly me: Me }
+  | {
+      readonly name: 'change-pin-new';
+      readonly me: Me;
+      readonly currentPin: string;
+      readonly repeat: boolean;
+    }
+  /** Clan (administración), from `me`. */
+  | { readonly name: 'admin-clan'; readonly me: Me }
+  /** «Aquí no se puede pasar», in the place of the step that the server refused. */
+  | { readonly name: 'forbidden'; readonly me: Me };
 
 interface Search {
   readonly find: () => Promise<Step>;
@@ -227,6 +247,7 @@ export function Entry() {
           onHold={hold}
           onFirst={() => push({ ...step, repeat: true })}
           onBack={back}
+          save={(newPin, signal) => choosePin({ newPin }, signal)}
           onChosen={() => reset({ name: 'home', me: { ...me, mustChoosePin: false } })}
           onRejected={() => load({ find: findStart, show: resume })}
         />
@@ -234,5 +255,14 @@ export function Entry() {
     }
     case 'home':
       return <HomeScreen me={step.me} onLeft={toProfiles} />;
+    // Contract step of story 1.2: nothing leads to these until its screens have their logic.
+    case 'new-profile':
+    case 'new-profile-pin':
+    case 'me':
+    case 'change-pin':
+    case 'change-pin-new':
+    case 'admin-clan':
+    case 'forbidden':
+      return null;
   }
 }

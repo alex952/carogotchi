@@ -1,12 +1,19 @@
 import {
+  changePinRequestSchema,
   choosePinRequestSchema,
+  createProfileRequestSchema,
   loginRequestSchema,
   redeemRequestSchema,
+  updateProfileRequestSchema,
+  verifyPinRequestSchema,
 } from '@caromagotchi/contracts/auth';
 import {
   bootstrapRequestSchema,
+  createFamilyRequestSchema,
   emptySchema,
+  renameClanRequestSchema,
   resetClanAdminRequestSchema,
+  setRoleRequestSchema,
 } from '@caromagotchi/contracts/clan';
 import {
   choosePin,
@@ -18,12 +25,18 @@ import {
   reservePinAttempt,
 } from '../features/clan/entry';
 import { bootstrapClan, resetClanAdmin } from '../features/clan/operator';
+import { loadActiveMember, loadFamily } from '../features/clan/resources';
 import { ApiError } from './errors';
 import type { Route } from './pipeline';
 import type { Actor } from './policy';
 
 /** Infers the input of the handler from the schema beside it; the table forgets both. */
 const route = <Input, Reserved>(definition: Route<Input, Reserved>): Route => definition;
+
+/** Contract step of story 1.2: a registered route answers `internal` until it has its logic. */
+const notImplemented = (): never => {
+  throw new ApiError('internal');
+};
 
 export const clanRoutes: readonly Route[] = [
   route({
@@ -98,6 +111,100 @@ export const clanRoutes: readonly Route[] = [
       await choosePin(call, memberOf(call.actor).memberId, call.input.newPin);
       return { body: {} };
     },
+  }),
+  route({
+    method: 'POST',
+    path: '/api/device-pass/release',
+    action: 'devicePass.release',
+    schema: emptySchema,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/profiles',
+    action: 'profiles.create',
+    schema: createProfileRequestSchema,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/me/profile',
+    action: 'me.updateProfile',
+    schema: updateProfileRequestSchema,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/me/pin/verify',
+    action: 'me.verifyPin',
+    schema: verifyPinRequestSchema,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/me/pin/change',
+    action: 'me.changePin',
+    schema: changePinRequestSchema,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/clan/rename',
+    action: 'clan.rename',
+    schema: renameClanRequestSchema,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'GET',
+    path: '/api/admin/families',
+    action: 'families.listForAdmin',
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/families',
+    action: 'families.create',
+    schema: createFamilyRequestSchema,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/families/:id/code/issue',
+    action: 'familyCode.issue',
+    schema: emptySchema,
+    loadResource: loadFamily,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/families/:id/code/annul',
+    action: 'familyCode.annul',
+    schema: emptySchema,
+    loadResource: loadFamily,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/families/:id/sessions/close',
+    action: 'familySessions.close',
+    schema: emptySchema,
+    loadResource: loadFamily,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'GET',
+    path: '/api/families/:id/members',
+    action: 'familyMembers.list',
+    loadResource: loadFamily,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/members/:id/role',
+    action: 'member.setRole',
+    schema: setRoleRequestSchema,
+    loadResource: loadActiveMember,
+    handler: notImplemented,
   }),
 ];
 

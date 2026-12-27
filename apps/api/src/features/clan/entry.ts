@@ -5,6 +5,7 @@ import { RetryableStoreError, type Statement, type Store } from '../../store/sto
 import { ApiError } from '../api-error';
 import type { AccessTokens, DevicePass } from './access';
 import { hashToken, newPinSalt, newToken, type PepperedCrypto } from './crypto';
+import { releasePass } from './device-pass';
 import { normaliseFamilyCode } from './family-code';
 import {
   BLOCKING_FAILURES,
@@ -49,13 +50,7 @@ export async function redeemFamilyCode(
     },
     ...(await deleteCookieSession(tokens)),
   ];
-  if (tokens.device) {
-    statements.push({
-      sql: `UPDATE device_passes SET status = 'released', ended_at = ?, version = version + 1
-            WHERE token_hash = ? AND status = 'active'`,
-      params: [now, await hashToken(tokens.device)],
-    });
-  }
+  if (tokens.device) statements.push(releasePass(await hashToken(tokens.device), now));
   await store.commitBatch({
     guards: [{ name: 'statusIs', table: 'family_codes', id: found.id, status: 'active' }],
     statements,

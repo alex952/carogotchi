@@ -58,6 +58,30 @@ export function closeClanAdminSessions(): void {
   localSql(`DELETE FROM sessions WHERE member_id IN (${CLAN_ADMIN})`);
 }
 
+/** As if the clan admin had written the PIN 11 minutes ago: administering asks for it again. */
+export function makeClanAdminPinStale(): void {
+  const then = Date.now() - 11 * 60_000;
+  localSql(`UPDATE sessions SET pin_verified_at = ${then} WHERE member_id IN (${CLAN_ADMIN})`);
+}
+
+/** Removes an invented Family with all that hangs from it. Never the Family of the clan admin. */
+export function removeFamily(name: string): void {
+  const family =
+    `SELECT id FROM families WHERE name_key = '${name.toLowerCase()}' ` +
+    `AND id NOT IN (SELECT family_id FROM members WHERE role = 'clan_admin')`;
+  const members = `SELECT id FROM members WHERE family_id IN (${family})`;
+  const passes = `SELECT id FROM device_passes WHERE family_id IN (${family})`;
+  const either = `member_id IN (${members}) OR device_pass_id IN (${passes})`;
+  localSql(
+    `DELETE FROM device_pass_members WHERE ${either}; ` +
+      `DELETE FROM sessions WHERE ${either}; ` +
+      `DELETE FROM device_passes WHERE family_id IN (${family}); ` +
+      `DELETE FROM members WHERE family_id IN (${family}); ` +
+      `DELETE FROM family_codes WHERE family_id IN (${family}); ` +
+      `DELETE FROM families WHERE id IN (${family})`,
+  );
+}
+
 /** An invented profile of the clan admin's Family that enters with a PIN of its own. */
 export const NEIGHBOUR = { name: 'Prueba Ana', pin: '7392' };
 

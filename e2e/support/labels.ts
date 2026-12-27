@@ -84,4 +84,28 @@ export const LABELS = {
   offline: 'No hay conexión',
   /** State Patterns, «Error al actuar». */
   actionFailed: 'No ha podido ser',
+
+  // Story 1.2. Texts that no document fixes are not here: see «Texts that are missing» in
+  // apps/api/test/CONTRACTS-1.2.md.
+
+  /** Information Architecture, surface «Elegir perfil»; UJ-1 step 2. */
+  newProfile: 'Soy nuevo',
+  /** Assumptions, A-UX-7. ASSUMED to be a button of «Elegir perfil», as in the mockup. */
+  otherFamily: 'Otra familia',
+  /** Information Architecture, surface «Yo». ASSUMED as the name of the avatar button of Casa. */
+  me: 'Yo',
+  /** Information Architecture, surface «Yo». */
+  changePin: 'Cambiar PIN',
+  lessMotion: 'Menos movimiento',
+  /** Component Patterns, «Administración»; E01-REQ-102. */
+  writePinToGoOn: 'Escribe tu PIN para seguir',
+  /** State Patterns, «Sin permiso»; E01-REQ-103. Its button goes to `home`. */
+  noEntry: 'Aquí no se puede pasar',
+  /** Component Patterns, «Códigos de Familia». */
+  issueCode: 'Emitir código',
+  issueAnotherCode: 'Emitir otro',
+  annulCode: 'Anular',
+  copyCode: 'Copiar',
+  codeSeenOnce: 'Solo se ve ahora',
+  codeActive: 'Código activo',
 } as const;

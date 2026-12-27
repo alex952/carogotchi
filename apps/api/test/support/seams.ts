@@ -6,6 +6,7 @@
  * Types are the real ones, so a mismatch fails the type check. A test that needs
  * invalid input casts it where it uses it and says why.
  */
+import type { Role } from '@caromagotchi/contracts/clan';
 import { builtInRoutes } from '../../src/http/app';
 import { type Action, type Actor, authorise, callerOf, type Resource } from '../../src/http/policy';
 import { createD1Store } from '../../src/platform/cloudflare/d1-store';
@@ -47,6 +48,16 @@ export const guards = {
     name: 'credentialIs',
     memberId,
     pinHmac,
+  }),
+  memberActive: (memberId: string, role?: Role): Guard => ({
+    name: 'memberActive',
+    memberId,
+    role,
+  }),
+  activeMembersBelow: (familyId: string, max: number): Guard => ({
+    name: 'activeMembersBelow',
+    familyId,
+    max,
   }),
 };
 

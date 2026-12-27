@@ -1,0 +1,147 @@
+import type { Role } from '@caromagotchi/contracts/clan';
+import { describe, expect, it } from 'vitest';
+import {
+  type Action,
+  type Actor,
+  authorise,
+  callerOf,
+  type Denial,
+  denialReason,
+  type Resource,
+} from './policy';
+
+const pass = { id: 'p', familyId: 'own' };
+
+const session = (role: Role, over: Partial<Extract<Actor, { kind: 'member' }>> = {}): Actor => ({
+  kind: 'member',
+  memberId: 'me',
+  familyId: 'own',
+  role,
+  mustChoosePin: false,
+  pinFresh: true,
+  ...over,
+});
+
+const NOTHING: Resource = {};
+const OWN_FAMILY: Resource = { familyId: 'own', version: 1 };
+const OTHER_FAMILY: Resource = { familyId: 'other', version: 1 };
+const ONESELF: Resource = { memberId: 'me', familyId: 'own', role: 'clan_admin', version: 1 };
+const member = (familyId: string, role: Role): Resource => ({
+  memberId: 'somebody',
+  familyId,
+  role,
+  version: 1,
+});
+
+type Answer = Denial | 'yes';
+/** The columns of the permission matrix: member, family admin and clan admin. */
+type Row = readonly [Answer, Answer, Answer];
+
+const FORBIDDEN: Row = ['forbidden', 'forbidden', 'forbidden'];
+const ONLY_CLAN_ADMIN: Row = ['forbidden', 'forbidden', 'yes'];
+const MISSING: Row = ['forbidden', 'forbidden', 'not_found'];
+
+/** «Matriz de permisos» of the E01 design, row by row. Every session has a recent PIN here. */
+const MATRIX: readonly (readonly [Action, string, Resource, Row])[] = [
+  ['me.updateProfile', 'oneself', NOTHING, ['yes', 'yes', 'yes']],
+  ['me.verifyPin', 'oneself', NOTHING, ['yes', 'yes', 'yes']],
+  ['me.changePin', 'oneself', NOTHING, ['yes', 'yes', 'yes']],
+  ['clan.rename', 'the Clan', NOTHING, ONLY_CLAN_ADMIN],
+  ['families.listForAdmin', 'the Clan', NOTHING, ONLY_CLAN_ADMIN],
+  ['families.create', 'the Clan', NOTHING, ONLY_CLAN_ADMIN],
+  ['familyCode.issue', 'their Family', OWN_FAMILY, ONLY_CLAN_ADMIN],
+  ['familyCode.issue', 'another Family', OTHER_FAMILY, ONLY_CLAN_ADMIN],
+  ['familyCode.issue', 'no Family', NOTHING, MISSING],
+  ['familyCode.annul', 'their Family', OWN_FAMILY, ONLY_CLAN_ADMIN],
+  ['familyCode.annul', 'another Family', OTHER_FAMILY, ONLY_CLAN_ADMIN],
+  ['familyCode.annul', 'no Family', NOTHING, MISSING],
+  ['familySessions.close', 'their Family', OWN_FAMILY, ONLY_CLAN_ADMIN],
+  ['familySessions.close', 'another Family', OTHER_FAMILY, ONLY_CLAN_ADMIN],
+  ['familySessions.close', 'no Family', NOTHING, MISSING],
+  ['familyMembers.list', 'their Family', OWN_FAMILY, ['forbidden', 'yes', 'yes']],
+  ['familyMembers.list', 'another Family', OTHER_FAMILY, ONLY_CLAN_ADMIN],
+  ['familyMembers.list', 'no Family', NOTHING, ['forbidden', 'not_found', 'not_found']],
+  ['member.setRole', 'a member of their Family', member('own', 'member'), ONLY_CLAN_ADMIN],
+  ['member.setRole', 'a member of another', member('other', 'member'), ONLY_CLAN_ADMIN],
+  ['member.setRole', 'a family admin', member('other', 'family_admin'), ONLY_CLAN_ADMIN],
+  ['member.setRole', 'oneself', ONESELF, FORBIDDEN],
+  ['member.setRole', 'nobody', NOTHING, MISSING],
+];
+
+const ROLES: readonly Role[] = ['member', 'family_admin', 'clan_admin'];
+
+const CELLS = MATRIX.flatMap(([action, scope, resource, row]) =>
+  ROLES.map((role, column) => ({ action, scope, resource, role, answer: row[column] as Answer })),
+);
+
+/** The column «PIN reciente» of the matrix. */
+const NEEDS_RECENT_PIN: readonly Action[] = [
+  'clan.rename',
+  'families.create',
+  'familyCode.issue',
+  'familyCode.annul',
+  'familySessions.close',
+  'member.setRole',
+];
+
+function expectAnswer(actor: Actor, action: Action, resource: Resource, answer: Answer) {
+  expect(denialReason(actor, action, resource)).toBe(answer === 'yes' ? null : answer);
+  expect(authorise(actor, action, resource)).toBe(answer === 'yes');
+}
+
+describe('an action that needs a session', () => {
+  it.each(CELLS)('$action on $scope by a $role with a recent PIN: $answer', (cell) => {
+    expectAnswer(session(cell.role), cell.action, cell.resource, cell.answer);
+  });
+
+  it.each(CELLS)('$action on $scope by a $role with an old PIN', (cell) => {
+    const { action, resource, role, answer } = cell;
+    // The PIN is asked for only when everything else allows the action.
+    const asked = answer === 'yes' && NEEDS_RECENT_PIN.includes(action);
+    const actor = session(role, { pinFresh: false });
+    expectAnswer(actor, action, resource, asked ? 'pin_required' : answer);
+  });
+
+  it.each(CELLS)('$action on $scope by a $role with a temporary PIN: forbidden', (cell) => {
+    for (const pinFresh of [true, false]) {
+      const actor = session(cell.role, { mustChoosePin: true, pinFresh });
+      expectAnswer(actor, cell.action, cell.resource, 'forbidden');
+    }
+  });
+
+  it.each(MATRIX)('%s on %s without a session: unauthenticated', (action, _scope, resource) => {
+    expect(callerOf(action)).toBe('session');
+    const nobody: Actor[] = [
+      { kind: 'anonymous' },
+      { kind: 'anonymous', pass },
+      { kind: 'anonymous', sessionExpired: true },
+      { kind: 'operator' },
+    ];
+    for (const actor of nobody) expectAnswer(actor, action, resource, 'unauthenticated');
+  });
+});
+
+/** Whatever the session is like, and without one. */
+const ANY_SESSION: readonly Actor[] = [
+  { kind: 'anonymous' },
+  ...ROLES.flatMap((role) => [
+    session(role),
+    session(role, { pinFresh: false }),
+    session(role, { mustChoosePin: true }),
+  ]),
+];
+
+describe('an action that needs no session', () => {
+  it('profiles.create asks for a valid pass and nothing else', () => {
+    expect(callerOf('profiles.create')).toBe('pass');
+    for (const actor of ANY_SESSION) {
+      expectAnswer(actor, 'profiles.create', NOTHING, 'unauthenticated');
+      expectAnswer({ ...actor, pass } as Actor, 'profiles.create', NOTHING, 'yes');
+    }
+  });
+
+  it('devicePass.release is for anyone', () => {
+    expect(callerOf('devicePass.release')).toBe('anyone');
+    for (const actor of ANY_SESSION) expectAnswer(actor, 'devicePass.release', NOTHING, 'yes');
+  });
+});

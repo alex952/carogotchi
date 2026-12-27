@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { bootstrapRequestSchema, displayNameSchema, groupNameSchema } from './clan';
+import {
+  adminFamilySchema,
+  adminMemberSchema,
+  bootstrapRequestSchema,
+  createFamilyRequestSchema,
+  displayNameSchema,
+  groupNameSchema,
+  renameClanRequestSchema,
+  setRoleRequestSchema,
+} from './clan';
 
 describe.each([
   ['a Member or Carogotchi', displayNameSchema, 12],
@@ -68,3 +77,31 @@ describe.each(['clanName', 'familyName', 'adminDisplayName'] as const)(
     });
   },
 );
+
+describe('the administration of the Clan', () => {
+  it('takes names of 24 characters for a Family and for the Clan', () => {
+    const [longest, tooLong] = ['a'.repeat(24), 'a'.repeat(25)];
+    expect(createFamilyRequestSchema.parse({ name: longest })).toEqual({ name: longest });
+    expect(createFamilyRequestSchema.safeParse({ name: tooLong }).success).toBe(false);
+    expect(renameClanRequestSchema.parse({ clanName: longest })).toEqual({ clanName: longest });
+    expect(renameClanRequestSchema.safeParse({ clanName: tooLong }).success).toBe(false);
+  });
+
+  it('makes nobody clan admin', () => {
+    expect(setRoleRequestSchema.shape.role.options).toEqual(['member', 'family_admin']);
+  });
+
+  it('never shows the code of a Family, nor the PIN of a Member', () => {
+    const id = '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11';
+    const family = { id, name: 'Olivo Uno', hasActiveCode: true, activeMemberCount: 12 };
+    expect(adminFamilySchema.parse(family)).toEqual(family);
+    expect(adminFamilySchema.safeParse({ ...family, familyCode: '7K3MQ-9XW2T' }).success).toBe(
+      false,
+    );
+    expect(adminFamilySchema.safeParse({ ...family, activeMemberCount: 13 }).success).toBe(false);
+
+    const member = { id, displayName: 'Bruno', avatarId: 'avatar-1', role: 'member' };
+    expect(adminMemberSchema.parse(member)).toEqual(member);
+    expect(adminMemberSchema.safeParse({ ...member, mustChoosePin: true }).success).toBe(false);
+  });
+});

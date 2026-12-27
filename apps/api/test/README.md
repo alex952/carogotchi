@@ -12,6 +12,8 @@ Written from the requirements, without reading the implementation.
 - `clan-name/` holds the tests of story 1.8. Its contracts are in [CONTRACTS-1.8.md](./CONTRACTS-1.8.md).
   `support/invented-names.ts` gives the API tests their one set of invented names, and
   `node/no-built-in-names.test.ts` scans the tracked files for the names that used to be built in.
+- `families/` is for the tests of story 1.2. Its contracts are in [CONTRACTS-1.2.md](./CONTRACTS-1.2.md) and
+  its helpers in `support/families.ts`. `support/examples.ts` has a valid body for every route.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
