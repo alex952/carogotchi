@@ -6,7 +6,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 
 ## Policy
 
-- Work in one git worktree per task under `.claude/worktrees/`, never in the main checkout.
+- Work in one worktree per task, never in the main checkout. Every worktree must show in the Orca UI (skill `orca-cli`). Either create it with Orca from the main checkout – `orca worktree create --name <task> --base-branch origin/main --branch <branch> --parent-worktree active --json`, which places it under `~/orca/workspaces/caromagotchi/<task>` – or create it anywhere with `git worktree add` (for example under `.claude/worktrees/`) and then name and attach it: `orca worktree set --worktree path:<absolute path> --display-name <task> --parent-worktree id:<repoId>::<main checkout path> --json`. This repository shows non-Orca worktrees in Orca (`orca repo set --external-worktree-visibility show`). Base new work on `origin/main`: the local `main` of the main checkout may be behind.
 - Planning documents are the source of truth. Never edit them to fit an implementation: escalate the mismatch.
 - Product documents and UI text are in Spanish. Code identifiers and comments are in English with UK spelling.
 - In prose, use no em dashes and no Oxford commas.
@@ -27,6 +27,8 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
   - A contracts-first commit comes before the two tracks split. The test track works in its own worktree and never reads implementation source. Each track formats only its own files. One commit per story.
   - No provisional answers to product questions: batch them for the product owner. Only one agent at a time edits the coupled planning documents (PRD, UX system, architecture spine, epic design).
 - Writing API tests: `apps/api/test/README.md`.
+- Care rules or game content (E02): `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/`.
+- Acceptance tests of the rules and the content: `packages/rules/test/` (notes and pinned behaviour in `CONTRACTS-2.1.md`); those of the Clan day: `apps/api/test/clan-day/`. Unit tests sit beside the code (`*.unit.test.ts`).
 - Tickets: the tree is `_bmad-output/initiative-caromagotchi/tickets/`. Query it from the repo root with `uv run _bmad/method/scripts/tickets.py --project-root . status` (also `next` and `trace`).
 
 ## Running and verifying
@@ -34,7 +36,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 - Node 24 (`.node-version`) and the pnpm version pinned in `package.json`.
 - Gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm e2e` (dev server) and `pnpm e2e:preview` (built output).
 - Pull-request CI runs `lint`, `typecheck` and `test` in one job and `pnpm e2e:ci` (the browser tests tagged `@ci`, against the built output) in three shards, each from its own empty database, so no spec file may rely on what another left behind. The full suite (`pnpm e2e` and `pnpm e2e:preview`) is a local gate of the loop; running the CI workflow by hand with `full` runs it against the built output. When to tag a test: `apps/api/test/README.md`.
-- `pnpm test` runs only the Vitest suites in `apps/api` and `packages/contracts`; it does not include Playwright.
+- `pnpm test` runs the Vitest suites of `apps/api`, `packages/contracts`, `packages/rules` and `packages/content`; it does not include Playwright. CI runs it before it deploys.
 - `pnpm typecheck` first regenerates `apps/api/worker-configuration.d.ts` (ignored by git) from `apps/api/wrangler.jsonc`.
 - `pnpm dev` applies local D1 migrations and serves page and API on `http://localhost:5173`.
 - `pnpm dev` and `pnpm preview` first copy `apps/api/.dev.vars.example` (invented secrets) to `apps/api/.dev.vars` if that file does not exist.
@@ -45,6 +47,8 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 
 ## Conventions that differ from defaults
 
+- `packages/rules` (the rules of care) is pure: no I/O, clock, randomness, locale, time zone or runtime dependencies. Instants and figures arrive as parameters. Biome refuses `Date` and `Intl` in its `src`; `apps/api/test/node/care-rules-boundaries.test.ts` scans for the rest. The Clan day, which needs `Intl`, is in `apps/api/src/features/activity/clan-day.ts`.
+- Game figures and the Clan's time zone are JSON in `packages/content/src` (`care.json`, `clan.json`, `species/*.json`): change the JSON, not the code. Strict Zod schemas beside them reject unknown keys, and importing `@caromagotchi/content/data` parses them. No code names a Species id, apart from the JSON import in `data.ts`. A published id is retired with `retired: true`, never removed or reused.
 - Cloudflare APIs and types are imported only in `apps/api/src/platform/cloudflare/`, build config and tests. Biome enforces the imports (AD-22).
 - No platform types in `packages/*`, `apps/api/src/http`, `features` or `store`. Use standard web APIs there.
 - Reach the database only through `query` and `commitBatch` with named guards. Never write to `batch_guard` outside the D1 adapter.
