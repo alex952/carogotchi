@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.0
+version: 1.5.1
 category: delivery
 status: final
 created: "2026-12-26"
@@ -435,6 +435,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 - **Rule:** La web es una aplicación de una página con Preact y TypeScript. La escena son elementos del DOM con hojas de sprites PNG, animadas con CSS `steps()`, escala entera e `image-rendering: pixelated`. Un componente `Sprite` lee el formato fijado en [DESIGN.md](../ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi) y es el único que anima. No hay motor de juego, `<canvas>`, librería de componentes ni almacén global: cada pantalla usa el cliente de API compartido.
 - **Why:** se ve una sola mascota animada, o dos en una Cita. La base compilada con Preact y `preact-iso` ocupó 7,7 kB comprimidos en la prueba. React no aporta nada que falte aquí; Svelte añade un lenguaje y un compilador propios; sin framework, los formularios de E01 y las listas de E08 cuestan más de mantener.
 
+**Enmienda de E03** ([AD-50 a AD-56 de `arch-epic-escena-pixel-art`](../tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/arch-epic-escena-pixel-art.md#invariants-and-decisions)): las hojas PNG no se dibujan a mano. La fuente son mapas de píxeles en texto bajo `apps/web/art/`; un generador determinista (`pnpm art:build`) produce las hojas, `manifest.ts` y `sprites.css`, que se confirman en git, y `pnpm art:check` falla en CI si no coinciden con su fuente o incumplen las reglas de dibujo. Cada Especie es un cuerpo base por etapa y los fotogramas se componen con piezas compartidas. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E03-01 y D-E03-03).**
+
 ### AD-18 – Costuras para instalar y para jugar en directo
 
 - **Binds:** E01, E02, E07, E09, E10
@@ -639,7 +641,9 @@ caromagotchi/
       src/app/             rutas, cliente de API y componentes comunes
       src/features/        pantallas por capacidad
       src/scene/           Sprite y escena
-      public/sprites/      {species}-{stage}.png
+      art/                 mapas de píxeles en texto: species/, faces, layers/ (E03)
+      scripts/             build-art.ts: genera hojas, manifest.ts y sprites.css (E03)
+      public/sprites/      {species}-{stage}.png, generadas y confirmadas
   packages/
     rules/                 funciones puras
     content/               species/, items/, limits.json
@@ -793,7 +797,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Catálogo de Actividad | Tipos aquí; `payload` en cada épica | E02 | `packages/contracts/src/activity.ts` |
 | Consultas de métricas | Nombres y cálculo aquí | E02; amplían E05, E06 y E07 | `apps/api/src/features/metrics/` |
 | Esquema de Especies | Reglas aquí; amplía E05 | E02 | `packages/content/src/species-schema.ts` |
-| Formato de hoja de sprites | Definido en [DESIGN.md](../ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi) | E03 | `apps/web/src/scene/sprite.tsx` |
+| Formato de hoja de sprites y de sus fuentes en texto | Definido en [DESIGN.md](../ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi) y en el diseño de E03 | E03 | `apps/web/src/scene/sprite.tsx`, `apps/web/src/scene/manifest.ts` (generado) y `apps/web/art/` |
 | Objetos y su efecto | Pendiente | E04 | `packages/content/src/items-schema.ts` |
 | Concesiones (`grant_key`) | Definido aquí | E02; usan E04, E05 y E07 | `apps/api/src/features/grants/` |
 | Interacciones y Límites diarios | Reglas aquí; valores en E06 | E06 | `packages/contracts/src/interactions.ts` |

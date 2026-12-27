@@ -32,7 +32,7 @@ sources:
 
 ## Visual identity and tokens
 
-Consola de bolsillo cálida y original; 16 colores, rejilla de 4 px, sprites de 32×32 y fuentes Jersey 20 y Atkinson Hyperlegible (las cifras, siempre en Atkinson Hyperlegible negrita). Ver [Colors](./DESIGN.md#colors), [Typography](./DESIGN.md#typography) y [Components](./DESIGN.md#components), que incluye el formato de las hojas de sprites y el presupuesto de arte.
+Consola de bolsillo cálida y original; 16 colores, rejilla de 4 px, sprites de 32×32 y fuentes Jersey 20 y Atkinson Hyperlegible (las cifras, siempre en Atkinson Hyperlegible negrita). Ver [Colors](./DESIGN.md#colors), [Typography](./DESIGN.md#typography) y [Components](./DESIGN.md#components), que incluye el formato de las hojas de sprites, el arte en mapas de texto (leyenda, glifos de cara y reglas), la escena de la mascota, las fichas de las 8 Especies y el presupuesto de arte.
 
 ## Information architecture
 
