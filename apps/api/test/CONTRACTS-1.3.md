@@ -144,3 +144,25 @@ A name inside a sentence is isolated from its direction, so compare the text of 
 - `entry/all-routes.test.ts` has the six routes since the contracts commit.
 - `e2e/support/clan-admin.ts`, `findMember`: it finds a row by its role button, which stays. The name is now a button inside that row.
 - README of this folder, the «Deferred» rows that say 1.3: each slice takes out its own.
+
+## Slice A: requirement to tests
+
+API tests are in `apps/api/test/members/`; browser tests in `e2e/specs/members.spec.ts`.
+
+| Requirement | API tests                                             | Browser tests                                                  |
+| ----------- | ----------------------------------------------------- | -------------------------------------------------------------- |
+| E01-REQ-29  | `reset-pin` (blocked and waiting profiles)            | Resetting a blocked profile                                    |
+| E01-REQ-63  | `add`, `permissions`, `races`                         | «adding a Member», «the temporary PIN», stale PIN, lost answer |
+| E01-REQ-64  | `rename`, `permissions`, `races`                      | «renaming a Member», card unfolds                              |
+| E01-REQ-65  | `reset-pin`, `permissions`, `races`                   | «resetting a PIN», «the temporary PIN»                         |
+| E01-REQ-66  | `permissions`, `races` (named family admin meanwhile) | Own row, card of another administrator                         |
+| E01-REQ-67  | `permissions`, `reset-pin`                            | «the clan admin, in Clan (administración)»                     |
+| E01-REQ-68  | – (web only)                                          | «asks first, and «No», Esc and Enter change nothing»           |
+| E01-REQ-112 | `races` (whoever acts is retired or loses the role)   | –                                                              |
+| E01-REQ-134 | `reset-pin`, `races`                                  | An open phone goes to the PIN                                  |
+| E01-REQ-138 | `permissions` (`forbidden` on another administrator)  | Card of another family admin and of the clan admin             |
+| E01-REQ-147 | `record`, `rename`, `races`                           | –                                                              |
+| E01-REQ-161 | `reset-pin` (no `details`)                            | An open phone goes to the PIN, without the line                |
+
+`@ci`: a family admin adds a child who enters; resetting a blocked profile; renaming; the card of
+another administrator and no «Mi Familia» for a member; the temporary PIN is gone.
