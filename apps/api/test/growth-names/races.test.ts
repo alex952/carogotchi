@@ -1,7 +1,14 @@
 /** The table «Races» of the contracts of story 2.4: something happens between a read and its batch. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { setRole } from '../support/admin';
-import { answer, expectStateChanged, success, usageOf } from '../support/adoption';
+import {
+  answer,
+  everything,
+  expectStateChanged,
+  stored,
+  success,
+  usageOf,
+} from '../support/adoption';
 import { factTypes } from '../support/care';
 import {
   DAILY_MAX,
@@ -21,16 +28,7 @@ import { expectEnvelope } from '../support/envelope';
 import { seedRoles } from '../support/families';
 import { rows } from '../support/inspect';
 import { retiredByAdmin } from '../support/retirement';
-import {
-  everything,
-  other,
-  overtaken,
-  pet as petOf,
-  phoneFor,
-  type Roles,
-  renamedEvents,
-  stored,
-} from './setup';
+import { other, overtaken, pet as petOf, phoneFor, type Roles, renamedEvents } from './setup';
 
 let world: Roles;
 

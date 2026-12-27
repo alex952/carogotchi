@@ -14,7 +14,6 @@ import type {
 } from '@caromagotchi/contracts/carogotchi';
 import type { Role } from '@caromagotchi/contracts/clan';
 import {
-  advance,
   applyCare,
   evolve as evolveBaby,
   hatch as hatchEgg,
@@ -37,10 +36,11 @@ import {
   listVisibleCarogotchis,
   renameStatement,
   updateCarogotchi,
+  versionOf,
   viewForOwner,
   viewOf,
 } from './carogotchis';
-import { type Owner, transitionFact } from './transition-facts';
+import { type Owner, transitionFacts } from './transition-facts';
 
 interface Services {
   readonly store: Store;
@@ -118,10 +118,8 @@ export async function takeCare(
   judged: JudgedCarogotchi,
   { action }: CareRequest,
 ): Promise<CareResponse> {
-  const { store, now } = services;
-  const before = await readJudged(store, judged);
-  const species = speciesById(before.speciesId);
-  const { state, transitions: pending } = advance(before.state, now, species, care);
+  const { now } = services;
+  const { before, species, state, pending } = await advanceJudged(services, judged);
   const result = applyCare(state, action, { by: 'owner', now }, species, care);
   if (!result.ok) throw refused(result.reason);
 
@@ -135,12 +133,12 @@ export async function takeCare(
   await commit(services, owner, 200, body, {
     ...saved(before, after),
     facts: [
-      ...pending.map((transition) => transitionFact(transition, after, owner, now)),
+      ...transitionFacts(pending, after, owner, now),
       // Waking it up is not taking care of it.
       ...(action === 'wake'
         ? []
         : [newFact({ ...fact, type: 'care.performed', payload: { action } })]),
-      ...result.transitions.map((transition) => transitionFact(transition, after, owner, now)),
+      ...transitionFacts(result.transitions, after, owner, now),
     ],
   });
   return body;
@@ -152,10 +150,8 @@ export async function hatch(
   judged: JudgedCarogotchi,
   { name }: HatchRequest,
 ): Promise<CarogotchiResponse> {
-  const { store, now } = services;
-  const before = await readJudged(store, judged);
-  const species = speciesById(before.speciesId);
-  const { state, transitions: pending } = advance(before.state, now, species, care);
+  const { now } = services;
+  const { before, species, state, pending } = await advanceJudged(services, judged);
   const result = hatchEgg(state, now, species, care);
   if (!result.ok) throw refused(result.reason);
 
@@ -170,7 +166,7 @@ export async function hatch(
   await commit(services, owner, 200, body, {
     ...saved(before, after),
     facts: [
-      ...pending.map((transition) => transitionFact(transition, after, owner, now)),
+      ...transitionFacts(pending, after, owner, now),
       newFact({
         ...factsOf(after, owner, now),
         type: 'carogotchi.hatched',
@@ -188,10 +184,8 @@ export async function evolve(
   owner: Owner,
   judged: JudgedCarogotchi,
 ): Promise<CarogotchiResponse> {
-  const { store, now } = services;
-  const before = await readJudged(store, judged);
-  const species = speciesById(before.speciesId);
-  const { state, transitions: pending } = advance(before.state, now, species, care);
+  const { now } = services;
+  const { before, species, state, pending } = await advanceJudged(services, judged);
   const result = evolveBaby(state, now, species, care);
   if (!result.ok) throw refused(result.reason);
 
@@ -200,7 +194,7 @@ export async function evolve(
   await commit(services, owner, 200, body, {
     ...saved(before, after),
     facts: [
-      ...pending.map((transition) => transitionFact(transition, after, owner, now)),
+      ...transitionFacts(pending, after, owner, now),
       newFact({ ...factsOf(after, owner, now), type: 'carogotchi.evolved', payload: {} }),
     ],
   });
@@ -272,8 +266,12 @@ async function readJudged(store: Store, { id, version }: JudgedCarogotchi): Prom
   return found;
 }
 
-const versionOf = ({ id, version }: Carogotchi) =>
-  ({ name: 'versionIs', table: 'carogotchis', id, version }) as const;
+/** That one, with what time has done to it since its last command. */
+async function advanceJudged({ store, now }: Services, judged: JudgedCarogotchi) {
+  const before = await readJudged(store, judged);
+  const { state, transitions } = advanceTo(before, now);
+  return { before, species: speciesById(before.speciesId), state, pending: transitions };
+}
 
 const saved = (before: Carogotchi, after: Carogotchi) => ({
   guards: [versionOf(before)],

@@ -1,11 +1,10 @@
 /** What the tests of story 2.4 share. Seeds and calls are in `../support/carogotchis`. */
 import { carogotchiResponseSchema } from '@caromagotchi/contracts/carogotchi';
 import { sameBrowser } from '../support/admin';
-import { gameRows } from '../support/adoption';
 import { type Browser, newBrowser } from '../support/browser';
 import { TestClock } from '../support/clock';
 import { type seedRoles, signInAs } from '../support/families';
-import { rowById, rows } from '../support/inspect';
+import { rows } from '../support/inspect';
 import { hookedStore } from '../support/store-hooks';
 import { expectOk } from '../support/world';
 
@@ -22,18 +21,6 @@ export async function phoneFor(world: Roles, who: Who, pin: 'recent' | 'stale' =
 }
 
 export const pet = (response: Response) => expectOk(response, carogotchiResponseSchema);
-
-export async function stored(id: string) {
-  const row = await rowById('carogotchis', id);
-  if (!row) throw new Error('the Carogotchi is gone');
-  return row;
-}
-
-/** All that a command of the game may write, the security record included. */
-export const everything = async () => ({
-  ...(await gameRows()),
-  events: await rows('security_events'),
-});
 
 export const renamedEvents = async () =>
   (await rows('security_events')).filter((row) => row.type === 'carogotchi_renamed');

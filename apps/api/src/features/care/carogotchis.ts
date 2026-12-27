@@ -10,7 +10,7 @@ import {
   metersOf,
 } from '@caromagotchi/rules/care';
 import { readWholeByIds } from '../../store/read-whole';
-import type { SqlValue, Statement, Store } from '../../store/store';
+import type { SqlValue, Statement, Store, VersionIs } from '../../store/store';
 
 export interface Carogotchi {
   readonly id: string;
@@ -157,6 +157,14 @@ export const insertCarogotchi = (carogotchi: Carogotchi, now: number): Statement
     carogotchi.speciesId,
     now,
   ],
+});
+
+/** Nobody has changed it since it was read. */
+export const versionOf = ({ id, version }: Carogotchi): VersionIs => ({
+  name: 'versionIs',
+  table: 'carogotchis',
+  id,
+  version,
 });
 
 /** Its batch guards the `version` that was read; `carogotchi` brings the next one. */

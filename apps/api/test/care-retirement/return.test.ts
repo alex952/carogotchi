@@ -1,6 +1,6 @@
 /** What `member.reactivate` gives back: example F of the design and «as if it had not happened». */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { hatched, listed, success } from '../support/adoption';
+import { hatched, listed, stored, success } from '../support/adoption';
 import { factLines, NEGLECT } from '../support/care';
 import {
   evolve,
@@ -17,7 +17,7 @@ import {
 import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { seedMember } from '../support/seed';
-import { AWAY, DAY, MINUTE, reading, setUp, stats, stored } from './setup';
+import { AWAY, DAY, MINUTE, reading, setUp, stats } from './setup';
 
 beforeEach(resetDatabase);
 

@@ -3,13 +3,11 @@ import { memberCarogotchisSchema } from '@caromagotchi/contracts/carogotchi';
 import { temporaryPinResponseSchema } from '@caromagotchi/contracts/clan';
 import { expect } from 'vitest';
 import { sameBrowser } from '../support/admin';
-import { gameRows } from '../support/adoption';
 import { type Browser, newBrowser } from '../support/browser';
 import { listPetsOf } from '../support/carogotchis';
 import { TestClock } from '../support/clock';
 import { testEnv } from '../support/env';
 import { seedRoles } from '../support/families';
-import { rowById, rows } from '../support/inspect';
 import { MINUTE } from '../support/pin-session';
 import { reactivateMember, retireMember } from '../support/retirement';
 import { createD1Store, readCarogotchi } from '../support/seams';
@@ -75,12 +73,6 @@ export async function setUp() {
   return { world, clock, phoneOf, retire, reactivate, comeBack, seen };
 }
 
-export async function stored(id: string) {
-  const row = await rowById('carogotchis', id);
-  if (!row) throw new Error('the Carogotchi is gone');
-  return row;
-}
-
 export const reading = (id: string, now: number) =>
   readCarogotchi(createD1Store(testEnv.DB), id, now);
 
@@ -90,12 +82,6 @@ export const stats = (food: number, hygiene: number, happiness: number, energy: 
   hygiene,
   happiness,
   energy,
-});
-
-/** All that a command of the game may write, the security record included. */
-export const everything = async () => ({
-  ...(await gameRows()),
-  events: await rows('security_events'),
 });
 
 /**

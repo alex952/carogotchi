@@ -1,7 +1,15 @@
 /** The table «Races» of the contracts of story 2.5: something happens between a read and its batch. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { sameBrowser, setRole } from '../support/admin';
-import { adopted, factTypes, listed, success, usageOf } from '../support/adoption';
+import {
+  adopted,
+  everything,
+  factTypes,
+  listed,
+  stored,
+  success,
+  usageOf,
+} from '../support/adoption';
 import type { Browser } from '../support/browser';
 import {
   adopt,
@@ -22,7 +30,7 @@ import { retirementsOf } from '../support/families';
 import { rowById, rows, update } from '../support/inspect';
 import { savingProfile } from '../support/members';
 import { reactivateMember, retireMember } from '../support/retirement';
-import { AWAY, everything, MINUTE, overtaken, setUp, stats, stored } from './setup';
+import { AWAY, MINUTE, overtaken, setUp, stats } from './setup';
 
 beforeEach(resetDatabase);
 

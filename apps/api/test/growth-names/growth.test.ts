@@ -1,7 +1,15 @@
 /** A baby that is ready grows into an adult (story 2.4). */
 import { carogotchiViewSchema } from '@caromagotchi/contracts/carogotchi';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { answer, expectStateChanged, listed, success, usageOf } from '../support/adoption';
+import {
+  answer,
+  everything,
+  expectStateChanged,
+  listed,
+  stored,
+  success,
+  usageOf,
+} from '../support/adoption';
 import { factLines, factTypes, MINUTE, NEGLECT } from '../support/care';
 import {
   EMPTY,
@@ -19,7 +27,7 @@ import { expectEnvelope } from '../support/envelope';
 import { seedRoles } from '../support/families';
 import { rows } from '../support/inspect';
 import { AN_UNKNOWN_ID } from '../support/world';
-import { everything, pet as petOf, phoneFor, type Roles, stored } from './setup';
+import { pet as petOf, phoneFor, type Roles } from './setup';
 
 let world: Roles;
 

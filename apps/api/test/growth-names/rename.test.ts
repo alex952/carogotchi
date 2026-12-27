@@ -1,14 +1,14 @@
 /** A new name for a Carogotchi: one's own and, by an administrator, that of another (story 2.4). */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { withoutSecurityRecord } from '../support/admin';
-import { expectStateChanged, listed, usageOf } from '../support/adoption';
+import { everything, expectStateChanged, listed, stored, usageOf } from '../support/adoption';
 import { MINUTE } from '../support/care';
 import { DAILY_MAX, renamePet, seedBaby, seedCarogotchi, seedUsage } from '../support/carogotchis';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
 import { expectEvents, seedRoles } from '../support/families';
 import { rows } from '../support/inspect';
-import { everything, pet as petOf, phoneFor, type Roles, stored } from './setup';
+import { pet as petOf, phoneFor, type Roles } from './setup';
 
 let world: Roles;
 
