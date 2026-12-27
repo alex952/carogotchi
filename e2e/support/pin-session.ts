@@ -188,7 +188,7 @@ export const fromTheEdge = (status: 403 | 429) => ({
 });
 
 /**
- * ASSUMED. Casa has nothing to tap that calls the API except «Salir», and no document says when
+ * ASSUMED. Casa has nothing to tap that calls the API, and no document says when
  * an open screen notices that its session expired. These are the moments at which a web page can
  * look again: it becomes visible, it gets the focus, the connection comes back.
  */

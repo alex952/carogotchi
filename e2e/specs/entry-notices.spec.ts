@@ -28,6 +28,7 @@ import {
   reachPinPad,
   redeemCode,
   retryButton,
+  signOut,
   typePin,
 } from '../support/entry';
 import {
@@ -394,7 +395,7 @@ test.describe('the line of an expired session', () => {
       const other = await page.context().newPage();
       await other.goto('/');
       await expect(home(other)).toBeVisible();
-      await other.getByRole('button', { name: LABELS.signOut }).click();
+      await signOut(other);
       await profile(other, NEIGHBOUR.name).click();
       await typePin(other, NEIGHBOUR.pin);
       await expect(home(other)).toBeVisible();
@@ -926,12 +927,24 @@ test.describe('without connection', () => {
 
   test('E01-REQ-159, E01-REQ-160: Casa', async ({ page }) => {
     await reachHome(page);
-    const signOut = page.getByRole('button', { name: LABELS.signOut });
 
     await page.context().setOffline(true);
 
     await expectOfflineBand(page);
-    await expectDisabledStyle(signOut);
+    await expectNothingDimmed(page);
+  });
+
+  // «Salir» moved from Casa to «Yo» with story 1.2.
+  test('E01-REQ-159, E01-REQ-160: «Salir» on Yo', async ({ page }) => {
+    await reachHome(page);
+    await page.getByRole('button', { name: LABELS.me, exact: true }).click();
+    const leave = page.getByRole('button', { name: LABELS.signOut, exact: true });
+    await expect(leave).toBeVisible();
+
+    await page.context().setOffline(true);
+
+    await expectOfflineBand(page);
+    await expectDisabledStyle(leave);
     await expectNothingDimmed(page);
   });
 
