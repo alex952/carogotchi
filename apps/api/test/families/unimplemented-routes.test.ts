@@ -1,6 +1,10 @@
-/** No route of story 1.2 is left without logic: each one has its acceptance tests. */
+/**
+ * No route is left without logic, except those of a story that is being built: whoever gives one its
+ * logic takes it out of `PENDING`.
+ */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newBrowser } from '../support/browser';
+import { seedCarogotchi } from '../support/carogotchis';
 import { captureConsole } from '../support/console';
 import { resetDatabase } from '../support/database';
 import { exampleBody } from '../support/examples';
@@ -9,8 +13,16 @@ import { registeredRoutes } from '../support/seams';
 
 beforeEach(resetDatabase);
 
+const PENDING = [
+  // Story 2.2.
+  'GET /api/carogotchis',
+  'POST /api/carogotchis/adopt',
+  'POST /api/carogotchis/:id/care',
+  'POST /api/carogotchis/:id/hatch',
+];
+
 describe('the routes without logic', () => {
-  it('E01-REQ-93: are none', async () => {
+  it('E01-REQ-93: are the pending ones and no other', async () => {
     captureConsole();
     const unimplemented: string[] = [];
 
@@ -21,13 +33,18 @@ describe('the routes without logic', () => {
       const world = await seedRoles();
       const phone = newBrowser();
       await signInAs(phone, world.admin, world.codeA.id);
-      const id = path.startsWith('/api/members') ? world.kid.id : world.familyB.id;
+      const own = await seedCarogotchi(world.admin.id);
+      const id = path.startsWith('/api/members')
+        ? world.kid.id
+        : path.startsWith('/api/carogotchis')
+          ? own.id
+          : world.familyB.id;
       const url = path.replace(':id', id);
       const response =
         method === 'GET' ? await phone.get(url) : await phone.post(url, exampleBody(path));
       if (response.status === 500) unimplemented.push(`${method} ${path}`);
     }
 
-    expect(unimplemented).toEqual([]);
+    expect(unimplemented.sort()).toEqual(PENDING.sort());
   });
 });

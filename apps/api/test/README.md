@@ -31,8 +31,11 @@ Written from the requirements, without reading the implementation.
 - The content of `packages/content` is checked by `packages/content/src/data.unit.test.ts` and
   `packages/rules/test/content.test.ts`. Unit tests of the rules sit in
   `packages/rules/src/care.unit.test.ts`. `pnpm test` runs all of them.
+- `adoption/` is for the tests of story 2.2. Its contracts are in [CONTRACTS-2.2.md](./CONTRACTS-2.2.md)
+  and its seeds and calls in `support/carogotchis.ts`.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
+- `support/sql.ts` splits a migration into its statements, triggers included.
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
 - `support/secrets.ts` holds the invented secrets, also used by `vitest.config.ts`.
 - `support/browser.ts` keeps cookies between requests, `support/world.ts` seeds invented Families,

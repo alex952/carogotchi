@@ -1,4 +1,5 @@
 import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
+import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, isApiError, isSessionExpired } from '../../app/api-client';
 import { ForbiddenScreen } from '../../app/forbidden-screen';
@@ -7,6 +8,7 @@ import { useOnline } from '../../app/use-online';
 import { useReturn } from '../../app/use-return';
 import { useSteps } from '../../app/use-steps';
 import { AdminClanScreen } from '../admin-clan/admin-clan-screen';
+import { HatchScreen } from '../home/hatch-screen';
 import { ConfirmPinScreen } from '../me/confirm-pin-screen';
 import { changePin } from '../me/me-api';
 import { MeScreen } from '../me/me-screen';
@@ -39,6 +41,8 @@ type Step =
   | { readonly name: 'pin'; readonly profile: Profile }
   | { readonly name: 'choose-pin'; readonly me: Me; readonly repeat: boolean }
   | { readonly name: 'home'; readonly me: Me }
+  /** «¡Va a nacer!», from `home`. Nothing leads here yet (story 2.2). */
+  | { readonly name: 'hatch'; readonly me: Me; readonly egg: CarogotchiView }
   /** «Soy nuevo», from `profiles`. */
   | {
       readonly name: 'new-profile';
@@ -374,6 +378,17 @@ export function Entry() {
     }
     case 'home':
       return <HomeScreen me={step.me} onMe={() => push({ name: 'me', me: step.me })} />;
+    case 'hatch':
+      return (
+        <HatchScreen
+          egg={step.egg}
+          onHold={hold}
+          onBack={back}
+          onHatched={() => rewind({ name: 'home', me: step.me })}
+          onChanged={() => rewind({ name: 'home', me: step.me })}
+          onClosed={closed}
+        />
+      );
     case 'new-profile':
       return (
         <NewProfileScreen

@@ -164,4 +164,34 @@ export const LABELS = {
     family_admin: 'Administrador de Familia',
     clan_admin: 'Administrador del Clan',
   },
+
+  // Story 2.2. The section is of EXPERIENCE.md. PINNED: fixed by CONTRACTS-2.2.md.
+
+  /** State Patterns, «Sin Carogotchi». */
+  adopt: 'Adoptar mi huevo',
+  /** Information Architecture, «cabecera de Casa»: the name in the header, with an egg. */
+  egg: 'Huevo',
+  /** Component Patterns, «Huevo»: the name of the meter and that of the key. */
+  warmth: 'Calor',
+  /** Accessibility Floor, «texto alternativo vivo»: the egg is an image. */
+  eggAlt: (warmth: number) => `Huevo, calor ${warmth} de 5`,
+  /** The same, for the newborn. */
+  babyAlt: (name: string) => `${name}, cría, está bien`,
+  /** PINNED: the egg in its nest, before anybody adopts it. */
+  nestAlt: 'Huevo en un nido',
+  /** Component Patterns, «Eclosión»: the main button of Casa, and then the full screen. */
+  aboutToHatch: '¡Va a nacer!',
+  nameIt: 'Ponle nombre',
+  petName: 'Nombre',
+  ready: 'Listo',
+  hello: (name: string) => `¡Hola, ${name}!`,
+  /** Component Patterns, «Teclas de cuidado»: «Calor» with the meter full. */
+  alreadyWarm: 'Ya está calentito',
+  /** State Patterns, «Adopción ya hecha en otro dispositivo». */
+  alreadyAdopted: 'Ya tienes tu huevo',
+  /** State Patterns, «Otro dispositivo actuó antes»: `not_egg`, and `egg` or `not_ready`. */
+  alreadyBorn: '¡Ya ha nacido!',
+  hasChanged: 'Ha cambiado. Mira otra vez',
+  /** State Patterns, «Tope del día». */
+  dailyLimit: 'Por hoy ya está. Vuelve mañana',
 } as const;

@@ -33,15 +33,28 @@ const member = (familyId: string, role: Role): Resource => ({
   version: 1,
 });
 
+/** It has the Family of its owner: being of the same one gives no right to it. */
+const carogotchiOf = (memberId: string): Resource => ({
+  carogotchiId: 'pet',
+  memberId,
+  familyId: 'own',
+  version: 1,
+});
+
 type Answer = Denial | 'yes';
 /** The columns of the permission matrix: member, family admin and clan admin. */
 type Row = readonly [Answer, Answer, Answer];
 
 const FORBIDDEN: Row = ['forbidden', 'forbidden', 'forbidden'];
 const ONLY_CLAN_ADMIN: Row = ['forbidden', 'forbidden', 'yes'];
+const ANY_ROLE: Row = ['yes', 'yes', 'yes'];
+const NOBODY_FINDS: Row = ['not_found', 'not_found', 'not_found'];
 const MISSING: Row = ['forbidden', 'forbidden', 'not_found'];
 
-/** «Matriz de permisos» of the E01 design, row by row. Every session has a recent PIN here. */
+/**
+ * «Matriz de permisos» of the E01 design and then of the E02 one, row by row. Every session has a
+ * recent PIN here.
+ */
 const MATRIX: readonly (readonly [Action, string, Resource, Row])[] = [
   ['me.updateProfile', 'oneself', NOTHING, ['yes', 'yes', 'yes']],
   ['me.verifyPin', 'oneself', NOTHING, ['yes', 'yes', 'yes']],
@@ -66,6 +79,15 @@ const MATRIX: readonly (readonly [Action, string, Resource, Row])[] = [
   ['member.setRole', 'a family admin', member('other', 'family_admin'), ONLY_CLAN_ADMIN],
   ['member.setRole', 'oneself', ONESELF, FORBIDDEN],
   ['member.setRole', 'nobody', NOTHING, MISSING],
+  // E02.
+  ['carogotchis.listMine', 'their own', NOTHING, ANY_ROLE],
+  ['carogotchi.adopt', 'oneself', NOTHING, ANY_ROLE],
+  ['carogotchi.care', 'their own', carogotchiOf('me'), ANY_ROLE],
+  ['carogotchi.care', 'that of another', carogotchiOf('somebody'), FORBIDDEN],
+  ['carogotchi.care', 'nothing', NOTHING, NOBODY_FINDS],
+  ['carogotchi.hatch', 'their own', carogotchiOf('me'), ANY_ROLE],
+  ['carogotchi.hatch', 'that of another', carogotchiOf('somebody'), FORBIDDEN],
+  ['carogotchi.hatch', 'nothing', NOTHING, NOBODY_FINDS],
 ];
 
 const ROLES: readonly Role[] = ['member', 'family_admin', 'clan_admin'];

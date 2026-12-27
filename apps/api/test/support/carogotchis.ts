@@ -1,0 +1,125 @@
+/** Invented Carogotchis and what they leave in D1, seeded straight into it (story 2.2). */
+import { care, clan, speciesById } from '@caromagotchi/content/data';
+import type { Browser } from './browser';
+import { TEST_NOW } from './clock';
+import { testEnv } from './env';
+import { type Row, rows } from './inspect';
+import { clanDay } from './seams';
+
+async function insert<Values extends Row>(table: string, row: Values): Promise<Values> {
+  const columns = Object.keys(row);
+  const marks = columns.map(() => '?');
+  await testEnv.DB.prepare(`INSERT INTO ${table} (${columns}) VALUES (${marks})`)
+    .bind(...Object.values(row))
+    .run();
+  return row;
+}
+
+/** The Species that the tests use: the first one that can be adopted. No test names it. */
+export const SPECIES = speciesById(clan.adoptionSpeciesIds[0] as string);
+
+/** AD-42: game commands that one Member may save per Clan day. */
+export const DAILY_MAX = care.dailyCommandMax;
+
+/** The columns of `carogotchis` that a test may set. The `CHECK`s of the table still apply. */
+export interface CarogotchiSeed {
+  stage?: 'egg' | 'baby' | 'adult';
+  /** Null only in an egg, which is the default of each one. */
+  name?: string | null;
+  warmth?: number;
+  last_warmed_at?: number | null;
+  food?: number;
+  hygiene?: number;
+  happiness?: number;
+  energy?: number;
+  asleep?: 0 | 1;
+  wellbeing?: 'well' | 'sad' | 'sick';
+  sad_since?: number | null;
+  growth_minutes?: number;
+  last_updated_at?: number;
+  created_at?: number;
+  hatched_at?: number | null;
+  evolved_at?: number | null;
+  version?: number;
+}
+
+/** A cold egg that arrived at `TEST_NOW`, unless `seed` says otherwise. It has no adoption grant. */
+export function seedCarogotchi(memberId: string, seed: CarogotchiSeed = {}) {
+  const { stage = 'egg' } = seed;
+  const isEgg = stage === 'egg';
+  return insert('carogotchis', {
+    id: crypto.randomUUID() as string,
+    member_id: memberId,
+    species_id: SPECIES.id,
+    name: isEgg ? null : 'Brote',
+    stage,
+    warmth: isEgg ? 0 : SPECIES.egg.warmthToHatch,
+    last_warmed_at: null,
+    ...SPECIES.hatch,
+    asleep: 0,
+    wellbeing: 'well',
+    sad_since: null,
+    growth_minutes: 0,
+    last_updated_at: TEST_NOW,
+    created_at: TEST_NOW,
+    hatched_at: isEgg ? null : TEST_NOW,
+    evolved_at: stage === 'adult' ? TEST_NOW : null,
+    version: 1,
+    ...seed,
+  });
+}
+
+/** An egg with its meter full: it can hatch. */
+export const seedReadyEgg = (memberId: string, seed: CarogotchiSeed = {}) =>
+  seedCarogotchi(memberId, { warmth: SPECIES.egg.warmthToHatch, ...seed });
+
+/** The grant that says that the Member has already adopted that Carogotchi. */
+export const seedAdoptionGrant = (memberId: string, carogotchiId: string) =>
+  insert('grants', {
+    id: crypto.randomUUID() as string,
+    grant_key: `adoption:${memberId}`,
+    member_id: memberId,
+    kind: 'egg',
+    content_id: SPECIES.id,
+    reason: 'adoption',
+    status: 'delivered',
+    carogotchi_id: carogotchiId,
+    clan_day: clanDay(TEST_NOW),
+    created_at: TEST_NOW,
+    delivered_at: TEST_NOW,
+    version: 1,
+  });
+
+/** As if the Member had already saved `count` game commands on the Clan day of `at`. */
+export const seedUsage = (memberId: string, count: number, at = TEST_NOW) =>
+  insert('daily_usage', {
+    member_id: memberId,
+    usage_type: 'command',
+    clan_day: clanDay(at),
+    count,
+  });
+
+/** The facts of the Activity in the order of their `seq`, with their payload read. */
+export const facts = async () =>
+  (await rows('activity'))
+    .sort((one, other) => Number(one.seq) - Number(other.seq))
+    .map((row) => ({ ...row, payload: JSON.parse(String(row.payload)) as unknown }));
+
+export const newCommandId = (): string => crypto.randomUUID();
+
+export const listMine = (browser: Browser, headers: Record<string, string> = {}) =>
+  browser.get('/api/carogotchis', headers);
+export const adopt = (browser: Browser, commandId = newCommandId()) =>
+  browser.post('/api/carogotchis/adopt', { commandId });
+export const takeCare = (
+  browser: Browser,
+  id: string,
+  action = 'warm',
+  commandId = newCommandId(),
+) => browser.post(`/api/carogotchis/${id}/care`, { commandId, action });
+export const hatch = (
+  browser: Browser,
+  id: string,
+  name: unknown = 'Brote',
+  commandId = newCommandId(),
+) => browser.post(`/api/carogotchis/${id}/hatch`, { commandId, name });

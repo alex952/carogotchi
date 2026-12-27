@@ -13,6 +13,7 @@ const dependencies = (store: Store): AppDependencies => ({
   config,
   store,
   clock: { now: () => 0 },
+  seed: { next: () => 0 },
   limiter: { limit: async () => ({ success: true }) },
   clientKey: () => 'client',
 });

@@ -4,10 +4,30 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { localSecret } from './operator-token';
 
 const API = path.resolve(import.meta.dirname, '../../apps/api');
+const CONTENT = path.resolve(import.meta.dirname, '../../packages/content/src');
+
+/** The content is read as files: Node does not import JSON the way that the build does. */
+const content = <Shape>(file: string): Shape =>
+  JSON.parse(readFileSync(path.join(CONTENT, file), 'utf8')) as Shape;
+
+const CLAN = content<{ timeZone: string; adoptionSpeciesIds: [string] }>('clan.json');
+const CARE = content<{ dailyCommandMax: number }>('care.json');
+
+/** The first Species that can be adopted. No test names it. */
+export const SPECIES = content<{
+  id: string;
+  hatch: { food: number; hygiene: number; happiness: number; energy: number };
+  egg: { warmthToHatch: number };
+}>(`species/${CLAN.adoptionSpeciesIds[0]}.json`);
+
+/** `YYYY-MM-DD` in the zone of the Clan: Swedish writes its dates so. */
+const clanDay = (instant: number): string =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: CLAN.timeZone }).format(instant);
 
 /**
  * The server has the same database open, and Wrangler gives up at once if it meets a lock there.
@@ -93,6 +113,73 @@ export function makeClanAdminPinStale(): void {
   localSql(`UPDATE sessions SET pin_verified_at = ${then} WHERE member_id IN (${CLAN_ADMIN})`);
 }
 
+const APPEND_ONLY = readFileSync(
+  path.join(API, 'migrations/0007_activity_append_only_sqlite.sql'),
+  'utf8',
+);
+
+/**
+ * The statements that delete everything that the game holds of those Members, so that they can be
+ * deleted next. The Activity refuses it, so its triggers go away and come back in the same command.
+ * `members` is a query for their ids.
+ */
+function forgetGame(members: string): string {
+  const own = ['command_receipts', 'daily_usage', 'grants', 'carogotchis', 'member_retirements'];
+  return (
+    'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
+    `DELETE FROM activity WHERE owner_member_id IN (${members}) ` +
+    `OR actor_member_id IN (${members}); ` +
+    own.map((table) => `DELETE FROM ${table} WHERE member_id IN (${members}); `).join('') +
+    `${APPEND_ONLY}\n`
+  );
+}
+
+/** What a Carogotchi of the browser tests is seeded with. The rest is that of a new egg. */
+export interface PetSeed {
+  readonly warmth?: number;
+  /** With a name it is a baby that has just been born. */
+  readonly name?: string;
+}
+
+/**
+ * Gives the only Member of that name an adopted Carogotchi, in place of the one they had. Its
+ * stats are those that the Species hatches with.
+ */
+export function givePet(displayName: string, { warmth = 0, name }: PetSeed = {}): void {
+  const member = `SELECT id FROM members WHERE display_name = '${displayName}'`;
+  const [id, now] = [crypto.randomUUID(), Date.now()];
+  const { food, hygiene, happiness, energy } = SPECIES.hatch;
+  const [stage, named, hatched] = name ? ['baby', `'${name}'`, now] : ['egg', 'NULL', 'NULL'];
+  localSql(
+    `${forgetGame(member)}` +
+      'INSERT INTO carogotchis (id, member_id, species_id, name, stage, warmth, food, hygiene, ' +
+      'happiness, energy, asleep, wellbeing, last_updated_at, created_at, hatched_at, version) ' +
+      `VALUES ('${id}', (${member}), '${SPECIES.id}', ${named}, '${stage}', ${warmth}, ${food}, ` +
+      `${hygiene}, ${happiness}, ${energy}, 0, 'well', ${now}, ${now}, ${hatched}, 1); ` +
+      'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
+      'carogotchi_id, clan_day, created_at, delivered_at, version) ' +
+      `SELECT '${crypto.randomUUID()}', 'adoption:' || id, id, 'egg', '${SPECIES.id}', ` +
+      `'adoption', 'delivered', '${id}', '${clanDay(now)}', ${now}, ${now}, 1 ` +
+      `FROM members WHERE display_name = '${displayName}'`,
+  );
+}
+
+/** As if that Member had never adopted. */
+export function takePetAway(displayName: string): void {
+  localSql(forgetGame(`SELECT id FROM members WHERE display_name = '${displayName}'`));
+}
+
+/** The Member has already saved every game command that a Clan day allows. */
+export function reachDailyLimit(displayName: string): void {
+  const member = `(SELECT id FROM members WHERE display_name = '${displayName}')`;
+  const [day, max] = [clanDay(Date.now()), CARE.dailyCommandMax];
+  localSql(
+    'INSERT INTO daily_usage (member_id, usage_type, clan_day, count) ' +
+      `VALUES (${member}, 'command', '${day}', ${max}) ` +
+      `ON CONFLICT (member_id, usage_type, clan_day) DO UPDATE SET count = ${max}`,
+  );
+}
+
 /** Removes an invented Family with all that hangs from it. Never the Family of the clan admin. */
 export function removeFamily(name: string): void {
   const family =
@@ -105,6 +192,7 @@ export function removeFamily(name: string): void {
     `DELETE FROM device_pass_members WHERE ${either}; ` +
       `DELETE FROM sessions WHERE ${either}; ` +
       `DELETE FROM device_passes WHERE family_id IN (${family}); ` +
+      forgetGame(members) +
       `DELETE FROM members WHERE family_id IN (${family}); ` +
       `DELETE FROM family_codes WHERE family_id IN (${family}); ` +
       `DELETE FROM families WHERE id IN (${family})`,
@@ -144,6 +232,7 @@ export function removeProfiles(displayNames: string[]): void {
   localSql(
     `DELETE FROM device_pass_members WHERE member_id IN (${ids}); ` +
       `DELETE FROM sessions WHERE member_id IN (${ids}); ` +
+      forgetGame(ids) +
       `DELETE FROM members WHERE display_name IN (${names})`,
   );
 }
