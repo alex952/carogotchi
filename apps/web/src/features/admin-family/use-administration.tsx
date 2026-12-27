@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError, isSessionExpired } from '../../app/api-client';
 import { ConfirmDialog } from '../../app/confirm-dialog';
 import { DoneCard, ErrorCard, FailureToast, RetryButton, WarningCard } from '../../app/notice';
+import { SeenOnceScreen } from '../../app/seen-once-screen';
 import { useAction } from '../../app/use-action';
 import { useCover } from '../../app/use-cover';
 import { useHold } from '../../app/use-hold';
@@ -117,6 +118,10 @@ export function useAdministration({
     opener.current = document.activeElement;
     setCover(next);
   };
+
+  /** Something seen only once, in the place of the screen. Nothing keeps it once it closes. */
+  const reveal = (panel: (close: () => void) => ComponentChildren) =>
+    show({ name: 'panel', panel: panel(() => setCover(undefined)) });
 
   const shown = useRef(cover);
   shown.current = cover;
@@ -304,9 +309,12 @@ export function useAdministration({
     forget,
     refuse,
     askForPin,
-    /** Something seen only once, in the place of the screen. Nothing keeps it once it closes. */
-    reveal: (panel: (close: () => void) => ComponentChildren) =>
-      show({ name: 'panel', panel: panel(() => setCover(undefined)) }),
+    reveal,
+    /** It is said in person, so nothing copies it. */
+    revealPin: (memberName: string, temporaryPin: string) =>
+      reveal((close) => (
+        <SeenOnceScreen title={memberName} secret={temporaryPin} onClose={close} />
+      )),
     messageAt,
     retryAt,
     mustSee,

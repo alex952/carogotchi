@@ -7,7 +7,6 @@ import { NameForm } from '../../app/name-form';
 import { Notice } from '../../app/notice';
 import { listRetiredMembers, reactivateMember } from '../admin-family/admin-family-api';
 import { ROLE_NAMES } from '../admin-family/family-members';
-import { TemporaryPinPanel } from '../admin-family/temporary-pin-panel';
 import type { Administration } from '../admin-family/use-administration';
 import { useListing } from './use-listing';
 
@@ -64,7 +63,7 @@ interface RetiredItemProps extends Pick<RetiredMembersProps, 'administration' | 
 function RetiredItem({ member, administration, onReactivated }: RetiredItemProps) {
   /** Their name is taken: they come back with another. */
   const [renaming, setRenaming] = useState(false);
-  const { act, ask, forget, refresh, reveal, busy, messageAt, retryAt, mustSee, isNameRefused } =
+  const { act, ask, forget, refresh, revealPin, busy, messageAt, retryAt, mustSee, isNameRefused } =
     administration;
   const id = useId();
   const here = `reactivate ${member.id}`;
@@ -79,13 +78,7 @@ function RetiredItem({ member, administration, onReactivated }: RetiredItemProps
           if (signal.aborted) return;
           refresh();
           onReactivated(member.family.id);
-          reveal((close) => (
-            <TemporaryPinPanel
-              memberName={displayName ?? member.displayName}
-              temporaryPin={temporaryPin}
-              onClose={close}
-            />
-          ));
+          revealPin(displayName ?? member.displayName, temporaryPin);
         } catch (error) {
           if (!signal.aborted && isApiError(error, 'name_taken')) setRenaming(true);
           throw error;

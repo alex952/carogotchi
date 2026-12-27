@@ -9,21 +9,26 @@ import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { changePin, createProfile, expectCode, expectStoredPin } from '../support/entry-and-me';
 import { testEnv } from '../support/env';
-import { fillFamily, membersOf, retirementsOf, sessionsOf, signInAs } from '../support/families';
+import { fillFamily, retirementsOf, sessionsOf, signInAs } from '../support/families';
 import { rowById, snapshot, update } from '../support/inspect';
-import { ADMINISTRATORS, actingAs, addMember, onStore, savingProfile } from '../support/members';
-import { securityEvents } from '../support/pin-session';
-import { reactivatedPin, reactivateMember, retired, retireMember } from '../support/retirement';
+import {
+  ADMINISTRATORS,
+  actingAs,
+  activeOf,
+  addMember,
+  answers,
+  onStore,
+  savingProfile,
+  temporaryPinOf,
+  types,
+} from '../support/members';
+import { reactivateMember, retired, retireMember } from '../support/retirement';
 import { seedMember } from '../support/seed';
 import { hookedStore } from '../support/store-hooks';
 import { login, PIN, THIRD_PIN, withPass } from '../support/world';
 
 beforeEach(resetDatabase);
 
-const types = async () => (await securityEvents()).map((event) => event.type);
-const activeOf = async (familyId: string) =>
-  (await membersOf(familyId)).filter((m) => m.status === 'active');
-const answers = async (both: Response[]) => (await Promise.all(both.map(answerOf))).sort();
 const openPeriods = async (memberId: string) =>
   (await retirementsOf(memberId)).filter((period) => period.reactivated_at === null);
 
@@ -146,7 +151,7 @@ describe('two at once', () => {
 
     expect(await answers(both)).toEqual(['200', '409 state_changed']);
     const winner = both.find((response) => response.status === 200) as Response;
-    await expectStoredPin(world.retired.id, await reactivatedPin(winner));
+    await expectStoredPin(world.retired.id, await temporaryPinOf(winner));
     expect(await types()).toEqual(['member_reactivated']);
   });
 
@@ -155,7 +160,7 @@ describe('two at once', () => {
     let temporaryPin = '';
     const { store, guardedBatches } = hookedStore({
       before: async () => {
-        temporaryPin = await reactivatedPin(await reactivateMember(two, world.retired.id));
+        temporaryPin = await temporaryPinOf(await reactivateMember(two, world.retired.id));
       },
     });
 

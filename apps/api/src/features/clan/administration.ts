@@ -42,7 +42,7 @@ import {
 } from './members';
 import { nameKey } from './names';
 import type { MemberStatus } from './resources';
-import { recordSecurityEvent, type SecurityEvent } from './security-log';
+import { recordSecurityEvent, type SecurityEvent, type SecurityEventType } from './security-log';
 
 /** A row as `authorise` judged it: the command changes that version or none. */
 export interface Judged {
@@ -230,7 +230,7 @@ export async function setMemberRole(
   await administer(
     services,
     administrator,
-    { type: 'member_role_changed', memberId: member.id, familyId: member.familyId },
+    about('member_role_changed', member),
     [
       {
         sql: 'UPDATE members SET role = ?, version = version + 1 WHERE id = ?',
@@ -257,7 +257,7 @@ export async function addMember(
   await administer(
     services,
     administrator,
-    { type: 'member_added', memberId: id, familyId },
+    about('member_added', { id, familyId }),
     [
       insertMember(
         { id, familyId, displayName, avatarId, role, credential, pinTemporary: true },
@@ -282,7 +282,7 @@ export async function renameMember(
   await administer(
     services,
     administrator,
-    { type: 'member_renamed', memberId: member.id, familyId: member.familyId },
+    about('member_renamed', member),
     [
       {
         sql: `UPDATE members SET display_name = ?, display_name_key = ?, version = version + 1
@@ -305,7 +305,7 @@ export async function resetMemberPin(
   await administer(
     services,
     administrator,
-    { type: 'member_pin_reset', memberId: member.id, familyId: member.familyId },
+    about('member_pin_reset', member),
     replacePin(member.id, credential),
     sameRole(member),
   );
@@ -325,7 +325,7 @@ export async function retireMember(
   await administer(
     services,
     administrator,
-    { type: 'member_retired', memberId: member.id, familyId: member.familyId },
+    about('member_retired', member),
     [
       {
         sql: 'INSERT INTO member_retirements (id, member_id, retired_at, version) VALUES (?, ?, ?, 1)',
@@ -409,7 +409,7 @@ export async function reactivateMember(
   await administer(
     services,
     administrator,
-    { type: 'member_reactivated', memberId: id, familyId },
+    about('member_reactivated', member),
     [
       {
         // Never before it started, whatever the clock says now.
@@ -451,6 +451,9 @@ async function readJudged(
   return row;
 }
 
+/** `administer` adds the pass, and `null` for an id that does not apply. */
+type AdministrationEvent = Pick<SecurityEvent, 'type'> & Partial<SecurityEvent>;
+
 /**
  * The one way to commit here: whoever acts must still have the role that allowed it, and the
  * command leaves its event in the same batch.
@@ -458,7 +461,7 @@ async function readJudged(
 async function administer(
   { store, tokens, now }: Services,
   { memberId, role }: Administrator,
-  event: Pick<SecurityEvent, 'type'> & Partial<SecurityEvent>,
+  event: AdministrationEvent,
   statements: readonly Statement[],
   ...guards: readonly Guard[]
 ): Promise<void> {
@@ -477,6 +480,11 @@ async function administer(
     ],
   });
 }
+
+const about = (
+  type: SecurityEventType,
+  { id, familyId }: Pick<JudgedMember, 'id' | 'familyId'>,
+): AdministrationEvent => ({ type, memberId: id, familyId });
 
 /**
  * For what must not depend on anything else about the Member: they change their own version when
