@@ -1,4 +1,4 @@
-/** What a Member does with their own Carogotchis. The rules decide; this reads and saves. */
+/** What a Member does with a Carogotchi. The rules decide; this reads and saves. */
 
 import { care, clan, speciesById } from '@caromagotchi/content/data';
 import type {
@@ -8,12 +8,15 @@ import type {
   CarogotchiResponse,
   HatchRequest,
   MyCarogotchis,
+  RenameCarogotchiRequest,
   StateChangedDetails,
   StateChangedReason,
 } from '@caromagotchi/contracts/carogotchi';
+import type { Role } from '@caromagotchi/contracts/clan';
 import {
   advance,
   applyCare,
+  evolve as evolveBaby,
   hatch as hatchEgg,
   newEgg,
   type Transition,
@@ -23,16 +26,21 @@ import { type ReceiptKey, receiptStatement } from '../../store/receipts';
 import { type Batch, type NewFact, RetryableStoreError, type Store } from '../../store/store';
 import { newFact } from '../activity/facts';
 import { ApiError } from '../api-error';
+import type { AccessTokens } from '../clan/access';
 import { bumpMember } from '../clan/member-version';
+import { passOfSession, recordSecurityEvent } from '../clan/security-log';
 import { grantAdoption, hasAdopted } from '../grants/grants';
 import { useCommand } from '../usage/daily-usage';
 import {
+  advanceTo,
   type Carogotchi,
   findCarogotchi,
   insertCarogotchi,
   listCarogotchis,
+  renameStatement,
   updateCarogotchi,
   viewForOwner,
+  viewOf,
 } from './carogotchis';
 
 interface Services {
@@ -41,7 +49,7 @@ interface Services {
   readonly receipt?: ReceiptKey;
 }
 
-/** The Member who acts: for these commands, always the owner. */
+/** The Member whose Carogotchi it is: except for `rename`, always the one who acts. */
 export interface Owner {
   readonly memberId: string;
   readonly familyId: string;
@@ -85,6 +93,7 @@ export async function adopt(
     name: null,
     state: newEgg(now, species),
     hatchedAt: null,
+    evolvedAt: null,
     version: 1,
   };
   const body = { serverNow: now, carogotchi: viewForOwner(egg, now) };
@@ -180,6 +189,84 @@ export async function hatch(
   return body;
 }
 
+/** Growing only counts while it is well, so it needs no other condition: also sad, sick or asleep. */
+export async function evolve(
+  services: Services,
+  owner: Owner,
+  judged: JudgedCarogotchi,
+): Promise<CarogotchiResponse> {
+  const { store, now } = services;
+  const before = await readJudged(store, judged);
+  const species = speciesById(before.speciesId);
+  const { state, transitions: pending } = advance(before.state, now, species, care);
+  const result = evolveBaby(state, now, species, care);
+  if (!result.ok) throw refused(result.reason);
+
+  const after = { ...before, state: result.state, evolvedAt: now, version: before.version + 1 };
+  const body = { serverNow: now, carogotchi: viewForOwner(after, now) };
+  await commit(services, owner, 200, body, {
+    ...saved(before, after),
+    facts: [
+      ...pending.map((transition) => transitionFact(transition, after, owner, now)),
+      newFact({ ...factsOf(after, owner, now), type: 'carogotchi.evolved', payload: {} }),
+    ],
+  });
+  return body;
+}
+
+/**
+ * By its owner or, when it is that of another, by an administrator, which leaves a security event.
+ * It neither advances what is saved nor leaves a fact.
+ */
+export async function rename(
+  { store, now, tokens }: Services & { readonly tokens: AccessTokens },
+  actor: { readonly memberId: string; readonly role: Role },
+  owner: Owner,
+  judged: JudgedCarogotchi,
+  { name }: RenameCarogotchiRequest,
+): Promise<CarogotchiResponse> {
+  const isOwner = actor.memberId === owner.memberId;
+  const before = await readJudged(store, judged);
+  if (before.state.stage === 'egg') throw refused('egg');
+
+  const answer = (carogotchi: Carogotchi): CarogotchiResponse => ({
+    serverNow: now,
+    carogotchi: isOwner
+      ? viewForOwner(carogotchi, now)
+      : viewOf(carogotchi, advanceTo(carogotchi, now)),
+  });
+  // Nothing is saved, so it is not a command of the day either.
+  if (name === before.name) return answer(before);
+
+  const use = await useCommand(store, actor.memberId, now);
+  const { guards, statements } = isOwner
+    ? { guards: [{ name: 'memberActive', memberId: actor.memberId } as const], statements: [] }
+    : await administered(store, tokens, actor, owner, now);
+  await store.commitBatch({
+    guards: [...guards, versionOf(before), use.guard],
+    statements: [renameStatement(before.id, name), use.statement, ...statements],
+  });
+  return answer({ ...before, name, version: before.version + 1 });
+}
+
+/** What the batch of an administrator adds: still being one, an owner who is active, the record. */
+async function administered(
+  store: Store,
+  tokens: AccessTokens,
+  { memberId, role }: { readonly memberId: string; readonly role: Role },
+  owner: Owner,
+  now: number,
+): Promise<Pick<Batch, 'guards' | 'statements'>> {
+  const devicePassId = await passOfSession(store, tokens);
+  return {
+    guards: [
+      { name: 'memberActive', memberId, role },
+      { name: 'memberActive', memberId: owner.memberId },
+    ],
+    statements: [recordSecurityEvent({ type: 'carogotchi_renamed', ...owner, devicePassId }, now)],
+  };
+}
+
 const refused = (reason: StateChangedReason) =>
   new ApiError('state_changed', { reason } satisfies StateChangedDetails);
 
@@ -190,10 +277,11 @@ async function readJudged(store: Store, { id, version }: JudgedCarogotchi): Prom
   return found;
 }
 
+const versionOf = ({ id, version }: Carogotchi) =>
+  ({ name: 'versionIs', table: 'carogotchis', id, version }) as const;
+
 const saved = (before: Carogotchi, after: Carogotchi) => ({
-  guards: [
-    { name: 'versionIs', table: 'carogotchis', id: before.id, version: before.version } as const,
-  ],
+  guards: [versionOf(before)],
   statements: [updateCarogotchi(after)],
 });
 
