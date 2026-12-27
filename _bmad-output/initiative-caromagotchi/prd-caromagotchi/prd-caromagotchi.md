@@ -1,7 +1,7 @@
 ---
 title: "Caromagotchi"
 template: prd
-version: 1.7.5
+version: 1.7.6
 status: final
 created: "2026-12-26"
 updated: "2026-12-27"
@@ -405,7 +405,7 @@ OQ-3, OQ-4, OQ-11 y OQ-12 están cerradas: no queda ninguna pregunta pendiente p
 | OQ-4 | **Protección del PIN.** **Cerrada:** 4 dígitos, bloqueo progresivo y sesión de 90 días sin uso en un dispositivo personal o de 30 minutos en uno compartido ([AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo) y [AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) | Arquitectura | Cerrada |
 | OQ-5 | **Ritmo de juego:** velocidad del decaimiento, tiempo por etapa y cuidados que necesita un Huevo. **Decidida al refinar E02; decidido por el orquestador; pendiente de revisión del responsable de producto:** una cría aguanta un día sin visitas, se pone triste a las 32 h y enferma a las 56 h de abandono; el Huevo nace con 5 toques de «Calor»; la cría se hace adulta tras 3 días estando bien ([decisiones D-E02-01 a D-E02-16](../tickets/epic-cuidar-un-carogotchi/epic-cuidar-un-carogotchi.md#decisiones-del-orquestador-pendientes-de-revisión)) | E02 | Decidida, pendiente de revisión |
 | OQ-6 | **Recuperación con ayuda ajena:** cuánta Ayuda hace falta y si un familiar puede usar «curar» o solo regalar medicina | E06, sobre las reglas de E02 | Inicio de E06 |
-| OQ-7 | **Número de Carogotchis por Miembro:** si hay máximo y si todos decaen a la vez | E05 | Inicio de E05 |
+| OQ-7 | **Número de Carogotchis por Miembro:** si hay máximo y si todos decaen a la vez. **Decidida al refinar E05; decidido por el orquestador; pendiente de revisión del responsable de producto:** sin máximo total; como mucho 3 «en casa», que son los que decaen y se cuidan; los adultos que no caben descansan congelados y nadie los visita ([decisiones de E05](../tickets/epic-coleccion-y-carodex/epic-coleccion-y-carodex.md#decisiones-del-orquestador-pendientes-de-revisión)) | E05 | Decidida, pendiente de revisión |
 | OQ-8 | **Valores de los Límites diarios** por tipo de Interacción | E06 | Inicio de E06 |
 | OQ-9 | **Umbral de Amistad** que concede un huevo de amistad y cada cuánto se repite | E07 | Inicio de E07 |
 | OQ-10 | **Fórmula del ranking** para que una Familia pequeña pueda ganar | E08 | Inicio de E08 |

@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.2
+version: 1.5.3
 category: delivery
 status: final
 created: "2026-12-26"
@@ -115,7 +115,7 @@ flowchart TD
 | `grants` | Concesiones de Huevos y Objetos | E02 |
 | `activity` | Actividad y marca de «visto» | E02 (la marca, E08) |
 | `items` | Objetos y su cantidad por Miembro | E04 |
-| `collection` | Carodex y rachas | E05 |
+| `collection` | Rachas y consultas del Carodex (vista derivada de `carogotchis`) | E05 |
 | `usage` | Uso diario (`daily_usage`) | E02 (tope de comandos); lo usan E06 y E07 |
 | `social` | Interacciones, visitas y Límites diarios sobre `daily_usage` | E06 |
 | `friendship` | Amistad y sus hitos | E07 |
@@ -256,6 +256,8 @@ sequenceDiagram
   - Una pareja de Carogotchis tiene una sola fila de Amistad, con los dos ids en orden ascendente, `CHECK (a < b)` y clave única.
   - El comando que cruza el hito concede los huevos de los dos dueños en su mismo lote (A-11 del PRD).
   - El comando comprueba que los dueños son de Familias distintas antes de conceder un huevo de amistad.
+
+**Enmienda de E05** ([AD-70 a AD-75 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): un Miembro tiene como mucho 3 Carogotchis «en casa», Huevos incluidos; los demás descansan congelados. Todo Huevo posterior a la adopción se concede como fila `pending` en `grants` y su dueño lo trae a casa cuando tiene sitio. Solo descansan los adultos y siempre queda en casa al menos uno que no sea Huevo. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E05-01, D-E05-07 y D-E05-11).**
 
 ### AD-8 – Actividad como registro que solo crece
 
@@ -497,6 +499,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 - **Why:** con `last_updated_at + Δ`, el tiempo pendiente al reactivar es el mismo que había al retirar, menos de un minuto. Así `advance` sigue siendo la única regla de tiempo y no necesita conocer las retiradas (INV-9). Guardar las transiciones al retirar evita que cambien de fecha después. Un PIN temporal cuesta lo mismo que un alta y deja sin valor un PIN que otros pudieran conocer.
 - **Reparto:** E01 crea los dos comandos, los periodos y las guardas. E02 añade al lote los pasos de `care` y E05 el de la racha, con sentencias que construye cada módulo dueño.
 
+**Enmienda de E05** ([AD-70 y AD-71 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): el descanso de un Carogotchi reutiliza esta congelación. Mientras descansa, su instante efectivo es `rested_at`; al volver a casa se le aplica `rebase` con el tiempo descansado. La reactivación de un Miembro desplaza también `rested_at`, para que el desplazamiento total sea exactamente el tiempo congelado.
+
 **Enmienda de E01** ([«Open questions» de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#open-questions), resuelta por el product owner): «ya retirado» responde `state_changed` solo a quien puede gestionar al Miembro; los demás reciben `not_found`.
 
 ### AD-21 – AWS como alojamiento de reserva
@@ -676,7 +680,7 @@ erDiagram
     CAROGOTCHI |o--o{ ACTIVITY : protagoniza
 ```
 
-*Solo nombres y relaciones. Cada épica define sus columnas. Una Interacción es una fila de Actividad, no una tabla aparte.*
+*Solo nombres y relaciones. Cada épica define sus columnas. Una Interacción es una fila de Actividad, no una tabla aparte. CARODEX_ENTRY es una relación derivada, no una tabla: una Especie está descubierta por un Miembro si alguno de sus Carogotchis de esa Especie ha nacido (E05).*
 
 **Despliegue principal en Cloudflare**
 
@@ -800,6 +804,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Catálogo de Actividad | Tipos aquí; `payload` en cada épica | E02 | `packages/contracts/src/activity.ts` |
 | Consultas de métricas | Nombres y cálculo aquí | E02; amplían E05, E06 y E07 | `apps/api/src/features/metrics/` |
 | Esquema de Especies | Reglas aquí; amplía E05 | E02 | `packages/content/src/species-schema.ts` |
+| Descanso, Huevos pendientes, rachas y Carodex | Definido en E05 | E05 | `packages/contracts/src/collection.ts` y `_bmad-output/initiative-caromagotchi/tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/contract.yaml` |
 | Formato de hoja de sprites y de sus fuentes en texto | Definido en [DESIGN.md](../ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi) y en el diseño de E03 | E03 | `apps/web/src/scene/sprite.tsx`, `apps/web/src/scene/manifest.ts` (generado) y `apps/web/art/` |
 | Objetos, su efecto, sorteos y rutas de la Mochila | Definido en E04 | E04 | `packages/content/src/items-schema.ts`, `packages/contracts/src/items.ts` y `_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/contract.yaml` |
 | Concesiones (`grant_key`) | Definido aquí | E02; usan E04, E05 y E07 | `apps/api/src/features/grants/` |
@@ -829,7 +834,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Columnas, índices y esquemas de petición de cada módulo | Cada épica | Se escribe su `arch-epic` |
 | Tasas, umbrales, tiempos por etapa y cuidados de un Huevo (OQ-5) | E02 | Decidido en el refinamiento de E02 (D-E02-01 a D-E02-09 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Efecto de los Objetos y frecuencia con que se ganan | E04 | Decidido en el refinamiento de E04 (D-E04-01 a D-E04-10 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
-| Número máximo de Carogotchis (OQ-7), rachas y rareza | E05 | Inicio de E05 |
+| Número máximo de Carogotchis (OQ-7), rachas y rareza | E05 | Decidido en el refinamiento de E05 (D-E05-01 a D-E05-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Efecto de la Ayuda y la medicina (OQ-6) y Límites diarios (OQ-8) | E06 | Inicio de E06 |
 | Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Inicio de E07 |
 | Fórmula del ranking (OQ-10) y archivo de Actividad | E08 | Inicio de E08 o D1 en 300 MB |
