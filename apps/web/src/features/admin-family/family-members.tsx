@@ -30,13 +30,13 @@ const NEW_MEMBER = { displayName: '', avatarId: 'avatar-1' } satisfies {
   avatarId: AvatarId;
 };
 
-interface FamilyMembersProps {
+export interface FamilyMembersProps {
   readonly me: Me;
   readonly familyId: string;
   /** Of the screen. Messages about a Member that outlive their form go to the place `familyId`. */
   readonly administration: Administration;
   /** A Member has just been retired: what this person does next. */
-  readonly onRetired: () => void;
+  readonly onRetired: (signal: AbortSignal) => void | Promise<void>;
   /** Beside the name of each Member who is not oneself. */
   readonly aside?: (member: AdminMember, describedBy: string) => ComponentChildren;
 }
@@ -237,7 +237,7 @@ function MemberActions({
       }
       if (signal.aborted) return;
       refresh();
-      onRetired();
+      await onRetired(signal);
     });
 
   return (

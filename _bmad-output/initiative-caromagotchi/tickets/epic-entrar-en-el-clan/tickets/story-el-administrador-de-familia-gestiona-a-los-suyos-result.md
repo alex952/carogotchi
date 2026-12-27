@@ -2,7 +2,7 @@
 title: "El Administrador de Familia gestiona a los suyos"
 ticket: "3"
 status: blocked
-blocked_reason: "slice A converged; slice B not built"
+blocked_reason: "both slices converged; review, QA, simplify and doc drift pending"
 interactive: false
 review: "none"
 baseline_revision: "1f9af95a6146edc03125b961d436c03b4c62f181"
@@ -10,11 +10,54 @@ baseline_revision: "1f9af95a6146edc03125b961d436c03b4c62f181"
 
 # Story 1.3 – build result
 
-Step 3b is built in two slices. This file covers **slice A: adding a Member, renaming one and resetting a PIN** (E01-REQ-63 to 66, 112 and 138, and the part of 67, 68, 134 and 147 that these three commands have). It has converged. **Slice B** (retiring, the list of retired Members, reactivating and the code after a retirement) is not built: its three routes answer `internal` to whoever the policy allows.
+Step 3b is built in two slices and both have converged. **Slice A** is adding a Member, renaming one and resetting a PIN (E01-REQ-63 to 66, 112 and 138, and the part of 67, 68, 134 and 147 that these three commands have). **Slice B** is retiring, the list of retired Members, reactivating and the code after a retirement (the rest).
 
-Contracts commit: `80b364e`. Implementation of slice A: `62f1b42`. Its acceptance tests: `fc2cfd1`. Merge: `0b8aeae`. The fixes of the convergence are the commit after it.
+| | Contracts | Implementation | Acceptance tests | Merge | Convergence |
+|---|---|---|---|---|---|
+| Slice A | `80b364e` | `62f1b42` | `fc2cfd1` | `0b8aeae` | `cd54c0c` |
+| Slice B | `80b364e` | `052d95c` | `8c09444` | `6294a26` | The commit after it |
 
-## Convergence
+## Convergence of slice B
+
+The merge had no conflicts. «First run» is the merge as it came, before any change.
+
+| Gate | First run | Final run, 2026-12-27 |
+|---|---|---|
+| `pnpm lint` | exit 0 | exit 0 |
+| `pnpm typecheck` | exit 0 | exit 0 |
+| `pnpm test`, `packages/contracts` | 135/135 | 135/135 |
+| `pnpm test`, `apps/api` | 2371/2371 | 2373/2373 |
+| `retirement.spec.ts`, built output, empty D1 | 42/44 | 52/52, three times: alone, in the full suite and after it |
+| `pnpm e2e:preview`, empty D1 | not run | 518/518, once |
+| `retirement.spec.ts` and `members.spec.ts` again, without emptying | not run | 110/110 |
+| `pnpm e2e:ci` | not run | 66/66 |
+
+`pnpm e2e` (dev server) was not run in this phase.
+
+One defect of the implementation, the only cause of the two failures (one test, on mobile and desktop):
+
+| Test | Clause | Defect | Fix |
+|---|---|---|---|
+| E01-REQ-70, «a Family without an active code is not asked about it» | Design of the epic, `family_codes.ended_at`: with no active code at the retirement the web does not ask; ruling D2 | `askAboutCode` in `admin-clan-screen.tsx` decided with the list read when the screen opened, so a code annulled since from another phone was still asked about | It reads the Families again after the retirement. If that reading fails, the list on the screen decides |
+
+The browser tests that accepted two answers now accept only the settled one, and there are four new ones: the warning in the clan admin's own Family, somebody already retired, leaving the PIN screen and the empty list.
+
+**Mutations.** 95 changes to the API, one at a time, against `members/` as it came: 88 were caught. 20 changes to the web, against the tightened `retirement.spec.ts`: 19 were caught. Of the eight survivors:
+
+| Change that survived | What now catches it |
+|---|---|
+| Reactivating an id of nobody asks for the PIN before `not_found` (two changes) | `retirement-permissions.test`, new |
+| Reactivating leaves the count, or the wait, of the retired row (two changes) | `reactivate.test`, new |
+| A login counts on a retired Member; a session of a retired Member is still valid | Nothing new: `entry/`, `entry-notices/` and `pin-session/` already do |
+| The name field of a retired Member is always there | `retirement.spec`: the check passed before the list had arrived and now waits for it |
+| Two Members retired at the same instant, in another order | Nothing: no document gives that order |
+
+Left open, because no document decides it. No test asserts any of them:
+
+- The order in the list of two Members retired at the same instant. The code sorts them by name.
+- Where the focus goes after a retirement, when the button that opened the dialog is gone with its Member.
+
+## Convergence of slice A
 
 The merge had no conflicts. «First run» is the merge as it came, before any change.
 
@@ -63,16 +106,37 @@ Left open, because no document decides it. No test asserts any of them:
 | E01-REQ-64 | `renameMember` | `rename`, `permissions`, `races`. Browser: the new name stays after a reload | Pass |
 | E01-REQ-65 | `resetMemberPin`, `replacePin` in `members.ts` | `reset-pin`, `races`. Browser: a blocked profile enters again | Pass |
 | E01-REQ-66 | `manageable` in `http/policy.ts` | `permissions`: every cell of the matrix; `races`: named family admin meanwhile | Pass |
-| E01-REQ-67 | The same rule | `permissions`, `reset-pin`. Browser: Clan (administración). Retiring is slice B | Pass for slice A |
-| E01-REQ-68 | `confirm-dialog.tsx`, `family-members.tsx` | Browser: the ruled sentence, focus on «No», and «No», Esc and Enter send nothing. Retiring is slice B | Pass for slice A |
-| E01-REQ-112 | `memberActive` with the role in `administer` | `races`: whoever acts is retired or loses the role, for the three commands | Pass |
-| E01-REQ-134 | `closeSessionsOf` in the batch | `reset-pin`, `races`. Browser: an open phone goes to the PIN. Retiring and reactivating are slice B | Pass for slice A |
+| E01-REQ-67 | The same rule | `permissions`, `reset-pin`, `retirement-permissions`. Browser: Clan (administración), the clan admin retires | Pass |
+| E01-REQ-68 | `confirm-dialog.tsx`, `family-members.tsx` | Browser: the ruled sentence, focus on «No», and «No», Esc and Enter send nothing, for resetting and for retiring | Pass |
+| E01-REQ-69 | `retireMember`; `retirable` in `http/policy.ts` | `retire`, `retirement-permissions`. Browser: a family admin retires | Pass |
+| E01-REQ-70 | `askAboutCode`, `changeCode` in `admin-clan-screen.tsx` | Browser: both answers, own Family, no active code, only the issuing fails | Pass |
+| E01-REQ-71 | `reactivateMember` | `reactivate`. Browser: «reactivating», with the same role | Pass |
+| E01-REQ-72 | `member.reactivate` and `retiredMembers.list` in `http/policy.ts` | `retirement-permissions`. Browser: no way to the list for a family admin | Pass |
+| E01-REQ-73 | `requirePlace`, `activeMembersBelow` | `reactivate`, `retirement-races`. Browser: a full Family | Pass |
+| E01-REQ-74 | `member_retirements` | `retire`, `reactivate`, `retirement-races` | Pass |
+| E01-REQ-82 | `status` in `listProfiles` and `reservePinAttempt` | `retire`, `retirement-races`, `entry/session-login` | Pass |
+| E01-REQ-105 | `retireMember` | `retire`, `retirement-races` | Pass |
+| E01-REQ-106 | `reactivateMember`, `drawTemporaryPin` | `reactivate`: 100 draws, none weak; stored only as its HMAC. Browser: the Member enters with it | Pass |
+| E01-REQ-107 | `member_retirements_one_open` | `retire`, `retirement-races` | Pass |
+| E01-REQ-108 | `requirePlace`; `retired-members.tsx` | `reactivate`, `retirement-races`. Browser: a taken name | Pass |
+| E01-REQ-109 | `retireMember`, `reactivateMember` | `retire`, `reactivate`, `retirement-races`. Browser: retired or reactivated meanwhile | Pass |
+| E01-REQ-110 | `retirable`, `loadActiveMember` | `retire`, `retirement-permissions` | Pass |
+| E01-REQ-111 | `status` in the lists | `retire`, `entry/profiles`. Browser: gone from the lists and «Elegir perfil» | Pass |
+| E01-REQ-112 | `memberActive` with the role in `administer` | `races`, `retirement-races`: whoever acts is retired or loses the role, for the five commands | Pass |
+| E01-REQ-113 | `listRetiredMembers`; `retired-members.tsx` | `retired-list`, `retirement-permissions`. Browser: «Miembros retirados» | Pass |
+| E01-REQ-114 | `admin-family-screen.tsx` | Browser: a family admin retires, also somebody already retired | Pass |
+| E01-REQ-134 | `closeSessionsOf` in the batch | `reset-pin`, `races`. `retire`, `reactivate`, `retirement-races`. Browser: an open phone goes to the PIN | Pass |
+| E01-REQ-135 | `versionIs`, `activeMembersBelow`, `touchFamily` | `reactivate`, `retirement-races` | Pass |
+| E01-REQ-136 | – | `retirement-races`: a retirement against an entry and two reactivations for one place | Pass |
+| E01-REQ-137 | `closeSessionsOf` | `retire`. Browser: the open device returns to «Elegir perfil» | Pass |
 | E01-REQ-138 | `family-members.tsx` | Browser: the card of another family admin and of the clan admin | Pass |
-| E01-REQ-147 | `administer`, `recordSecurityEvent` | `record`: one event for each command, with ids only, and none without it; nothing in the console. Retiring and reactivating are slice B | Pass for slice A |
+| E01-REQ-140 | `askToReactivate` | Browser: the dialog; «No», Esc and Enter send nothing; asked again with a new name | Pass |
+| E01-REQ-141 | `REFUSALS` in `retired-members.tsx` | Browser: a full Family, a taken name | Pass |
+| E01-REQ-147 | `administer`, `recordSecurityEvent` | `record`: one event for each command, with ids only, and none without it; nothing in the console. `retirement-record`: the same for the other two | Pass |
 
 ## Rulings
 
-The rulings D1 to D7 of the build are the orchestrator's and wait for the review of the product owner. Settled at this convergence:
+The rulings D1 to D7 of the build are the orchestrator's and wait for the review of the product owner. Settled at the convergence of slice A:
 
 - Ruling: several cards can be open at once – no document limits them – one state in `MemberItem`.
 - Ruling: what is wrong with a name is said in the form, and «Hecho» and «No ha podido ser» at the Family – the form is gone when it is done.
@@ -81,10 +145,12 @@ The rulings D1 to D7 of the build are the orchestrator's and wait for the review
 - Ruling: a Member who is gone meanwhile gives «No ha podido ser» and the list is read again – `EXPERIENCE.md`, «Error al actuar».
 - Ruling: `pin_required` comes after `validation_failed`, `unauthenticated`, `forbidden` and `not_found`, and before `family_full` and `name_taken` – the order of a request in the design of the epic.
 
+Settled at the convergence of slice B: the list under «Settled at the convergence of slice B» in `apps/api/test/CONTRACTS-1.3.md`.
+
 ## NOT VERIFIED
 
 - Two phones, by a person, and Safari.
 - A screen reader.
-- Simultaneous additions for the last place on a deployed D1.
+- Simultaneous additions or reactivations for the last place, and retiring against an entry, on a deployed D1.
 - The logs of `preview`.
 - The new screens against `DESIGN.md` and the mockups, beyond the fonts, the figures, the destructive button and the layout at 320 px.

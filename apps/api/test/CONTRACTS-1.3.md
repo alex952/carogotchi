@@ -5,7 +5,7 @@ What the acceptance tests of story 1.3 can use without reading `src`. It adds to
 - **PINNED**: not written in the design in so many words. This file fixes it so that both tracks agree.
 - **PROVISIONAL**: words of the screen that no document gives. They are in `LABELS`; if they change, only that file does.
 
-The six routes are registered with their policy. Those of slice B answer `internal` until they get their logic; `families/unimplemented-routes.test.ts` expects none left.
+The six routes are registered with their policy and have their logic; `families/unimplemented-routes.test.ts` expects none left.
 
 | Slice | Requirements                                                                       | Routes                              |
 | ----- | ---------------------------------------------------------------------------------- | ----------------------------------- |
@@ -144,13 +144,23 @@ Settled at the convergence of slice A:
 - The clan admin is asked «¿Cambiar también el código?», with «Anular y emitir otro» and «Ahora no», unless the Family has no active code (ruled, D2). The first annuls, issues and shows the code as in 1.2. If only the second call fails, the Family has «Emitir código».
 - **Miembros retirados.** A button of Clan (administración) with `aria-expanded` that unfolds the list, after the PIN if it is stale. Each item is a list item with the avatar, the name (a text of its own), the Family, the role in words (ruled), the date as «3 dic», «Código sin cambiar» when `codeAnnulledSince` is false, and «Reactivar».
 - **Reactivate.** «¿Reactivar a {nombre}? Volverá a su familia.», with «Reactivar» and «No»; for a family admin the dialog adds «Volverá como administrador de su familia.» (ruled, D1). Then the temporary PIN, as above.
-- A full Family says «No caben más en la familia» and a taken name «Ese nombre ya está. Pon otro.», with the text box «Nombre»: these two are those of `EXPERIENCE.md`, which wins over the rulings.
+- A full Family says «No caben más en la familia» and a taken name «Ese nombre ya está. Pon otro.», with the text box «Nombre», which is not there before: these two are those of `EXPERIENCE.md`, which wins over the rulings.
 - An open device of a retired Member goes to «Elegir perfil», without them and without «Ha pasado mucho tiempo».
-- The dialogs have two buttons with «No» focused, and give the focus back to what opened them.
+- The dialogs have two buttons with the safe one focused, «No» or «Ahora no». «No» gives the focus back to what opened the dialog.
 - **PINNED**: «Anular y emitir otro» needs no further confirmation and goes to the code of 1.2, with «Copiar».
 - **PINNED**: after «No caben más en la familia» or a `state_changed`, a Member who is still retired is still in the list.
-- **PINNED**: the text box of the new name is in the item of the Member, and a «Reactivar» of that item sends it. It may ask again.
-- Not settled, so the tests accept either: whether the question about the code is a dialog or part of the screen; whether a family admin whose retirement was `state_changed` reads «Hecho» or «Avisa a quien lleva el clan».
+- **PINNED**: the text box of the new name is in the item of the Member, and its button is «Reactivar».
+
+Settled at the convergence of slice B:
+
+- The question about the code is a dialog, with «Ahora no» focused. «Hecho» shows behind it and stays after «Ahora no».
+- In the clan admin's own Family it adds «Es tu familia. Apunta el código nuevo: lo necesitarás para volver a entrar.».
+- Whether the Family has an active code is that of the moment of the retirement, not what the screen read when it opened.
+- Retiring somebody who is already retired is done, with the same next step: «Avisa a quien lleva el clan», or the question about the code.
+- The new name after `name_taken` is asked about again, with that name in the question.
+- Reactivating somebody who is already active says «Hecho», with no PIN, and the list is read again.
+- Leaving «Escribe tu PIN para seguir» without writing it folds the list of retired Members.
+- That list says nothing when it is empty. Its dates have no year.
 
 A name inside a sentence is isolated from its direction, so compare the text of the whole dialog.
 
