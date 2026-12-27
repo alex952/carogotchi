@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadAppConfig } from '../support/seams';
 
-const valid = { PUBLIC_ORIGIN: 'https://caro.example.test', AUTH_PEPPER: '0'.repeat(64) };
+const valid = { PUBLIC_ORIGIN: 'https://olivos.example.test', AUTH_PEPPER: '0'.repeat(64) };
 
 describe('AppConfig', () => {
   it('E01-REQ-122: builds from a complete environment', () => {

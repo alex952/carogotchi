@@ -9,6 +9,9 @@ Written from the requirements, without reading the implementation.
 - `entry-notices/` holds the tests of story 1.7. Its contracts are in [CONTRACTS-1.7.md](./CONTRACTS-1.7.md) and its helpers in `support/entry-notices.ts`.
 - The browser tests of story 1.7 are in `e2e/specs/entry-notices.spec.ts`, with their checks in
   `e2e/support/entry-notices.ts`. `node/weak-pin-single-rule.test.ts` looks for a second list.
+- `clan-name/` holds the tests of story 1.8. Its contracts are in [CONTRACTS-1.8.md](./CONTRACTS-1.8.md).
+  `support/invented-names.ts` gives the API tests their one set of invented names, and
+  `node/no-built-in-names.test.ts` scans the tracked files for the names that used to be built in.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
@@ -114,3 +117,19 @@ Written from the requirements, without reading the implementation.
 | E01-REQ-161, sessions closed by a role change, the Family or the fifth failure | 1.2, 1.3 | Only the deleted row they leave is tested      |
 | E01-REQ-161, a session deleted by the weekly clean-up                          | 1.6      | Only the deleted row it leaves is tested       |
 | E01-REQ-159, 160 on screens after Casa                                         | 1.2      | Those screens do not exist yet                 |
+
+## Deferred to a later story – story 1.8
+
+| Requirement or behaviour                                       | Story | Reason                                                      |
+| -------------------------------------------------------------- | ----- | ----------------------------------------------------------- |
+| E01-REQ-164, the name of the Clan on a screen                  | 1.2   | No screen built so far names the Clan; tested through `Me`  |
+| E01-REQ-167, a long name wraps onto a second line, not clipped | 1.2   | No screen built so far shows the name of a Clan or a Family |
+| E01-REQ-166, the name of a Carogotchi through a route          | E02   | No route takes one yet; only the shared schema is tested    |
+| E01-REQ-166, the other routes that take a Family or Clan name  | 1.2   | Only the bootstrap takes one today                          |
+
+## Not automatable locally – story 1.8
+
+| Requirement | What a person must check                                                   | Reason                                                                                     |
+| ----------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| E01-REQ-165 | No other built-in name of a Clan or a Family is in the sources or the diff | A test only knows the earlier names; two different names answered unchanged cover the rest |
+| E01-REQ-165 | Seed data, tests and examples use invented names only                      | A test cannot tell an invented name from a real one                                        |

@@ -2,6 +2,7 @@
 import { expect } from 'vitest';
 import { operatorHeaders } from './app';
 import { type Browser, DEVICE, newBrowser, SESSION } from './browser';
+import { INVENTED_CLAN_NAME, INVENTED_FAMILY_NAMES } from './invented-names';
 import {
   seedClan,
   seedDevicePass,
@@ -28,8 +29,8 @@ export const AN_UNKNOWN_ID = '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11';
 
 export async function seedWorld() {
   const clan = await seedClan();
-  const familyA = await seedFamily(clan.id, 'Caro Uno');
-  const familyB = await seedFamily(clan.id, 'Caro Dos');
+  const familyA = await seedFamily(clan.id, INVENTED_FAMILY_NAMES[0]);
+  const familyB = await seedFamily(clan.id, INVENTED_FAMILY_NAMES[1]);
   const codeA = await seedFamilyCode(familyA.id, CODE_A);
   const codeB = await seedFamilyCode(familyB.id, CODE_B);
   const admin = await seedMember(familyA.id, { name: 'Alba', role: 'clan_admin' });
@@ -70,7 +71,8 @@ export const login = (browser: Browser, memberId: string, pin: string) =>
   browser.post('/api/session/login', { memberId, pin });
 
 export const BOOTSTRAP = {
-  familyName: 'Caro Uno',
+  clanName: INVENTED_CLAN_NAME,
+  familyName: INVENTED_FAMILY_NAMES[0],
   adminDisplayName: 'Alba',
   adminAvatarId: 'avatar-1',
 } as const;
