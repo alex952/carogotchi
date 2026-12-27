@@ -20,6 +20,11 @@ describe('rebase (E02-REQ-21)', () => {
     expect(rebase(deepFreeze(egg()), DELTA)).toEqual({ ...egg(), lastUpdatedAt: L + DELTA });
   });
 
+  it('moves an instant of 0 like any other: only null is no instant', () => {
+    const start = baby({ lastWarmedAt: 0, wellbeing: 'sad', sadSince: 0, food: 7 });
+    expect(rebase(start, DELTA)).toMatchObject({ lastWarmedAt: DELTA, sadSince: DELTA });
+  });
+
   it('F: retiring at L + 90 s and coming back 10 days later decays as if no time had passed', () => {
     const retired = run(baby(), at(0, 90_000)).state;
     expect(statsOf(retired)).toEqual(stats(7197, 7198, 7197, 7198));

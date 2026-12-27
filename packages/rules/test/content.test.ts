@@ -36,6 +36,14 @@ describe('care.json (E02-REQ-22)', () => {
     ['a text for a number', ['sickAfterSadMinutes'], '1440'],
     ['a negative effect', ['actions', 'play', 'energyCost'], -1],
     ['a fractional effect', ['actions', 'clean', 'hygiene'], 0.5],
+    ['an unknown key in clean', ['actions', 'clean', 'extra'], 1],
+    ['an unknown key in play', ['actions', 'play', 'extra'], 1],
+    ['an unknown key in heal', ['actions', 'heal', 'extra'], 1],
+    ['a fractional wait to fall ill', ['sickAfterSadMinutes'], 1440.5],
+    ['a negative wait to fall ill', ['sickAfterSadMinutes'], -1440],
+    ['a missing daily limit', ['dailyCommandMax'], undefined],
+    ['a fractional daily limit', ['dailyCommandMax'], 400.5],
+    ['a negative daily limit', ['dailyCommandMax'], -400],
   ])('rejects %s', (_name, path, value) => {
     expect(careSchema.safeParse(broken(care, path, value)).success).toBe(false);
   });
@@ -76,6 +84,14 @@ describe('species/*.json (E02-REQ-22, E02-REQ-23)', () => {
     ['a negative interval', ['egg', 'warmIntervalMinutes'], -1],
     ['a fractional warmth', ['egg', 'warmthToHatch'], 4.5],
     ['a negative newborn stat', ['hatch', 'energy'], -1],
+    ['an unknown key in the egg', ['egg', 'extra'], 1],
+    ['an unknown stage', ['stages', 'elder'], musguin.stages.adult],
+    ['an unknown key in a stage', ['stages', 'adult', 'extra'], 1],
+    ['an unknown key asleep', ['stages', 'baby', 'asleep', 'energy'], 1],
+    ['a fractional energy gain', ['stages', 'adult', 'asleep', 'energyGain'], 0.5],
+    ['a fractional interval', ['egg', 'warmIntervalMinutes'], 0.5],
+    ['negative minutes to evolve', ['stages', 'baby', 'minutesWellToEvolve'], -1],
+    ['fractional minutes to evolve', ['stages', 'baby', 'minutesWellToEvolve'], 4320.5],
   ])('rejects %s', (_name, path, value) => {
     expect(speciesSchema.safeParse(broken(musguin, path, value)).success).toBe(false);
   });

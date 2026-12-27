@@ -330,6 +330,38 @@ describe('advance: wellbeing', () => {
     expect(result.transitions).toEqual([sick(440)]);
   });
 
+  it.each([1, 30_000, MINUTE - 1])(
+    'E02-REQ-10: counts the 1440 minutes in milliseconds, with sadSince %i ms off the minute',
+    (ms) => {
+      // Cleanliness gets low in minute 1439, so that minute is worked out by itself.
+      const start = baby({
+        ...stats(100, 1440 + 2 * 1439, 7200, 7200),
+        wellbeing: 'sad',
+        sadSince: at(-1, ms),
+      });
+      expect(run(start, at(1439)).state).toMatchObject({ wellbeing: 'sad', hygiene: 1440 });
+      expect(run(start, at(3000)).transitions).toEqual([sick(1440)]);
+    },
+  );
+
+  it('E02-REQ-11: a sleeper with exactly 1440 of energy is well one minute later', () => {
+    const start = baby({
+      ...stats(5000, 5000, 5000, 1440),
+      asleep: true,
+      wellbeing: 'sad',
+      sadSince: at(-44),
+    });
+    const { state } = run(start, at(100));
+    expect(state).toMatchObject({ wellbeing: 'well', sadSince: null, growthMinutes: 100 });
+  });
+
+  it('E02-REQ-08: with 7199 of energy it is still asleep, also in the minute it turns sad', () => {
+    const start = baby({ ...stats(1441, 5000, 5000, 7189), asleep: true });
+    const result = run(start, at(1));
+    expect(result.state).toMatchObject({ energy: 7199, asleep: true, wellbeing: 'sad' });
+    expect(run(start, at(2)).state).toMatchObject({ energy: 7200, asleep: false });
+  });
+
   it('E02-REQ-12: a sick one with no stat low stays sick', () => {
     const result = run(baby({ wellbeing: 'sick', growthMinutes: 7 }), at(100));
     expect(result.state).toMatchObject({ wellbeing: 'sick', sadSince: null, growthMinutes: 7 });

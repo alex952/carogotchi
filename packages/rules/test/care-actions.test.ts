@@ -75,6 +75,14 @@ describe('E: healing and feeding (E02-REQ-19)', () => {
     expect(state).toMatchObject({ asleep: true, wellbeing: 'well', sadSince: null });
   });
 
+  it('E02-REQ-07: heal never leaves a stat over the scale, whatever its figure', () => {
+    const rules = { ...care, actions: { ...care.actions, heal: { floor: 9000 } } };
+    expect(applyCare(lost, 'heal', { by: 'owner', now: L }, musguin, rules)).toMatchObject({
+      ok: true,
+      state: stats(7200, 7200, 7200, 7200),
+    });
+  });
+
   it.each([
     ['now after lastUpdatedAt', at(0, 30_000), at(0, 30_000)],
     ['now before lastUpdatedAt', at(-10), L],
@@ -343,6 +351,17 @@ describe('hatch (E02-REQ-15)', () => {
     const result = hatch(deepFreeze(ready), at(500), musguin, care);
     expect(result).toEqual({ ok: true, state: { ...ready, ...born } });
     if (result.ok) expect(metersOf(result.state, care)).toEqual(stats(3, 4, 4, 5));
+  });
+
+  it('is born awake, well and with no growth, whatever the egg brought', () => {
+    const odd = {
+      ...ready,
+      asleep: true,
+      wellbeing: 'sad',
+      sadSince: L,
+      growthMinutes: 7,
+    } as const;
+    expect(hatch(odd, L, musguin, care)).toEqual({ ok: true, state: { ...ready, ...born } });
   });
 
   it('takes the stats of the Species it receives', () => {
