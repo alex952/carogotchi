@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.0
+version: 1.5.3
 category: delivery
 status: final
 created: "2026-12-26"
@@ -115,7 +115,7 @@ flowchart TD
 | `grants` | Concesiones de Huevos y Objetos | E02 |
 | `activity` | Actividad y marca de «visto» | E02 (la marca, E08) |
 | `items` | Objetos y su cantidad por Miembro | E04 |
-| `collection` | Carodex y rachas | E05 |
+| `collection` | Rachas y consultas del Carodex (vista derivada de `carogotchis`) | E05 |
 | `usage` | Uso diario (`daily_usage`) | E02 (tope de comandos); lo usan E06 y E07 |
 | `social` | Interacciones, visitas y Límites diarios sobre `daily_usage` | E06 |
 | `friendship` | Amistad y sus hitos | E07 |
@@ -171,6 +171,8 @@ rebase(state, deltaMs): state                               // solo al reactivar
 ```
 
 **Enmienda de E02** ([«Reglas de tiempo y decaimiento» de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#reglas-de-tiempo-y-decaimiento)): las firmas reciben además las reglas globales de cuidado y el instante; `advance` informa `hatchReady` y `evolveReady`, y `rules` exporta también `hatch`, `evolve`, `availableActions`, `metersOf` y `transitionId`. Los minutos completos se cuentan desde `last_updated_at`, no desde una rejilla absoluta.
+
+**Enmienda de E04** ([AD-63 de `arch-epic-objetos-y-mochila`](../tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/arch-epic-objetos-y-mochila.md#invariants-and-decisions)): la semilla llega por el puerto `Seed { next(): number }` (entero sin signo de 32 bits), leído una vez por petición y reutilizado en los reintentos. Todo sorteo usa la función pura `pick` de `packages/rules/src/pick.ts`; cada sorteo de una petición consume la semilla actual y la avanza con `nextSeed`, en el orden fijo Objeto del primer cuidado del día, Objeto del primer juego del día, Objeto de hito y Huevo, y un sorteo que no ocurre no la avanza. `applyCare` recibe el Objeto en su contexto.
 
 ### AD-3 – Decaimiento perezoso sin escrituras de lectura
 
@@ -254,6 +256,8 @@ sequenceDiagram
   - Una pareja de Carogotchis tiene una sola fila de Amistad, con los dos ids en orden ascendente, `CHECK (a < b)` y clave única.
   - El comando que cruza el hito concede los huevos de los dos dueños en su mismo lote (A-11 del PRD).
   - El comando comprueba que los dueños son de Familias distintas antes de conceder un huevo de amistad.
+
+**Enmienda de E05** ([AD-70 a AD-75 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): un Miembro tiene como mucho 3 Carogotchis «en casa», Huevos incluidos; los demás descansan congelados. Todo Huevo posterior a la adopción se concede como fila `pending` en `grants` y su dueño lo trae a casa cuando tiene sitio. Solo descansan los adultos y siempre queda en casa al menos uno que no sea Huevo. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E05-01, D-E05-07 y D-E05-11).**
 
 ### AD-8 – Actividad como registro que solo crece
 
@@ -435,6 +439,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 - **Rule:** La web es una aplicación de una página con Preact y TypeScript. La escena son elementos del DOM con hojas de sprites PNG, animadas con CSS `steps()`, escala entera e `image-rendering: pixelated`. Un componente `Sprite` lee el formato fijado en [DESIGN.md](../ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi) y es el único que anima. No hay motor de juego, `<canvas>`, librería de componentes ni almacén global: cada pantalla usa el cliente de API compartido.
 - **Why:** se ve una sola mascota animada, o dos en una Cita. La base compilada con Preact y `preact-iso` ocupó 7,7 kB comprimidos en la prueba. React no aporta nada que falte aquí; Svelte añade un lenguaje y un compilador propios; sin framework, los formularios de E01 y las listas de E08 cuestan más de mantener.
 
+**Enmienda de E03** ([AD-50 a AD-56 de `arch-epic-escena-pixel-art`](../tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/arch-epic-escena-pixel-art.md#invariants-and-decisions)): las hojas PNG no se dibujan a mano. La fuente son mapas de píxeles en texto bajo `apps/web/art/`; un generador determinista (`pnpm art:build`) produce las hojas, `manifest.ts` y `sprites.css`, que se confirman en git, y `pnpm art:check` falla en CI si no coinciden con su fuente o incumplen las reglas de dibujo. Cada Especie es un cuerpo base por etapa y los fotogramas se componen con piezas compartidas. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E03-01 y D-E03-03).**
+
 ### AD-18 – Costuras para instalar y para jugar en directo
 
 - **Binds:** E01, E02, E07, E09, E10
@@ -493,6 +499,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 - **Why:** con `last_updated_at + Δ`, el tiempo pendiente al reactivar es el mismo que había al retirar, menos de un minuto. Así `advance` sigue siendo la única regla de tiempo y no necesita conocer las retiradas (INV-9). Guardar las transiciones al retirar evita que cambien de fecha después. Un PIN temporal cuesta lo mismo que un alta y deja sin valor un PIN que otros pudieran conocer.
 - **Reparto:** E01 crea los dos comandos, los periodos y las guardas. E02 añade al lote los pasos de `care` y E05 el de la racha, con sentencias que construye cada módulo dueño.
 
+**Enmienda de E05** ([AD-70 y AD-71 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): el descanso de un Carogotchi reutiliza esta congelación. Mientras descansa, su instante efectivo es `rested_at`; al volver a casa se le aplica `rebase` con el tiempo descansado. La reactivación de un Miembro desplaza también `rested_at`, para que el desplazamiento total sea exactamente el tiempo congelado.
+
 **Enmienda de E01** ([«Open questions» de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#open-questions), resuelta por el product owner): «ya retirado» responde `state_changed` solo a quien puede gestionar al Miembro; los demás reciben `not_found`.
 
 ### AD-21 – AWS como alojamiento de reserva
@@ -538,6 +546,7 @@ Un corte puntual de Cloudflare no es motivo: migrar tarda más que casi cualquie
 | Funciones JSON en SQL | Columna propia para todo dato que se filtra o agrupa; el resto se lee en código |
 | Tipado flexible | Tablas `STRICT`; los instantes usan `INTEGER` de 64 bits, que pasa a `BIGINT` |
 | `COLLATE NOCASE`, `LIKE` sin distinguir mayúsculas | Columna normalizada por el servidor |
+| `SET col = col + 1` dentro de `ON CONFLICT … DO UPDATE` | Columna calificada con su tabla (`SET count = daily_usage.count + 1`): sin calificar es ambigua en PostgreSQL |
 | `PRAGMA`, tablas virtuales, FTS, `ATTACH`, tablas temporales | No se usan; las tablas virtuales impiden además exportar D1 |
 | `GROUP BY` con columnas sin agrupar | Agregados explícitos |
 | Disparadores | Solo los de `activity` (AD-8), en un archivo de migración propio marcado como específico de SQLite |
@@ -639,10 +648,12 @@ caromagotchi/
       src/app/             rutas, cliente de API y componentes comunes
       src/features/        pantallas por capacidad
       src/scene/           Sprite y escena
-      public/sprites/      {species}-{stage}.png
+      art/                 mapas de píxeles en texto: species/, faces, layers/ (E03)
+      scripts/             build-art.ts: genera hojas, manifest.ts y sprites.css (E03)
+      public/sprites/      {species}-{stage}.png, generadas y confirmadas
   packages/
     rules/                 funciones puras
-    content/               species/, items/, limits.json
+    content/               species/, care.json, clan.json, items.json, drops.json, limits.json
     contracts/             esquemas Zod
   e2e/                     recorrido de humo
   .github/workflows/       ci, deploy y backup
@@ -669,7 +680,7 @@ erDiagram
     CAROGOTCHI |o--o{ ACTIVITY : protagoniza
 ```
 
-*Solo nombres y relaciones. Cada épica define sus columnas. Una Interacción es una fila de Actividad, no una tabla aparte.*
+*Solo nombres y relaciones. Cada épica define sus columnas. Una Interacción es una fila de Actividad, no una tabla aparte. CARODEX_ENTRY es una relación derivada, no una tabla: una Especie está descubierta por un Miembro si alguno de sus Carogotchis de esa Especie ha nacido (E05).*
 
 **Despliegue principal en Cloudflare**
 
@@ -793,8 +804,9 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Catálogo de Actividad | Tipos aquí; `payload` en cada épica | E02 | `packages/contracts/src/activity.ts` |
 | Consultas de métricas | Nombres y cálculo aquí | E02; amplían E05, E06 y E07 | `apps/api/src/features/metrics/` |
 | Esquema de Especies | Reglas aquí; amplía E05 | E02 | `packages/content/src/species-schema.ts` |
-| Formato de hoja de sprites | Definido en [DESIGN.md](../ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi) | E03 | `apps/web/src/scene/sprite.tsx` |
-| Objetos y su efecto | Pendiente | E04 | `packages/content/src/items-schema.ts` |
+| Descanso, Huevos pendientes, rachas y Carodex | Definido en E05 | E05 | `packages/contracts/src/collection.ts` y `_bmad-output/initiative-caromagotchi/tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/contract.yaml` |
+| Formato de hoja de sprites y de sus fuentes en texto | Definido en [DESIGN.md](../ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi) y en el diseño de E03 | E03 | `apps/web/src/scene/sprite.tsx`, `apps/web/src/scene/manifest.ts` (generado) y `apps/web/art/` |
+| Objetos, su efecto, sorteos y rutas de la Mochila | Definido en E04 | E04 | `packages/content/src/items-schema.ts`, `packages/contracts/src/items.ts` y `_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/contract.yaml` |
 | Concesiones (`grant_key`) | Definido aquí | E02; usan E04, E05 y E07 | `apps/api/src/features/grants/` |
 | Interacciones y Límites diarios | Reglas aquí; valores en E06 | E06 | `packages/contracts/src/interactions.ts` |
 | Progresión de Amistad | Reglas aquí; valores en E07 | E07 | `packages/rules/src/friendship.ts` |
@@ -821,8 +833,8 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 |---|---|---|
 | Columnas, índices y esquemas de petición de cada módulo | Cada épica | Se escribe su `arch-epic` |
 | Tasas, umbrales, tiempos por etapa y cuidados de un Huevo (OQ-5) | E02 | Decidido en el refinamiento de E02 (D-E02-01 a D-E02-09 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
-| Efecto de los Objetos y frecuencia con que se ganan | E04 | Inicio de E04 |
-| Número máximo de Carogotchis (OQ-7), rachas y rareza | E05 | Inicio de E05 |
+| Efecto de los Objetos y frecuencia con que se ganan | E04 | Decidido en el refinamiento de E04 (D-E04-01 a D-E04-10 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
+| Número máximo de Carogotchis (OQ-7), rachas y rareza | E05 | Decidido en el refinamiento de E05 (D-E05-01 a D-E05-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Efecto de la Ayuda y la medicina (OQ-6) y Límites diarios (OQ-8) | E06 | Inicio de E06 |
 | Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Inicio de E07 |
 | Fórmula del ranking (OQ-10) y archivo de Actividad | E08 | Inicio de E08 o D1 en 300 MB |
