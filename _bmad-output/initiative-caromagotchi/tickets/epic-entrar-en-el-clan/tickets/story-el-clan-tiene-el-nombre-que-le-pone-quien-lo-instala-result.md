@@ -1,8 +1,8 @@
 ---
 title: "El Clan tiene el nombre que le pone quien lo instala"
 ticket: "8"
-status: blocked
-blocked_reason: "Implemented, awaiting convergence with the test track: 26 API tests, and on an empty database 226 browser tests, still bootstrap the Clan without clanName or assert the behaviour that this story replaces."
+status: built
+blocked_reason: ""
 interactive: false
 review: "none"
 baseline_revision: "a28597ced89e04dce1e05186e6ce70076a6f6823"
@@ -10,60 +10,43 @@ baseline_revision: "a28597ced89e04dce1e05186e6ce70076a6f6823"
 
 # Story 1.8 – build result
 
-The six requirements are implemented. The method has no status for «implemented, awaiting convergence», so this file says `blocked`. Nothing else blocks the story.
+The six requirements are implemented and the two tracks have converged: every gate passes and no test is left undecided.
 
-Contracts commit: `2beb5a7`. Implementation: the commit that adds this file.
+Contracts commit: `2beb5a7`. Implementation: `29f016a`. Acceptance tests: `33fb45d`, merged in `432c0f4`. Convergence: the commit after the merge.
 
-## Gates before convergence, 2026-12-27
+Phase 3 of `docs/process/epic-loop.md` is complete. This convergence did not run the code review and simplification (phase 5) or the documentation drift check (phase 6).
 
-| Gate | Result |
-|---|---|
-| `pnpm lint` | exit 0 |
-| `pnpm typecheck` | exit 0 |
-| `pnpm test` | `packages/contracts` 26/26; `apps/api` 775/801, 26 expected failures |
-| `pnpm e2e` | 248/248 on the local database, which already had a Clan |
-| `pnpm e2e:preview` | 248/248 on the same database |
-| `pnpm e2e:preview` on an empty database, in a throwaway copy of the worktree | 22/248, 226 expected failures |
+## Gates after convergence, 2026-12-27
 
-CI starts from an empty database, so its browser gates fail until convergence.
-
-### Failing API tests
-
-With a temporary `.default('Los Olivos')` on `clanName`, only two tests fail: «without a Clan name is refused and creates nothing» of `clan.unit.test.ts`, which is right to, and «creates the Clan, the first Family, its code and the clan admin», which asserts the built-in name. So the missing `clanName` explains the other 25.
-
-All files are under `apps/api/test/`.
-
-| File | Tests | Why it is expected |
+| Gate | First run, on the merge commit | Final |
 |---|---|---|
-| `entry/operator-bootstrap.test.ts` | «E01-REQ-07: creates the Clan, the first Family, its code and the clan admin» | `BOOTSTRAP` of `support/world.ts` has no `clanName`; it also asserts the stored name `Caro` |
-| Same | «E01-REQ-22: the issued code is stored only as its HMAC», «E01-REQ-27: the temporary PIN …», «E01-REQ-07, E01-REQ-19, E01-REQ-24: the issued credentials …», «E01-REQ-07: stores the normalised names», «E01-REQ-08: a second bootstrap …», «E01-REQ-08: of two simultaneous bootstraps …» | Bootstrap without `clanName`: 422 |
-| Same | «rejects an empty object …» | Expects three missing fields; there are four |
-| Same | The 9 other «rejects …» cases: a Family name of 25 characters, a symbol, a tab, the four invisible names, an unknown avatar and an unknown field (the case of a body that is not an object passes) | The body lacks `clanName`, so `details.fields` also names it |
-| `entry/operator-secret.test.ts` | «is accepted in any case», «the Clan cannot be started by an app without a secret …» | Bootstrap without `clanName` |
-| `entry/stored-secrets.test.ts` | «holds no code, PIN or token in clear», «holds neither the pepper nor the operator secret» | Same |
-| `pin-session/security-log.test.ts` | «the bootstrap records clan_bootstrapped …», «a refused operator command records nothing», «a bootstrap whose event cannot be saved creates nothing» | Same |
-| `pin-session/weak-pin.test.ts` | «the bootstrap never issues a weak one» | Same |
-| `node/seed-invented.test.ts` | «adds invented Families and Members to the Clan …» | Its own bootstrap body has no `clanName` |
+| `pnpm lint` | exit 0 | exit 0 |
+| `pnpm typecheck` | failed: `test/support/invented-names.ts` imported a deleted module | exit 0 |
+| `pnpm test` | `packages/contracts` 26/26; `apps/api` 290/290, with 30 of 56 files failing to load | `packages/contracts` 26/26; `apps/api` 862/862 |
+| `pnpm e2e` | 248/248 | 248/248 |
+| `pnpm e2e:preview` | 248/248 | 248/248 |
 
-### Failing browser tests, on an empty database
+Each browser run started from an empty local D1 (`.github/scripts/empty-d1.sh --local`, then `pnpm db:migrate`).
 
-All 226 fail with `validation_failed`, `fields: ["clanName"]`, from the bootstrap of `freshClanAdmin` in `e2e/support/clan.ts`. With the temporary default, 248/248 pass.
+## Convergence
 
-| File | Failures, per project (mobile and desktop) |
-|---|---|
-| `e2e/specs/entry-notices.spec.ts` | 61, all of the file |
-| `e2e/specs/pin-session.spec.ts` | 27, all of the file |
-| `e2e/specs/entry.spec.ts` | 25; the six of «screens that need no Clan» pass |
+- One failure, on the test side: `apps/api/test/support/invented-names.ts` re-exported `apps/api/scripts/invented-names.ts`, which the implementation had deleted. The support file now defines the names itself. No assertion changed.
+- `apps/api/test/CONTRACTS-1.8.md` and a comment of `e2e/support/invented-names.ts` no longer point at the deleted module or describe the contracts commit as the current state.
+- No implementation defect was found.
+
+## Mutations
+
+Twenty mutations of the implementation, in a throwaway clone. Each was caught by at least one test: `clanName` optional with a built-in default (the scan and behavioural tests both fail with `Caro`, behavioural ones alone with another name), unvalidated, accepting null and empty, checked after `state_changed`, stored raw or altered, a constant in the answer of bootstrap, login or `Me`, a rescue or a second bootstrap that overwrites it, each length limit moved by one, each field with the other rule and invisible code points accepted. No test was added.
 
 ## Verification & AC Proof
 
 | ID | Implementation | Evidence | Result |
 |---|---|---|---|
-| E01-REQ-162 | `bootstrapClan` in `apps/api/src/features/clan/operator.ts` | `clan.unit`: « Los   Olivos » is answered, stored and said by `Me` as «Los Olivos» | Pass |
-| E01-REQ-163 | `bootstrapRequestSchema` in `packages/contracts/src/clan.ts` | `clan.unit`: without a name and with 25 characters, `validation_failed` on `clanName` and no Clan or Family. `clan.unit` of contracts. Both failed before the change | Pass |
+| E01-REQ-162 | `bootstrapClan` in `apps/api/src/features/clan/operator.ts` | `clan-name/bootstrap-clan-name.test.ts` and `clan.unit`: « Los   Olivos » is answered, stored and said by `Me` as «Los Olivos» | Pass |
+| E01-REQ-163 | `bootstrapRequestSchema` in `packages/contracts/src/clan.ts` | `clan-name/bootstrap-clan-name.test.ts`: every invalid form answers `validation_failed` on `clanName` and creates nothing, also on a Clan already started. `clan.unit` of the API and of contracts | Pass |
 | E01-REQ-164 | `Me.clanName` from `clans.name` (`entry.ts`) | `clan.unit`, as for E01-REQ-162. No screen names the Clan | Pass. The screens are checked in story 1.2 |
-| E01-REQ-165 | The built-in constant is gone | No whole word `Caro`, in any case, in `apps/*/src`, `packages/*/src` or `apps/api/scripts`. The seeding script keeps its own invented names | Pass in the implementation track. The tests are swept by the test track |
-| E01-REQ-166 | `groupNameSchema` and `displayNameSchema` | `clan.unit` of contracts: 12/13 and 24/25, normalisation and rejected characters | Pass |
+| E01-REQ-165 | The built-in constant is gone | No whole word `Caro`, in any case, in `apps/*/src`, `packages/*/src` or `apps/api/scripts`. The seeding script keeps its own invented names | Pass. `node/no-built-in-names.test.ts` scans the tracked files of `apps/`, `packages/` and `e2e/`. It matches whole words only, a limit that is accepted |
+| E01-REQ-166 | `groupNameSchema` and `displayNameSchema` | `clan-name/name-lengths.test.ts` and `clan.unit` of contracts: 12/13 and 24/25, normalisation and rejected characters | Pass |
 | E01-REQ-167 | No change: `h1` and `.title` of `styles.css` | Static page with the built CSS and fonts at 360 and 320 px, with 24-character names with and without spaces, in a screen title, a header row beside an avatar and a button and a profile tile: no clipping and no horizontal scroll | Pass. No screen shows these names yet |
 | INV-1 | `clanName` only in `Me` and in the operator's answer | `meSchema` and `bootstrapResponseSchema` are the only responses with it | Pass |
 | INV-10 | `Me` reads the stored row | As above | Pass |
@@ -76,21 +59,21 @@ All 226 fail with `validation_failed`, `fields: ["clanName"]`, from the bootstra
 ## For story 1.2
 
 - A name of 24 characters does not always need two lines: a narrow one fits in one at 360 px.
-- In the two-column tile of «Elegir perfil», which shows Member names of at most 12 today, 24 characters take up to four lines. A list of Families in that layout would not meet «a second line».
+- In the two-column profile tile of «Elegir perfil», a name of 24 characters takes up to four lines. That tile shows Member names today, of at most 12, so there is nothing to fix now. A list of Families in that layout would not meet «a second line».
+- E01-REQ-167 and the screen part of E01-REQ-164 are checked there.
 
 ## NOT VERIFIED
 
-- Convergence with the acceptance tests of the test track.
 - A phone on `preview`.
 - Long names on real screens, which arrive with story 1.2, and with text at 200 %.
 
 ## Human steps
 
-After convergence. The commands are in `docs/process/pasos-humanos.md`, story 1.5.
+The commands are in `docs/process/pasos-humanos.md`, story 1.5.
 
 1. Push and wait for the `preview` job. The push empties the D1 of `preview`.
 2. Set a new `OPERATOR_TOKEN` on `preview`.
-3. Start the Clan with an invented `clanName`.
+3. Start the Clan on `preview` with an invented `clanName`.
 4. Seed the invented data.
 5. Delete `OPERATOR_TOKEN` and check the 404.
 6. On a phone, enter the game.
