@@ -129,6 +129,8 @@ Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tic
 
 Los pasos 1 a 3 van en este orden y en la misma terminal; el push vacía la D1 de `preview`. En los móviles se usan solo datos inventados. Las decisiones y preguntas de los pasos 9 y 10 están en `_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md`, «Open Questions».
 
+Comprobación automática en `preview` del 2026-12-27, con un navegador en modo móvil (Chromium y WebKit, 360×740 con táctil) sobre el commit `1f61485`: entrada con código y PIN temporal, «Soy nuevo» desde un segundo dispositivo, «Yo», «Salir», «Otra familia», aviso de PIN de administración, crear Familia con el código mostrado una vez, nombrar y quitar administrador, «Emitir otro», «Anular», «Cerrar sesiones», cambio de nombre del Clan, rechazo del código reemplazado y del anulado, rechazo de quien no administra y el botón «Adelante» tras «Cambiar PIN». Todo pasó. Las dos cookies `__Host-` llevan `HttpOnly`, `Secure` y `SameSite=Strict`; no hay cabecera HSTS; el token de operador se borró y sus rutas responden 404. No sustituye a los pasos en móviles reales, Safari y lector de pantalla de esta tabla. El product owner dio la historia por buena el 2026-12-27 y autorizó fusionar la pull request #2.
+
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
 | 1. Hacer el push y esperar a que termine el job `preview` | GitHub Actions | El despliegue de la historia | pendiente |
