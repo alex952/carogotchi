@@ -1,4 +1,5 @@
 import type { Profile } from '@caromagotchi/contracts/auth';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { ConfirmDialog } from '../../app/confirm-dialog';
@@ -9,9 +10,8 @@ import { releaseDevicePass } from './entry-api';
 
 interface ProfilesScreenProps {
   readonly profiles: readonly Profile[];
-  /** «Otra familia» waits for its confirmation. */
-  readonly confirming: boolean;
-  readonly onConfirming: (confirming: boolean) => void;
+  /** What back closes before it leaves the screen, while there is something. */
+  readonly onCover: (close: (() => void) | undefined) => void;
   readonly onPick: (profile: Profile) => void;
   readonly onNew: () => void;
   /** This browser no longer has access to the Family. */
@@ -20,12 +20,17 @@ interface ProfilesScreenProps {
 
 export function ProfilesScreen({
   profiles,
-  confirming,
-  onConfirming,
+  onCover,
   onPick,
   onNew,
   onReleased,
 }: ProfilesScreenProps) {
+  const [confirming, setConfirming] = useState(false);
+  useLayoutEffect(() => {
+    if (!confirming) return;
+    onCover(() => setConfirming(false));
+    return () => onCover(undefined);
+  }, [confirming, onCover]);
   const { busy, slow, failed, error, run, retry } = useAction();
   const release = async () => {
     await releaseDevicePass();
@@ -46,7 +51,7 @@ export function ProfilesScreen({
       <Button variant="primary" disabled={busy} onClick={onNew}>
         Soy nuevo
       </Button>
-      <Button disabled={busy} onClick={() => onConfirming(true)}>
+      <Button disabled={busy} onClick={() => setConfirming(true)}>
         Otra familia
       </Button>
       <Notice reveal={failed && 'failed'}>
@@ -59,10 +64,10 @@ export function ProfilesScreen({
           question="¿Entrar con otra familia?"
           yes="Sí"
           onYes={() => {
-            onConfirming(false);
+            setConfirming(false);
             run(release);
           }}
-          onNo={() => onConfirming(false)}
+          onNo={() => setConfirming(false)}
         />
       )}
     </Screen>

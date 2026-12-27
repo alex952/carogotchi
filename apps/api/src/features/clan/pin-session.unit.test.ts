@@ -289,7 +289,7 @@ describe('to administer', () => {
   });
 });
 
-it('the operator leaves one event for each command, also when it issues a code', async () => {
+it('the operator leaves an event for each thing done, and none for what is refused', async () => {
   const operator = newBrowser();
   const clan = await (await bootstrap(operator)).json<BootstrapResponse>();
   operator.app.clock.advance(1);
@@ -301,6 +301,7 @@ it('the operator leaves one event for each command, also when it issues a code',
   expect(await securityEvents()).toEqual([
     { id, type: 'clan_bootstrapped', ...ids, occurred_at: TEST_NOW },
     { id, type: 'clan_admin_pin_reset', ...ids, occurred_at: TEST_NOW + 1 },
+    { id, type: 'family_code_issued', ...ids, member_id: null, occurred_at: TEST_NOW + 1 },
   ]);
 });
 

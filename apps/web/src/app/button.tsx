@@ -6,8 +6,12 @@ interface ButtonProps {
   readonly children: ComponentChildren;
   readonly onClick?: () => void;
   readonly type?: 'button' | 'submit';
-  readonly variant?: 'primary' | 'key' | 'profile' | 'avatar';
+  readonly variant?: 'primary' | 'danger' | 'key' | 'profile' | 'avatar' | 'fold';
   readonly disabled?: boolean;
+  /** Whether what the button opens and closes is open. */
+  readonly expanded?: boolean;
+  /** The id of what tells this button from others with the same text. */
+  readonly describedBy?: string;
   /** Only for what changes nothing outside the screen. */
   readonly worksOffline?: boolean;
 }
@@ -22,6 +26,8 @@ export function Button({
   type = 'button',
   variant,
   disabled = false,
+  expanded,
+  describedBy,
   worksOffline = false,
 }: ButtonProps) {
   const online = useOnline();
@@ -31,6 +37,8 @@ export function Button({
       type={type}
       class={variant ? `button button-${variant}` : 'button'}
       aria-disabled={blocked}
+      aria-expanded={expanded}
+      aria-describedby={describedBy}
       onClick={() => {
         if (!blocked) onClick?.();
       }}

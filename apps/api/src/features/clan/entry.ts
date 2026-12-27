@@ -31,7 +31,7 @@ export interface Services {
   readonly tokens: AccessTokens;
 }
 
-const MAX_ACTIVE_MEMBERS = 12;
+export const MAX_ACTIVE_MEMBERS = 12;
 
 /** Returns the token of the new pass. Unknown, replaced, annulled and malformed codes look alike. */
 export async function redeemFamilyCode(

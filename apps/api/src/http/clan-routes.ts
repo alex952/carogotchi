@@ -16,6 +16,18 @@ import {
   setRoleRequestSchema,
 } from '@caromagotchi/contracts/clan';
 import {
+  annulFamilyCode,
+  closeFamilySessions,
+  createFamily,
+  issueFamilyCode,
+  type Judged,
+  type JudgedMember,
+  listFamilies,
+  listFamilyMembers,
+  renameClan,
+  setMemberRole,
+} from '../features/clan/administration';
+import {
   createProfile,
   listProfiles,
   login,
@@ -37,15 +49,10 @@ import {
 import { loadActiveMember, loadFamily } from '../features/clan/resources';
 import { ApiError } from './errors';
 import type { Route } from './pipeline';
-import type { Actor } from './policy';
+import type { Actor, Resource } from './policy';
 
 /** Infers the input of the handler from the schema beside it; the table forgets both. */
 const route = <Input, Reserved>(definition: Route<Input, Reserved>): Route => definition;
-
-/** Contract step of story 1.2: a registered route answers `internal` until it has its logic. */
-const notImplemented = (): never => {
-  throw new ApiError('internal');
-};
 
 export const clanRoutes: readonly Route[] = [
   route({
@@ -178,20 +185,25 @@ export const clanRoutes: readonly Route[] = [
     path: '/api/clan/rename',
     action: 'clan.rename',
     schema: renameClanRequestSchema,
-    handler: notImplemented,
+    handler: async (call) => ({
+      body: await renameClan(call, memberOf(call.actor), call.input),
+    }),
   }),
   route({
     method: 'GET',
     path: '/api/admin/families',
     action: 'families.listForAdmin',
-    handler: notImplemented,
+    handler: async ({ store }) => ({ body: await listFamilies(store) }),
   }),
   route({
     method: 'POST',
     path: '/api/families',
     action: 'families.create',
     schema: createFamilyRequestSchema,
-    handler: notImplemented,
+    handler: async (call) => ({
+      status: 201,
+      body: await createFamily(call, memberOf(call.actor), call.input),
+    }),
   }),
   route({
     method: 'POST',
@@ -199,7 +211,9 @@ export const clanRoutes: readonly Route[] = [
     action: 'familyCode.issue',
     schema: emptySchema,
     loadResource: loadFamily,
-    handler: notImplemented,
+    handler: async (call) => ({
+      body: await issueFamilyCode(call, memberOf(call.actor), familyOf(call.resource)),
+    }),
   }),
   route({
     method: 'POST',
@@ -207,7 +221,10 @@ export const clanRoutes: readonly Route[] = [
     action: 'familyCode.annul',
     schema: emptySchema,
     loadResource: loadFamily,
-    handler: notImplemented,
+    handler: async (call) => {
+      await annulFamilyCode(call, memberOf(call.actor), familyOf(call.resource));
+      return { body: {} };
+    },
   }),
   route({
     method: 'POST',
@@ -215,14 +232,19 @@ export const clanRoutes: readonly Route[] = [
     action: 'familySessions.close',
     schema: emptySchema,
     loadResource: loadFamily,
-    handler: notImplemented,
+    handler: async (call) => {
+      await closeFamilySessions(call, memberOf(call.actor), familyOf(call.resource));
+      return { body: {} };
+    },
   }),
   route({
     method: 'GET',
     path: '/api/families/:id/members',
     action: 'familyMembers.list',
     loadResource: loadFamily,
-    handler: notImplemented,
+    handler: async ({ store, resource }) => ({
+      body: await listFamilyMembers(store, familyOf(resource).id),
+    }),
   }),
   route({
     method: 'POST',
@@ -230,7 +252,9 @@ export const clanRoutes: readonly Route[] = [
     action: 'member.setRole',
     schema: setRoleRequestSchema,
     loadResource: loadActiveMember,
-    handler: notImplemented,
+    handler: async (call) => ({
+      body: await setMemberRole(call, memberOf(call.actor), targetOf(call.resource), call.input),
+    }),
   }),
 ];
 
@@ -244,4 +268,15 @@ function passOf(actor: Actor) {
 function memberOf(actor: Actor) {
   if (actor.kind !== 'member') throw new ApiError('unauthenticated');
   return actor;
+}
+
+function familyOf({ familyId, version }: Resource): Judged {
+  if (!familyId || version === undefined) throw new ApiError('not_found');
+  return { id: familyId, version };
+}
+
+/** The Member that the `{id}` of the route names. */
+function targetOf({ memberId, familyId, role, version }: Resource): JudgedMember {
+  if (!memberId || !familyId || !role || version === undefined) throw new ApiError('not_found');
+  return { id: memberId, familyId, role, version };
 }

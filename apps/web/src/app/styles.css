@@ -18,6 +18,7 @@
   --ink: #2b2233;
   --mist: #c9bdb8;
   --cream: #fff4e0;
+  --brick: #a8392f;
   --paper: #f3dfc1;
   --sun: #ffd35c;
   --sea: #2d6a9f;
@@ -46,6 +47,40 @@ body {
   background: var(--paper);
   color: var(--ink);
   font: 400 1rem / 1.5rem var(--font-text);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* The shape of what is on its way, still and in one colour. */
+.skeleton {
+  height: 10rem;
+  border-radius: 4px;
+  background: var(--mist);
+}
+
+.member {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+/* To be read aloud and copied by hand: never in the pixel font, never in two lines. */
+.family-code {
+  font: 700 1.5rem / 2rem var(--font-text);
+  font-size: min(1.5rem, 9vw);
+  text-align: center;
+  white-space: nowrap;
+  user-select: all;
+}
+
+/* A screen under another that covers it keeps what was written and opened in it. */
+.behind:not([hidden]) {
+  display: contents;
 }
 
 /* The screen takes what the offline band leaves, so the band does not push the keys down. */
@@ -162,6 +197,22 @@ main:focus {
   background: var(--sun);
 }
 
+.button-danger {
+  background: var(--brick);
+  color: var(--cream);
+}
+
+/* Opens and closes what is under it. */
+.button-fold {
+  justify-content: space-between;
+  width: 100%;
+  text-align: start;
+}
+
+.button-fold > .title {
+  min-width: 0;
+}
+
 .button-key {
   font: var(--type-number);
 }
@@ -192,6 +243,7 @@ main:focus {
 .button[aria-disabled="true"] {
   border-style: dashed;
   background: var(--mist);
+  color: var(--ink);
   cursor: default;
 }
 
