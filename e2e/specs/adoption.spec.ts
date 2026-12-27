@@ -136,7 +136,8 @@ test.describe('the journey', () => {
 
     await expect(said(page, LABELS.hello('Brote'))).toBeVisible();
     await expectBorn(page, 'Brote');
-    await expect(button(page, 'Brote'), 'plain text until story 2.4').toHaveCount(0);
+    // E02-REQ-107 (story 2.4): the name opens «Cambiar nombre».
+    await expect(button(page, 'Brote')).toBeVisible();
     // E02-REQ-82, E02-REQ-83 (story 2.3): the newborn has its four meters and its five keys.
     await expect(page.getByRole('meter')).toHaveCount(4);
     for (const [name, segments] of [

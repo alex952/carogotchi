@@ -1004,12 +1004,14 @@ test.describe('keyboard and screen reader', () => {
     await expect(ring).toHaveCSS('outline-width', '4px');
   });
 
-  test('E02-REQ-83, E02-REQ-89: the focus goes «Yo», the drawing, the meters and the keys', async ({
+  test('E02-REQ-83, E02-REQ-89: the focus goes «Yo», the name, the drawing, the meters and the keys', async ({
     page,
   }) => {
     give({ stats: MIDDLE });
     await enter(page);
     const order = [
+      // Story 2.4: the name opens «Cambiar nombre».
+      button(page, PET),
       petButton(page, 'está bien'),
       ...STATS.map((stat) => raiseButton(page, stat)),
       ...(['feed', 'clean', 'play', 'sleep', 'heal'] as const).map((key) => careKey(page, key)),
