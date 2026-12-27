@@ -3,28 +3,35 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { isApiError } from './api-client';
 import { Button } from './button';
 import { Icon } from './icon';
+import { FOCUS_HOME } from './use-kept-focus';
+import { useOnline } from './use-online';
 
 interface NoticeProps {
   readonly children: ComponentChildren;
-  /** Says why the controls stopped: with large text the person may be too far down to see it. */
-  readonly reveal?: boolean;
+  /**
+   * Names something to see before going on, which with large text may be out of view. Another name
+   * brings the notice into view again.
+   */
+  readonly reveal?: string | false;
 }
 
 /** Always on the page, because a live region only announces what changes inside it. */
 export function Notice({ children, reveal = false }: NoticeProps) {
   const region = useRef<HTMLDivElement>(null);
-  // At once, without a transition: there is no motion to reduce.
+  const online = useOnline();
+  // Also when the offline band comes, because it can cover a message that was in view. At once,
+  // without a transition: there is no motion to reduce.
   useLayoutEffect(() => {
     if (reveal) region.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-  }, [reveal]);
+  }, [reveal, online]);
   return (
-    <div ref={region} class="notice" role="status">
+    <div ref={region} class="notice" role="status" tabIndex={-1} {...FOCUS_HOME}>
       {children}
     </div>
   );
 }
 
-export function ErrorCard({ children }: { readonly children: string }) {
+export function ErrorCard({ children }: { readonly children: ComponentChildren }) {
   return (
     <p class="card">
       <span aria-hidden="true">✕</span> {children}
@@ -37,6 +44,15 @@ export function WarningCard({ children }: { readonly children: ComponentChildren
   return (
     <p class="card">
       <span aria-hidden="true">!</span> {children}
+    </p>
+  );
+}
+
+/** What the person asked for is done. */
+export function DoneCard({ children }: { readonly children: ComponentChildren }) {
+  return (
+    <p class="card">
+      <span aria-hidden="true">✓</span> {children}
     </p>
   );
 }

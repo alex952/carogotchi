@@ -127,7 +127,7 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 - **E01-REQ-83 – Fallos a cero:** WHEN un Miembro acierta su PIN, el Sistema deberá poner a cero su contador de fallos.
 - **E01-REQ-84 – Espera larga:** IF un perfil acumula del sexto al noveno fallo seguido, THEN el Sistema deberá imponer 60 minutos de espera tras cada uno.
 - **E01-REQ-85 – Sesión máxima:** El Sistema deberá caducar la sesión de un dispositivo personal a los 365 días de crearla.
-- **E01-REQ-86 – PIN erróneo sin pistas:** IF el PIN es erróneo sin que empiece una espera ni un bloqueo, THEN el Sistema deberá responder `pin_incorrect` sin `details`.
+- **E01-REQ-86 – PIN erróneo sin pistas:** IF el PIN es erróneo sin que empiece una espera ni un bloqueo, THEN el Sistema deberá responder `pin_incorrect` sin `details`, salvo el `attemptsLeft` de E01-REQ-152.
 - **E01-REQ-87 – Detalle del bloqueo:** IF un intento inicia o encuentra una espera o un bloqueo, THEN el Sistema deberá responder `pin_locked` con `details` `{reason: "wait", retryAfterSeconds}` o `{reason: "reset", resetBy}`, con `resetBy` `clan` para un administrador y `family` para los demás.
 - **E01-REQ-88 – Cookies:** El Sistema deberá entregar la sesión y el pase de dispositivo en cookies `__Host-` con `HttpOnly`, `Secure` y `SameSite=Strict`.
 - **E01-REQ-89 – Token protegido:** El Sistema deberá guardar de cada token de sesión solo su SHA-256.
@@ -193,6 +193,23 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 - **E01-REQ-149 – Pase liberado:** WHEN una persona toca «Otra familia», el Sistema deberá marcar como liberado, sin borrarlo, el pase de dispositivo.
 - **E01-REQ-150 – Pase liberado sin acceso:** IF una petición presenta un pase liberado, THEN el Sistema deberá tratarla como la de un dispositivo sin pase vigente.
 - **E01-REQ-151 – Datos inventados en `preview`:** WHEN el operador ejecuta el comando de siembra tras arrancar el Clan en `preview`, el comando de siembra deberá cargar Familias y Miembros inventados.
+- **E01-REQ-152 – Aviso antes de la espera:** WHEN un Miembro falla al entrar un PIN ya contado y faltan 2 intentos o 1 para la espera, el Sistema deberá responder `pin_incorrect` con `details` `{attemptsLeft}` igual a ese número, tomado de la reserva atómica del intento (INV-1, INV-10).
+- **E01-REQ-153 – Sin aviso en otro caso:** IF una respuesta no es la de un PIN erróneo ya contado al entrar con 2 intentos o 1 antes de la espera, THEN el Sistema deberá responder sin `attemptsLeft` (INV-1, INV-6).
+- **E01-REQ-154 – Texto del aviso:** WHEN `/api` responde `pin_incorrect` con `attemptsLeft`, la web deberá mostrar «Prueba otra vez. Te quedan 2 intentos» o, si vale 1, «Prueba otra vez. Te queda 1 intento», y desplazar la pantalla sin transición hasta el mensaje.
+- **E01-REQ-155 – Sesión caducada explicada:** WHEN la web devuelve a una persona a la pantalla de PIN tras un `unauthenticated` con `details` `{reason: "expired"}`, la web deberá mostrar encima del teclado «Ha pasado mucho tiempo. Escribe tu PIN otra vez» (INV-1).
+- **E01-REQ-156 – Pista de PIN fácil:** WHILE la web pide elegir un PIN nuevo, también en «Cambiar PIN» de «Yo», la web deberá mostrar «No vale 1234, 1111 ni un año».
+- **E01-REQ-157 – PIN débil a la primera:** WHEN una persona escribe por primera vez un PIN nuevo débil, la web deberá mostrar «Muy fácil. Elige otro.» sin pedir repetirlo ni enviarlo al Sistema (INV-6).
+- **E01-REQ-158 – Una sola regla de PIN débil:** El Sistema deberá decidir si un PIN es débil con una única función pura de `packages/contracts`, usada por la web y por el servidor, con la autoridad en el servidor (INV-1, INV-10).
+- **E01-REQ-159 – Banda sin conexión con icono:** IF no hay conexión, THEN la web deberá mostrar la banda «No hay conexión» con un icono de señal tachada que se entienda sin leer (INV-10).
+- **E01-REQ-160 – Sin conexión sin atenuar:** WHILE no hay conexión, la web deberá mostrar las acciones desactivadas con el estilo desactivado de `DESIGN.md`, sin atenuar la pantalla (INV-10).
+- **E01-REQ-161 – Sesión caducada distinguida:** IF una acción que exige sesión recibe una sesión que existe pero ha superado uno de sus límites de vida, THEN el Sistema deberá responder `unauthenticated` con `details` `{reason: "expired"}`, y sin `details` en cualquier otro `unauthenticated` (INV-1, INV-6).
+- **E01-REQ-162 – Nombre del Clan al arrancar:** WHEN el operador arranca el Clan con un `clanName` válido, el Sistema deberá guardarlo como nombre del Clan, normalizado como los demás nombres visibles.
+- **E01-REQ-163 – Arranque sin nombre de Clan:** IF el arranque llega sin `clanName` o con uno que no cumple la regla de E01-REQ-166, THEN el Sistema deberá responder `validation_failed` sin crear datos.
+- **E01-REQ-164 – Nombre del Clan en la web:** WHEN la web nombra al Clan, la web deberá mostrar el nombre guardado, recibido en `clanName` de `Me`, y nunca uno propio de la aplicación (INV-10).
+- **E01-REQ-165 – Sin nombres fijos:** El repositorio deberá carecer de nombres de Clan o de Familia integrados en el código y usar solo nombres inventados en la siembra, las pruebas y los ejemplos.
+- **E01-REQ-166 – Longitud de nombres de Clan y de Familia:** El Sistema deberá admitir en los nombres de Clan y de Familia de 1 a 24 caracteres, con los mismos caracteres y la misma normalización que los nombres visibles, mantener en 12 los de Miembro y de Carogotchi y rechazar los demás con `validation_failed`.
+- **E01-REQ-167 – Nombres largos en pantalla:** WHEN una pantalla muestra un nombre de Clan o de Familia que no cabe en una línea, la web deberá pasarlo a una segunda línea sin recortarlo.
+- **E01-REQ-168 – Cambiar el nombre del Clan:** WHEN el Administrador del Clan cambia el nombre del Clan en Clan (administración), el Sistema deberá guardarlo según E01-REQ-166 y anotar el cambio en el registro de seguridad solo con ids, tipo e instante.
 
 ## Story Coverage Matrix
 
@@ -201,7 +218,9 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 | **S1** | La plataforma portable despliega en preview | E01-REQ-01, E01-REQ-02, E01-REQ-03, E01-REQ-04, E01-REQ-05, E01-REQ-06, E01-REQ-12, E01-REQ-13, E01-REQ-17, E01-REQ-18, E01-REQ-38, E01-REQ-40, E01-REQ-116, E01-REQ-117, E01-REQ-118, E01-REQ-119, E01-REQ-120, E01-REQ-121, E01-REQ-122, E01-REQ-123, E01-REQ-124, E01-REQ-125, E01-REQ-126, E01-REQ-127, E01-REQ-128, E01-REQ-143, E01-REQ-148 | INV-6, INV-10 | OKR-5 |
 | **S5** | El Administrador del Clan abre el juego y entra con su PIN | E01-REQ-07, E01-REQ-08, E01-REQ-09, E01-REQ-10, E01-REQ-11, E01-REQ-14, E01-REQ-16, E01-REQ-19, E01-REQ-20, E01-REQ-21, E01-REQ-22, E01-REQ-23, E01-REQ-24, E01-REQ-26, E01-REQ-27, E01-REQ-35, E01-REQ-39, E01-REQ-41, E01-REQ-83, E01-REQ-88, E01-REQ-89, E01-REQ-90, E01-REQ-91, E01-REQ-93, E01-REQ-94, E01-REQ-95, E01-REQ-96, E01-REQ-98, E01-REQ-99, E01-REQ-139, E01-REQ-142, E01-REQ-144, E01-REQ-145, E01-REQ-151 | INV-1, INV-6, INV-10 |  |
 | **S4** | El PIN y la sesión resisten a quien no es su dueño | E01-REQ-25, E01-REQ-28, E01-REQ-29, E01-REQ-30, E01-REQ-31, E01-REQ-32, E01-REQ-33, E01-REQ-34, E01-REQ-36, E01-REQ-54, E01-REQ-55, E01-REQ-62, E01-REQ-75, E01-REQ-84, E01-REQ-85, E01-REQ-86, E01-REQ-87, E01-REQ-92, E01-REQ-97, E01-REQ-100, E01-REQ-129, E01-REQ-130 | INV-1, INV-6, INV-10 |  |
-| **S2** | Cada Familia entra desde su móvil | E01-REQ-15, E01-REQ-37, E01-REQ-42, E01-REQ-43, E01-REQ-44, E01-REQ-45, E01-REQ-46, E01-REQ-47, E01-REQ-48, E01-REQ-49, E01-REQ-50, E01-REQ-51, E01-REQ-52, E01-REQ-53, E01-REQ-56, E01-REQ-57, E01-REQ-58, E01-REQ-59, E01-REQ-60, E01-REQ-61, E01-REQ-101, E01-REQ-102, E01-REQ-103, E01-REQ-104, E01-REQ-131, E01-REQ-132, E01-REQ-133, E01-REQ-146, E01-REQ-149, E01-REQ-150 | INV-1, INV-2, INV-4, INV-6, INV-10 | OKR-1 |
+| **S7** | Los avisos de entrada se entienden a la primera | E01-REQ-152, E01-REQ-153, E01-REQ-154, E01-REQ-155, E01-REQ-156, E01-REQ-157, E01-REQ-158, E01-REQ-159, E01-REQ-160, E01-REQ-161 | INV-1, INV-6, INV-10 |  |
+| **S8** | El Clan tiene el nombre que le pone quien lo instala | E01-REQ-162, E01-REQ-163, E01-REQ-164, E01-REQ-165, E01-REQ-166, E01-REQ-167 | INV-1, INV-10 |  |
+| **S2** | Cada Familia entra desde su móvil | E01-REQ-15, E01-REQ-37, E01-REQ-42, E01-REQ-43, E01-REQ-44, E01-REQ-45, E01-REQ-46, E01-REQ-47, E01-REQ-48, E01-REQ-49, E01-REQ-50, E01-REQ-51, E01-REQ-52, E01-REQ-53, E01-REQ-56, E01-REQ-57, E01-REQ-58, E01-REQ-59, E01-REQ-60, E01-REQ-61, E01-REQ-101, E01-REQ-102, E01-REQ-103, E01-REQ-104, E01-REQ-131, E01-REQ-132, E01-REQ-133, E01-REQ-146, E01-REQ-149, E01-REQ-150, E01-REQ-168 | INV-1, INV-2, INV-4, INV-6, INV-10 | OKR-1 |
 | **S3** | El Administrador de Familia gestiona a los suyos | E01-REQ-63, E01-REQ-64, E01-REQ-65, E01-REQ-66, E01-REQ-67, E01-REQ-68, E01-REQ-69, E01-REQ-70, E01-REQ-71, E01-REQ-72, E01-REQ-73, E01-REQ-74, E01-REQ-82, E01-REQ-105, E01-REQ-106, E01-REQ-107, E01-REQ-108, E01-REQ-109, E01-REQ-110, E01-REQ-111, E01-REQ-112, E01-REQ-113, E01-REQ-114, E01-REQ-134, E01-REQ-135, E01-REQ-136, E01-REQ-137, E01-REQ-138, E01-REQ-140, E01-REQ-141, E01-REQ-147 | INV-1, INV-4, INV-6, INV-11 | OKR-1 |
 | **S6** | El juego abre en producción con copias y vigilancia | E01-REQ-76, E01-REQ-77, E01-REQ-78, E01-REQ-79, E01-REQ-80, E01-REQ-81, E01-REQ-115 | INV-6 | OKR-5 |
 
@@ -221,19 +240,19 @@ Análisis de la fase 2 de `docs/process/epic-loop.md`, 2026-12-26. El orden y la
 
 ```mermaid
 flowchart LR
-  S1["1.1 Plataforma"] --> S5["1.5 Arranque y entrada"] --> S4["1.4 PIN y sesión"] --> S2["1.2 Familias"] --> S3["1.3 Gestión de Miembros"] --> S6["1.6 Producción"]
+  S1["1.1 Plataforma"] --> S5["1.5 Arranque y entrada"] --> S4["1.4 PIN y sesión"] --> S7["1.7 Avisos de entrada"] --> S8["1.8 Nombre del Clan"] --> S2["1.2 Familias"] --> S3["1.3 Gestión de Miembros"] --> S6["1.6 Producción"]
 ```
 
-Sin ciclos: `tickets.py status` da una sola cadena, `1.1 → 1.5 → 1.4 → 1.2 → 1.3 → 1.6`, sin `order_conflict` ni prerrequisitos sin declarar.
+Sin ciclos: `tickets.py status` da una sola cadena, `1.1 → 1.5 → 1.4 → 1.7 → 1.8 → 1.2 → 1.3 → 1.6`, sin `order_conflict` ni prerrequisitos sin declarar.
 
-**E01 es una cadena.** Hay seis oleadas de una historia y ninguna pareja de historias se ejecuta en paralelo. Las historias 1.5 a 1.3 escriben además en `packages/contracts`, `apps/api/src/features/clan`, `apps/api/migrations` y `apps/web`. El paralelismo está dentro de cada historia.
+**E01 es una cadena.** Hay ocho oleadas de una historia y ninguna pareja de historias se ejecuta en paralelo. Las historias 1.5 a 1.3 escriben además en `packages/contracts`, `apps/api/src/features/clan`, `apps/api/migrations` y `apps/web`. El paralelismo está dentro de cada historia.
 
 ### Historias de contrato
 
 No hay una sola:
 
 - **1.1** crea las costuras de plataforma: envoltorio de error, `authorise`, contrato de almacén, `commitBatch`, guardas, `AppConfig`, `RateLimiter` y cliente de API.
-- **1.5** crea los contratos y tablas de dominio que amplían 1.4, 1.2 y 1.3: `auth.ts`, `clan.ts` y las primeras tablas de `clan`.
+- **1.5** crea los contratos y tablas de dominio que amplían 1.4, 1.2 y 1.3: `auth.ts`, `clan.ts` y las primeras tablas de `clan`. La 1.8 amplía `clan.ts` con el nombre del Clan y `GroupName`, que la 1.2 consume.
 
 ### Cómo trabajan las dos pistas
 
@@ -252,11 +271,13 @@ No hay una sola:
 | 1 | 1.1 La plataforma portable despliega en preview | – | Alto: fija las costuras de autorización, atomicidad y portabilidad de todas las épicas |
 | 2 | 1.5 El Administrador del Clan abre el juego y entra con su PIN | 1.1 | Alto: secretos, operador, sesiones y primeras migraciones de datos de menores |
 | 3 | 1.4 El PIN y la sesión resisten a quien no es su dueño | 1.5 | Alto: bloqueo, intentos simultáneos y caducidad de sesión |
-| 4 | 1.2 Cada Familia entra desde su móvil | 1.4 | Alto: permisos, alta, códigos, pases, guarda de actor activo y carreras por la última plaza |
-| 5 | 1.3 El Administrador de Familia gestiona a los suyos | 1.2 | Alto: alcance entre Familias, retirada, reactivación y comprobación de la guarda de actor activo en todos los comandos |
-| 6 | 1.6 El juego abre en producción con copias y vigilancia | 1.3 | Alto: datos reales, copias, borrado de caducados y migración de producción |
+| 4 | 1.7 Los avisos de entrada se entienden a la primera | 1.4 | Alto: cambia las respuestas de entrada y de sesión ya construidas y la regla de PIN débil |
+| 5 | 1.8 El Clan tiene el nombre que le pone quien lo instala | 1.7 | Medio: cambia el arranque del operador, la respuesta `Me` y la regla de nombres ya construidos, sin tocar permisos, sesiones ni migraciones |
+| 6 | 1.2 Cada Familia entra desde su móvil | 1.8 | Alto: permisos, alta, códigos, pases, guarda de actor activo y carreras por la última plaza |
+| 7 | 1.3 El Administrador de Familia gestiona a los suyos | 1.2 | Alto: alcance entre Familias, retirada, reactivación y comprobación de la guarda de actor activo en todos los comandos |
+| 8 | 1.6 El juego abre en producción con copias y vigilancia | 1.3 | Alto: datos reales, copias, borrado de caducados y migración de producción |
 
-Todas son de riesgo alto: implementación en Opus (fase 3 del loop) y revisión de seguridad del diff donde la historia la pide.
+Todas menos la 1.8 son de riesgo alto: implementación en Opus (fase 3 del loop) y revisión de seguridad del diff donde la historia la pide.
 
 ### Archivos y contratos por historia
 
@@ -265,7 +286,9 @@ Todas son de riesgo alto: implementación en Opus (fase 3 del loop) y revisión 
 | 1.1 | C: raíz del monorepo; `apps/api/src/{http,store,platform/cloudflare}`, `apps/api/migrations`, `apps/api/wrangler.jsonc`; `apps/web` (página provisional y `src/app`); `packages/contracts`; `.github/workflows/ci.yml` con `preview` | `contracts/src/errors.ts`, `http/policy.ts`, `http/platform-ports.ts`, `store/store.ts`, `store/commit-batch.ts`, `batch_guard` | Ninguno |
 | 1.5 | C: `apps/api/src/features/clan`, rutas de operador y acceso en `http`, `apps/web/src/features/entry`, teclado de PIN y avatares en `apps/web`. A: `migrations`, `platform/cloudflare`, `src/app`, comando de siembra de datos inventados para `preview` | `contracts/src/auth.ts`, `contracts/src/clan.ts`; tablas de Clan, Familia, código, Miembro, sesión y pase | Los de 1.1 |
 | 1.4 | A: `features/clan`, `http` (sesión, límite), `platform/cloudflare` (limitador), `wrangler.jsonc`, `migrations`, `apps/web/src/{app,features/entry}` | Respuestas de bloqueo en `auth.ts`, contador y caducidad, tabla y función del registro de seguridad | `auth.ts`, `RateLimiter`, `commitBatch`, `policy.ts` |
-| 1.2 | C: `apps/web/src/features/{me,admin-clan}`. A: `features/clan`, `http`, `store` (guarda `memberActive`), `migrations`, `contracts`, `apps/web/src/{app,features/entry}` | Familias, códigos, perfil nuevo, «Yo», PIN en sesión (`pin_required` en la web) y pase liberado | `auth.ts`, `clan.ts`, sesión y registro de seguridad de 1.4 |
+| 1.7 | C: `packages/contracts/src/pin.ts`. A: `packages/contracts/src/{auth,errors}.ts`, `apps/api/src/{http,features/clan}`, `apps/web/src/{app,features/entry}` (incluido el icono de sin conexión). Sin migración ni rutas nuevas | `details` de `pin_incorrect` y de `unauthenticated`, y regla compartida de PIN débil | `auth.ts`, `errors.ts`, sesión y bloqueo de 1.4 |
+| 1.8 | A: `packages/contracts/src/{clan,auth}.ts` y `apps/api/src/features/clan`. Sin migración, rutas nuevas ni cambios en `apps/web` | `clanName` en el arranque y en `Me`, y `GroupName` | `clan.ts`, `auth.ts`, operador y sesión de 1.5 |
+| 1.2 | C: `apps/web/src/features/{me,admin-clan}`. A: `features/clan`, `http`, `store` (guarda `memberActive`), `migrations`, `contracts`, `apps/web/src/{app,features/entry}` | Familias, cambio del nombre del Clan, códigos, perfil nuevo, «Yo», PIN en sesión (`pin_required` en la web), pase liberado | `auth.ts`, `clan.ts`, `GroupName` y `clanName` de 1.8, sesión y registro de seguridad de 1.4 |
 | 1.3 | C: `apps/web/src/features/admin-family`. A: `features/clan`, `http`, `migrations`, `contracts/src/clan.ts`, `apps/web/src/features/admin-clan` | Alta, renombrado, restablecimiento, `member_retirements`, retirada, reactivación y lista de retirados | Los anteriores; diálogos y pantallas de 1.2 |
 | 1.6 | C: `.github/workflows/{deploy,backup,health}.yml`, captura y envío de errores en `apps/web/src/app`, `POST /api/client-errors`. A: `wrangler.jsonc` (`production`), `contracts` | Esquema de errores de la web, flujos de despliegue, copia, limpieza y vigilancia | `AppConfig`, `/api/health`, sesión, tablas de sesión y pase |
 
@@ -284,6 +307,8 @@ Datos que una historia usa antes de que exista la historia que los cambia en pan
 | 1.1 | `apps/api/test/platform/**`; `apps/api/test/node/**` (regla de Biome y configuración, en Node) | `e2e/specs/platform-smoke.spec.ts` | Archivos de la fila 1.1 |
 | 1.5 | `apps/api/test/entry/**` (incluye el recorrido de todas las rutas) | `e2e/specs/entry.spec.ts` | Archivos de la fila 1.5 |
 | 1.4 | `apps/api/test/pin-session/**` | `e2e/specs/pin-session.spec.ts` | Archivos de la fila 1.4 |
+| 1.7 | `apps/api/test/entry-notices/**`; actualiza `apps/api/test/support/{pin-session,seams}.ts`, `apps/api/test/pin-session/{ladder,session-lifetime}.test.ts` y `apps/api/test/CONTRACTS-1.4.md` | `e2e/specs/entry-notices.spec.ts`; actualiza `e2e/specs/{pin-session,entry}.spec.ts` y `e2e/support/labels.ts` | Archivos de la fila 1.7 |
+| 1.8 | `apps/api/test/clan-name/**` y `apps/api/test/node/no-built-in-names.test.ts`; actualiza `apps/api/test/support/**`, `apps/api/test/entry/*.test.ts`, `apps/api/test/node/seed-invented.test.ts` y `apps/api/test/platform/{config-and-ports,request-logs}.test.ts` | Ningún spec nuevo, porque ninguna pantalla nombra aún al Clan; actualiza `e2e/support/{clan,invented-names}.ts` | Archivos de la fila 1.8 y sus `*.unit.test.ts` |
 | 1.2 | `apps/api/test/families/**` | `e2e/specs/families.spec.ts` | Archivos de la fila 1.2 |
 | 1.3 | `apps/api/test/members/**` (incluye las carreras) | `e2e/specs/members.spec.ts` | Archivos de la fila 1.3 |
 | 1.6 | `apps/api/test/operations/**` | `e2e/specs/operations.spec.ts` | Archivos de la fila 1.6 |
@@ -297,6 +322,8 @@ Los ayudantes compartidos (`apps/api/test/support/**`, `e2e/support/**`) son de 
 | 1.1 | Cuenta de Cloudflare Free con segundo factor y acceso del product owner, D1 de `preview`, token de CI (Workers y D1) como secreto del repositorio; autorizar `push` y pull request; comprobar `preview` y el limitador por IP en el plan | Worker, web, `/api/health` sobre D1 local, costuras, regla de Biome, CSP y registros. CI y despliegue solo se comprueban de verdad en GitHub |
 | 1.5 | `AUTH_PEPPER` en `preview` antes de abrir la pull request (y en el gestor de contraseñas), `OPERATOR_TOKEN` solo durante el arranque del Clan, comando de siembra, prueba en un móvil y en Safari sobre `preview` | Operador, entrada, sesión y pantallas con secretos de prueba y D1 local |
 | 1.4 | Tras el push: comprobar que las versiones antiguas ya no responden, arrancar de nuevo el Clan y probar el limitador y un móvil en `preview` ([pasos humanos](../../../../docs/process/pasos-humanos.md)) | Todo, con reloj controlado y limitador falso. El limitador real de Cloudflare solo se comprueba desplegado |
+| 1.7 | Prueba en un móvil sobre `preview` | Todo lo demás, con reloj controlado y datos inventados |
+| 1.8 | Arrancar `preview` con un nombre de Clan y comprobar la entrada en un móvil | Todo lo demás, con datos inventados |
 | 1.2 | Prueba con dos móviles y un dispositivo compartido | Todo lo demás, con varios contextos de navegador |
 | 1.3 | Ninguno obligatorio | Todo |
 | 1.6 | D1 `production` en `eu`, secretos, clave `age`, fusión en `main`, arranque, borrado de `OPERATOR_TOKEN`, correo de aviso, restauración de una copia, p95 de CPU y factura | Flujos, ruta de errores, limpieza y ensayo de exportar y restaurar con datos inventados y una clave de prueba |
@@ -340,13 +367,13 @@ La CI vacía y recrea la D1 de `preview` en cada pull request: tras cada desplie
 - Decision: 2026-12-26 – product owner: lectura de OQ-3 en E01, según AD-20: la reactivación restaura mascotas, Amistades y rol, pero emite un PIN temporal.
 - Decision: 2026-12-26 – seis historias en una sola vía, orden 1, 5, 4, 2, 3, 6, porque las dos más grandes no cabían en una revisión; `preview` va en la historia 1 y producción en la 6.
 - Assumption: un código de sustitución no expulsa a un Miembro retirado que conserve su pase; solo anular y emitir otro lo impide (AD-12).
-- Assumption: el Clan se llama «Caro»; los nombres de Familia siguen la regla de 1 a 12 caracteres de los nombres visibles.
+- Assumption: «Clan» como etiqueta de pestaña o segmento y frases como «quien lleva el clan» son palabras comunes y no se sustituyen por el nombre del Clan; antes de abrir sesión ninguna pantalla lo nombra (INV-1).
 - Assumption: un secreto de operador erróneo se deniega sin cambiar datos; el código de respuesta lo elige quien construye.
 - Assumption: el Administrador del Clan puede quitar el cargo a un Administrador de Familia, además de designarlo.
 - Assumption: las acciones de Carodex, cuidado y Carogotchi de la tabla de AD-11 las registra cada épica dueña.
 - Decision: 2026-12-26 – product owner: aprueba las seis historias de E01 (`refined: true`) y pide empezar la construcción.
 - Decision: 2026-12-26 – product owner: «Otra familia» no borra el pase de dispositivo; cierra la sesión y marca el pase como liberado, y el siguiente pase canjeado en ese dispositivo hereda su historial de dispositivo compartido, como con los anulados, porque si no una tableta compartida perdería esa condición y tendría la sesión larga de un dispositivo personal («AD-14 – Sesiones opacas y dispositivo compartido»).
-- Source conflict: A-UX-7 de EXPERIENCE.md dice que el pase se borra al tocar «Otra familia»; manda la Decision anterior y AD-14. Pendiente de corregir por UX.
+- Source conflict: A-UX-7 de EXPERIENCE.md dice que el pase se borra al tocar «Otra familia»; manda la Decision anterior y AD-14. Corregido en A-UX-7.
 - Decision: 2026-12-26 – product owner: retirar a un Miembro ya retirado responde `state_changed` a quien puede gestionarlo y `not_found` a los demás, porque quien lo gestiona necesita saber que ya está hecho y nadie más debe saber que existe (ajusta E01-REQ-109 y E01-REQ-110).
 - Decision: 2026-12-26 – product owner (confirmada): el rescate `reset-clan-admin` puede emitir un Código de Familia (`issueFamilyCode`) como excepción de emergencia a que solo el Administrador del Clan maneja códigos, porque sin pase vigente ni código no podría volver a entrar (A-E01-12).
 - Decision: 2026-12-26 – product owner: la reserva del intento de PIN es la única escritura fuera de `commitBatch`, como excepción declarada a E01-REQ-17, porque una sola sentencia atómica devuelve la fila y un lote no (AD-23).
@@ -365,3 +392,22 @@ La CI vacía y recrea la D1 de `preview` en cada pull request: tras cada desplie
 - Decision: 2026-12-26 – el límite por IP cuenta por IPv4 completa o prefijo IPv6 /64, con un solo contador de 60 peticiones cada 60 s para canje y entrada que falla cerrado con 500 (concreta E01-REQ-33).
 - Decision: 2026-12-26 – el reloj de una petición se lee una vez, después de leer su cuerpo («AD-30»).
 - Decision: 2026-12-26 – cada entorno desactiva las URL por versión (`preview_urls: false`, `workers_dev: true`), porque una versión antigua seguiría accesible contra la misma base de datos.
+- Decision: 2026-12-26 – product owner: desde el tercer PIN erróneo seguido el mensaje dice cuántos intentos quedan antes de la espera, porque una espera sin aviso sorprende a niños y mayores y quien tiene el dispositivo ya puede contar sus fallos (E01-REQ-152 a E01-REQ-154; ajusta E01-REQ-86; «AD-13»).
+- Decision: 2026-12-26 – product owner: la vuelta al PIN por sesión caducada se explica con una línea encima del teclado, porque sin motivo la persona no sabe por qué se le pide otra vez (E01-REQ-155).
+- Decision: 2026-12-26 – product owner: al elegir PIN hay una pista y un PIN débil se rechaza al escribirlo la primera vez, para no hacer repetir un PIN que no vale; la regla es una sola función en `packages/contracts` y decide el servidor (E01-REQ-156 a E01-REQ-158; «AD-27»).
+- Decision: 2026-12-26 – product owner: sin conexión se ve la banda con icono y las acciones desactivadas, sin atenuar la pantalla, porque se entiende sin leer y `DESIGN.md` no admite transparencias parciales (E01-REQ-159 y E01-REQ-160).
+- Decision: 2026-12-26 – product owner: el servidor distingue la sesión caducada de la cerrada; `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión presentada existe y ha superado un límite de vida, para no decir «Ha pasado mucho tiempo» cuando se cerró. Solo quien tiene la cookie de esa sesión puede recibirlo (E01-REQ-161; «AD-14»).
+- Decision: 2026-12-26 – product owner: el PIN escrito dentro de una sesión no avisa de los intentos que quedan (E01-REQ-153).
+- Decision: 2026-12-26 – product owner: «No vale 1234, 1111 ni un año» es una excepción aceptada a la regla de 6 palabras («Voice and Tone»).
+- Decision: 2026-12-26 – product owner: el aviso de PIN erróneo con intentos se desplaza a la vista como los mensajes que detienen el teclado; lo demás de UXQ-19 sigue abierto (E01-REQ-154).
+- Decision: 2026-12-26 – product owner: el icono de sin conexión es una señal tachada en píxel, arte provisional como los demás iconos (E01-REQ-159).
+- Decision: 2026-12-26 – product owner: E01-REQ-152 a E01-REQ-161 forman la historia 1.7 «Los avisos de entrada se entienden a la primera», que se construye antes de la 1.2, porque con ellos la 1.2 pasaba de 30 a 39 requisitos; la aprueba para construir (`refined: true`). E01-REQ-156 y E01-REQ-157 quedan enteros en la 1.7 y la 1.2 reutiliza la pantalla de elegir PIN en «Soy nuevo» y en «Cambiar PIN».
+- Decision: 2026-12-26 – product owner: el clan es configurable. El operador da el nombre del Clan al arrancarlo (`clanName`, obligatorio) y es el que muestra el juego; ningún código, dato de siembra, prueba ni ejemplo lleva el nombre de un clan o de una familia real (los ejemplos usan el Clan «Los Olivos» y las Familias «Olivo Uno» y «Olivo Dos»), porque la instalación no debe quedar atada a una familia concreta y el repositorio es público. Caromagotchi, Carogotchi y Carodex son marcas del producto y no cambian. Entra en la historia 1.2 (E01-REQ-162 a E01-REQ-165). No hace falta migrar datos porque todavía no existe una base de producción.
+- Decision: 2026-12-26 – product owner: E01-REQ-162 a E01-REQ-165 salen de la historia 1.2 a la nueva historia 1.8 «El Clan tiene el nombre que le pone quien lo instala», que se construye entre la 1.7 y la 1.2, porque con ellos la 1.2 pasaba de 30 a 34 requisitos; la aprueba para construir (`refined: true`).
+- Decision: 2026-12-26 – product owner: los nombres de Clan y de Familia admiten hasta 24 caracteres y los de Miembro y de Carogotchi siguen en 12; los demás límites de caracteres no cambian y las pantallas pasan un nombre largo a dos líneas sin recortarlo (E01-REQ-166 y E01-REQ-167, historia 1.8). Cambia la regla de 12 que la historia 1.5 construyó para el nombre de Familia.
+- Decision: 2026-12-26 – product owner: el Administrador del Clan puede cambiar el nombre del Clan desde Clan (administración), con PIN reciente como el resto de la administración (E01-REQ-168, historia 1.2, que queda en 31 requisitos).
+- Decision: 2026-12-27 – decisión de producto durante la historia 1.7: «Prueba otra vez», «Muy fácil. Elige otro.» y «No son iguales» también se desplazan a la vista, como los demás mensajes de PIN, y ningún mensaje queda tapado por la banda sin conexión; cierra UXQ-19 y sustituye la parte de UXQ-19 que la decisión sobre E01-REQ-154 dejaba abierta («State Patterns» de EXPERIENCE.md).
+- Decision: 2026-12-27 – al revisar la historia 1.7: los cuadrados y el teclado de PIN van fijos abajo y las teclas miden 64 px de alto, porque con el texto al 200 % un mensaje que desaparecía hacía que las teclas se movieran bajo el dedo; en una ventana de menos de 480 px de alto el teclado se desplaza con la página («Component Patterns» de EXPERIENCE.md).
+- Decision: 2026-12-27 – al construir la historia 1.7: cada paso de la entrada se abre arriba del todo; la línea de sesión caducada solo se ve si la web sabe que la sesión caducada es la del perfil al que devuelve, y no la muestra si otra pestaña ha podido cambiar la sesión («State Patterns» de EXPERIENCE.md).
+- Open (provisional decision): 2026-12-27 – provisional, tomada con el product owner ausente; pendiente de su reconocimiento: el orquestador recomienda aceptar lo que revela `attemptsLeft` (si un perfil acumula exactamente tres o cuatro fallos seguidos de todos los dispositivos y personas y, comparando respuestas, si alguien entró bien entre medias; ni rol, ni quién ni cuándo), porque su valor práctico es pequeño. Precisa la razón de la decisión sobre E01-REQ-152 a E01-REQ-154, que solo consideraba los fallos propios («Invariants and decisions» de `arch-epic-entrar-en-el-clan`).
+- Open: 2026-12-27 – pregunta para el product owner, anotada en la revisión de la historia 1.8: los nombres de Familia que se parecen se guardan como distintos (el apóstrofo `'` U+0027 y el `ʼ` U+02BC, o letras latinas y cirílicas de igual forma). ¿Deben tratarse como repetidos? Si la respuesta es sí, habría que enmendar «AD-28».

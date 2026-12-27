@@ -1,31 +1,84 @@
 import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
-import { ApiError, isApiError } from '../../app/api-client';
+import { ApiError, isApiError, isSessionExpired } from '../../app/api-client';
+import { ForbiddenScreen } from '../../app/forbidden-screen';
+import type { ProfileDraft } from '../../app/profile-form';
 import { useOnline } from '../../app/use-online';
 import { useReturn } from '../../app/use-return';
 import { useSteps } from '../../app/use-steps';
+import { AdminClanScreen } from '../admin-clan/admin-clan-screen';
+import { ConfirmPinScreen } from '../me/confirm-pin-screen';
+import { changePin } from '../me/me-api';
+import { MeScreen } from '../me/me-screen';
+import { isSessionConfirmed, onSessionChanged } from './browser-session';
 import { ChoosePinScreen } from './choose-pin-screen';
 import { CodeScreen } from './code-screen';
-import { checkSession, listProfiles, login, logout, readMe } from './entry-api';
+import {
+  checkSession,
+  choosePin,
+  createProfile,
+  listProfiles,
+  login,
+  logout,
+  readMe,
+} from './entry-api';
 import { HomeScreen } from './home-screen';
 import { LoadingScreen } from './loading-screen';
+import { NewProfileScreen, type ProfileRefusal } from './new-profile-screen';
 import { PinScreen } from './pin-screen';
 import { ProfilesScreen } from './profiles-screen';
 
 type Step =
   | { readonly name: 'code' }
-  | { readonly name: 'profiles'; readonly profiles: Profile[] }
+  | {
+      readonly name: 'profiles';
+      readonly profiles: Profile[];
+      /** Found because the session had expired. */
+      readonly expired: boolean;
+    }
   | { readonly name: 'pin'; readonly profile: Profile }
   | { readonly name: 'choose-pin'; readonly me: Me; readonly repeat: boolean }
-  | { readonly name: 'home'; readonly me: Me };
+  | { readonly name: 'home'; readonly me: Me }
+  /** «Soy nuevo», from `profiles`. */
+  | {
+      readonly name: 'new-profile';
+      readonly draft?: ProfileDraft;
+      readonly refusal?: ProfileRefusal;
+    }
+  /** Its PIN, twice. */
+  | { readonly name: 'new-profile-pin'; readonly draft: ProfileDraft; readonly repeat: boolean }
+  /** «Yo», from `home`. */
+  | { readonly name: 'me'; readonly me: Me }
+  /** «Cambiar PIN», from `me`: the current PIN and then the new one, twice. */
+  | { readonly name: 'change-pin'; readonly me: Me; readonly wrong?: boolean }
+  | {
+      readonly name: 'change-pin-new';
+      readonly me: Me;
+      readonly currentPin: string;
+      readonly repeat: boolean;
+    }
+  /** Clan (administración), from `me`. */
+  | { readonly name: 'admin-clan'; readonly me: Me }
+  /** «Aquí no se puede pasar», in the place of the step that the server refused. */
+  | { readonly name: 'forbidden'; readonly me: Me };
 
 interface Search {
   readonly find: () => Promise<Step>;
   readonly show: (found: Step) => void;
 }
 
+/** What a lost answer leaves open: any other step needs the session that may exist to be closed. */
+const NEW_PROFILE: readonly Step['name'][] = ['new-profile', 'new-profile-pin'];
+
+/** Where a person returns after their session ended. From the PINs of «Cambiar PIN», to «Yo». */
+const RETURNS: readonly Step['name'][] = ['me', 'admin-clan'];
+
 const stepOf = (me: Me): Step =>
   me.mustChoosePin ? { name: 'choose-pin', me, repeat: false } : { name: 'home', me };
+
+/** No answer, or one that settles nothing: the server may have done what it was asked for. */
+const isUnanswered = (error: unknown): boolean =>
+  !(error instanceof ApiError) || error.code === 'internal';
 
 /** Only the server knows whether the session cookie is worth anything, and then the pass. */
 async function findStart(): Promise<Step> {
@@ -33,13 +86,13 @@ async function findStart(): Promise<Step> {
     return stepOf(await readMe());
   } catch (error) {
     if (!isApiError(error, 'unauthenticated')) throw error;
-    return findProfiles();
+    return findProfiles(isSessionExpired(error));
   }
 }
 
-async function findProfiles(): Promise<Step> {
+async function findProfiles(expired = false): Promise<Step> {
   try {
-    return { name: 'profiles', profiles: await listProfiles() };
+    return { name: 'profiles', profiles: await listProfiles(), expired };
   } catch (error) {
     if (!isApiError(error, 'unauthenticated')) throw error;
     return { name: 'code' };
@@ -53,33 +106,66 @@ export function Entry() {
   >({ attempt: 0, failed: false });
   /** An action is on its way: leaving now would not stop it. */
   const held = useRef(false);
-  /** A login left and nobody refused it: this browser may have its session without knowing. */
+  /** Somebody came back, or changed the session, while an action was on its way. */
+  const unchecked = useRef(false);
+  /**
+   * A login or a new profile left and nobody refused it: this browser may have its session without
+   * knowing.
+   */
   const unsettled = useRef(false);
+  /** The name of a new profile whose answer was lost: there may be a profile with it. */
+  const lostName = useRef<string | undefined>(undefined);
 
   const mayMove = (from: Step, to: Step): boolean => {
-    if (loading || held.current) return false;
-    if (from.name === 'pin' && unsettled.current) {
+    if (unsettled.current && !NEW_PROFILE.includes(to.name)) {
       abandonLogin();
       return false;
     }
-    // Choosing a PIN cannot be skipped. Casa needs no rule: it is always the only step.
+    // The way in is the current PIN, each time.
+    if (to.name === 'change-pin-new' && from.name !== 'change-pin-new') return false;
+    // Choosing a PIN cannot be skipped. Casa needs no rule: it is always the first step.
     return from.name !== 'choose-pin' || to.name === 'choose-pin';
   };
-  const { step, push, replace, reset, back } = useSteps<Step>({ name: 'code' }, mayMove);
+  const { step, push, replace, reset, rewind, revise, trail, cover, back } = useSteps<Step>(
+    { name: 'code' },
+    {
+      isHeld: () => !!loading || held.current,
+      mayMove,
+      isSecret: ({ name }) => name === 'change-pin-new',
+    },
+  );
 
   /** Who last had a session here. In memory only: after a reload the person chooses again. */
   const lastMemberId = useRef<string | undefined>(undefined);
   if ('me' in step) lastMemberId.current = step.me.id;
 
+  /** For the PIN screen, only when this component and not the person goes to it. */
+  const [expired, setExpired] = useState(false);
+  const forgetExpired = useCallback(() => setExpired(false), []);
+
+  /** The PIN has just been changed: for «Yo», until the person does something else. */
+  const [pinChanged, setPinChanged] = useState(false);
+  const forgetPinChanged = useCallback(() => setPinChanged(false), []);
+
+  /** Where the session of a Member ended, for when they write their PIN (E01-REQ-36). */
+  const origin = useRef<{ readonly memberId: string; readonly steps: readonly Step[] } | undefined>(
+    undefined,
+  );
+
   /** Where a session that ended leaves the person: at the PIN of the same profile, if it is there. */
   const resume = useCallback(
     (found: Step) => {
+      const steps = trail().filter(({ name }) => RETURNS.includes(name));
       reset(found);
       if (found.name !== 'profiles') return;
       const profile = found.profiles.find(({ id }) => id === lastMemberId.current);
-      if (profile) push({ name: 'pin', profile });
+      if (!profile) return;
+      origin.current = { memberId: profile.id, steps };
+      push({ name: 'pin', profile });
+      // The session that expired can be of another profile, which entered in another tab.
+      setExpired(found.expired && isSessionConfirmed());
     },
-    [reset, push],
+    [reset, push, trail],
   );
 
   const attempts = useRef(0);
@@ -119,26 +205,85 @@ export function Entry() {
   }, [online, failed, load]);
 
   /** The screen of a session can be left open for days: it is checked when somebody comes back. */
-  useReturn(async () => {
-    if (loading || held.current || !('me' in step)) return;
+  const checkWho = async () => {
+    if (held.current) {
+      unchecked.current = true;
+      return;
+    }
+    if (loading) return;
+    // Left at a PIN because another tab closed the session, which may have opened one since.
+    const isLeft = step.name === 'pin' && !!origin.current && !isSessionConfirmed();
+    if (!('me' in step) && !isLeft) return;
     const attempt = attempts.current;
-    const isOver = await checkSession().then(
-      () => false,
-      (error) => isApiError(error, 'unauthenticated'),
-    );
-    if (isOver && attempt === attempts.current) load({ find: findProfiles, show: resume });
-  });
+    const shown = 'me' in step ? step.me.id : undefined;
+    let now: Me;
+    try {
+      now = await checkSession();
+    } catch (error) {
+      if (isLeft || attempt !== attempts.current) return;
+      if (isApiError(error, 'unauthenticated')) closed(error);
+      return;
+    }
+    // Another tab entered with another profile: what this one sent would change that profile.
+    if (now.id !== shown && attempt === attempts.current) startAgain();
+  };
+  useReturn(checkWho);
 
-  const enter = async (request: LoginRequest, signal: AbortSignal): Promise<Me> => {
+  const latestCheck = useRef(checkWho);
+  latestCheck.current = checkWho;
+  // Two windows side by side: this one is told, because it is never hidden.
+  useEffect(() => onSessionChanged(() => latestCheck.current()), []);
+
+  const startAgain = () => load({ find: findStart, show: reset });
+
+  /** `error` is the answer that says that the session is over. */
+  const closed = (error: unknown) =>
+    load({ find: () => findProfiles(isSessionExpired(error)), show: resume });
+
+  /** Sends what opens a session, and remembers it while nobody knows whether it did. */
+  const open = async (send: () => Promise<Me>): Promise<Me> => {
     // A refusal settles its own login, not an earlier one that nobody answered.
     const before = unsettled.current;
     unsettled.current = true;
     try {
-      return await login(request, signal);
+      return await send();
     } catch (error) {
-      if (error instanceof ApiError && error.code !== 'internal') unsettled.current = before;
+      if (!isUnanswered(error)) unsettled.current = before;
       throw error;
     }
+  };
+
+  const enter = (request: LoginRequest, signal: AbortSignal) => open(() => login(request, signal));
+
+  const create = async (draft: ProfileDraft, pin: string, signal: AbortSignal): Promise<Me> => {
+    try {
+      return await open(() => createProfile({ ...draft, pin }, signal));
+    } catch (error) {
+      if (isUnanswered(error)) lostName.current = draft.displayName;
+      throw error;
+    }
+  };
+
+  /** A lost request may have taken the name, or the last place, for this same person. */
+  const refusalOf = (error: unknown, draft: ProfileDraft): ProfileRefusal => {
+    const isFull = isApiError(error, 'family_full');
+    if (isFull ? lostName.current !== undefined : lostName.current === draft.displayName) {
+      return 'maybe_created';
+    }
+    return isFull ? 'family_full' : 'name_taken';
+  };
+
+  /** To Casa, or to where the session of the same person ended. */
+  const entered = (me: Me) => {
+    unsettled.current = false;
+    lostName.current = undefined;
+    const from = origin.current;
+    origin.current = undefined;
+    const next = stepOf(me);
+    if (next.name !== 'home') return replace(next);
+    reset(next);
+    if (from?.memberId !== me.id) return;
+    for (const past of from.steps) push({ ...past, me } as Step);
   };
 
   /** Nobody can choose another profile until the session that may exist is closed. */
@@ -147,6 +292,7 @@ export function Entry() {
       find: async () => {
         await logout();
         unsettled.current = false;
+        lostName.current = undefined;
         return findProfiles();
       },
       show: reset,
@@ -154,9 +300,18 @@ export function Entry() {
 
   const hold = useCallback((busy: boolean) => {
     held.current = busy;
+    if (busy || !unchecked.current) return;
+    unchecked.current = false;
+    // Once the answer has moved this screen where it had to.
+    setTimeout(() => latestCheck.current());
   }, []);
 
-  const toProfiles = () => load({ find: findProfiles, show: reset });
+  /** Every step of that person shows the new data. By now the session can be of another one. */
+  const update = (me: Me) =>
+    revise((past) => ('me' in past && past.me.id === me.id ? { ...past, me } : past));
+
+  const toProfiles = () =>
+    unsettled.current ? abandonLogin() : load({ find: findProfiles, show: reset });
 
   if (loading) {
     return (
@@ -184,22 +339,22 @@ export function Entry() {
       return (
         <ProfilesScreen
           profiles={step.profiles}
+          onCover={cover}
           onPick={(profile) => push({ name: 'pin', profile })}
+          onNew={() => push({ name: 'new-profile' })}
+          onReleased={() => reset({ name: 'code' })}
         />
       );
     case 'pin':
       return (
         <PinScreen
           profile={step.profile}
+          expired={expired}
+          onMovedOn={forgetExpired}
           login={enter}
           onHold={hold}
           onBack={back}
-          onEntered={(me) => {
-            unsettled.current = false;
-            const next = stepOf(me);
-            if (next.name === 'home') reset(next);
-            else replace(next);
-          }}
+          onEntered={entered}
           onRejected={toProfiles}
         />
       );
@@ -211,12 +366,112 @@ export function Entry() {
           onHold={hold}
           onFirst={() => push({ ...step, repeat: true })}
           onBack={back}
+          save={(newPin, signal) => choosePin({ newPin }, signal)}
           onChosen={() => reset({ name: 'home', me: { ...me, mustChoosePin: false } })}
           onRejected={() => load({ find: findStart, show: resume })}
         />
       );
     }
     case 'home':
-      return <HomeScreen me={step.me} onLeft={toProfiles} />;
+      return <HomeScreen me={step.me} onMe={() => push({ name: 'me', me: step.me })} />;
+    case 'new-profile':
+      return (
+        <NewProfileScreen
+          draft={step.draft}
+          refusal={step.refusal}
+          onBack={back}
+          onReady={(draft) => {
+            replace({ name: 'new-profile', draft });
+            push({ name: 'new-profile-pin', draft, repeat: false });
+          }}
+          onProfiles={toProfiles}
+        />
+      );
+    case 'new-profile-pin': {
+      const { draft } = step;
+      return (
+        <ChoosePinScreen
+          repeat={step.repeat}
+          mayLeave
+          onHold={hold}
+          onFirst={() => push({ ...step, repeat: true })}
+          onBack={back}
+          save={(pin, signal) => create(draft, pin, signal)}
+          onChosen={entered}
+          onRejected={(error) => {
+            // The pass is gone.
+            if (isApiError(error, 'unauthenticated')) return toProfiles();
+            rewind({ name: 'new-profile', draft, refusal: refusalOf(error, draft) });
+          }}
+        />
+      );
+    }
+    case 'me':
+      return (
+        <MeScreen
+          me={step.me}
+          pinChanged={pinChanged}
+          onMovedOn={forgetPinChanged}
+          onBack={back}
+          onUpdated={update}
+          onChangePin={() => push({ name: 'change-pin', me: step.me })}
+          onAdminClan={() => push({ name: 'admin-clan', me: step.me })}
+          onLeft={toProfiles}
+          onSomebodyElse={startAgain}
+          onClosed={closed}
+        />
+      );
+    case 'change-pin':
+      return (
+        <ConfirmPinScreen
+          me={step.me}
+          title="Escribe tu PIN"
+          wrong={step.wrong}
+          onHold={hold}
+          onBack={back}
+          onConfirmed={(currentPin) =>
+            push({ name: 'change-pin-new', me: step.me, currentPin, repeat: false })
+          }
+          onClosed={closed}
+        />
+      );
+    case 'change-pin-new': {
+      const { me, currentPin } = step;
+      return (
+        <ChoosePinScreen
+          repeat={step.repeat}
+          mayLeave
+          onHold={hold}
+          onFirst={() => push({ ...step, repeat: true })}
+          onBack={back}
+          save={(newPin, signal) => changePin({ currentPin, newPin }, signal)}
+          onChosen={() => {
+            setPinChanged(true);
+            rewind({ name: 'me', me });
+          }}
+          onRejected={(error) => {
+            if (isApiError(error, 'unauthenticated')) return closed(error);
+            // It changed elsewhere, or a lost answer had already changed it.
+            rewind({ name: 'change-pin', me, wrong: true });
+          }}
+        />
+      );
+    }
+    case 'admin-clan':
+      return (
+        <AdminClanScreen
+          me={step.me}
+          onHold={hold}
+          onCover={cover}
+          onBack={back}
+          onUpdated={update}
+          onForbidden={() => replace({ name: 'forbidden', me: step.me })}
+          onClosed={closed}
+          onLockedOut={toProfiles}
+        />
+      );
+    case 'forbidden':
+      // Read again: what this person may do has changed.
+      return <ForbiddenScreen onHome={() => load({ find: findStart, show: resume })} />;
   }
 }

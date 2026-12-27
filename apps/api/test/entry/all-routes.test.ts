@@ -9,7 +9,9 @@ import { ORIGIN, operatorHeaders } from '../support/app';
 import { type Browser, newBrowser } from '../support/browser';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
+import { exampleBody } from '../support/examples';
 import { snapshot } from '../support/inspect';
+import { INVENTED_CLAN_NAME, INVENTED_FAMILY_NAMES } from '../support/invented-names';
 import { registeredRoutes } from '../support/seams';
 import {
   AN_UNKNOWN_ID,
@@ -28,6 +30,7 @@ type Caller = 'operator' | 'anyone' | 'pass' | 'session';
 
 interface Call {
   method: 'GET' | 'POST';
+  /** As registered. An `:id` is sent as one that does not exist. */
   path: string;
   action: string;
   caller: Caller;
@@ -49,7 +52,12 @@ const CALLS: Call[] = [
     path: '/api/operator/bootstrap',
     action: 'operator.bootstrap',
     caller: 'operator',
-    body: { familyName: 'Caro Uno', adminDisplayName: 'Inventado', adminAvatarId: 'avatar-1' },
+    body: {
+      clanName: INVENTED_CLAN_NAME,
+      familyName: INVENTED_FAMILY_NAMES[0],
+      adminDisplayName: 'Inventado',
+      adminAvatarId: 'avatar-1',
+    },
     anonymous: [404, 'not_found'],
   },
   {
@@ -106,14 +114,118 @@ const CALLS: Call[] = [
     body: { newPin: PIN },
     anonymous: [401, 'unauthenticated'],
   },
+  {
+    method: 'POST',
+    path: '/api/device-pass/release',
+    action: 'devicePass.release',
+    caller: 'anyone',
+    body: exampleBody('/api/device-pass/release'),
+    anonymous: [200],
+  },
+  {
+    method: 'POST',
+    path: '/api/profiles',
+    action: 'profiles.create',
+    caller: 'pass',
+    body: exampleBody('/api/profiles'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/me/profile',
+    action: 'me.updateProfile',
+    caller: 'session',
+    body: exampleBody('/api/me/profile'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/me/pin/verify',
+    action: 'me.verifyPin',
+    caller: 'session',
+    body: exampleBody('/api/me/pin/verify'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/me/pin/change',
+    action: 'me.changePin',
+    caller: 'session',
+    body: exampleBody('/api/me/pin/change'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/clan/rename',
+    action: 'clan.rename',
+    caller: 'session',
+    body: exampleBody('/api/clan/rename'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'GET',
+    path: '/api/admin/families',
+    action: 'families.listForAdmin',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/families',
+    action: 'families.create',
+    caller: 'session',
+    body: exampleBody('/api/families'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/families/:id/code/issue',
+    action: 'familyCode.issue',
+    caller: 'session',
+    body: exampleBody('/api/families/:id/code/issue'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/families/:id/code/annul',
+    action: 'familyCode.annul',
+    caller: 'session',
+    body: exampleBody('/api/families/:id/code/annul'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/families/:id/sessions/close',
+    action: 'familySessions.close',
+    caller: 'session',
+    body: exampleBody('/api/families/:id/sessions/close'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'GET',
+    path: '/api/families/:id/members',
+    action: 'familyMembers.list',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/members/:id/role',
+    action: 'member.setRole',
+    caller: 'session',
+    body: exampleBody('/api/members/:id/role'),
+    anonymous: [401, 'unauthenticated'],
+  },
 ];
 
 const POSTS = CALLS.filter((c) => c.method === 'POST');
 
+const urlOf = (call: Call) => call.path.replace(':id', AN_UNKNOWN_ID);
+
 const send = (browser: Browser, call: Call, headers: Record<string, string> = {}) =>
   call.method === 'GET'
-    ? browser.get(call.path, headers)
-    : browser.post(call.path, call.body, headers);
+    ? browser.get(urlOf(call), headers)
+    : browser.post(urlOf(call), call.body, headers);
 
 describe('every registered route', () => {
   it('E01-REQ-93: is one that this walk covers, with its action', () => {
@@ -225,7 +337,10 @@ describe.each(POSTS)('$method $path', (call) => {
     const { app, init, headers } = await ready(call);
     const before = await snapshot();
 
-    const response = await app.request(call.path, { ...init, headers: { ...headers, ...origin } });
+    const response = await app.request(urlOf(call), {
+      ...init,
+      headers: { ...headers, ...origin },
+    });
 
     await expectEnvelope(response, 403, 'forbidden');
     expect(response.headers.getSetCookie()).toEqual([]);
@@ -236,7 +351,7 @@ describe.each(POSTS)('$method $path', (call) => {
     const { app, init, headers } = await ready(call);
     const before = await snapshot();
 
-    const response = await app.request(`http://evil.example${call.path}`, {
+    const response = await app.request(`http://evil.example${urlOf(call)}`, {
       ...init,
       headers: { ...headers, host: 'evil.example', origin: 'http://evil.example' },
     });

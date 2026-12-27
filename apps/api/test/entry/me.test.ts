@@ -6,6 +6,7 @@ import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
 import { update } from '../support/inspect';
+import { INVENTED_FAMILY_NAMES } from '../support/invented-names';
 import { expectOk, OTHER_PIN, seedWorld, signedIn, withSession } from '../support/world';
 
 beforeEach(resetDatabase);
@@ -21,7 +22,8 @@ describe('GET /api/me', () => {
       displayName: 'Bruno',
       avatarId: 'avatar-1',
       role: 'member',
-      family: { id: world.familyA.id, name: 'Caro Uno' },
+      family: { id: world.familyA.id, name: INVENTED_FAMILY_NAMES[0] },
+      clanName: world.clan.name,
       mustChoosePin: false,
     });
   });

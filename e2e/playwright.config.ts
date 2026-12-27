@@ -5,6 +5,8 @@ import { defineConfig, devices } from '@playwright/test';
 const externalUrl = process.env.E2E_BASE_URL;
 // E2E_TARGET=preview runs against the built output instead of the dev server.
 const builtOutput = process.env.E2E_TARGET === 'preview';
+// `e2e:ci` sets it: the tests tagged `@ci`, on the desktop only those of the platform.
+const ciSubset = !!process.env.E2E_CI_SUBSET;
 const baseURL = externalUrl ?? `http://localhost:${builtOutput ? 4173 : 5173}`;
 
 export default defineConfig({
@@ -27,6 +29,7 @@ export default defineConfig({
     },
     {
       name: 'desktop',
+      ...(ciSubset ? { testMatch: 'platform-smoke.spec.ts' } : {}),
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
     },
   ],

@@ -4,6 +4,7 @@ import type { BootstrapResponse, ResetClanAdminResponse } from '@caromagotchi/co
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type AppOptions, buildApp, operatorHeaders } from '../../../test/support/app';
 import { resetDatabase } from '../../../test/support/database';
+import { INVENTED_CLAN_NAME, INVENTED_FAMILY_NAMES } from '../../../test/support/invented-names';
 import { DAY } from '../../../test/support/world';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
 import type { Store } from '../../store/store';
@@ -11,7 +12,12 @@ import { renewAccess } from './access';
 
 // What the acceptance tests cannot see from outside: races and the state each command leaves.
 
-const INPUT = { familyName: 'Caro Uno', adminDisplayName: 'Inventado', adminAvatarId: 'avatar-1' };
+const INPUT = {
+  clanName: INVENTED_CLAN_NAME,
+  familyName: INVENTED_FAMILY_NAMES[0],
+  adminDisplayName: 'Inventado',
+  adminAvatarId: 'avatar-1',
+};
 
 beforeEach(resetDatabase);
 
@@ -49,14 +55,14 @@ function interfering(interfere: () => Promise<unknown>) {
   };
 }
 
-async function bootstrap() {
-  const response = await buildApp().post('/api/operator/bootstrap', INPUT, operatorHeaders());
+async function bootstrap(input = INPUT) {
+  const response = await buildApp().post('/api/operator/bootstrap', input, operatorHeaders());
   expect(response.status).toBe(201);
   return response.json<BootstrapResponse>();
 }
 
-async function redeemed(options: AppOptions = {}) {
-  const clan = await bootstrap();
+async function redeemed(options: AppOptions = {}, input = INPUT) {
+  const clan = await bootstrap(input);
   const app = buildApp(options);
   const response = await app.post('/api/device-pass/redeem', { code: clan.familyCode });
   expect(response.status).toBe(200);
@@ -76,6 +82,32 @@ describe('bootstrap', () => {
     const loser = responses.find(({ status }) => status === 409) as Response;
     expect(await codeOf(loser)).toBe('state_changed');
     expect(await one('SELECT COUNT(*) AS n FROM families')).toEqual({ n: 1 });
+  });
+
+  it.each([
+    ['without a Clan name', undefined],
+    ['with a Clan name of 25 characters', 'a'.repeat(25)],
+  ])('%s is refused and creates nothing', async (_name, clanName) => {
+    const body = { ...INPUT, clanName };
+
+    const response = await buildApp().post('/api/operator/bootstrap', body, operatorHeaders());
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      error: { code: 'validation_failed', details: { fields: ['clanName'] } },
+    });
+    expect(await one('SELECT COUNT(*) AS n FROM clans')).toEqual({ n: 0 });
+    expect(await one('SELECT COUNT(*) AS n FROM families')).toEqual({ n: 0 });
+  });
+
+  it('stores the Clan name of the operator, normalised, and Me says it', async () => {
+    const { clanName, login } = await redeemed({}, { ...INPUT, clanName: '  Los   Olivos ' });
+
+    const me = await (await login()).json<Me>();
+
+    expect(clanName).toBe(INVENTED_CLAN_NAME);
+    expect(await one('SELECT name FROM clans')).toEqual({ name: INVENTED_CLAN_NAME });
+    expect(me.clanName).toBe(INVENTED_CLAN_NAME);
   });
 });
 

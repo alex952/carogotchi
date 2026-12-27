@@ -2,18 +2,26 @@ name: CI
 
 on:
   pull_request:
+  # By hand, to run the whole browser suite before a merge. It deploys nothing.
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Run the whole browser suite, not only the tests tagged @ci
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
 # A newer commit of a pull request cancels the run of the older one, so it cannot deploy last.
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  gates:
+  checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -25,16 +33,51 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm --filter @caromagotchi/e2e exec playwright install --with-deps chromium
-      - run: pnpm e2e
+
+  # Browser tests against the built output, in shards. Each shard is a runner of its own with its
+  # own empty local D1. A pull request runs the tests tagged `@ci`; a run by hand with `full` runs
+  # all of them. The whole suite, against the dev server too, is otherwise a local gate.
+  e2e:
+    runs-on: ubuntu-latest
+    # The slowest shard of the whole suite comes close to 15 minutes.
+    timeout-minutes: ${{ inputs.full && 30 || 15 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.full && '[1,2,3,4,5,6]' || '[1,2,3]') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(pnpm --filter @caromagotchi/e2e exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: browsers
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm --filter @caromagotchi/e2e exec playwright install --with-deps chromium
+      # The cache holds the browser only, not the system packages that it needs.
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm --filter @caromagotchi/e2e exec playwright install-deps chromium
       # Only the built output carries public/_headers, so only this run sees the deployed CSP.
-      - run: pnpm e2e:preview
+      - if: ${{ !inputs.full }}
+        run: pnpm e2e:ci --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - if: ${{ inputs.full }}
+        run: pnpm e2e:preview --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   preview:
-    needs: gates
+    needs: [checks, e2e]
     # Pull requests from forks get no secrets.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # One preview for everybody: runs queue up and the last one wins.
     concurrency:
       group: preview

@@ -1,6 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 
+import { useKeptFocus } from './use-kept-focus';
+
 interface ScreenProps {
   readonly title: string;
   readonly children: ComponentChildren;
@@ -15,7 +17,9 @@ interface ScreenProps {
 export function Screen({ title, before, children }: ScreenProps) {
   const main = useRef<HTMLElement>(null);
   const titleId = useId();
-  useLayoutEffect(() => main.current?.focus(), []);
+  // Without scrolling: a screen opens at its top, or where its message is.
+  useLayoutEffect(() => main.current?.focus({ preventScroll: true }), []);
+  useKeptFocus(main);
   return (
     <main ref={main} class="screen" tabIndex={-1} aria-labelledby={titleId}>
       {before}

@@ -24,6 +24,8 @@ export interface Access {
     readonly mustChoosePin: boolean;
     readonly pinVerifiedAt: number;
   };
+  /** The session exists, its Member is active and one of its limits has passed (AD-14). */
+  readonly sessionExpired?: true;
   readonly pass?: DevicePass;
 }
 
@@ -36,14 +38,18 @@ export async function resolveAccess(
   tokens: AccessTokens,
   now: number,
 ): Promise<Access> {
-  const [session, pass] = await Promise.all([
-    tokens.session ? readSession(store, tokens.session, now) : undefined,
+  const [found, pass] = await Promise.all([
+    tokens.session ? readSession(store, tokens.session, now) : {},
     tokens.device ? readPass(store, tokens.device, now) : undefined,
   ]);
-  return { session, pass };
+  return { ...found, pass };
 }
 
-async function readSession(store: Store, token: string, now: number): Promise<Access['session']> {
+async function readSession(
+  store: Store,
+  token: string,
+  now: number,
+): Promise<Pick<Access, 'session' | 'sessionExpired'>> {
   const [row] = await store.query<{
     id: string;
     member_id: string;
@@ -67,20 +73,22 @@ async function readSession(store: Store, token: string, now: number): Promise<Ac
      WHERE sessions.token_hash = ? AND members.status = 'active'`,
     [SHARED_DEVICE_WINDOW_MS, await hashToken(token)],
   );
-  if (!row) return;
+  if (!row) return {};
   const life = {
     createdAt: row.created_at,
     lastUsedAt: row.last_used_at,
     deviceMembers: row.device_members,
   };
-  if (!isSessionAlive(life, now)) return;
+  if (!isSessionAlive(life, now)) return { sessionExpired: true };
   return {
-    id: row.id,
-    memberId: row.member_id,
-    familyId: row.family_id,
-    role: row.role,
-    mustChoosePin: row.pin_temporary === 1,
-    pinVerifiedAt: row.pin_verified_at,
+    session: {
+      id: row.id,
+      memberId: row.member_id,
+      familyId: row.family_id,
+      role: row.role,
+      mustChoosePin: row.pin_temporary === 1,
+      pinVerifiedAt: row.pin_verified_at,
+    },
   };
 }
 

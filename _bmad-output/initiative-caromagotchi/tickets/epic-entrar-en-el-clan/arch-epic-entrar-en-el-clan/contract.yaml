@@ -1,13 +1,15 @@
 openapi: 3.1.0
-info: {title: Caromagotchi – API de E01, version: 1.0.2, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
+info: {title: Caromagotchi – API de E01, version: 1.2.1, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
     Las reglas que un esquema no expresa están allí. Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es
     otro, forbidden. Toda respuesta de /api lleva Cache-Control: no-store. x-action es el nombre en http/policy.ts,
     x-story la historia que crea la ruta y x-codes los códigos posibles por estado. Los ejemplos de petición son
     válidos: el recorrido de todas las rutas (E01-REQ-93) los usa. El límite por IP de redeem
     y login es un solo contador de 60 peticiones cada 60 s, por IPv4 completa o prefijo IPv6 /64 (una IPv4 escrita como
-    IPv6 cuenta como IPv4; nunca se usan cabeceras de reenvío); si el limitador falla, internal 500.'}
+    IPv6 cuenta como IPv4; nunca se usan cabeceras de reenvío); si el limitador falla, internal 500. En una ruta que
+    exige sesión, unauthenticated lleva details (UnauthenticatedDetails) solo si la sesión de la cookie existe, su
+    Miembro sigue activo y ha superado un límite de vida.'}
 x-status: final
-x-updated: '2026-12-26'
+x-updated: '2026-12-27'
 servers:
 - {url: /}
 paths:
@@ -53,12 +55,13 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [familyName, adminDisplayName, adminAvatarId]
+              required: [clanName, familyName, adminDisplayName, adminAvatarId]
               properties:
-                familyName: {$ref: '#/components/schemas/DisplayName'}
+                clanName: {$ref: '#/components/schemas/GroupName', description: 'Nombre del Clan (historia 1.8).'}
+                familyName: {$ref: '#/components/schemas/GroupName'}
                 adminDisplayName: {$ref: '#/components/schemas/DisplayName'}
                 adminAvatarId: {$ref: '#/components/schemas/AvatarId'}
-            example: {familyName: Caro Uno, adminDisplayName: Inventado, adminAvatarId: avatar-1}
+            example: {clanName: Los Olivos, familyName: Olivo Uno, adminDisplayName: Inventado, adminAvatarId: avatar-1}
       responses:
         '201':
           description: Correcto.
@@ -67,8 +70,9 @@ paths:
               schema:
                 type: object
                 additionalProperties: false
-                required: [familyId, memberId, familyCode, temporaryPin]
+                required: [clanName, familyId, memberId, familyCode, temporaryPin]
                 properties:
+                  clanName: {$ref: '#/components/schemas/GroupName', description: 'Nombre guardado, ya normalizado (historia 1.8).'}
                   familyId: {$ref: '#/components/schemas/Id'}
                   memberId: {$ref: '#/components/schemas/Id'}
                   familyCode: {$ref: '#/components/schemas/FamilyCode'}
@@ -412,7 +416,9 @@ paths:
               description: __Host-session nueva y __Host-device renovada.
               schema: {type: string}
         '401':
-          description: unauthenticated, pin_incorrect
+          description: 'unauthenticated, pin_incorrect. pin_incorrect lleva details (PinIncorrectDetails) solo si el PIN
+            erróneo ya se ha contado y faltan 2 intentos o 1 para la espera (tercer y cuarto fallo seguido); en
+            cualquier otro caso va sin details.'
           x-codes: [unauthenticated, pin_incorrect]
           content:
             application/json:
@@ -800,6 +806,68 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
+  /api/clan/rename:
+    post:
+      operationId: clan_rename
+      summary: Cambiar el nombre del Clan
+      x-action: clan.rename
+      x-story: '1.2'
+      x-caller: clan_admin
+      x-idempotency: Repetir da el mismo resultado y anota otro suceso.
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [clanName]
+              properties:
+                clanName: {$ref: '#/components/schemas/GroupName'}
+            example: {clanName: Los Olivos}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [clanName]
+                properties:
+                  clanName: {$ref: '#/components/schemas/GroupName'}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '403':
+          description: forbidden, pin_required
+          x-codes: [forbidden, pin_required]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '409':
+          description: conflict
+          x-codes: [conflict]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Error'}
   /api/families:
     post:
       operationId: families_create
@@ -819,8 +887,8 @@ paths:
               additionalProperties: false
               required: [name]
               properties:
-                name: {$ref: '#/components/schemas/DisplayName'}
-            example: {name: Caro Dos}
+                name: {$ref: '#/components/schemas/GroupName'}
+            example: {name: Olivo Dos}
       responses:
         '201':
           description: Correcto.
@@ -1632,6 +1700,9 @@ components:
         (AD-28): NFC, recorte, espacios seguidos en uno y apóstrofo tipográfico en recto. Patrón en contracts: ^[\p{L}\p{N}
         ''-]+$ con la marca u. La longitud cuenta puntos de código. Se rechaza todo nombre con un punto de código ignorable
         por defecto (Default_Ignorable_Code_Point, invisible, como U+3164).'}
+    GroupName: {type: string, minLength: 1, maxLength: 24, description: 'Nombre de Clan o de Familia. Mismos
+        caracteres y normalización que DisplayName (AD-28), también sin puntos de código ignorables por defecto; solo
+        cambia el máximo.'}
     AvatarId:
       type: string
       enum: [avatar-1, avatar-2, avatar-3, avatar-4, avatar-5, avatar-6, avatar-7, avatar-8]
@@ -1660,12 +1731,13 @@ components:
       required: [id, name]
       properties:
         id: {$ref: '#/components/schemas/Id'}
-        name: {$ref: '#/components/schemas/DisplayName'}
+        name: {$ref: '#/components/schemas/GroupName'}
     Me:
       type: object
       additionalProperties: false
-      required: [id, displayName, avatarId, role, family, mustChoosePin]
+      required: [id, displayName, avatarId, role, family, clanName, mustChoosePin]
       properties:
+        clanName: {$ref: '#/components/schemas/GroupName', description: 'Nombre guardado del Clan (historia 1.8).'}
         id: {$ref: '#/components/schemas/Id'}
         displayName: {$ref: '#/components/schemas/DisplayName'}
         avatarId: {$ref: '#/components/schemas/AvatarId'}
@@ -1688,7 +1760,7 @@ components:
       required: [id, name, hasActiveCode, activeMemberCount]
       properties:
         id: {$ref: '#/components/schemas/Id'}
-        name: {$ref: '#/components/schemas/DisplayName'}
+        name: {$ref: '#/components/schemas/GroupName'}
         hasActiveCode: {type: boolean}
         activeMemberCount: {type: integer, minimum: 0, maximum: 12}
     RetiredMember:
@@ -1728,6 +1800,24 @@ components:
           reason: {const: reset}
           resetBy:
             enum: [family, clan]
+    UnauthenticatedDetails:
+      type: object
+      description: details opcional de unauthenticated (AD-14), solo si la sesión presentada existe, su Miembro sigue
+        activo y ha superado un límite de vida. Sin details si no hay sesión, el token es desconocido o la sesión se
+        cerró (cambio de rol, cierre de sesiones de la Familia, restablecimiento de PIN, quinto fallo dentro de la
+        sesión, salida o una entrada posterior). Solo quien tiene la cookie de esa sesión puede recibirlo.
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {const: expired}
+    PinIncorrectDetails:
+      type: object
+      description: details opcional de pin_incorrect, solo en session.login (AD-13). Nunca durante una espera o un
+        bloqueo, con un perfil inexistente, retirado o de otra Familia, ni en el PIN escrito dentro de una sesión.
+      additionalProperties: false
+      required: [attemptsLeft]
+      properties:
+        attemptsLeft: {type: integer, enum: [1, 2], description: Intentos que quedan antes de la espera.}
     RateLimitedDetails:
       type: object
       additionalProperties: false
@@ -1756,5 +1846,5 @@ components:
           properties:
             code: {$ref: '#/components/schemas/ErrorCode'}
             requestId: {type: string}
-            details: {type: object, description: 'Solo en pin_locked (PinLockedDetails), rate_limited (RateLimitedDetails)
+            details: {type: object, description: 'Solo en unauthenticated (UnauthenticatedDetails, opcional), pin_incorrect (PinIncorrectDetails, opcional), pin_locked (PinLockedDetails), rate_limited (RateLimitedDetails)
                 y validation_failed (ValidationFailedDetails).'}

@@ -2,6 +2,7 @@
 import { TEST_NOW } from './clock';
 import { testEnv } from './env';
 import type { Row } from './inspect';
+import { INVENTED_CLAN_NAME, INVENTED_FAMILY_NAMES } from './invented-names';
 import { createPepperedCrypto, hashToken, newPinSalt, newToken } from './seams';
 import { TEST_SECRETS } from './secrets';
 
@@ -17,9 +18,9 @@ async function insert<Values extends Row>(table: string, values: Values) {
   return row;
 }
 
-export const seedClan = () => insert('clans', { singleton: 1, name: 'Caro' });
+export const seedClan = () => insert('clans', { singleton: 1, name: INVENTED_CLAN_NAME });
 
-export const seedFamily = (clanId: string, name = 'Caro Uno') =>
+export const seedFamily = (clanId: string, name: string = INVENTED_FAMILY_NAMES[0]) =>
   insert('families', { clan_id: clanId, name, name_key: name.toLowerCase() });
 
 /** `code` has 10 characters, without the hyphen. */
@@ -35,8 +36,9 @@ export const seedFamilyCode = async (
     ended_at: status === 'active' ? null : TEST_NOW,
   });
 
-interface MemberSeed {
+export interface MemberSeed {
   name?: string;
+  avatarId?: string;
   role?: 'member' | 'family_admin' | 'clan_admin';
   pin?: string;
   temporaryPin?: boolean;
@@ -56,7 +58,7 @@ export async function seedMember(familyId: string, seed: MemberSeed = {}) {
     family_id: familyId,
     display_name: name,
     display_name_key: name.toLowerCase(),
-    avatar_id: 'avatar-1',
+    avatar_id: seed.avatarId ?? 'avatar-1',
     role,
     status: retired ? 'retired' : 'active',
     pin_salt: retired ? null : salt,
@@ -85,7 +87,7 @@ export async function seedDevicePass(
   return { ...row, token };
 }
 
-interface SessionSeed {
+export interface SessionSeed {
   createdAt?: number;
   lastUsedAt?: number;
   pinVerifiedAt?: number;

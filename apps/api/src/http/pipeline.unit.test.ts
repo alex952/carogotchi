@@ -222,7 +222,7 @@ describe('the attempt', () => {
       clock.advance(5000);
       throw collision();
     });
-    const loadResource = vi.fn(async (id: string) => ({ memberId: id }));
+    const loadResource = vi.fn(async (_store: unknown, id: string) => ({ memberId: id }));
     const { post } = appWith({ handler, loadResource }, { clock });
     const cookie = '__Host-session=one; __Host-device=two';
 
@@ -289,6 +289,51 @@ describe('the attempt', () => {
     expect(handler).toHaveBeenCalledWith(
       expect.objectContaining({ actor: expect.objectContaining({ pinFresh }) }),
     );
+  });
+});
+
+describe('the reason of unauthenticated', () => {
+  const pass = { id: 'p', familyId: 'f' };
+  const expired = { reason: 'expired' };
+
+  it.each([
+    ['a session route', 'me.read', { sessionExpired: true }, expired],
+    ['a session route, with a pass', 'me.choosePin', { sessionExpired: true, pass }, expired],
+    ['a session route without a session', 'me.read', {}, undefined],
+    ['a session route with only a pass', 'me.read', { pass }, undefined],
+    // What is missing here is the pass, whatever the session was.
+    ['the list of profiles', 'profiles.list', { sessionExpired: true }, undefined],
+    ['the login', 'session.login', { sessionExpired: true }, undefined],
+  ] as const)('in %s (%s) with %j is %j', async (_, action, access, details) => {
+    vi.mocked(resolveAccess).mockResolvedValue(access);
+
+    const response = await appWith({ action }).post('/api/test/x');
+
+    expect(response.status).toBe(401);
+    const error = await codeOf(response);
+    expect(error.code).toBe('unauthenticated');
+    expect(error.details).toEqual(details);
+    expect(renewAccess).not.toHaveBeenCalled();
+  });
+
+  it('is not given with any other refusal', async () => {
+    vi.mocked(resolveAccess).mockResolvedValue({ session: { ...session, mustChoosePin: true } });
+
+    const response = await appWith({ action: 'families.create' }).post('/api/test/x');
+
+    expect(await codeOf(response)).toEqual({ code: 'forbidden', requestId: expect.any(String) });
+  });
+
+  it('is found again when the session expires between two attempts', async () => {
+    const handler = vi.fn(() => {
+      vi.mocked(resolveAccess).mockResolvedValue({ sessionExpired: true });
+      throw collision();
+    });
+
+    const response = await appWith({ handler }).post('/api/test/x');
+
+    expect(await codeOf(response)).toMatchObject({ code: 'unauthenticated', details: expired });
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 });
 

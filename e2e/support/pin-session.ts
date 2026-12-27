@@ -1,5 +1,5 @@
 /** Steps and checks of the browser tests of story 1.4. */
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { DIGITS, key, typePin } from './entry';
 import { LABELS } from './labels';
 
@@ -57,8 +57,16 @@ export async function expectFocusInPad(page: Page) {
 }
 
 /** DESIGN.md, Typography: every figure on screen is in Atkinson Hyperlegible bold. */
-export async function expectLegibleFigures(page: Page) {
-  const wrong = await page.evaluate(() => {
+export const expectLegibleFigures = (page: Page) => expectFigures(page, false);
+
+/**
+ * The same, also inside a name or a title, whose font stack begins with the face that gives the
+ * display font its figures.
+ */
+export const expectNumericFigures = (page: Page) => expectFigures(page, true);
+
+async function expectFigures(page: Page, inDisplayFont: boolean) {
+  const wrong = await page.evaluate((displayFontToo) => {
     const found: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -70,12 +78,13 @@ export async function expectLegibleFigures(page: Page) {
       if (width <= 1 || height <= 1) continue;
       const { fontFamily, fontWeight, visibility } = getComputedStyle(element);
       if (visibility === 'hidden') continue;
+      if (displayFontToo && /^["']?Caromagotchi Digits/.test(fontFamily)) continue;
       if (!/^["']?Atkinson Hyperlegible/.test(fontFamily) || Number(fontWeight) < 700) {
         found.push(`«${text.trim()}» in ${fontFamily} ${fontWeight}`);
       }
     }
     return found;
-  });
+  }, inDisplayFont);
   expect(wrong).toEqual([]);
 }
 
@@ -113,9 +122,27 @@ export async function expectIcon(page: Page, text: string, glyph: string) {
     .toBe(true);
 }
 
-/** Whole and without scrolling: what the person has in front of them. */
-export async function expectInView(page: Page, text: string | RegExp) {
-  await expect(message(page, text)).toBeInViewport({ ratio: 1 });
+/** The message, whole and without scrolling: what the person has in front of them. */
+export const expectInView = (page: Page, text: string | RegExp) =>
+  expectInSight(message(page, text));
+
+/** Inside the window, and with nothing over it: neither the offline band nor the PIN pad. */
+export async function expectInSight(target: Locator) {
+  await expect(target).toBeInViewport({ ratio: 1 });
+  const hidden = () =>
+    target.evaluate((element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      const over: string[] = [];
+      // Clear of the rounded corners.
+      for (const y of [top + 4, (top + bottom) / 2, bottom - 4]) {
+        for (const x of [left + 4, (left + right) / 2, right - 4]) {
+          const found = document.elementFromPoint(x, y);
+          if (!element.contains(found)) over.push(`${found?.className} at ${x}, ${y}`);
+        }
+      }
+      return over;
+    });
+  await expect.poll(hidden, { message: 'nothing lies over it' }).toEqual([]);
 }
 
 /** The label of a key does not touch its border. */
@@ -170,7 +197,7 @@ export const fromTheEdge = (status: 403 | 429) => ({
 });
 
 /**
- * ASSUMED. Casa has nothing to tap that calls the API except «Salir», and no document says when
+ * ASSUMED. Casa has nothing to tap that calls the API, and no document says when
  * an open screen notices that its session expired. These are the moments at which a web page can
  * look again: it becomes visible, it gets the focus, the connection comes back.
  */

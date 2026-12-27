@@ -2,16 +2,18 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.1.5
+version: 1.4.2
 category: delivery
 status: final
 created: "2026-12-26"
-updated: "2026-12-26"
+updated: "2026-12-27"
 sources:
   - ../epic-entrar-en-el-clan.md
   - ../tickets/story-la-plataforma-portable-despliega-en-preview.md
   - ../tickets/story-el-administrador-del-clan-abre-el-juego-y-entra-con-su-pin.md
   - ../tickets/story-el-pin-y-la-sesion-resisten-a-quien-no-es-su-dueno.md
+  - ../tickets/story-los-avisos-de-entrada-se-entienden-a-la-primera.md
+  - ../tickets/story-el-clan-tiene-el-nombre-que-le-pone-quien-lo-instala.md
   - ../tickets/story-cada-familia-entra-desde-su-movil.md
   - ../tickets/story-el-administrador-de-familia-gestiona-a-los-suyos.md
   - ../tickets/story-el-juego-abre-en-produccion-con-copias-y-vigilancia.md
@@ -34,12 +36,12 @@ companions:
 - [Component and state flows](#component-and-state-flows) – estados, comandos y carreras
 - [Invariants and decisions](#invariants-and-decisions) – AD-23 a AD-31, secretos, tiempo y amenazas
 - [Spine impact and deferred](#spine-impact-and-deferred) – contradicciones, registro y lo aplazado
-- [Open questions](#open-questions) – una pregunta, ya respondida
+- [Open questions](#open-questions) – una pregunta respondida y una abierta
 - [Assumptions](#assumptions) – lo que nadie había fijado
 
 ## Context and inherited spine
 
-Este documento fija lo que comparten las historias 1.5, 1.4, 1.2, 1.3 y 1.6 de [E01](../epic-entrar-en-el-clan.md): tablas, rutas, permisos, guardas y secretos. La forma exacta de cada petición y respuesta está en [contract.yaml](./contract.yaml); aquí van las reglas que un esquema no expresa.
+Este documento fija lo que comparten las historias 1.5, 1.4, 1.7, 1.8, 1.2, 1.3 y 1.6 de [E01](../epic-entrar-en-el-clan.md): tablas, rutas, permisos, guardas y secretos. La forma exacta de cada petición y respuesta está en [contract.yaml](./contract.yaml); aquí van las reglas que un esquema no expresa.
 
 - **Capacidades:** acceso y roles (CAP-1) y plataforma web (CAP-8).
 - **OKR:** familias activas (OKR-1), con los instantes de alta y retirada; coste (OKR-5), sin servicios nuevos y con dos o tres HMAC por petición como máximo.
@@ -63,7 +65,7 @@ Leído en este worktree el 2026-12-26, con la historia 1.1 aún en construcción
 | Costura de 1.1 | Lo que ya hace | Lo que amplía esta épica |
 |---|---|---|
 | `packages/contracts/src/errors.ts` | Todos los códigos y su estado HTTP, `details` opcional | Nada: E01 no añade códigos |
-| `apps/api/src/http/policy.ts` | `authorise(actor, action, resource): boolean`, deniega por defecto | Las 27 acciones que faltan y el motivo de cada negativa (AD-26) |
+| `apps/api/src/http/policy.ts` | `authorise(actor, action, resource): boolean`, deniega por defecto | Las 28 acciones que faltan y el motivo de cada negativa (AD-26) |
 | `apps/api/src/http/routes.ts` | Registra rutas con `action`; sin ella no arranca | Resolución del recurso `{id}` antes de decidir |
 | `apps/api/src/http/app.ts` | Actor siempre anónimo, registro sin datos personales, CSP | Comprobación de `Origin`, resolución del actor, `Cache-Control: no-store` en `/api` |
 | `apps/api/src/http/platform-ports.ts` | `AppConfig.publicOrigin`, `RateLimiter.limit(key)` | `authPepper`, `operatorToken` opcional, `Clock` y `clientKey(request)` |
@@ -78,7 +80,7 @@ Consecuencia directa: **ninguna ruta responde 204**. Las que no devuelven datos 
 
 ### Rutas
 
-Las 28 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre en `policy.ts`, `x-codes` los códigos posibles y `example` una petición válida para el recorrido de todas las rutas (E01-REQ-93).
+Las 29 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre en `policy.ts`, `x-codes` los códigos posibles y `example` una petición válida para el recorrido de todas las rutas (E01-REQ-93).
 
 | Ruta | Acción | Quién | Historia |
 |---|---|---|---|
@@ -96,6 +98,7 @@ Las 28 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 | `POST /api/me/profile` | `me.updateProfile` | Sesión | 1.2 |
 | `POST /api/me/pin/verify` | `me.verifyPin` | Sesión | 1.2 |
 | `POST /api/me/pin/change` | `me.changePin` | Sesión | 1.2 |
+| `POST /api/clan/rename` | `clan.rename` | Administrador del Clan | 1.2 |
 | `GET /api/admin/families` | `families.listForAdmin` | Administrador del Clan | 1.2 |
 | `POST /api/families` | `families.create` | Administrador del Clan | 1.2 |
 | `POST /api/families/{id}/code/issue` | `familyCode.issue` | Administrador del Clan | 1.2 |
@@ -113,8 +116,11 @@ Las 28 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 
 **Reglas que el esquema no expresa**
 
+- **Nombre del Clan (historia 1.8):** `bootstrap` exige `clanName`, con la regla de `GroupName` (AD-28), lo guarda normalizado en `clans.name` y lo devuelve. Si falta o no cumple la regla, responde `validation_failed` con `clanName` en `details.fields` y no crea nada; el esquema se comprueba antes que el comando, así que también con un Clan ya arrancado responde eso y no `state_changed`. La web lo recibe en `clanName` de `Me`; solo lo llevan las respuestas a una sesión autenticada y la del arranque al operador, y nada antes de entrar lo expone (INV-1). El código no tiene ningún nombre de Clan propio. La columna ya existe y no limita la longitud: no hay migración.
+- **Cambiar el nombre del Clan (historia 1.2):** `POST /api/clan/rename`, solo del Administrador del Clan y con PIN reciente. La web vuelve a leer `Me` o usa el `clanName` de la respuesta.
 - **Código mal formado:** `redeem` responde `family_code_invalid`, no `validation_failed`, si el texto normalizado no tiene 10 caracteres del alfabeto.
 - **Qué falta cuando llega `unauthenticated`:** en las rutas de pase (`profiles.*` y `session.login`) falta un pase vigente y la web va a «Código de Familia». En las demás falta la sesión: la web pide `GET /api/profiles` y va al PIN del último perfil si sigue en la lista, o a «Elegir perfil» si no está (E01-REQ-36, E01-REQ-137, E01-REQ-142). La web recuerda solo el id del último perfil, en memoria: tras recargar la página, a «Elegir perfil».
+- **Sesión caducada (historia 1.7):** en una ruta que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión de la cookie existe, su Miembro sigue activo y ha superado un límite de vida ([AD-14](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)). La web guarda ese motivo hasta la pantalla de PIN, aunque entre medias pida `GET /api/profiles`. Solo lo enseña si la sesión que caducó es seguro la que esa pestaña confirmó por última vez: las pestañas de un navegador se avisan en memoria (`BroadcastChannel`, sin guardar nada) al pedir algo que puede cambiar la sesión (canjear un código, «Otra familia», crear un perfil, probar o cambiar un PIN, cerrar las sesiones de una Familia o salir), y si otra lo ha hecho no hay línea hasta que esta vuelva a entrar o se recargue. Desde la historia 1.2, una ventana avisada, o que recupera el foco, comprueba además de quién es la sesión y, si es de otro perfil, pasa a mostrar ese.
 - **«Anular y emitir otro»:** son dos llamadas. Si falla la segunda, la Familia queda sin código y la pantalla ofrece «Emitir código».
 - **Cerrar sesiones de una Familia** incluye la del propio Administrador del Clan si es la suya.
 - **Rescate con código:** `reset-clan-admin` admite `issueFamilyCode: true` y devuelve entonces un código nuevo de la Familia del Administrador del Clan. Sin esa opción, el rescate no sirve a quien se ha quedado también sin código y sin pase: por ejemplo, tras anular el código de su propia Familia, perder el móvil o cambiar el pepper. Sustituir el código conserva los pases ya concedidos.
@@ -137,6 +143,7 @@ Todo lo que no aparece se deniega. «Propia» es la Familia del actor. Una celda
 | `familyMembers.add` | `unauthenticated` | `forbidden` | Propia; otra, `forbidden` | Todas | Sí |
 | `member.rename`, `member.resetPin`, `member.retire` | `unauthenticated` | `forbidden` | Rol `member` de la propia; otro caso, `forbidden` | Cualquiera menos sí mismo | Sí |
 | `member.setRole` | `unauthenticated` | `forbidden` | `forbidden` | Cualquiera menos sí mismo | Sí |
+| `clan.rename` | `unauthenticated` | `forbidden` | `forbidden` | Sí | Sí |
 | `families.listForAdmin` | `unauthenticated` | `forbidden` | `forbidden` | Sí | No |
 | `retiredMembers.list` | `unauthenticated` | `forbidden` | `forbidden` | Sí | Sí |
 | `member.reactivate` | `unauthenticated` | `forbidden` | `forbidden` | Retirados; un activo, `state_changed` | Sí |
@@ -156,7 +163,9 @@ El paso 0 se confirma antes de abrir las pistas de pruebas y de implementación.
 |---|---|---|---|
 | 1.5 | `0002_clan_access` | `auth.ts`: canje, perfiles, entrada, `Me`, elegir PIN. `clan.ts`: nombre, avatar, rol y operador | Migración, esquemas, 8 rutas, `authPepper`, `operatorToken`, `Clock`, guardas `statusIs` y `credentialIs`, módulo criptográfico (AD-27) y siembra de Miembro con PIN |
 | 1.4 | `0003_pin_session_security` | `auth.ts`: `details` de `pin_locked` y `rate_limited` | Migración, esquemas, `clientKey`, enlace del limitador y tipos de suceso |
-| 1.2 | Ninguna | `auth.ts`: alta, verificar y cambiar PIN. `clan.ts`: Familias, códigos, rol y lista de Miembros | Esquemas, 12 rutas, guardas `memberActive` y `activeMembersBelow` |
+| 1.7 | Ninguna | `auth.ts`: `details` de `pin_incorrect` y de `unauthenticated`. `pin.ts`: regla de PIN débil (AD-27) | Esquemas y la regla compartida; ninguna ruta nueva |
+| 1.8 | Ninguna | `clan.ts`: `GroupName` y `clanName` en el arranque. `auth.ts`: `clanName` en `Me` | Esquemas; ninguna ruta nueva |
+| 1.2 | Ninguna | `auth.ts`: alta, verificar y cambiar PIN. `clan.ts`: Familias, códigos, rol, lista de Miembros y nombre del Clan | Esquemas, 13 rutas, guardas `memberActive` y `activeMembersBelow` |
 | 1.3 | `0004_member_retirements` | `clan.ts`: alta por administrador, renombrar, PIN temporal, retirados y reactivar | Migración, esquemas y 6 rutas |
 | 1.6 | Ninguna | `client-errors.ts` | Esquema, 1 ruta y el SQL de limpieza en un archivo que ejecutan el flujo y la prueba |
 
@@ -319,6 +328,7 @@ El número es el previsto; vale el siguiente libre al escribirla (AD-19). Si una
 
 | Columna o índice | Regla |
 |---|---|
+| `clans.name` | El `clanName` que da el operador al arrancar, o el que pone después el Administrador del Clan, normalizado (AD-28), de 1 a 24 caracteres como `families.name`. Sin migración de datos: no existe base de producción |
 | `clans.singleton` | Siempre 1. Su clave única hace imposible un segundo Clan aunque dos arranques coincidan |
 | `members_active_name` | Nombres distintos entre los activos de una Familia. Un nombre retirado queda libre |
 | `members_one_clan_admin` | Un solo Administrador del Clan |
@@ -416,6 +426,8 @@ stateDiagram-v2
 
 El pase vale si está `active` y `now - last_used_at` es menor que 180 días. Una sesión sigue valiendo aunque su pase esté anulado (AD-12).
 
+Si la fila existe y el Miembro está `active` pero falla uno de los dos límites de tiempo, el actor es anónimo y lleva la marca de sesión caducada, que `policy.ts` no necesita para decidir: solo añade `details` al `unauthenticated` (historia 1.7). Sin fila, porque se cerró o la limpieza la borró, no hay marca. El navegador descarta la cookie a los 365 días de recibirla, así que ese límite casi nunca llega a explicarse.
+
 **Renovar.** Un lote sin guardas pone `last_used_at = now` en la sesión y en el pase si sigue `active`. Así, quien juega a diario no pierde el pase por no volver a la lista de perfiles.
 
 ### Entrada con PIN
@@ -464,10 +476,11 @@ RETURNING role, pin_salt, pin_hmac, pin_temporary, pin_failed_count, pin_locked_
 
 - **`details`:** con espera, `reason: "wait"` y `retryAfterSeconds` igual a los segundos que faltan, redondeados hacia arriba. Con 10 fallos y sin espera, `reason: "reset"`; `resetBy` es `clan` si el rol es `family_admin` y `family` si es `member`.
 - **Sin fila y sin espera ni bloqueo al releer:** otro intento acertó entre medias. El comando repite la reserva, dentro de los 3 intentos.
-- **Reintento del lote:** no reserva otro intento. Vuelve a leer el perfil y a comprobar el PIN: si el PIN cambió, `pin_incorrect`; si el Miembro ya no está activo, `not_found`; si el pase ya no vale, `unauthenticated`.
+- **Reintento del lote:** no reserva otro intento. Vuelve a leer el perfil y a comprobar el PIN: si el PIN cambió, `pin_incorrect` sin `details`; si el Miembro ya no está activo, `not_found`; si el pase ya no vale, `unauthenticated`.
+- **Aviso antes de la espera (historia 1.7):** si la reserva devuelve fila con `pin_failed_count` 3 o 4 y el PIN es erróneo, `pin_incorrect` lleva `details` `{ "attemptsLeft": 5 - pin_failed_count }`, es decir 2 o 1. El número sale de la misma sentencia atómica que contó el intento. En cualquier otro caso no hay `details`, según la regla de [AD-13](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo).
 - **Corte a mitad:** el intento queda contado. Falla del lado seguro.
 
-**PIN dentro de la sesión** (`me.verifyPin`, `me.changePin`). La reserva es `UPDATE sessions SET pin_failed_count = pin_failed_count + 1, version = version + 1 WHERE id = ? AND pin_failed_count < 5 RETURNING pin_failed_count`. Al quinto fallo, o sin fila devuelta, el servidor borra la sesión y responde `unauthenticated`. Los fallos 1 a 4 responden `pin_incorrect`. No toca el contador ni la espera del perfil: un perfil bloqueado solo lo levanta un administrador (E01-REQ-29). `me.changePin` comprueba antes si el PIN nuevo es débil, así que `pin_too_weak` no cuenta como fallo.
+**PIN dentro de la sesión** (`me.verifyPin`, `me.changePin`). La reserva es `UPDATE sessions SET pin_failed_count = pin_failed_count + 1, version = version + 1 WHERE id = ? AND pin_failed_count < 5 RETURNING pin_failed_count`. Al quinto fallo, o sin fila devuelta, el servidor borra la sesión y responde `unauthenticated`. Los fallos 1 a 4 responden `pin_incorrect` sin `details`. No toca el contador ni la espera del perfil: un perfil bloqueado solo lo levanta un administrador (E01-REQ-29). `me.changePin` comprueba antes si el PIN nuevo es débil, así que `pin_too_weak` no cuenta como fallo.
 
 ### Lotes de cada comando
 
@@ -475,7 +488,7 @@ RETURNING role, pin_salt, pin_hmac, pin_temporary, pin_failed_count, pin_locked_
 
 | Comando | Guardas | Sentencias |
 |---|---|---|
-| `operator.bootstrap` | Ninguna; decide `clans.singleton` | Insertar Clan «Caro», Familia, código y Miembro `clan_admin` con PIN temporal |
+| `operator.bootstrap` | Ninguna; decide `clans.singleton` | Insertar Clan con el `clanName` del operador, Familia, código y Miembro `clan_admin` con PIN temporal |
 | `operator.resetClanAdmin` | `versionIs` del Miembro; con `issueFamilyCode`, también de su Familia | PIN temporal, desbloquear, borrar sus sesiones; con `issueFamilyCode`, lo mismo que `familyCode.issue` en su Familia |
 | `devicePass.redeem` | `statusIs` código `active` | Insertar pase; copiar el historial del pase anterior de la cookie, sea cual sea su estado; pasarlo a `released` si estaba `active`; borrar la sesión de la cookie |
 | `devicePass.release` | Ninguna | Borrar la sesión de la cookie; pasar el pase a `released` si estaba `active` |
@@ -485,6 +498,7 @@ RETURNING role, pin_salt, pin_hmac, pin_temporary, pin_failed_count, pin_locked_
 | `me.verifyPin` | `credentialIs` | En la sesión actual, `pin_failed_count = 0` y `pin_verified_at = now` |
 | `session.logout` | Ninguna | Borrar la sesión de la cookie |
 | `me.updateProfile` | `memberActive`, `versionIs` del Miembro | Cambiar nombre o avatar |
+| `clan.rename` | `actor` | Cambiar `clans.name` y sumar 1 a su `version`; anotar `clan_renamed` |
 | `families.create` | `actor` | Insertar Familia y código |
 | `familyCode.issue` | `actor`, `versionIs` de la Familia | Código vigente a `replaced`; insertar otro; sumar 1 a la Familia |
 | `familyCode.annul` | `actor`, `versionIs` de la Familia | Código a `annulled`; todos los pases de la Familia a `annulled`, conservando `ended_at` si lo tenían; sumar 1 a la Familia |
@@ -548,7 +562,7 @@ La numeración sigue a la última de la columna (AD-22).
 | `memberActive` | `memberId`, `role` opcional | El Miembro está `active` y, si se indica, conserva ese rol |
 | `activeMembersBelow` | `familyId`, `max` | La Familia tiene menos de `max` Miembros activos |
 
-Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo comando con sesión que cambia el estado lleva `memberActive` o `credentialIs`, que ya exige un Miembro activo. Se exceptúan salir y «Otra familia», que solo cierran acceso.
+Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo comando con sesión que cambia el estado lleva `memberActive` o `credentialIs`, que ya exige un Miembro activo. Se exceptúan salir, «Otra familia» y el cierre de la sesión al quinto PIN erróneo dentro de ella, que solo cierran acceso.
 
 ### AD-26 – `authorise` decide y la misma tabla explica la negativa
 
@@ -558,7 +572,7 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 
 ### AD-27 – Construcciones criptográficas
 
-- **Binds:** 1.5, 1.4, 1.2, 1.3
+- **Binds:** 1.5, 1.4, 1.7, 1.2, 1.3
 - **Prevents:** dos formas de calcular el mismo HMAC o una comparación que no sea constante.
 - **Rule:** `features/clan` tiene un solo módulo criptográfico con estas construcciones. Todo texto va en UTF-8. La clave HMAC son los 32 bytes que resultan de decodificar los 64 caracteres hexadecimales de `AUTH_PEPPER`, no su texto. Todo hash se guarda en hexadecimal en minúsculas.
 
@@ -578,15 +592,16 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 | PIN `4071`, `memberId` `3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11`, `salt` `00112233445566778899aabbccddeeff` | `4e880131386752216b671247d08078897c7530156c250510792ff1841a88358d` |
 
 - **PIN débil:** son débiles exactamente el mismo dígito cuatro veces; cuatro dígitos que suben o bajan de uno en uno, donde 9→0 y 0→9 también son pasos; cualquier valor de 1900 a 2099; y `1212`, `1122`, `2580`, `0852`, `1313`, `6969` y `1004`. Un PIN temporal nunca lo es.
+- **Una sola regla (historia 1.7):** la regla anterior sale del módulo criptográfico de `features/clan` y pasa a ser una función pura en `packages/contracts/src/pin.ts`, sin copia de la lista en otro sitio. La usan la web, para rechazar al escribir el PIN la primera vez, y el servidor, que sigue siendo quien decide y responde `pin_too_weak`; el sorteo del PIN temporal usa la misma. Va en `packages/contracts` y no en `packages/rules`, que la columna reserva para las reglas de juego y E01 no crea. El comando de siembra ejecuta el módulo criptográfico en Node sin compilar, así que la importación nueva tiene que resolverse también allí.
 - **Comparación:** el PIN se comprueba con `crypto.subtle.verify("HMAC", ...)` sobre el HMAC guardado, nunca comparando textos. El secreto de operador usa la misma función: el servidor firma el valor esperado con el pepper y verifica el recibido. Códigos y tokens se buscan por su hash en un índice único.
 - **Prohibido:** `crypto.subtle.timingSafeEqual`, porque es una extensión de Workers que Web Crypto en Node no tiene.
 - **Verificado el 2026-12-26:** HMAC y SHA-256 en `subtle`, `getRandomValues` y `randomUUID` figuran en [Workers](https://developers.cloudflare.com/workers/runtime-apis/web-crypto/) y en [Node 24](https://nodejs.org/docs/latest-v24.x/api/webcrypto.html). Cloudflare recomienda `verify` [contra ataques de tiempo](https://developers.cloudflare.com/workers/examples/signing-requests/). La documentación leída de Node no afirma que `verify` sea constante.
 
 ### AD-28 – Normalización de nombres y códigos
 
-- **Binds:** 1.5, 1.2, 1.3, E02
+- **Binds:** 1.5, 1.8, 1.2, 1.3, E02
 - **Prevents:** dos perfiles que se leen igual o un código correcto rechazado por cómo se escribe.
-- **Rule:** El esquema compartido normaliza el nombre: NFC, sin espacios en los extremos, espacios seguidos en uno y `’` en `'`. Después exige de 1 a 12 puntos de código de `\p{L}`, `\p{N}`, espacio, guion o apóstrofo. El servidor guarda el nombre normalizado. Para el código, el servidor quita espacios y guiones, pasa a mayúsculas y lee `O` como `0` e `I` y `L` como `1`, como define Base32 de Crockford.
+- **Rule:** Una sola regla de `packages/contracts/src/clan.ts` produce la de nombres de Miembro y de Carogotchi (`displayNameSchema`, de 1 a 12) y la de nombres de Clan y de Familia (`groupNameSchema`, de 1 a 24, E01-REQ-166). Primero normaliza: NFC; quita de los extremos todo el espacio en blanco que quita `String.prototype.trim` (como tabuladores, saltos de línea, espacios de no separación y U+FEFF); deja en uno los espacios U+0020 seguidos; y convierte `’` en `'`. Después acepta solo puntos de código de `\p{L}`, `\p{N}`, el espacio U+0020, el guion `-` y el apóstrofo `'`, y cuenta la longitud en puntos de código, ya normalizado. Se rechazan por tanto los demás espacios en blanco dentro del nombre, los emojis, los puntos de código invisibles o ignorables por defecto, los controles de dirección y los caracteres de marcado. El servidor guarda el nombre normalizado y no lo escribe en ningún registro (AD-16). Para el código, el servidor quita espacios y guiones, pasa a mayúsculas y lee `O` como `0` e `I` y `L` como `1`, como define Base32 de Crockford.
 - **Enmienda del 2026-12-26 (revisión de seguridad de 1.5):** el esquema rechaza todo nombre con un punto de código que Unicode marca como ignorable por defecto (`Default_Ignorable_Code_Point`, como U+3164, U+115F o U+1160), y con ello el que quedaría vacío sin ellos: cuentan como letras, pero no se ven.
 
 ### AD-29 – La sesión con PIN temporal se limita por el estado del Miembro
@@ -605,12 +620,12 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 
 - **Binds:** 1.4, 1.2, 1.3
 - **Prevents:** filas que unos leen como «quién lo hizo» y otros como «a quién».
-- **Rule:** `member_id` es el Miembro **afectado** y `family_id`, su Familia o la Familia gestionada. `device_pass_id` es el pase desde el que llegó la petición. Un dato que no aplica queda en `NULL`. Los tipos forman una lista cerrada en `features/clan`.
+- **Rule:** `member_id` es el Miembro **afectado** y `family_id`, su Familia o la Familia gestionada. `device_pass_id` es el pase desde el que llegó la petición. Un dato que no aplica queda en `NULL`; en `clan_renamed`, `member_id` y `family_id`. Los tipos forman una lista cerrada en `features/clan`.
 
 | Historia | Tipos |
 |---|---|
 | 1.4 | `pin_wait_started`, `pin_blocked`, `clan_bootstrapped`, `clan_admin_pin_reset` |
-| 1.2 | `family_created`, `family_code_issued`, `family_code_annulled`, `family_sessions_closed`, `member_role_changed`, `member_joined` |
+| 1.2 | `family_created`, `family_code_issued`, `family_code_annulled`, `family_sessions_closed`, `member_role_changed`, `member_joined`, `clan_renamed` |
 | 1.3 | `member_added`, `member_renamed`, `member_pin_reset`, `member_retired`, `member_reactivated` |
 
 ### Secretos y cookies
@@ -654,10 +669,16 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 - **El limitador por IP no es un techo exacto.** En Workers Free el enlace funciona (pregunta respondida el 2026-12-26), pero medido en `preview` desde un cliente dejó pasar 90 peticiones seguidas y solo rechazó con ráfagas en paralelo (46 respuestas 429 de 240 con 12 a la vez y 78 de 120 por IPv4 con 8 a la vez), con 60 cada 60 s configuradas. E01-REQ-33 se cumple en su clase, no como cifra exacta; la adivinación de un PIN la acota el bloqueo por perfil.
 - **Espera o bloqueo sin suceso.** Un PIN correcto en el intento de un umbral se cuenta antes (AD-23). Si después falla el lote, la espera o el bloqueo quedan y `security_events` no dice nada.
 - **Cada lectura autorizada escribe.** Renovar sesión y pase escribe una o dos filas por petición. Queda aplazada una pregunta de diseño: renovar solo cuando `last_used_at` tenga unos minutos.
-- **Dejar fuera a una Familia.** Hasta que se puedan anular códigos y pases (historia 1.2), quien tenga un pase puede bloquear los perfiles ordinarios de una Familia en 4 h 15 min y mantener fuera al Administrador del Clan con un fallo al día.
+- **Dejar fuera a una Familia.** Quien tenga un pase puede bloquear los perfiles ordinarios de una Familia en 4 h 15 min y mantener fuera al Administrador del Clan con un fallo al día. Desde la historia 1.2 se corta anulando el código, que anula todos los pases, si el Administrador del Clan tiene una sesión abierta; si no, necesita el rescate del operador.
 - **Miembro bloqueado.** Hasta la ruta de restablecimiento (historia 1.3), solo lo restablece el operador en la base de datos.
 - **PIN elegido sin respuesta.** Si se guardó y la respuesta se perdió, queda ese PIN aunque la persona escriba después otro distinto.
 - **PIN con forma de cumpleaños.** 344 de los 9 763 valores aceptados se leen como una fecha de día y mes; un PIN así no dura en un dispositivo compartido y muy usado.
+
+**Riesgos residuales de la historia 1.7** ([resultado](../tickets/story-los-avisos-de-entrada-se-entienden-a-la-primera-result.md)):
+
+- **Lo que dice `attemptsLeft`.** Quien tenga un pase válido de la Familia y envíe un PIN erróneo para un perfil activo sabe si ese perfil acumula exactamente tres o cuatro fallos seguidos, sumados los de todos los dispositivos y personas (sin `details` son uno o dos, o el PIN cambió durante el intento), y, comparando respuestas en el tiempo, si alguien entró bien entre medias. No revela el rol, ni quién falló ni cuándo. Antes ya se podían hacer cuatro intentos en silencio por cada entrada del dueño. El reconocimiento del product owner está pendiente ([Notes de la épica](../epic-entrar-en-el-clan.md#notes)).
+- **Lo que dice `reason: "expired"`.** Solo quien tiene la cookie de esa sesión sabe que la sesión sigue existiendo, que su Miembro está activo y que ha pasado algún límite y, al repetir la petición, cuándo se borra o se retira al Miembro. Dura hasta que se borra la fila; la limpieza semanal llega con la historia 1.6.
+- **Otra pestaña.** Tras un canje, un intento de PIN o una salida en otra pestaña no se ve la línea, aunque la sesión caducada fuera la propia: sin certeza, no hay línea.
 
 ## Spine impact and deferred
 
@@ -665,6 +686,7 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 
 | Dónde | Qué |
 |---|---|
+| AD-13 | Ya recogido en la columna: `attemptsLeft` en `pin_incorrect` y una sola función de PIN débil |
 | AD-15 | Anotar que `reset-clan-admin` puede emitir además un código (A-E01-12). Sin ello, el Clan puede quedarse sin nadie que pueda entrar, que es lo que AD-15 evita |
 | Contract index | Añadir la fila «Rutas de acceso y administración», definida en E01, con ruta `tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml` |
 | AD-4 | El orden empieza por validar el esquema. AD-13 comprueba el límite por IP «antes que nada» y AD-15 exige 404 sin secreto en toda ruta de operador. Aquí esas dos comprobaciones y la de `Origin` van antes del esquema |
@@ -673,7 +695,7 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 | AD-20 y AD-11 | Retirar a un ya retirado: `state_changed` o `not_found` (ver [Open questions](#open-questions)) |
 | AD-21 | `RETURNING` en DSQL sigue sin verificar. Si falta, la reserva pasa a una transacción con `SELECT ... FOR UPDATE` |
 
-`EXPERIENCE.md` conserva en A-UX-7 que «Otra familia» borra el pase; manda AD-14, como ya anota la épica.
+La contradicción de A-UX-7 de `EXPERIENCE.md` («Otra familia» borraba el pase) ya está corregida: dice lo que AD-14.
 
 **Aplazado a cada historia:** nombres de archivos y funciones, aspecto de los 8 avatares (`avatar-1` a `avatar-8`), lista exacta de PIN comunes y textos de las pantallas. La lista exacta de PIN débiles la fijó después el product owner para 1.4 y está en [AD-27](#ad-27--construcciones-criptográficas).
 
@@ -682,6 +704,7 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 ## Open questions
 
 - **Retirar a un Miembro ya retirado – respondida el 2026-12-26 por el product owner.** `member.retire` responde `state_changed` a quien podría gestionar a ese Miembro y `not_found` a los demás (ajusta E01-REQ-109 y E01-REQ-110).
+- **Un campo nuevo en `Me` con pestañas abiertas – abierta (2026-12-27), para el responsable de arquitectura.** `meSchema` es estricto: cuando exista `production`, añadir un campo a `Me` rompería las pestañas que siguen abiertas con la web anterior. La historia 1.8 añadió `clanName` antes de que exista. ¿Cómo se añaden campos a partir de entonces?
 
 ## Assumptions
 
@@ -697,3 +720,4 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 - **A-E01-10 – Uso del pase:** toda petición que renueva la sesión renueva también el pase vigente.
 - **A-E01-11 – Listas sin cursor:** con 20 a 40 Miembros, `LIMIT 100` basta y se aparta de la convención de 20 por página.
 - **A-E01-12 – Rescate con código:** el operador puede pedir también un código nuevo. AD-12 reserva los códigos al Administrador del Clan, pero el operador ya emite el primero en el arranque. Confirmado por el product owner el 2026-12-26.
+- **A-E01-13 – Dónde se ve el nombre del Clan:** lo nombran los títulos de las pantallas con sesión; «Clan» como etiqueta de pestaña y «quien lleva el clan» son palabras comunes y no cambian.
