@@ -184,3 +184,37 @@ No week closes until the Monday after the week of `openingDay`, no browser test 
 - 10 ms of CPU per request (E02-REQ-131): the panel of Cloudflare says it.
 - That a person sets `openingDay` before the game opens (E02-REQ-134).
 - What a real screen reader says, and a real phone, Safari included.
+
+## Requirement → test
+
+`api/` is `apps/api/test/metrics/` and `web` is `e2e/specs/metrics.spec.ts`.
+
+| E02-REQ | Tests                                                                                                                                     |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 123     | `api/weeks` (the weeks at and beside each clock change), `api/opening-midweek`, `api/opening-literal`                                     |
+| 124     | `api/query` (every row of the table), `api/weeks` (closing), `api/access` (order of the refusals)                                         |
+| 125     | `api/active-members`, `api/consistency` (a closed week), `api/long-sick` (who is not active)                                              |
+| 126     | `api/figures`                                                                                                                             |
+| 127     | `api/figures`, `api/weeks` (the days of a week)                                                                                           |
+| 128     | `api/single-member-families`, `api/figures` (who was retired)                                                                             |
+| 129     | `api/long-sick`, `api/consistency` (a care between the reads), `api/care-query`                                                           |
+| 130     | `api/access`, `web` (the `@ci` test, the button, `forbidden`)                                                                             |
+| 131     | `api/query` (the whole answer), `api/access` (writes, queries, console, only counts), `api/long-sick` and `api/care-query` (more than 90) |
+| 132     | `web` (each row of «Screens», focus, history, 320 px and text at 200 %)                                                                   |
+| 133     | `web` (no closed week, warnings)                                                                                                          |
+| 134     | `api/opening-midweek`, `api/opening-literal`                                                                                              |
+| 135     | `web`, the only `@ci` test                                                                                                                |
+| 141     | `api/query` (without a week)                                                                                                              |
+| 142     | `api/query` (without a week), `web` (only says so)                                                                                        |
+
+## What these tests take for granted
+
+- Every read of `metrics` goes through `Store.query`. The queries of the Activity have `FROM activity` in their text and those of the Carogotchis `FROM carogotchis`: that is how a test places a care between the two (`hookedStore`, `read`), makes a read fail and looks for the `LIMIT`.
+- A sickness of 4320 minutes and one millisecond is long: lengths are not rounded to minutes.
+- Seeded facts of a wellbeing change have the id of `transitionId`, so a change that is saved and pending is told once.
+- A query with `week` twice, or empty, names `week` in `fields`; an unknown parameter names itself.
+- Each row of the card is one element whose text is the whole sentence of `LABELS`, space included, in `body`, and the figures «3 de 4» are an element of their own inside it.
+- A card, of the figures or of a warning, is the closest ancestor of its text that has a top border.
+- The focus of the screen is on its `h1` or on something that holds it.
+- `previousWeek`, `nextWeek` and `retry` are buttons with those names, and a disabled one is disabled for assistive technology and keeps the focus.
+- A slow change of week is not tested for `retry`, only the slow first read.

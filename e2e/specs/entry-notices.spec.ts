@@ -112,9 +112,9 @@ async function reachHome(page: Page) {
 }
 
 test.describe('the warning before the wait', () => {
-  test('E01-REQ-152, E01-REQ-153, E01-REQ-154: nothing about attempts at the first two wrong PINs, then 2 and 1', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-152, E01-REQ-153, E01-REQ-154: nothing about attempts at the first two wrong PINs, then 2 and 1', async ({
+    page,
+  }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await reachPinPad(page, credentials);
@@ -212,9 +212,9 @@ test.describe('the line of an expired session', () => {
     return pin;
   }
 
-  test('E01-REQ-155: shown above the pad, stays while the PIN is typed and goes with the right one', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-155: shown above the pad, stays while the PIN is typed and goes with the right one', async ({
+    page,
+  }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await page.clock.install();
