@@ -192,4 +192,54 @@ export const LABELS = {
   hasChanged: 'Ha cambiado. Mira otra vez',
   /** State Patterns, «Tope del día». */
   dailyLimit: 'Por hoy ya está. Vuelve mañana',
+
+  // Story 2.3. The section is of EXPERIENCE.md. PINNED: fixed by CONTRACTS-2.3.md.
+
+  /** Component Patterns, «Medidores»: their names, in this order. */
+  meters: { food: 'Comida', hygiene: 'Limpieza', happiness: 'Alegría', energy: 'Energía' },
+  /** Accessibility Floor, «E02 – medidores»: the button beside each one, which marks its key. */
+  raiseWith: {
+    food: 'Comida: Comer',
+    hygiene: 'Limpieza: Baño',
+    happiness: 'Alegría: Jugar',
+    energy: 'Energía: Dormir',
+  },
+  /** Component Patterns, «Teclas de cuidado». «Arriba» takes the place of «Dormir». */
+  keys: {
+    feed: 'Comer',
+    clean: 'Baño',
+    play: 'Jugar',
+    sleep: 'Dormir',
+    wake: 'Arriba',
+    heal: 'Curar',
+  },
+  /** The same row: why a key cannot be used now. */
+  notHungry: 'No tiene hambre',
+  alreadyClean: 'Ya está limpio',
+  enoughPlay: 'No quiere jugar más',
+  notSleepy: 'No tiene sueño',
+  isAsleep: 'Está dormido',
+  isTired: 'Está cansado',
+  isSick: 'Está malito. ¡Cúralo!',
+  isHealthy: 'Está sano',
+  /** State Patterns, «Otro dispositivo actuó antes»: `awake`. */
+  alreadyAwake: 'Ya está despierto',
+  /** Accessibility Floor, «texto alternativo vivo». */
+  petAlt: (
+    name: string,
+    stage: 'cría' | 'adulto',
+    state: 'está bien' | 'está triste' | 'está malito' | 'está dormido',
+  ) => `${name}, ${stage}, ${state}`,
+  /** Key Flows, UX-5: healing always says so. */
+  healed: '¡Ya está bien!',
+  /** «Animaciones de la mascota», last column: only with less motion (PINNED for E02). */
+  results: {
+    feed: 'Ha comido',
+    clean: 'Está limpio',
+    play: 'Ha jugado',
+    sleep: 'A dormir',
+    wake: '¡Arriba!',
+  },
+  /** PINNED: what a screen reader hears when a meter changes. */
+  meterChange: (name: string, segments: number) => `${name}, ${segments} de 5`,
 } as const;

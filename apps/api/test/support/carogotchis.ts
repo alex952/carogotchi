@@ -73,6 +73,13 @@ export function seedCarogotchi(memberId: string, seed: CarogotchiSeed = {}) {
 export const seedReadyEgg = (memberId: string, seed: CarogotchiSeed = {}) =>
   seedCarogotchi(memberId, { warmth: SPECIES.egg.warmthToHatch, ...seed });
 
+export const FULL = { food: 7200, hygiene: 7200, happiness: 7200, energy: 7200 } as const;
+export const EMPTY = { food: 0, hygiene: 0, happiness: 0, energy: 0 } as const;
+
+/** A baby with its four stats full, awake and `well`, unless `seed` says otherwise. */
+export const seedBaby = (memberId: string, seed: CarogotchiSeed = {}) =>
+  seedCarogotchi(memberId, { stage: 'baby', ...FULL, ...seed });
+
 /** The grant that says that the Member has already adopted that Carogotchi. */
 export const seedAdoptionGrant = (memberId: string, carogotchiId: string) =>
   insert('grants', {

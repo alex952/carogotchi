@@ -137,25 +137,40 @@ function forgetGame(members: string): string {
 /** What a Carogotchi of the browser tests is seeded with. The rest is that of a new egg. */
 export interface PetSeed {
   readonly warmth?: number;
-  /** With a name it is a baby that has just been born. */
+  /** With a name it is not an egg: a baby, unless `stage` says otherwise. */
   readonly name?: string;
+  readonly stage?: 'baby' | 'adult';
+  /** From 0 to 7200. Those left out are the ones that the Species hatches with. */
+  readonly stats?: Partial<typeof SPECIES.hatch>;
+  readonly asleep?: boolean;
+  /** It has to agree with the stats: with one at 1440 or less it is `sad` or `sick`. */
+  readonly wellbeing?: 'well' | 'sad' | 'sick';
+  /** Minutes since the last command: the server works out what has happened in them. */
+  readonly minutesAlone?: number;
 }
 
 /**
- * Gives the only Member of that name an adopted Carogotchi, in place of the one they had. Its
- * stats are those that the Species hatches with.
+ * Gives the only Member of that name an adopted Carogotchi, in place of the one they had. It
+ * can be in any state: no test waits for hours.
  */
-export function givePet(displayName: string, { warmth = 0, name }: PetSeed = {}): void {
+export function givePet(displayName: string, seed: PetSeed = {}): void {
+  const { name, warmth = name ? SPECIES.egg.warmthToHatch : 0, wellbeing = 'well' } = seed;
   const member = `SELECT id FROM members WHERE display_name = '${displayName}'`;
   const [id, now] = [crypto.randomUUID(), Date.now()];
-  const { food, hygiene, happiness, energy } = SPECIES.hatch;
-  const [stage, named, hatched] = name ? ['baby', `'${name}'`, now] : ['egg', 'NULL', 'NULL'];
+  const { food, hygiene, happiness, energy } = { ...SPECIES.hatch, ...seed.stats };
+  const { stage: grown = 'baby', minutesAlone = 0 } = seed;
+  const [stage, named, hatched] = name ? [grown, `'${name}'`, now] : ['egg', 'NULL', 'NULL'];
+  const evolved = stage === 'adult' ? now : 'NULL';
+  const updated = now - minutesAlone * 60_000;
+  const sadSince = wellbeing === 'sad' ? updated : 'NULL';
   localSql(
     `${forgetGame(member)}` +
       'INSERT INTO carogotchis (id, member_id, species_id, name, stage, warmth, food, hygiene, ' +
-      'happiness, energy, asleep, wellbeing, last_updated_at, created_at, hatched_at, version) ' +
+      'happiness, energy, asleep, wellbeing, sad_since, last_updated_at, created_at, hatched_at, ' +
+      'evolved_at, version) ' +
       `VALUES ('${id}', (${member}), '${SPECIES.id}', ${named}, '${stage}', ${warmth}, ${food}, ` +
-      `${hygiene}, ${happiness}, ${energy}, 0, 'well', ${now}, ${now}, ${hatched}, 1); ` +
+      `${hygiene}, ${happiness}, ${energy}, ${seed.asleep ? 1 : 0}, '${wellbeing}', ${sadSince}, ` +
+      `${updated}, ${updated}, ${hatched}, ${evolved}, 1); ` +
       'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
       'carogotchi_id, clan_day, created_at, delivered_at, version) ' +
       `SELECT '${crypto.randomUUID()}', 'adoption:' || id, id, 'egg', '${SPECIES.id}', ` +
