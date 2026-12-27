@@ -22,6 +22,12 @@ Written from the requirements, without reading the implementation.
   browser tests create «Olivo Cuatro», «Olivo Cinco» and one Family of 24 letters, rename the Clan
   and undo it all afterwards. `families/unimplemented-routes.test.ts` checks that no route is left
   without logic.
+- `clan-day/` holds the tests of the Clan day of story 2.1. Its contracts, those of the rules of care
+  and the map from requirement to test are in
+  [CONTRACTS-2.1.md](../../../packages/rules/test/CONTRACTS-2.1.md). The tests of the rules are in
+  `packages/rules/test/`, with a seeded generator and a minute-by-minute reference in its `support/`.
+  `node/care-rules-boundaries.test.ts` looks for Species ids in code and for anything impure in
+  `packages/rules`.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
