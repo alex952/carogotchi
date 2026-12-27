@@ -7,18 +7,19 @@ import {
 } from '@caromagotchi/contracts/clan';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useState } from 'preact/hooks';
+import { isApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { NameForm } from '../../app/name-form';
 import { ProfileForm } from '../../app/profile-form';
 import { listFamilyMembers } from '../admin-clan/admin-clan-api';
 import { useListing } from '../admin-clan/use-listing';
-import { addMember, renameMember, resetMemberPin } from './admin-family-api';
+import { addMember, renameMember, resetMemberPin, retireMember } from './admin-family-api';
 import { TemporaryPinPanel } from './temporary-pin-panel';
 import type { Administration } from './use-administration';
 
 /** The names of the product documents («Shared nouns and seams» of the PRD). */
-const ROLE_NAMES: Record<Role, string> = {
+export const ROLE_NAMES: Record<Role, string> = {
   member: 'Miembro',
   family_admin: 'Administrador de Familia',
   clan_admin: 'Administrador del Clan',
@@ -34,12 +35,20 @@ interface FamilyMembersProps {
   readonly familyId: string;
   /** Of the screen. Messages about a Member that outlive their form go to the place `familyId`. */
   readonly administration: Administration;
+  /** A Member has just been retired: what this person does next. */
+  readonly onRetired: () => void;
   /** Beside the name of each Member who is not oneself. */
   readonly aside?: (member: AdminMember, describedBy: string) => ComponentChildren;
 }
 
 /** The active Members of a Family, for whoever administers it. */
-export function FamilyMembers({ me, familyId, administration, aside }: FamilyMembersProps) {
+export function FamilyMembers({
+  me,
+  familyId,
+  administration,
+  onRetired,
+  aside,
+}: FamilyMembersProps) {
   const { round, refuse } = administration;
   const { items, read, status } = useListing(() => listFamilyMembers(familyId), refuse);
 
@@ -58,6 +67,7 @@ export function FamilyMembers({ me, familyId, administration, aside }: FamilyMem
             member={member}
             familyId={familyId}
             administration={administration}
+            onRetired={onRetired}
             aside={aside}
           />
         ))}
@@ -127,7 +137,7 @@ interface MemberItemProps extends FamilyMembersProps {
 }
 
 /** The name opens the card of the Member, except for oneself: that is what «Yo» is for. */
-function MemberItem({ me, member, familyId, administration, aside }: MemberItemProps) {
+function MemberItem({ me, member, familyId, administration, onRetired, aside }: MemberItemProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const isOwn = member.id === me.id;
@@ -164,6 +174,7 @@ function MemberItem({ me, member, familyId, administration, aside }: MemberItemP
             describedBy={id}
             familyId={familyId}
             administration={administration}
+            onRetired={onRetired}
           />
         ) : (
           <p class="card">Lo restablece quien lleva el clan</p>
@@ -173,12 +184,18 @@ function MemberItem({ me, member, familyId, administration, aside }: MemberItemP
 }
 
 interface MemberActionsProps
-  extends Pick<MemberItemProps, 'member' | 'familyId' | 'administration'> {
+  extends Pick<MemberItemProps, 'member' | 'familyId' | 'administration' | 'onRetired'> {
   /** What tells its buttons from those of another open card. */
   readonly describedBy: string;
 }
 
-function MemberActions({ member, describedBy, familyId, administration }: MemberActionsProps) {
+function MemberActions({
+  member,
+  describedBy,
+  familyId,
+  administration,
+  onRetired,
+}: MemberActionsProps) {
   const [renaming, setRenaming] = useState(false);
   const { act, ask, forget, refresh, reveal, succeed, busy, messageAt, retryAt, isNameRefused } =
     administration;
@@ -208,6 +225,19 @@ function MemberActions({ member, describedBy, familyId, administration }: Member
           onClose={close}
         />
       ));
+    });
+
+  const retire = () =>
+    act(familyId, async (signal) => {
+      try {
+        await retireMember(member.id);
+      } catch (error) {
+        // Already retired, often by this person with a request whose answer was lost.
+        if (!isApiError(error, 'state_changed')) throw error;
+      }
+      if (signal.aborted) return;
+      refresh();
+      onRetired();
     });
 
   return (
@@ -258,6 +288,26 @@ function MemberActions({ member, describedBy, familyId, administration }: Member
         }
       >
         Restablecer PIN
+      </Button>
+      <Button
+        disabled={busy}
+        describedBy={describedBy}
+        onClick={() =>
+          ask(
+            {
+              text: (
+                <>
+                  ¿Retirar a <bdi>{member.displayName}</bdi>? Ya no podrá entrar.
+                </>
+              ),
+              yes: 'Retirar',
+              danger: true,
+            },
+            retire,
+          )
+        }
+      >
+        Retirar
       </Button>
     </div>
   );

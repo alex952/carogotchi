@@ -14,6 +14,7 @@ interface FamilyCardProps {
   readonly onIssue: () => void;
   readonly onAnnul: () => void;
   readonly onCloseSessions: () => void;
+  readonly onRetired: () => void;
   readonly onRole: (member: AdminMember) => void;
 }
 
@@ -24,6 +25,7 @@ export function FamilyCard({
   onIssue,
   onAnnul,
   onCloseSessions,
+  onRetired,
   onRole,
 }: FamilyCardProps) {
   const [open, setOpen] = useState(false);
@@ -62,6 +64,7 @@ export function FamilyCard({
           me={me}
           familyId={family.id}
           administration={administration}
+          onRetired={onRetired}
           aside={(member, describedBy) => (
             <Button disabled={busy} describedBy={describedBy} onClick={() => onRole(member)}>
               {member.role === 'member' ? 'Hacer administrador' : 'Quitar administrador'}

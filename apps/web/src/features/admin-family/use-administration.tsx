@@ -27,17 +27,29 @@ export interface AdministrationProps {
 
 type Command = (signal: AbortSignal) => Promise<unknown>;
 
-type Result = 'done' | 'taken' | 'invalid' | 'full';
+type Result = 'done' | 'retired' | 'taken' | 'invalid' | 'full';
+
+/** What the refusals of a name or of a place say, where it is not the usual. */
+interface Refusals {
+  readonly taken?: string;
+  readonly full?: string;
+}
 
 /** What takes the place of the screen, which stays behind as it was. */
 type Cover =
-  | { readonly name: 'pin'; readonly command: Command }
+  | {
+      readonly name: 'pin';
+      readonly onConfirmed: () => void;
+      /** The person went back without writing it. */
+      readonly onLeft?: () => void;
+    }
   | { readonly name: 'panel'; readonly panel: ComponentChildren };
 
 interface Question {
   readonly text: ComponentChildren;
   readonly warning?: string;
   readonly yes: string;
+  readonly no?: string;
   readonly danger?: boolean;
   readonly onYes: () => void;
 }
@@ -74,6 +86,7 @@ export function useAdministration({
   const uncover = () => {
     setQuestion(undefined);
     setCover(undefined);
+    if (cover?.name === 'pin') cover.onLeft?.();
   };
   useCover(!!question || !!cover, uncover, onCover);
 
@@ -94,6 +107,12 @@ export function useAdministration({
     setCover(next);
   };
 
+  const shown = useRef(cover);
+  shown.current = cover;
+  /** For a list that needs a recent PIN. It never takes the place of something seen only once. */
+  const askForPin = (onConfirmed: () => void, onLeft: () => void) =>
+    shown.current ? onLeft() : show({ name: 'pin', onConfirmed, onLeft });
+
   /** What no action or list can go on after. */
   const refuse = (error: unknown) =>
     isApiError(error, 'forbidden') ? onForbidden() : onClosed(error);
@@ -104,15 +123,18 @@ export function useAdministration({
     } catch (error) {
       if (signal.aborted) return;
       if (isApiError(error, 'unauthenticated', 'forbidden')) return refuse(error);
-      if (isApiError(error, 'pin_required')) return show({ name: 'pin', command });
+      if (isApiError(error, 'pin_required')) {
+        return show({ name: 'pin', onConfirmed: () => send(command) });
+      }
       if (isApiError(error, 'validation_failed')) return setResult('invalid');
       // Somebody was faster, perhaps this person with a request whose answer was lost.
       if (isApiError(error, 'state_changed', 'name_taken', 'family_full', 'not_found')) refresh();
       if (isApiError(error, 'name_taken')) return setResult('taken');
       if (isApiError(error, 'family_full')) return setResult('full');
+      // The list that is read again may no longer have what the message is about.
+      if (isApiError(error, 'state_changed', 'not_found')) setPlace(home.current);
       // It already is as it was asked to be.
       if (isApiError(error, 'state_changed')) return setResult('done');
-      if (isApiError(error, 'not_found')) setPlace(home.current);
       throw error;
     }
   };
@@ -132,10 +154,10 @@ export function useAdministration({
     action.dismiss();
   };
 
-  /** The action is done. */
-  const succeed = () => {
+  /** The action is done. `retired` also says what a family admin has to do next. */
+  const succeed = (how: 'done' | 'retired' = 'done') => {
     setPlace(home.current);
-    setResult('done');
+    setResult(how);
   };
 
   /** Acts only after a «yes». */
@@ -150,19 +172,24 @@ export function useAdministration({
     });
   };
 
-  const messageAt = (here: string, taken = 'Ese nombre ya está') => {
+  const messageAt = (
+    here: string,
+    { taken = 'Ese nombre ya está', full = 'La familia está completa' }: Refusals = {},
+  ) => {
     if (here !== place) return;
     if (action.failed) return <FailureToast error={action.error} />;
     if (action.busy) return <p>Un momento…</p>;
     switch (result) {
       case 'done':
         return <DoneCard>Hecho</DoneCard>;
+      case 'retired':
+        return <WarningCard>Avisa a quien lleva el clan</WarningCard>;
       case 'taken':
         return <ErrorCard>{taken}</ErrorCard>;
       case 'invalid':
         return <ErrorCard>Ese nombre no vale</ErrorCard>;
       case 'full':
-        return <WarningCard>La familia está completa</WarningCard>;
+        return <WarningCard>{full}</WarningCard>;
     }
   };
 
@@ -189,6 +216,7 @@ export function useAdministration({
           question={question.text}
           warning={question.warning}
           yes={question.yes}
+          no={question.no}
           danger={question.danger}
           onYes={question.onYes}
           onNo={() => setQuestion(undefined)}
@@ -199,10 +227,10 @@ export function useAdministration({
           me={me}
           title="Escribe tu PIN para seguir"
           onHold={onHold}
-          onBack={() => setCover(undefined)}
+          onBack={uncover}
           onConfirmed={() => {
             setCover(undefined);
-            send(cover.command);
+            cover.onConfirmed();
           }}
           // An expired session goes to the PIN of the same profile, like anywhere else.
           onClosed={(error) => (isSessionExpired(error) ? onClosed(error) : onLockedOut())}
@@ -222,6 +250,7 @@ export function useAdministration({
     succeed,
     forget,
     refuse,
+    askForPin,
     /** Something seen only once, in the place of the screen. Nothing keeps it once it closes. */
     reveal: (panel: (close: () => void) => ComponentChildren) =>
       show({ name: 'panel', panel: panel(() => setCover(undefined)) }),

@@ -9,9 +9,12 @@ import type {
   CreateFamilyResponse,
   FamilyMembersResponse,
   IssueFamilyCodeResponse,
+  ReactivateMemberRequest,
   RenameClanRequest,
   RenameClanResponse,
   RenameMemberRequest,
+  RetiredMember,
+  RetiredMembersResponse,
   Role,
   SetRoleRequest,
   TemporaryPinResponse,
@@ -37,6 +40,7 @@ import {
   requirePlace,
 } from './members';
 import { nameKey } from './names';
+import type { MemberStatus } from './resources';
 import { recordSecurityEvent, type SecurityEvent } from './security-log';
 
 /** A row as `authorise` judged it: the command changes that version or none. */
@@ -48,6 +52,7 @@ export interface Judged {
 export interface JudgedMember extends Judged {
   readonly familyId: string;
   readonly role: Role;
+  readonly status: MemberStatus;
 }
 
 /** Who acts, with the role that `authorise` saw. */
@@ -296,6 +301,131 @@ export async function resetMemberPin(
     { type: 'member_pin_reset', memberId: member.id, familyId: member.familyId },
     replacePin(member.id, credential),
     unchanged('members', member),
+  );
+  return { temporaryPin: pin };
+}
+
+/**
+ * Reversible: the row stays with its name, avatar and role, and so do the passes of the Family. What
+ * another epic freezes with the Member goes in this same batch (AD-20).
+ */
+export async function retireMember(
+  services: Services,
+  administrator: Administrator,
+  member: JudgedMember,
+): Promise<void> {
+  if (member.status === 'retired') throw new ApiError('state_changed');
+  await administer(
+    services,
+    administrator,
+    { type: 'member_retired', memberId: member.id, familyId: member.familyId },
+    [
+      {
+        sql: 'INSERT INTO member_retirements (id, member_id, retired_at, version) VALUES (?, ?, ?, 1)',
+        params: [crypto.randomUUID(), member.id, services.now],
+      },
+      {
+        sql: `UPDATE members
+              SET status = 'retired', pin_salt = NULL, pin_hmac = NULL, pin_temporary = 0,
+                  pin_failed_count = 0, pin_locked_until = NULL, version = version + 1
+              WHERE id = ?`,
+        params: [member.id],
+      },
+      closeSessionsOf(member.id),
+    ],
+    unchanged('members', member),
+  );
+}
+
+/** The design has no cursor here either: the newest ones. */
+const MAX_LISTED_RETIRED = 100;
+
+export async function listRetiredMembers(store: Store): Promise<RetiredMembersResponse> {
+  // A Family without an active code has no active pass either: annulling ends them all (AD-12).
+  const rows = await store.query<{
+    id: string;
+    display_name: string;
+    avatar_id: AvatarId;
+    role: RetiredMember['role'];
+    family_id: string;
+    family_name: string;
+    retired_at: number;
+    codes_active_then: number;
+    codes_annulled_since: number;
+  }>(
+    `SELECT members.id, members.display_name, members.avatar_id, members.role, members.family_id,
+            families.name AS family_name, member_retirements.retired_at,
+            (SELECT COUNT(*) FROM family_codes
+             WHERE family_codes.family_id = members.family_id
+               AND family_codes.created_at <= member_retirements.retired_at
+               AND (family_codes.ended_at IS NULL
+                    OR family_codes.ended_at >= member_retirements.retired_at)
+            ) AS codes_active_then,
+            (SELECT COUNT(*) FROM family_codes
+             WHERE family_codes.family_id = members.family_id
+               AND family_codes.status = 'annulled'
+               AND family_codes.ended_at >= member_retirements.retired_at
+            ) AS codes_annulled_since
+     FROM members
+     JOIN member_retirements ON member_retirements.member_id = members.id
+     JOIN families ON families.id = members.family_id
+     WHERE members.status = 'retired' AND member_retirements.reactivated_at IS NULL
+     ORDER BY member_retirements.retired_at DESC, members.display_name_key, members.id
+     LIMIT ${MAX_LISTED_RETIRED}`,
+  );
+  return {
+    members: rows.map((row) => ({
+      id: row.id,
+      displayName: row.display_name,
+      avatarId: row.avatar_id,
+      role: row.role,
+      family: { id: row.family_id, name: row.family_name },
+      retiredAt: row.retired_at,
+      codeAnnulledSince: row.codes_annulled_since > 0 || row.codes_active_then === 0,
+    })),
+  };
+}
+
+/** To the same Family with the same role, if there is a place and the name is free. */
+export async function reactivateMember(
+  services: Services,
+  administrator: Administrator,
+  member: JudgedMember,
+  { displayName }: ReactivateMemberRequest,
+): Promise<TemporaryPinResponse> {
+  if (member.status === 'active') throw new ApiError('state_changed');
+  const { store, peppered, now } = services;
+  const { id, familyId } = member;
+  const name = displayName ?? (await readJudged(store, member)).display_name;
+  await requirePlace(store, familyId, name);
+  const { pin, salt, pinHmac } = await drawTemporaryPin(peppered, id);
+  await administer(
+    services,
+    administrator,
+    { type: 'member_reactivated', memberId: id, familyId },
+    [
+      {
+        // Never before it started, whatever the clock says now.
+        sql: `UPDATE member_retirements
+              SET reactivated_at = CASE WHEN retired_at > ? THEN retired_at ELSE ? END,
+                  version = version + 1
+              WHERE member_id = ? AND reactivated_at IS NULL`,
+        params: [now, now, id],
+      },
+      {
+        // In one statement: the schema wants a PIN for whoever is active, and for nobody else.
+        sql: `UPDATE members
+              SET status = 'active', display_name = ?, display_name_key = ?,
+                  pin_salt = ?, pin_hmac = ?, pin_temporary = 1,
+                  pin_failed_count = 0, pin_locked_until = NULL, version = version + 1
+              WHERE id = ?`,
+        params: [name, nameKey(name), salt, pinHmac, id],
+      },
+      closeSessionsOf(id),
+      touchFamily(familyId),
+    ],
+    unchanged('members', member),
+    { name: 'activeMembersBelow', familyId, max: MAX_ACTIVE_MEMBERS },
   );
   return { temporaryPin: pin };
 }

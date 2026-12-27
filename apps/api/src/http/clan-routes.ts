@@ -28,9 +28,12 @@ import {
   type JudgedMember,
   listFamilies,
   listFamilyMembers,
+  listRetiredMembers,
+  reactivateMember,
   renameClan,
   renameMember,
   resetMemberPin,
+  retireMember,
   setMemberRole,
 } from '../features/clan/administration';
 import {
@@ -59,11 +62,6 @@ import type { Actor, Resource } from './policy';
 
 /** Infers the input of the handler from the schema beside it; the table forgets both. */
 const route = <Input, Reserved>(definition: Route<Input, Reserved>): Route => definition;
-
-/** Contract step of story 1.3: a registered route answers `internal` until it has its logic. */
-const notImplemented = (): never => {
-  throw new ApiError('internal');
-};
 
 export const clanRoutes: readonly Route[] = [
   route({
@@ -304,13 +302,16 @@ export const clanRoutes: readonly Route[] = [
     action: 'member.retire',
     schema: emptySchema,
     loadResource: loadMember,
-    handler: notImplemented,
+    handler: async (call) => {
+      await retireMember(call, memberOf(call.actor), targetOf(call.resource));
+      return { body: {} };
+    },
   }),
   route({
     method: 'GET',
     path: '/api/members/retired',
     action: 'retiredMembers.list',
-    handler: notImplemented,
+    handler: async ({ store }) => ({ body: await listRetiredMembers(store) }),
   }),
   route({
     method: 'POST',
@@ -318,7 +319,9 @@ export const clanRoutes: readonly Route[] = [
     action: 'member.reactivate',
     schema: reactivateMemberRequestSchema,
     loadResource: loadMember,
-    handler: notImplemented,
+    handler: async (call) => ({
+      body: await reactivateMember(call, memberOf(call.actor), targetOf(call.resource), call.input),
+    }),
   }),
 ];
 
@@ -340,7 +343,9 @@ function familyOf({ familyId, version }: Resource): Judged {
 }
 
 /** The Member that the `{id}` of the route names. */
-function targetOf({ memberId, familyId, role, version }: Resource): JudgedMember {
-  if (!memberId || !familyId || !role || version === undefined) throw new ApiError('not_found');
-  return { id: memberId, familyId, role, version };
+function targetOf({ memberId, familyId, role, status, version }: Resource): JudgedMember {
+  if (!memberId || !familyId || !role || !status || version === undefined) {
+    throw new ApiError('not_found');
+  }
+  return { id: memberId, familyId, role, status, version };
 }
