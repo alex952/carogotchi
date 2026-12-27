@@ -10,6 +10,7 @@ import { type Browser, newBrowser } from '../support/browser';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
 import { snapshot } from '../support/inspect';
+import { INVENTED_CLAN_NAME, INVENTED_FAMILY_NAMES } from '../support/invented-names';
 import { registeredRoutes } from '../support/seams';
 import {
   AN_UNKNOWN_ID,
@@ -49,7 +50,12 @@ const CALLS: Call[] = [
     path: '/api/operator/bootstrap',
     action: 'operator.bootstrap',
     caller: 'operator',
-    body: { familyName: 'Caro Uno', adminDisplayName: 'Inventado', adminAvatarId: 'avatar-1' },
+    body: {
+      clanName: INVENTED_CLAN_NAME,
+      familyName: INVENTED_FAMILY_NAMES[0],
+      adminDisplayName: 'Inventado',
+      adminAvatarId: 'avatar-1',
+    },
     anonymous: [404, 'not_found'],
   },
   {
