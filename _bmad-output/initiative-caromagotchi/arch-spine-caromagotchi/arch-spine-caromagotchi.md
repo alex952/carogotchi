@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.9
+version: 1.4.10
 category: delivery
 status: final
 created: "2026-12-26"
@@ -822,6 +822,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 - **Respondidas por el product owner:** Miembro retirado (OQ-3), en [AD-20](#ad-20--retirada-reversible-y-congelación), y quién maneja los códigos (OQ-12), en [AD-12](#ad-12--código-de-familia-y-pase-de-dispositivo).
 - **Dominio propio antes de abrir:** con él, un paso a AWS no obliga a nadie a entrar de nuevo; sin él, sí. Se recomienda, registrado fuera de Cloudflare para poder mover su DNS aunque la cuenta falle. Su cuota anual cuenta para OKR-5. Lo decide el product owner antes de abrir el juego.
 - **Limitador por IP en el plan gratuito – respondida el 2026-12-26.** La documentación no indica el plan; el despliegue en `preview` mostró que Workers Free acepta el enlace y que limita de forma aproximada (cifras en [AD-13](#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo)). El caso previsto de retirarlo por no estar disponible no se ha dado.
+- **HSTS en producción – abierta (2026-12-27), para el responsable de arquitectura:** `preview` no envía la cabecera `Strict-Transport-Security` ni en la página ni en la API (medido el 2026-12-27) y esta columna no la exige. El juego solo debe usarse por https: ¿debe enviarla el Worker en `production`?
 
 ## Assumptions
 

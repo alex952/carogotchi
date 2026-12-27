@@ -1,4 +1,4 @@
-<!-- Verified 2026-12-27 against fcfebe4. -->
+<!-- Verified 2026-12-27 against 0a566ea. -->
 
 # Caromagotchi
 
@@ -11,6 +11,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 - Product documents and UI text are in Spanish. Code identifiers and comments are in English with UK spelling.
 - In prose, use no em dashes and no Oxford commas.
 - Never log or store personal data beyond what AD-16 allows: no bodies, cookies, names, PINs, family codes, IP addresses or `User-Agent`. Tests and `preview` use invented data only.
+- Use only invented names in code, tests, seed data, examples and documents: no real family or personal names, surnames in fixtures included. The examples use the Clan «Los Olivos» and the Families «Olivo Uno» and «Olivo Dos», which the tests import from `apps/api/test/support/invented-names.ts` and `e2e/support/invented-names.ts`. `pnpm seed:invented` keeps its own invented Families. The game has no built-in Clan or Family name.
 - Migrations in `apps/api/migrations/` only add (AD-19). Removing or renaming takes two deploys.
 - Opening or updating a pull request from this repository empties the shared `preview` database and redeploys `preview` once the gates pass (`.github/workflows/ci.yml`).
 
@@ -53,6 +54,9 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 
 ## Known pitfalls
 
+- `POST /api/operator/bootstrap` requires `clanName` (1 to 24 characters, the rule of Family names). Without it, or with an invalid one, it answers `validation_failed` and creates nothing, even when a Clan already exists.
+- The browser tests must also pass from an empty local database, which is what CI starts from. To empty it, run `.github/scripts/empty-d1.sh --local` and then `pnpm db:migrate`.
+- Parsing a response with its contract schema normalises the names in it. To assert what the API sent, compare the raw JSON.
 - The browser tests (`pnpm e2e`, `pnpm e2e:preview`) reset the clan admin's PIN and family code in the local database and close that admin's sessions; they also start waits, expire sessions and add a second profile and blocked profiles there. Do not run them against a dev server someone is using.
 - The Worker does not start without a valid `AUTH_PEPPER`. `pnpm dev` never overwrites an existing `apps/api/.dev.vars`, so add new variables from `.dev.vars.example` by hand.
 - The dev server sends the production CSP (`default-src 'self'`). Link CSS from `apps/web/index.html`: a CSS import from TypeScript is blocked in dev.
