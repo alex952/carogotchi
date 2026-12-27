@@ -202,4 +202,8 @@ export const LABELS = {
   /** Component Patterns, «Miembros retirados»: only when reactivating. Adding says `familyFull`. */
   noRoomToReactivate: 'No caben más en la familia',
   nameTakenPickAnother: 'Ese nombre ya está. Pon otro.',
+  /** Fix phase of story 1.3: on the Member whom nobody can name yet. */
+  mustEnterFirst: 'Primero tiene que entrar y elegir su PIN.',
+  /** Fix phase of story 1.3: on the Family of whoever was reactivated, while it has no code. */
+  needsCode: 'No tiene código. Emite uno para que pueda entrar.',
 } as const;

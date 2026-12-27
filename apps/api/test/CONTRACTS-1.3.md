@@ -135,7 +135,7 @@ Settled at the convergence of slice A:
 - «Ese nombre no vale», «Ese nombre ya está» and «La familia está completa» are in the form. «Hecho» and «No ha podido ser» after a rename or a reset are those of the Family.
 - Adding and resetting do not say «Hecho»: the screen of the temporary PIN is the confirmation.
 - «Restablecer» is the `button-danger` of `DESIGN.md`.
-- If the Member was retired meanwhile (`not_found`), it says «No ha podido ser» and the list is read again.
+- If the Member was retired meanwhile (`not_found`), it says «No ha podido ser» and the list is read again, without «Reintentar».
 - The PIN is not in the address, the history, storage or the console while it shows either.
 
 **Actions of slice B**
@@ -163,6 +163,16 @@ Settled at the convergence of slice B:
 - That list says nothing when it is empty. Its dates have no year.
 
 A name inside a sentence is isolated from its direction, so compare the text of the whole dialog.
+
+## Fixes after the review and QA
+
+- **Retiring and resetting do not give up** because the Member saves their profile meanwhile: they depend on the Member being active with the judged role. Only a rename and a reactivation can answer `conflict` for that.
+- **`member.setRole` to `family_admin`** answers `state_changed` with `details` `{ reason: 'pin_temporary' }` while the PIN of the Member is temporary, and changes nothing. Without `details` they already had the role. Dismissing does not look at the PIN. The item of the Member says «Primero tiene que entrar y elegir su PIN.».
+- **`forbidden` to a command** reads the list again. If the list is still allowed, the screen stays and says «No ha podido ser», without «Reintentar». If not, «Aquí no se puede pasar».
+- **Reactivated into a Family without an active code**: once the PIN is left, that Family says «No tiene código. Emite uno para que pueda entrar.» until it has one.
+- **Focus.** When an item leaves a list: the next one or, after the last, the one before; with none left, the button that unfolds the list or the nearest message. After the question about the code, however it ends, the name of the Family.
+- **After a rename** the Member stays in view and focused, and «Hecho» comes into view only if both fit.
+- A word of a name breaks only when it does not fit in a line of its own, in dialogs and lists too.
 
 ## Tests of earlier stories that change
 

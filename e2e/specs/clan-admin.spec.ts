@@ -787,12 +787,16 @@ test.describe('somebody who is not the clan admin', () => {
     tag: '@ci',
   }, async ({ page }) => {
     await atClan(page);
-    await page.route(`**${FAMILIES}`, (route) =>
-      route.fulfill({
-        status: 403,
-        json: { error: { code: 'forbidden', requestId: 'invented' } },
-      }),
-    );
+    await findFamily(page, FAMILY.name);
+    // The list too: with it, only what the command was about would be out of reach.
+    for (const path of [FAMILIES, LIST]) {
+      await page.route(`**${path}`, (route) =>
+        route.fulfill({
+          status: 403,
+          json: { error: { code: 'forbidden', requestId: 'invented' } },
+        }),
+      );
+    }
 
     await createFamily(page, CREATED);
 

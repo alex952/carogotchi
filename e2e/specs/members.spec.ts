@@ -11,6 +11,7 @@ import {
   addMembers,
   blockProfile,
   localRow,
+  localSql,
   makeClanAdminPinStale,
   makeFamilyAdmin,
   makePinStale,
@@ -34,7 +35,9 @@ import {
   avatarOptions,
   enter,
   expectDisplayFont,
+  expectFitsInside,
   expectUncut,
+  expectWholeWords,
   headingOne,
   isChosen,
   notice,
@@ -70,6 +73,9 @@ const OWN_TUTOR = 'Bruna';
 const CHILD = 'Lalo';
 const RENAMED = 'Nicanor';
 const WIDE_NAME = 'WWWWWWWW 007';
+/** 12 letters without a space, of the usual width and of the widest. */
+const LONG_WORD = 'Maximilianaa';
+const WIDEST_WORD = 'WWWWWWWWWWWW';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -278,12 +284,29 @@ test.describe('«Mi Familia»', () => {
     await expect(home(page)).toBeVisible();
   });
 
-  test('E01-REQ-66, E01-REQ-103: a command about somebody who was just named family admin says the same', async ({
+  test('E01-REQ-66: a command about somebody who was just named family admin fails and stays there', async ({
     page,
   }) => {
     await atMyFamily(page);
     const card = await openCard(page, KID);
     makeFamilyAdmin(KID);
+
+    await renameTo(card, RENAMED);
+
+    await expect(notice(page, LABELS.actionFailed)).toBeVisible();
+    await expect(headingOne(page, LABELS.myFamily)).toBeVisible();
+    await expect(button(page, LABELS.retry)).toHaveCount(0);
+    await expect(memberItem(page, KID)).toContainText(LABELS.roles.family_admin);
+    await expect(memberItem(page, KID)).toContainText(LABELS.resetByClanAdmin);
+    expect(membersNamed(RENAMED)).toBe(0);
+  });
+
+  test('E01-REQ-103: a command of somebody who no longer administers says «Aquí no se puede pasar»', async ({
+    page,
+  }) => {
+    await atMyFamily(page);
+    const card = await openCard(page, KID);
+    localSql(`UPDATE members SET role = 'member' WHERE display_name = '${TUTOR}'`);
 
     await renameTo(card, RENAMED);
 
@@ -434,6 +457,32 @@ test.describe('renaming a Member', () => {
   });
 });
 
+test.describe('renaming a Member far down the list', () => {
+  for (const [where, name] of [
+    ['stays at the end', 'Zoilo'],
+    ['goes to the start', 'Abel'],
+  ] as const) {
+    test(`E01-REQ-64, E01-REQ-96: whose new name ${where}, keeps them in view and focused`, async ({
+      page,
+    }) => {
+      addMembers(FAMILY.name, ['Quino', 'Rita', 'Sonia', 'Teo', 'Uxia', 'Wanda', 'Yago'], PIN);
+      await atMyFamily(page);
+      const card = await openCard(page, 'Yago');
+
+      await renameTo(card, name);
+
+      await expect(notice(page, LABELS.done)).toHaveCount(1);
+      const toggle = button(memberItem(page, name), name);
+      await expect(toggle).toBeFocused();
+      await expect(toggle).toBeInViewport({ ratio: 1 });
+      // The list is read again and may move them.
+      await page.waitForTimeout(500);
+      await expect(toggle).toBeFocused();
+      await expect(toggle).toBeInViewport({ ratio: 1 });
+    });
+  }
+});
+
 test.describe('resetting a PIN', () => {
   test('E01-REQ-65, E01-REQ-29: resetting a blocked profile lets it enter', {
     tag: '@ci',
@@ -515,6 +564,8 @@ test.describe('a Member who is retired meanwhile', () => {
 
     await expect(notice(page, LABELS.actionFailed)).toBeVisible();
     await expect(memberItem(page, KID)).toHaveCount(0);
+    // It could never succeed.
+    await expect(button(page, LABELS.retry)).toHaveCount(0);
 
     // The card of the other one was open too, and still is.
     retireProfile(SECOND_KID);
@@ -523,6 +574,7 @@ test.describe('a Member who is retired meanwhile', () => {
 
     await expect(memberItem(page, SECOND_KID)).toHaveCount(0);
     await expect(notice(page, LABELS.actionFailed)).toBeVisible();
+    await expect(button(page, LABELS.retry)).toHaveCount(0);
     await expect(page.getByText(LABELS.codeSeenOnce)).toHaveCount(0);
   });
 });
@@ -672,6 +724,37 @@ test.describe('the clan admin, in Clan (administración)', () => {
     expect(memberRow(RENAMED)).toMatchObject({ role: 'family_admin', pin_temporary: 1 });
   });
 
+  test('E01-REQ-53, E01-REQ-24: nobody is named family admin before choosing a PIN', {
+    tag: '@ci',
+  }, async ({ page }) => {
+    const family = await atClanMembers(page);
+    await addMemberNamed(family, CHILD);
+    await shownPin(page, CHILD);
+    await backButton(page).click();
+    const item = memberItem(page, CHILD);
+
+    await button(item, LABELS.makeAdmin).click();
+
+    await expect(notice(item, LABELS.mustEnterFirst)).toBeVisible();
+    await expect(notice(page, LABELS.done)).toHaveCount(0);
+    expect(memberRow(CHILD)?.role).toBe('member');
+    // It goes away with the next action.
+    await button(memberItem(page, KID), LABELS.makeAdmin).click();
+    await expect(notice(page, LABELS.done)).toBeVisible();
+    await expect(page.getByText(LABELS.mustEnterFirst)).toHaveCount(0);
+  });
+
+  test('E01-REQ-167: on a computer, a name of 12 letters stays whole beside its buttons', async ({
+    page,
+  }) => {
+    addMembers(FAMILY.name, [LONG_WORD], PIN);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await atClanMembers(page);
+
+    await expectWholeWords(button(memberItem(page, LONG_WORD), LONG_WORD));
+    await expect(button(memberItem(page, LONG_WORD), LABELS.makeAdmin)).toBeVisible();
+  });
+
   test('E01-REQ-67: their own row has no button', async ({ page }) => {
     await atClanMembers(page);
     const own = String(
@@ -721,4 +804,20 @@ test.describe('how the screens behave', () => {
     await expectUncut(headingOne(page, WIDE_NAME));
     await fits();
   });
+
+  for (const width of [320, 360]) {
+    test(`E01-REQ-96, E01-REQ-167: at ${width} px with text at 200 %, a name that is one long word breaks in the dialog`, async ({
+      page,
+    }) => {
+      addMembers(FAMILY.name, [WIDEST_WORD], PIN);
+      await page.setViewportSize({ width, height: 640 });
+      await doubleTextSize(page);
+      await atMyFamily(page);
+
+      await askReset(page, WIDEST_WORD);
+
+      await expectFitsInside(dialog(page));
+      expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
+    });
+  }
 });

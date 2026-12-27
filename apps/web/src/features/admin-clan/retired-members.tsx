@@ -26,9 +26,10 @@ interface RetiredMembersProps {
   readonly administration: Administration;
   /** The person did not write the PIN that the list needs. */
   readonly onLeft: () => void;
+  readonly onReactivated: (familyId: string) => void;
 }
 
-export function RetiredMembers({ administration, onLeft }: RetiredMembersProps) {
+export function RetiredMembers({ administration, onLeft, onReactivated }: RetiredMembersProps) {
   const { round, refuse, askForPin, messageAt, retryAt, mustSee } = administration;
   const { items, read, status } = useListing(listRetiredMembers, refuse, (again) =>
     askForPin(again, onLeft),
@@ -44,18 +45,23 @@ export function RetiredMembers({ administration, onLeft }: RetiredMembersProps) 
       {status}
       <ul class="list">
         {items?.map((member) => (
-          <RetiredItem key={member.id} member={member} administration={administration} />
+          <RetiredItem
+            key={member.id}
+            member={member}
+            administration={administration}
+            onReactivated={onReactivated}
+          />
         ))}
       </ul>
     </>
   );
 }
 
-interface RetiredItemProps extends Pick<RetiredMembersProps, 'administration'> {
+interface RetiredItemProps extends Pick<RetiredMembersProps, 'administration' | 'onReactivated'> {
   readonly member: RetiredMember;
 }
 
-function RetiredItem({ member, administration }: RetiredItemProps) {
+function RetiredItem({ member, administration, onReactivated }: RetiredItemProps) {
   /** Their name is taken: they come back with another. */
   const [renaming, setRenaming] = useState(false);
   const { act, ask, forget, refresh, reveal, busy, messageAt, retryAt, mustSee, isNameRefused } =
@@ -72,6 +78,7 @@ function RetiredItem({ member, administration }: RetiredItemProps) {
           const { temporaryPin } = await reactivateMember(member.id, { displayName });
           if (signal.aborted) return;
           refresh();
+          onReactivated(member.family.id);
           reveal((close) => (
             <TemporaryPinPanel
               memberName={displayName ?? member.displayName}
@@ -141,7 +148,7 @@ function RetiredItem({ member, administration }: RetiredItemProps) {
       ) : (
         <>
           <Notice reveal={mustSee(here) && 'message'}>{message}</Notice>
-          <Button disabled={busy} describedBy={id} onClick={() => askToReactivate()}>
+          <Button focusHome disabled={busy} describedBy={id} onClick={() => askToReactivate()}>
             Reactivar
           </Button>
         </>

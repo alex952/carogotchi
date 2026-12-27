@@ -1,5 +1,5 @@
 openapi: 3.1.0
-info: {title: Caromagotchi – API de E01, version: 1.3.0, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
+info: {title: Caromagotchi – API de E01, version: 1.4.0, description: 'Contrato legible por máquina de arch-epic-entrar-en-el-clan.md.
     Las reglas que un esquema no expresa están allí. Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es
     otro, forbidden. Toda respuesta de /api lleva Cache-Control: no-store. x-action es el nombre en http/policy.ts,
     x-story la historia que crea la ruta y x-codes los códigos posibles por estado. Los ejemplos de petición son
@@ -1443,7 +1443,8 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Error'}
         '409':
-          description: state_changed, conflict
+          description: 'state_changed, conflict. state_changed lleva details (PinTemporaryDetails) si se nombra
+            Administrador de Familia a quien aún tiene un PIN temporal, y no los lleva si ya tenía ese rol.'
           x-codes: [state_changed, conflict]
           content:
             application/json:
@@ -1822,6 +1823,14 @@ components:
       required: [attemptsLeft]
       properties:
         attemptsLeft: {type: integer, enum: [1, 2], description: Intentos que quedan antes de la espera.}
+    PinTemporaryDetails:
+      type: object
+      description: details de state_changed, solo en member.setRole al nombrar Administrador de Familia a un Miembro que
+        aún no ha elegido su PIN. Quitar el cargo no mira el PIN.
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason: {const: pin_temporary}
     RateLimitedDetails:
       type: object
       additionalProperties: false
@@ -1850,5 +1859,5 @@ components:
           properties:
             code: {$ref: '#/components/schemas/ErrorCode'}
             requestId: {type: string}
-            details: {type: object, description: 'Solo en unauthenticated (UnauthenticatedDetails, opcional), pin_incorrect (PinIncorrectDetails, opcional), pin_locked (PinLockedDetails), rate_limited (RateLimitedDetails)
-                y validation_failed (ValidationFailedDetails).'}
+            details: {type: object, description: 'Solo en unauthenticated (UnauthenticatedDetails, opcional), pin_incorrect (PinIncorrectDetails, opcional), pin_locked (PinLockedDetails), rate_limited (RateLimitedDetails),
+                validation_failed (ValidationFailedDetails) y state_changed (PinTemporaryDetails, solo en member.setRole).'}

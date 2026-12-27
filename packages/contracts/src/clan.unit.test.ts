@@ -6,6 +6,7 @@ import {
   createFamilyRequestSchema,
   displayNameSchema,
   groupNameSchema,
+  pinTemporaryDetailsSchema,
   reactivateMemberRequestSchema,
   renameClanRequestSchema,
   retiredMemberSchema,
@@ -133,4 +134,11 @@ describe('a retired Member', () => {
     });
     expect(reactivateMemberRequestSchema.safeParse({ displayName: '' }).success).toBe(false);
   });
+});
+
+it('says why somebody cannot be named family admin, and nothing else', () => {
+  expect(pinTemporaryDetailsSchema.safeParse({ reason: 'pin_temporary' }).success).toBe(true);
+  for (const details of [undefined, {}, { reason: 'other' }, { reason: 'pin_temporary', id: 1 }]) {
+    expect(pinTemporaryDetailsSchema.safeParse(details).success).toBe(false);
+  }
 });

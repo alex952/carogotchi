@@ -2,7 +2,7 @@
 title: "El Administrador de Familia gestiona a los suyos"
 ticket: "3"
 status: blocked
-blocked_reason: "both slices converged; review, QA, simplify and doc drift pending"
+blocked_reason: "fixes and simplify applied; doc drift and preview pending"
 interactive: false
 review: "none"
 baseline_revision: "1f9af95a6146edc03125b961d436c03b4c62f181"
@@ -55,7 +55,7 @@ The browser tests that accepted two answers now accept only the settled one, and
 Left open, because no document decides it. No test asserts any of them:
 
 - The order in the list of two Members retired at the same instant. The code sorts them by name.
-- Where the focus goes after a retirement, when the button that opened the dialog is gone with its Member.
+- Where the focus goes after a retirement, when the button that opened the dialog is gone with its Member. Settled later: see [Fixes after the review and QA](#fixes-after-the-review-and-qa).
 
 ## Convergence of slice A
 
@@ -133,6 +133,28 @@ Left open, because no document decides it. No test asserts any of them:
 | E01-REQ-140 | `askToReactivate` | Browser: the dialog; «No», Esc and Enter send nothing; asked again with a new name | Pass |
 | E01-REQ-141 | `REFUSALS` in `retired-members.tsx` | Browser: a full Family, a taken name | Pass |
 | E01-REQ-147 | `administer`, `recordSecurityEvent` | `record`: one event for each command, with ids only, and none without it; nothing in the console. `retirement-record`: the same for the other two | Pass |
+| INV-1 | `http/policy.ts`; `closeSessionsOf` and the erased PIN of `retireMember` | `permissions`, `retirement-permissions`, `entry/all-routes`: nothing without a session; `retire`, `retirement-races`: a retired Member has no way in | Pass |
+| INV-4 | `displayNameSchema`, the only text that the five commands take | `add`, `rename`, `reactivate`: any other text is `validation_failed` | Pass |
+| INV-6 | `recordSecurityEvent`; `drawTemporaryPin`, stored only as its HMAC | `record`, `retirement-record`: ids, type and instant only, and nothing in the console | Pass |
+| INV-11 | `manageable` and `retirable` in `http/policy.ts` | `permissions`, `retirement-permissions`: a family admin reaches no other Family and no administrator | Pass |
+| OKR-1 | `member_retirements`, one period for each retirement, with `members.created_at` (E01-REQ-74) | `retire`, `reactivate`, `retirement-races`: the instants stay, also after coming back | Pass |
+
+## Fixes after the review and QA
+
+Each test failed on the code of `5e4e5fd` and passes with the fix. M is `members.spec`, R `retirement.spec`.
+
+| # | Source | Finding | Fix | Test |
+|---|---|---|---|---|
+| 1 | Security review | A Member stopped their own retirement or reset by saving their profile in a loop | Both are guarded by `memberActive` with the judged role, and not by the version (`sameRole` in `administration.ts`) | `races`, `retirement-races`: «cannot stop…» |
+| 2 | Security review | Whoever handed out a temporary PIN could enter with it as a new family admin | `setMemberRole` refuses with `state_changed` and `details` `{reason: "pin_temporary"}`; the item of the Member says why | `families/admin-members`: «naming somebody who has not chosen their PIN»; M «nobody is named family admin before choosing a PIN» |
+| 3 | QA | The focus fell to `body` after the question about the code | It goes to the name of the Family before the question opens (`family-card.tsx`) | R «the focus is on the name of the Family», «if only issuing fails…» |
+| 4 | QA | The focus jumped to the first Member or to an empty message | `use-kept-focus.ts`: the next item, the one before, or the nearest place before it; never a notice that says nothing | R «where the focus goes when a Member leaves the list» |
+| 5 | QA | A long word made dialogs and the retired list scroll sideways | `overflow-wrap` for the whole page (`styles.css`) | M and R «one long word» |
+| 6 | QA | A name broke inside a word beside «Hacer administrador» | The button goes below first (`.member`) | M «stays whole beside its buttons» |
+| 7 | QA | «Reintentar» for a Member retired meanwhile | `fail` in `use-administration.tsx` | M «a Member who is retired meanwhile» |
+| 8 | QA | A command about somebody just named family admin closed the screen | `checkAccess` reads the list again and decides | M «just named family admin», «no longer administers» |
+| 9 | QA | Nothing said that a Family without a code keeps out whoever was reactivated | A message on that Family until it has a code | R «into a Family without a code» |
+| 10 | QA | After a rename far down the list, «Hecho» took the Member out of view | `keepInView`, after the notice and after the list is read | M «renaming a Member far down the list» |
 
 ## Rulings
 

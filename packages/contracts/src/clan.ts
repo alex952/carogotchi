@@ -143,6 +143,14 @@ export const setRoleRequestSchema = z.strictObject({
 
 export type SetRoleRequest = z.infer<typeof setRoleRequestSchema>;
 
+/**
+ * `details` of `state_changed` when naming a family admin: the Member has not chosen a PIN yet.
+ * Without `details`, they already had that role.
+ */
+export const pinTemporaryDetailsSchema = z.strictObject({ reason: z.literal('pin_temporary') });
+
+export type PinTemporaryDetails = z.infer<typeof pinTemporaryDetailsSchema>;
+
 /** `POST /api/clan/rename` */
 export const renameClanRequestSchema = z.strictObject({ clanName: groupNameSchema });
 
