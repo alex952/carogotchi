@@ -270,6 +270,7 @@ interface ActiveMember {
   readonly role: Role;
   readonly family_id: string;
   readonly family_name: string;
+  readonly clan_name: string;
   // The schema gives every active Member a PIN.
   readonly pin_salt: string;
   readonly pin_hmac: string;
@@ -280,9 +281,11 @@ interface ActiveMember {
 async function readActiveMember(store: Store, id: string): Promise<ActiveMember | undefined> {
   const [member] = await store.query<ActiveMember>(
     `SELECT members.id, members.display_name, members.avatar_id, members.role, members.family_id,
-            members.pin_salt, members.pin_hmac, members.pin_temporary, families.name AS family_name
+            members.pin_salt, members.pin_hmac, members.pin_temporary, families.name AS family_name,
+            clans.name AS clan_name
      FROM members
      JOIN families ON families.id = members.family_id
+     JOIN clans ON clans.id = families.clan_id
      WHERE members.id = ? AND members.status = 'active'`,
     [id],
   );
@@ -295,6 +298,7 @@ const toMe = (member: ActiveMember): Me => ({
   avatarId: member.avatar_id,
   role: member.role,
   family: { id: member.family_id, name: member.family_name },
+  clanName: member.clan_name,
   mustChoosePin: member.pin_temporary === 1,
 });
 

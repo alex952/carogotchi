@@ -22,6 +22,7 @@ describe('GET /api/me', () => {
       avatarId: 'avatar-1',
       role: 'member',
       family: { id: world.familyA.id, name: 'Caro Uno' },
+      clanName: world.clan.name,
       mustChoosePin: false,
     });
   });

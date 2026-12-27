@@ -72,6 +72,7 @@ describe('POST /api/operator/bootstrap', () => {
       avatarId: 'avatar-1',
       role: 'clan_admin',
       family: { id: body.familyId, name: 'Caro Uno' },
+      clanName: body.clanName,
       mustChoosePin: true,
     });
   });
@@ -117,7 +118,11 @@ describe('POST /api/operator/bootstrap', () => {
 
   it.each([
     ['an empty object', {}, ['adminAvatarId', 'adminDisplayName', 'familyName']],
-    ['a name of 13 characters', { ...BOOTSTRAP, familyName: 'abcdefghijklm' }, ['familyName']],
+    [
+      'a Family name of 25 characters',
+      { ...BOOTSTRAP, familyName: 'a'.repeat(25) },
+      ['familyName'],
+    ],
     ['a name with a symbol', { ...BOOTSTRAP, adminDisplayName: 'Alba!' }, ['adminDisplayName']],
     [
       'a name with a tab inside',

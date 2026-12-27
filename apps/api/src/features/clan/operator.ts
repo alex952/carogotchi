@@ -17,12 +17,13 @@ interface Services {
   readonly now: number;
 }
 
+/** For a request without `clanName`, only until story 1.8 makes it required. */
 const CLAN_NAME = 'Caro';
 
 /** Of two at the same time, the unique `singleton` rejects one, which then finds a Clan. */
 export async function bootstrapClan(
   { store, peppered, now }: Services,
-  { familyName, adminDisplayName, adminAvatarId }: BootstrapRequest,
+  { clanName = CLAN_NAME, familyName, adminDisplayName, adminAvatarId }: BootstrapRequest,
 ): Promise<BootstrapResponse> {
   const clans = await store.query('SELECT id FROM clans LIMIT 1');
   if (clans.length > 0) throw new ApiError('state_changed');
@@ -38,7 +39,7 @@ export async function bootstrapClan(
     statements: [
       {
         sql: 'INSERT INTO clans (id, singleton, name, created_at, version) VALUES (?, 1, ?, ?, 1)',
-        params: [clanId, CLAN_NAME, now],
+        params: [clanId, clanName, now],
       },
       {
         sql: `INSERT INTO families (id, clan_id, name, name_key, created_at, version)
@@ -67,7 +68,7 @@ export async function bootstrapClan(
       ),
     ],
   });
-  return { familyId, memberId, familyCode: formatFamilyCode(code), temporaryPin: pin };
+  return { clanName, familyId, memberId, familyCode: formatFamilyCode(code), temporaryPin: pin };
 }
 
 export async function resetClanAdmin(
