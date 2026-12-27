@@ -145,24 +145,23 @@ describe('the operator (E01-REQ-75)', () => {
   });
 
   it.each([
-    ['a rescue', {}],
-    ['a rescue that also issues a Family code', { issueFamilyCode: true }],
-  ])('E01-REQ-75: %s records only clan_admin_pin_reset', async (_name, request) => {
-    const world = await seedWorld();
-    const operator = newBrowser();
+    ['a rescue', {}, false],
+    ['a rescue that also issues a Family code', { issueFamilyCode: true }, true],
+  ])(
+    'E01-REQ-75, E01-REQ-146: %s records the reset, and the code only if it issues one',
+    async (_name, request, issues) => {
+      const world = await seedWorld();
+      const operator = newBrowser();
 
-    await expectOk(await resetClanAdmin(operator, request), resetClanAdminResponseSchema);
+      await expectOk(await resetClanAdmin(operator, request), resetClanAdminResponseSchema);
 
-    expect(withoutIds(await securityEvents())).toEqual([
-      {
-        type: 'clan_admin_pin_reset',
-        member_id: world.admin.id,
-        family_id: world.familyA.id,
-        device_pass_id: null,
-        occurred_at: TEST_NOW,
-      },
-    ]);
-  });
+      const about = { family_id: world.familyA.id, device_pass_id: null, occurred_at: TEST_NOW };
+      expect(withoutIds(await securityEvents())).toEqual([
+        { type: 'clan_admin_pin_reset', member_id: world.admin.id, ...about },
+        ...(issues ? [{ type: 'family_code_issued', member_id: null, ...about }] : []),
+      ]);
+    },
+  );
 
   it('E01-REQ-75: a refused operator command records nothing', async () => {
     const operator = newBrowser();
@@ -259,7 +258,7 @@ describe('no personal data (E01-REQ-75, AD-16)', () => {
     );
 
     const stored = await rows('security_events');
-    expect(stored).toHaveLength(2);
+    expect(stored).toHaveLength(3);
     const ids = new Set(
       (await Promise.all(['members', 'families', 'device_passes'].map((table) => rows(table))))
         .flat()
@@ -269,7 +268,9 @@ describe('no personal data (E01-REQ-75, AD-16)', () => {
       for (const column of ['member_id', 'family_id', 'device_pass_id']) {
         if (row[column] !== null) expect(ids, column).toContain(row[column]);
       }
-      expect(['pin_wait_started', 'clan_admin_pin_reset']).toContain(row.type);
+      expect(['pin_wait_started', 'clan_admin_pin_reset', 'family_code_issued']).toContain(
+        row.type,
+      );
       expect(typeof row.occurred_at).toBe('number');
     }
     // Ids and instants are digits too, so secrets are compared with whole values.

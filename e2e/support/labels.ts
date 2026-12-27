@@ -132,4 +132,23 @@ export const LABELS = {
   otherFamilyQuestion: '¿Entrar con otra familia?',
   yes: 'Sí',
   no: 'No',
+  // Story 1.2, administration (slice B). EXPERIENCE.md gives `issueCode` to `codeActive` and
+  // `writePinToGoOn` above; the rest are those of rulings 1.2, «Clan (administración)».
+  renameClan: 'Cambiar nombre',
+  clanNameField: 'Nombre del clan',
+  createFamily: 'Crear familia',
+  familyNameField: 'Nombre de la familia',
+  create: 'Crear',
+  familyTaken: 'Esa familia ya está',
+  closeSessions: 'Cerrar sesiones',
+  makeAdmin: 'Hacer administrador',
+  removeAdmin: 'Quitar administrador',
+  done: 'Hecho',
+  /** rulings 1.2, «Confirmations»: the question and the button that goes on. «No» is `no`. */
+  annulQuestion: '¿Anular el código? Los móviles de esta familia tendrán que entrar otra vez.',
+  issueAnotherQuestion: '¿Emitir otro código? El anterior deja de valer.',
+  closeSessionsQuestion: '¿Cerrar las sesiones de esta familia?',
+  close: 'Cerrar',
+  removeAdminQuestion: (name: string) => `¿Quitar a ${name} como administrador?`,
+  remove: 'Quitar',
 } as const;
