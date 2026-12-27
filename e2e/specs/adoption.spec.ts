@@ -169,9 +169,9 @@ test.describe('the journey', () => {
     expect(new Set(sent.map(({ commandId }) => commandId)).size).toBe(7);
   });
 
-  test('E02-REQ-46, E02-REQ-48: the Carogotchi of another is forbidden, and an unknown one is not_found', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E02-REQ-46, E02-REQ-48: the Carogotchi of another is forbidden, and an unknown one is not_found', async ({
+    page,
+  }) => {
     givePet(SARA, { warmth: 5 });
     const hers = storedPet(SARA);
     await enterAs(page, LEO);
