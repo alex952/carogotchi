@@ -9,6 +9,7 @@ import {
   type CareState,
   metersOf,
 } from '@caromagotchi/rules/care';
+import { readWholeByIds } from '../../store/read-whole';
 import type { SqlValue, Statement, Store } from '../../store/store';
 
 export interface Carogotchi {
@@ -58,6 +59,19 @@ export async function listAllCarogotchis(store: Store, ownerId: string): Promise
   const rows = await store.query<Row>(`${SELECT} WHERE member_id = ? ORDER BY created_at, id`, [
     ownerId,
   ]);
+  return rows.map(fromRow);
+}
+
+/** Those of several Members, also if they are retired. Only for `listCarogotchisForMetrics`. */
+export async function listCarogotchisOfAll(
+  store: Store,
+  ownerIds: readonly string[],
+): Promise<Carogotchi[]> {
+  const rows = await readWholeByIds<Row>(
+    store,
+    ownerIds,
+    (marks) => `${SELECT} WHERE member_id IN (${marks})`,
+  );
   return rows.map(fromRow);
 }
 
