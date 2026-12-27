@@ -112,7 +112,7 @@ export function RenameSheet({
   return (
     <dialog
       ref={dialog}
-      class="dialog"
+      class="dialog sheet"
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();

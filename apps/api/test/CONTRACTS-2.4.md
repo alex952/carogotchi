@@ -110,6 +110,12 @@ Names and texts are those of `LABELS`.
 | It fails, or takes 10 s             | `actionFailed` and `retry`, with the sheet open and what was written                                                             |
 | Daily limit                         | `dailyLimit`, with the sheet open and without `retry`                                                                            |
 
+It is the `sheet` of `DESIGN.md`. Decidido por el orquestador; pendiente de revisión del responsable de producto:
+
+- It is at the bottom of the window, as wide as the column of the app and 80 % of the height at most. Its title and `close`, and `save`, stay in sight, and what is between them scrolls. Only a window too low for the three scrolls the whole sheet.
+- It comes up in 200 ms, in steps, and at once with less motion.
+- At 320 px with text at 200 % the title and the name grow only as far as the title fits in a line and twelve letters of the usual widths fit in the field, which is as wide as the sheet. Twelve of the widest do not fit, and the field scrolls.
+
 **«¡Está creciendo!»**, `growing`, is the main button of Casa with `evolveReady`, whatever its state. It goes under the meters and above the keys, like «¡Va a nacer!» (PINNED: the focus order of EXPERIENCE.md says so, and its row «Evolución lista» says above the meters). Everything else works the same.
 
 - It stays sunken until the answer, and no key sends meanwhile. Failure, `retry`, the daily limit and no connection: as in the other commands, without leaving Casa.
