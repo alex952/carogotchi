@@ -772,9 +772,11 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   }
 }
 
-/* Hatching: the field and its button stay near the thumb. */
+/* Hatching and growing: the title on top, the drawing in the middle and, near the thumb, what there
+   is to do. */
 .screen > .pet-screen {
   align-self: center;
+  margin-block: auto;
   max-width: max(12rem, 45dvh);
 }
 
