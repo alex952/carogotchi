@@ -1,10 +1,9 @@
 ---
 title: "El Administrador de Familia gestiona a los suyos"
 ticket: "3"
-status: blocked
-blocked_reason: "fixes and simplify applied; doc drift and preview pending"
+status: built
 interactive: false
-review: "none"
+review: "independent"
 baseline_revision: "1f9af95a6146edc03125b961d436c03b4c62f181"
 ---
 
@@ -157,6 +156,10 @@ Each test failed on the code of `5e4e5fd` and passes with the fix. M is `members
 | 10 | QA | After a rename far down the list, «Hecho» took the Member out of view | `keepInView`, after the notice and after the list is read | M «renaming a Member far down the list» |
 
 Gates after the fixes and the simplify pass, 2026-12-27: `pnpm lint` and `pnpm typecheck` exit 0; `pnpm test` `packages/contracts` 136/136 and `apps/api` 2377/2377; `pnpm e2e:preview` 552/552, once, from an empty local D1; `pnpm e2e:ci` 67/67. `pnpm e2e` (dev server) was not run.
+
+Added after that, by the same ruling as number 1: a family admin could stop their dismissal in the same way. Dismissing now depends on the judged role and reads the Member whatever their version is; naming a family admin keeps the version (`setMemberRole`). Tests: `families/admin-races`, «a family admin who keeps saving their profile», which failed with `conflict` before. `clan-admin.spec.ts` 72/72 on the built output.
+
+Gates after merging `main` (E02 story 2.1 and the refinement of E02 to E10), 2026-12-27: `pnpm lint` and `pnpm typecheck` exit 0; `pnpm test` `packages/contracts` 136/136, `packages/content` 6/6, `packages/rules` 276/276 and `apps/api` 2408/2408; `pnpm e2e:ci` 67/67. The full browser suite was not repeated.
 
 ## Rulings
 
