@@ -4,6 +4,7 @@ import type { BootstrapResponse, ResetClanAdminResponse } from '@caromagotchi/co
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type AppOptions, buildApp, operatorHeaders } from '../../../test/support/app';
 import { resetDatabase } from '../../../test/support/database';
+import { INVENTED_CLAN_NAME, INVENTED_FAMILY_NAMES } from '../../../test/support/invented-names';
 import { DAY } from '../../../test/support/world';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
 import type { Store } from '../../store/store';
@@ -12,8 +13,8 @@ import { renewAccess } from './access';
 // What the acceptance tests cannot see from outside: races and the state each command leaves.
 
 const INPUT = {
-  clanName: 'Los Olivos',
-  familyName: 'Olivo Uno',
+  clanName: INVENTED_CLAN_NAME,
+  familyName: INVENTED_FAMILY_NAMES[0],
   adminDisplayName: 'Inventado',
   adminAvatarId: 'avatar-1',
 };
@@ -54,14 +55,14 @@ function interfering(interfere: () => Promise<unknown>) {
   };
 }
 
-async function bootstrap() {
-  const response = await buildApp().post('/api/operator/bootstrap', INPUT, operatorHeaders());
+async function bootstrap(input = INPUT) {
+  const response = await buildApp().post('/api/operator/bootstrap', input, operatorHeaders());
   expect(response.status).toBe(201);
   return response.json<BootstrapResponse>();
 }
 
-async function redeemed(options: AppOptions = {}) {
-  const clan = await bootstrap();
+async function redeemed(options: AppOptions = {}, input = INPUT) {
+  const clan = await bootstrap(input);
   const app = buildApp(options);
   const response = await app.post('/api/device-pass/redeem', { code: clan.familyCode });
   expect(response.status).toBe(200);
@@ -100,20 +101,13 @@ describe('bootstrap', () => {
   });
 
   it('stores the Clan name of the operator, normalised, and Me says it', async () => {
-    const sent = { ...INPUT, clanName: '  Los   Olivos ' };
-    const started = await buildApp().post('/api/operator/bootstrap', sent, operatorHeaders());
-    const clan = await started.json<BootstrapResponse>();
-    const app = buildApp();
-    const redeem = await app.post('/api/device-pass/redeem', { code: clan.familyCode });
-    const login = await app.post(
-      '/api/session/login',
-      { memberId: clan.memberId, pin: clan.temporaryPin },
-      { cookie: cookieOf(redeem) },
-    );
+    const { clanName, login } = await redeemed({}, { ...INPUT, clanName: '  Los   Olivos ' });
 
-    expect(clan.clanName).toBe('Los Olivos');
-    expect(await one('SELECT name FROM clans')).toEqual({ name: 'Los Olivos' });
-    expect((await login.json<Me>()).clanName).toBe('Los Olivos');
+    const me = await (await login()).json<Me>();
+
+    expect(clanName).toBe(INVENTED_CLAN_NAME);
+    expect(await one('SELECT name FROM clans')).toEqual({ name: INVENTED_CLAN_NAME });
+    expect(me.clanName).toBe(INVENTED_CLAN_NAME);
   });
 });
 

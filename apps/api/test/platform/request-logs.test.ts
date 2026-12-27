@@ -1,23 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../support/app';
+import { captureConsole } from '../support/console';
 import { ApiError, LOG_KEYS, PUBLIC_ACTION } from '../support/seams';
 
-const methods = ['log', 'info', 'warn', 'error', 'debug'] as const;
-
-function captureConsole() {
-  const lines: unknown[][] = [];
-  for (const method of methods) {
-    vi.spyOn(console, method).mockImplementation((...args: unknown[]) => {
-      lines.push(args);
-    });
-  }
-  const text = () =>
-    lines
-      .flat()
-      .map((a) =>
-        typeof a === 'string' ? a : a instanceof Error ? String(a.stack) : JSON.stringify(a),
-      )
-      .join('\n');
+/** The captured console, with the lines that are request records picked out. */
+function captureRequestLogs() {
+  const { lines, text } = captureConsole();
   const records = () =>
     lines.flatMap(([first]) => {
       try {
@@ -37,7 +25,7 @@ afterEach(() => {
 });
 
 const personal = [
-  'Leo-Navarro',
+  'Leo-Inventado',
   '4821',
   'cookie-token-abc',
   '203.0.113.9',
@@ -58,8 +46,8 @@ async function failingRequest() {
       },
     ],
   });
-  const logs = captureConsole();
-  const response = await app.request('/api/test/members/member-77?name=Leo-Navarro', {
+  const logs = captureRequestLogs();
+  const response = await app.request('/api/test/members/member-77?name=Leo-Inventado', {
     method: 'POST',
     headers: {
       origin: 'http://localhost:5173',
@@ -68,7 +56,7 @@ async function failingRequest() {
       'cf-connecting-ip': '203.0.113.9',
       'user-agent': 'AgenteDeLeo',
     },
-    body: JSON.stringify({ displayName: 'Leo-Navarro', pin: '4821' }),
+    body: JSON.stringify({ displayName: 'Leo-Inventado', pin: '4821' }),
   });
   const body = (await response.json()) as { error: { requestId: string } };
   return { logs, response, requestId: body.error.requestId };
@@ -102,7 +90,7 @@ describe('request logs', () => {
   });
 
   it('E01-REQ-38, E01-REQ-152: the details of a refusal reach the answer and not the log', async () => {
-    const details = { attemptsLeft: 2, note: 'Leo-Navarro' };
+    const details = { attemptsLeft: 2, note: 'Leo-Inventado' };
     const app = buildApp({
       routes: [
         {
@@ -143,17 +131,17 @@ describe('request logs', () => {
           path: '/api/test/crash',
           action: PUBLIC_ACTION,
           handler: () => {
-            throw new Error('PIN 4821 of Leo-Navarro');
+            throw new Error('PIN 4821 of Leo-Inventado');
           },
         },
       ],
     });
-    const logs = captureConsole();
+    const logs = captureRequestLogs();
 
     await app.request('/api/test/crash');
 
     expect(logs.records()).toHaveLength(1);
-    expect(logs.text()).not.toContain('Leo-Navarro');
+    expect(logs.text()).not.toContain('Leo-Inventado');
     expect(logs.text()).not.toContain('4821');
   });
 });

@@ -62,7 +62,7 @@ No screen built so far shows the name of the Clan or of a Family.
 A test cannot know every real family name, so it can check this much:
 
 - No tracked file under `apps/`, `packages/` or `e2e/` has the word `Caro`, in any case: `/\bcaro\b/i`. The brands Caromagotchi, Carogotchi and Carodex do not match it.
-- Excluded: historical documents (`apps/api/test/CONTRACTS-*.md`, this one included) and the file of the scan itself. `_bmad-output/` and `docs/` are outside those folders.
+- Excluded: this document, which quotes the old name, and the file of the scan itself. `_bmad-output/` and `docs/` are outside those folders.
 - **Flagged:** that no source file (`apps/*/src`, `packages/*/src`, `apps/api/scripts`, unit tests apart) holds any Clan name of its own is best shown by behaviour: two different names given at bootstrap come back unchanged in `Me`. The rest is a review of the diff.
 
 The scan is `apps/api/test/node/no-built-in-names.test.ts`. It reads the files that `git ls-files` lists under the three folders, their paths included.

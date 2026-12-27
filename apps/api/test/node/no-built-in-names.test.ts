@@ -1,7 +1,7 @@
 /**
  * E01-REQ-165: no tracked file of the applications, the packages or the browser tests has one of
  * the names that used to be built in. The brands of the product do not match the word. The
- * contract notes of the test track record history and are left out, like this file.
+ * contract notes of story 1.8 quote the old name and are left out, like this file.
  */
 import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
@@ -11,7 +11,7 @@ import { exists, ROOT, read } from '../support/repo';
 const BUILT_IN = /\bcaro\b/i;
 
 const SELF = 'apps/api/test/node/no-built-in-names.test.ts';
-const HISTORY = /^apps\/api\/test\/CONTRACTS-[\d.]+\.md$/;
+const HISTORY = 'apps/api/test/CONTRACTS-1.8.md';
 
 function trackedFiles(): string[] {
   const result = spawnSync('git', ['ls-files', '-z', '--', 'apps', 'packages', 'e2e'], {
@@ -50,7 +50,7 @@ describe('no built-in names', () => {
     );
 
     const found = files
-      .filter((file) => file !== SELF && !HISTORY.test(file))
+      .filter((file) => file !== SELF && file !== HISTORY)
       // A file deleted and not yet staged is still listed.
       .filter((file) => exists(file))
       .flatMap((file) => occurrences(file, read(file)));
