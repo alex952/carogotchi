@@ -1,6 +1,6 @@
 import type { CareAction, CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { Button } from '../../app/button';
 import { PixelArt } from '../../app/pixel-art';
 import {
@@ -14,7 +14,8 @@ import {
   KEY_WAKE,
   WARMTH,
 } from '../../app/provisional-art';
-import { isLow } from './scene';
+import { useExpiry } from '../../app/use-expiry';
+import { isLow, RAISES } from './scene';
 
 /** How long a meter marks its key. */
 const MARK_MS = 2000;
@@ -39,10 +40,10 @@ const LABELS = {
 } as const;
 
 export const METERS = [
-  { stat: 'food', name: 'Comida', icon: ICON_FOOD, raisedBy: 'feed' },
-  { stat: 'hygiene', name: 'Limpieza', icon: ICON_HYGIENE, raisedBy: 'clean' },
-  { stat: 'happiness', name: 'Alegría', icon: ICON_HAPPINESS, raisedBy: 'play' },
-  { stat: 'energy', name: 'Energía', icon: ICON_ENERGY, raisedBy: 'sleep' },
+  { stat: 'food', name: 'Comida', icon: ICON_FOOD },
+  { stat: 'hygiene', name: 'Limpieza', icon: ICON_HYGIENE },
+  { stat: 'happiness', name: 'Alegría', icon: ICON_HAPPINESS },
+  { stat: 'energy', name: 'Energía', icon: ICON_ENERGY },
 ] as const;
 
 interface PetCareProps {
@@ -62,18 +63,15 @@ interface PetCareProps {
 export function PetCare({ pet, needed, sending, onMeter, onKey, children }: PetCareProps) {
   /** The key that a meter points at. A new object each touch, so that the time starts again. */
   const [pointed, setPointed] = useState<{ readonly action: CareAction }>();
-  useEffect(() => {
-    if (!pointed) return;
-    const timer = setTimeout(() => setPointed(undefined), MARK_MS);
-    return () => clearTimeout(timer);
-  }, [pointed]);
+  useExpiry(pointed, () => setPointed(undefined), MARK_MS);
 
   const keys = ['feed', 'clean', 'play', pet.asleep ? 'wake' : 'sleep', 'heal'] as const;
 
   return (
     <>
       <div class="stat-meters">
-        {METERS.map(({ stat, name, icon, raisedBy }) => {
+        {METERS.map(({ stat, name, icon }) => {
+          const raisedBy = RAISES[stat];
           const segments = pet.meters[stat];
           const low = isLow(segments);
           return (

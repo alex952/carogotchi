@@ -82,9 +82,11 @@ export function RetryButton({ onRetry }: { readonly onRetry: () => void }) {
 }
 
 /** The Member has already saved every game command of the day. */
+export const DAILY_LIMIT = 'Por hoy ya está. Vuelve mañana';
+
 export const DailyLimitToast = () => (
   <p class="toast">
-    <span aria-hidden="true">!</span> Por hoy ya está. Vuelve mañana
+    <span aria-hidden="true">!</span> {DAILY_LIMIT}
   </p>
 );
 

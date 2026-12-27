@@ -10,13 +10,14 @@ import { isApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
-import { FailureToast, Notice, RetryButton } from '../../app/notice';
+import { DAILY_LIMIT, FailureToast, Notice, RetryButton } from '../../app/notice';
 import { PixelArt } from '../../app/pixel-art';
 import { BADGE_SAD, BADGE_SICK, BADGE_SLEEP } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { useAction } from '../../app/use-action';
 import { useCover } from '../../app/use-cover';
+import { useExpiry } from '../../app/use-expiry';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
 import { LoadingScreen } from '../entry/loading-screen';
@@ -120,12 +121,8 @@ export function HomeScreen({
 
   /** False if the answer is of another profile. */
   const take = (answer: MyCarogotchis | CarogotchiResponse): boolean => {
-    const isOwn =
-      'memberId' in answer
-        ? answer.memberId === me.id
-        : // Only its owner is told what can be done: an administrator may have changed its name.
-          answer.carogotchi.ownerId === me.id && !!answer.carogotchi.actions;
-    if (!isOwn) {
+    const whose = 'memberId' in answer ? answer.memberId : answer.carogotchi.ownerId;
+    if (whose !== me.id) {
       onSomebodyElse();
       return false;
     }
@@ -181,17 +178,8 @@ export function HomeScreen({
     if (known) onKnown(known);
   }, [known, onKnown]);
 
-  useEffect(() => {
-    if (!cared) return;
-    const timer = setTimeout(() => setCared(undefined), CARE_MS);
-    return () => clearTimeout(timer);
-  }, [cared]);
-
-  useEffect(() => {
-    if (!hop) return;
-    const timer = setTimeout(() => setHop(0), CARE_MS);
-    return () => clearTimeout(timer);
-  }, [hop]);
+  useExpiry(cared, () => setCared(undefined), CARE_MS);
+  useExpiry(hop, () => setHop(0), CARE_MS);
 
   const pet = known?.carogotchis[0];
   const egg = pet?.egg;
@@ -227,7 +215,7 @@ export function HomeScreen({
         if (isApiError(error, 'unauthenticated')) return onClosed(error);
         if (isApiError(error, 'forbidden')) return onSomebodyElse();
         if (isApiError(error, 'daily_limit_reached')) {
-          return setMessage({ text: 'Por hoy ya está. Vuelve mañana' });
+          return setMessage({ text: DAILY_LIMIT });
         }
         if (!isApiError(error, 'state_changed', 'not_found')) throw error;
         await refresh();
