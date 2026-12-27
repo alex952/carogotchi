@@ -678,6 +678,7 @@ Decisiones tomadas por el orquestador y pendientes de revisión del responsable 
 
 ## Assumptions
 
+- **A-E05-0 – Creación del Huevo:** la historia 2.2 de E02 añade a `packages/rules` la regla pura `newEgg(now, species)`, que construye el estado inicial de un Huevo. La adopción entre las comunes y `egg.claim` crean el Huevo con esa regla (con la Especie sorteada por `pick`), no montando el estado en la API.
 - **A-E05-1 – Listas:** sin tope total, `listMine` y `memberCarogotchis.list` suben a `LIMIT 200` (E02 fijó 50) y `pendingEggs` a 50. Más de 200 Carogotchis propios es un límite conocido, lejos del ritmo previsto: se cortan los más nuevos que descansan y no hay cursor por ahora.
 - **A-E05-2 – Racha vigente:** la lectura da 0 si `last_day` es anterior a ayer.
 - **A-E05-3 – Relojes cruzados:** `today <= last_day` no cambia la racha; en orden inverso puede quedar en 1.

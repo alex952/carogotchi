@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.6
+version: 1.5.7
 category: delivery
 status: final
 created: "2026-12-26"
@@ -118,7 +118,7 @@ flowchart TD
 | `collection` | Rachas y consultas del Carodex (vista derivada de `carogotchis`) | E05 |
 | `usage` | Uso diario (`daily_usage`) | E02 (tope de comandos); lo usan E06 y E07 |
 | `social` | Interacciones, visitas y Límites diarios sobre `daily_usage` | E06 |
-| `friendship` | Amistad y sus hitos | E07 |
+| `friendship` | Amistad, sus hitos y el comando de Cita | E07 |
 | `metrics` | Ninguna; solo lee | E02 y siguientes |
 
 **Registro de seguridad.** Es una tabla de D1, propiedad de `clan`, con los sucesos de seguridad del acceso. Cada fila guarda solo el tipo de suceso, el id del Miembro, el id de la Familia, el id del pase de dispositivo y el instante; un id que no aplique queda vacío. Nunca guarda PIN, códigos, nombres ni direcciones IP (AD-16). Las filas se conservan 90 días y después las borra el flujo semanal de [copias y recuperación](#structural-seed-and-operations). Solo las lee el operador, quien mantiene el juego, directamente en D1: ninguna ruta ni pantalla las muestra.
@@ -260,6 +260,8 @@ sequenceDiagram
   - El comando comprueba que los dueños son de Familias distintas antes de conceder un huevo de amistad.
 
 **Enmienda de E05** ([AD-70 a AD-75 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): un Miembro tiene como mucho 3 Carogotchis «en casa», Huevos incluidos; los demás descansan congelados. Todo Huevo posterior a la adopción se concede como fila `pending` en `grants` y su dueño lo trae a casa cuando tiene sitio. Solo descansan los adultos y siempre queda en casa al menos uno que no sea Huevo. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E05-01, D-E05-07 y D-E05-11).**
+
+**Enmienda de E07** ([AD-100 a AD-104 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#invariants-and-decisions)): la Amistad solo crece con Citas (1 por Miembro y Día del Clan): 2 puntos si el visitado está bien y 1 si no; 4 puntos por corazón; con 20 puntos, y después cada 30 más, cada dueño de una pareja de Familias distintas recibe un huevo de amistad `pending`. Cada Cita concede como mucho un hito, el siguiente al último concedido, para que ninguno se pierda si cambian los umbrales. La Especie se sortea entre las de amistad que ese dueño no tiene en ninguna forma. Los valores viven en `packages/content`. **Decidido por el orquestador; pendiente de revisión del responsable de producto; es la apuesta menos segura del producto (R-E07-01).**
 
 ### AD-8 – Actividad como registro que solo crece
 
@@ -815,7 +817,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Objetos, su efecto, sorteos y rutas de la Mochila | Definido en E04 | E04 | `packages/content/src/items-schema.ts`, `packages/contracts/src/items.ts` y `_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/contract.yaml` |
 | Concesiones (`grant_key`) | Definido aquí | E02; usan E04, E05 y E07 | `apps/api/src/features/grants/` |
 | Interacciones, Límites diarios, Clan y Visita | Reglas aquí; valores y rutas en E06 | E06 | `packages/contracts/src/interactions.ts`, `packages/content/src/limits.json` y `_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml` |
-| Progresión de Amistad | Reglas aquí; valores en E07 | E07 | `packages/rules/src/friendship.ts` |
+| Progresión de Amistad, Cita y huevos de amistad | Reglas aquí; valores y ruta en E07 | E07 | `packages/rules/src/friendship.ts`, `packages/content/src/friendship.json` y `_bmad-output/initiative-caromagotchi/tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/contract.yaml` |
 | Muro y «Mientras no estabas» | Orden y cursor aquí; esquema en E08 | E08 | `packages/contracts/src/wall.ts` |
 
 ## Capability map
@@ -842,7 +844,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Efecto de los Objetos y frecuencia con que se ganan | E04 | Decidido en el refinamiento de E04 (D-E04-01 a D-E04-10 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Número máximo de Carogotchis (OQ-7), rachas y rareza | E05 | Decidido en el refinamiento de E05 (D-E05-01 a D-E05-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Efecto de la Ayuda y la medicina (OQ-6) y Límites diarios (OQ-8) | E06 | Decidido en el refinamiento de E06 (D-E06-01 a D-E06-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
-| Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Inicio de E07 |
+| Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Decidido en el refinamiento de E07 (D-E07-01 a D-E07-10 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Fórmula del ranking (OQ-10) y archivo de Actividad | E08 | Inicio de E08 o D1 en 300 MB |
 | Caché de la aplicación, actualización e instalación | E09 | Decidido en el refinamiento de E09 (AD-80 a AD-87 de su diseño y D-E09-01 a D-E09-08 de su épica); se construye cuando el MVP esté en uso. Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Protocolo de avisos, presencia y cierre de conexiones al revocar una sesión | E10 | OKR-3 alcanza Good |
