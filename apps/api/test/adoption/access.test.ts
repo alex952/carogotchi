@@ -12,10 +12,10 @@ import {
 } from '../support/carogotchis';
 import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
-import { testEnv } from '../support/env';
 import { expectEnvelope } from '../support/envelope';
 import { seedRoles, signInAs } from '../support/families';
 import { snapshot, update } from '../support/inspect';
+import { retiredByAdmin } from '../support/retirement';
 import { AN_UNKNOWN_ID, DAY } from '../support/world';
 
 beforeEach(resetDatabase);
@@ -96,7 +96,7 @@ describe.each(ON_A_CAROGOTCHI)('«%s» on the Carogotchi of another', (name, sen
     async (who) => {
       const world = await seedRoles();
       const egg = await eggFor(name, world.kid.id);
-      await retire(world.kid.id);
+      await retiredByAdmin(world, world.kid.id);
       const { phone } = await phoneOf(world, who);
       const before = await snapshot();
 
@@ -106,17 +106,6 @@ describe.each(ON_A_CAROGOTCHI)('«%s» on the Carogotchi of another', (name, sen
     },
   );
 });
-
-/** The state that E01 story 1.3 will leave: retired, without a PIN nor sessions. */
-async function retire(memberId: string) {
-  await update('members', memberId, { status: 'retired', pin_salt: null, pin_hmac: null });
-  await testEnv.DB.prepare('DELETE FROM sessions WHERE member_id = ?').bind(memberId).run();
-  await testEnv.DB.prepare(
-    'INSERT INTO member_retirements (id, member_id, retired_at, version) VALUES (?, ?, ?, 1)',
-  )
-    .bind(crypto.randomUUID(), memberId, TEST_NOW)
-    .run();
-}
 
 describe('the session', () => {
   it.each(ALL)(

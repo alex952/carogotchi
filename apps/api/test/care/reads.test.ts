@@ -10,7 +10,8 @@ import { facts, seedBaby, seedCarogotchi } from '../support/carogotchis';
 import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { testEnv } from '../support/env';
-import { snapshot, update } from '../support/inspect';
+import { snapshot } from '../support/inspect';
+import { retiredByAdmin } from '../support/retirement';
 import { createD1Store, listCarogotchisOf, readCarogotchi } from '../support/seams';
 import { AN_UNKNOWN_ID, seedWorld } from '../support/world';
 
@@ -145,7 +146,7 @@ describe('who is seen (AD-46)', () => {
   it('E02-REQ-75: the Carogotchis of a retired Member do not exist', async () => {
     const world = await seedWorld();
     const pet = await seedBaby(world.kid.id);
-    await update('members', world.kid.id, { status: 'retired', pin_salt: null, pin_hmac: null });
+    await retiredByAdmin(world, world.kid.id);
 
     expect(await readCarogotchi(store(), pet.id, TEST_NOW)).toBeNull();
     expect(await listCarogotchisOf(store(), world.kid.id, TEST_NOW)).toEqual([]);
