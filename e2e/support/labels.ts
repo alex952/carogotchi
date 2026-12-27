@@ -66,9 +66,8 @@ export const LABELS = {
   /** Information Architecture, surface «Casa». ASSUMED to be the heading of the placeholder. */
   home: 'Casa',
   /**
-   * The text is in Information Architecture, surface «Yo». Its place in the header of the
-   * provisional Casa is not in EXPERIENCE.md – implementation's wording, flagged for UX. It moves
-   * to «Yo» with story 1.2.
+   * Information Architecture, surface «Yo». Since story 1.2 it is on «Yo» and no longer in the
+   * header of the provisional Casa (rulings 1.2).
    */
   signOut: 'Salir',
   /** Not in EXPERIENCE.md – implementation's wording, flagged for UX. Body of the provisional Casa. */
@@ -85,8 +84,8 @@ export const LABELS = {
   /** State Patterns, «Error al actuar». */
   actionFailed: 'No ha podido ser',
 
-  // Story 1.2. Texts that no document fixes are not here: see «Texts that are missing» in
-  // apps/api/test/CONTRACTS-1.2.md.
+  // Story 1.2. «rulings 1.2» are the rulings of the build of story 1.2, taken where EXPERIENCE.md
+  // gives no text; they are recorded in the planning documents by its documentation phase.
 
   /** Information Architecture, surface «Elegir perfil»; UJ-1 step 2. */
   newProfile: 'Soy nuevo',
@@ -108,4 +107,27 @@ export const LABELS = {
   copyCode: 'Copiar',
   codeSeenOnce: 'Solo se ve ahora',
   codeActive: 'Código activo',
+  /** rulings 1.2, «Soy nuevo»: the title of the screen. */
+  newProfileTitle: 'Soy nuevo',
+  /** rulings 1.2: the name field of «Soy nuevo» and of «Yo». */
+  yourName: 'Tu nombre',
+  /** rulings 1.2: the avatar chooser of «Soy nuevo». */
+  chooseAvatar: 'Elige tu dibujo',
+  /** rulings 1.2. */
+  goOn: 'Seguir',
+  invalidName: 'Ese nombre no vale',
+  nameTaken: 'Ese nombre ya está',
+  familyFull: 'La familia está completa',
+  /** rulings 1.2, «Lost answer on Soy nuevo», with a button named as `chooseProfile`. */
+  maybeJoined: 'Puede que ya estés. Busca tu nombre.',
+  /** rulings 1.2, «Yo». */
+  myAvatar: 'Tu dibujo',
+  save: 'Guardar',
+  saved: 'Guardado',
+  pinChanged: 'PIN cambiado',
+  administerClan: 'Administrar el clan',
+  /** rulings 1.2, «Otra familia». */
+  otherFamilyQuestion: '¿Entrar con otra familia?',
+  yes: 'Sí',
+  no: 'No',
 } as const;

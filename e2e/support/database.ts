@@ -115,7 +115,7 @@ export function removeBlockedProfiles(): void {
   removeProfiles(Object.values(BLOCKED).map(({ name }) => name));
 }
 
-function removeProfiles(displayNames: string[]): void {
+export function removeProfiles(displayNames: string[]): void {
   const names = displayNames.map((name) => `'${name}'`).join(', ');
   const ids = `SELECT id FROM members WHERE display_name IN (${names})`;
   localSql(
@@ -152,4 +152,43 @@ function addProfile({ id, name, role, salt, pinHmac, failedCount }: InventedProf
       `'active', '${salt}', '${pinHmac}', 0, ${failedCount}, ${Date.now()}, 1 ` +
       "FROM members WHERE role = 'clan_admin'",
   );
+}
+
+const pepper = () => Buffer.from(localSecret('AUTH_PEPPER'), 'hex');
+
+/** A Family of the Clan with an active code, for the tests of story 1.2. Remove it afterwards. */
+export function addFamily(name: string, code: string): void {
+  removeFamily(name);
+  const id = crypto.randomUUID();
+  const codeHmac = createHmac('sha256', pepper()).update(`code:v1:${code}`).digest('hex');
+  localSql(
+    'INSERT INTO families (id, clan_id, name, name_key, created_at, version) ' +
+      `SELECT '${id}', id, '${name}', '${name.toLowerCase()}', ${Date.now()}, 1 FROM clans; ` +
+      'INSERT INTO family_codes (id, family_id, code_hmac, status, created_at, version) ' +
+      `VALUES ('${crypto.randomUUID()}', '${id}', '${codeHmac}', 'active', ${Date.now()}, 1)`,
+  );
+}
+
+/** Invented Members of that Family who enter with `pin`, written with one command. */
+export function addMembers(family: string, names: string[], pin: string): void {
+  const rows = names.map((name) => {
+    const id = crypto.randomUUID();
+    const salt = '0'.repeat(32);
+    const pinHmac = createHmac('sha256', pepper())
+      .update(`pin:v1:${id}${salt}${pin}`)
+      .digest('hex');
+    return (
+      'INSERT INTO members (id, family_id, display_name, display_name_key, avatar_id, role, ' +
+      'status, pin_salt, pin_hmac, pin_temporary, pin_failed_count, created_at, version) ' +
+      `SELECT '${id}', id, '${name}', '${name.toLowerCase()}', 'avatar-2', 'member', 'active', ` +
+      `'${salt}', '${pinHmac}', 0, 0, ${Date.now()}, 1 ` +
+      `FROM families WHERE name_key = '${family.toLowerCase()}'`
+    );
+  });
+  localSql(rows.join('; '));
+}
+
+/** As the clan admin does when naming a family admin. The name must be of one Member only. */
+export function makeFamilyAdmin(name: string): void {
+  localSql(`UPDATE members SET role = 'family_admin' WHERE display_name = '${name}'`);
 }
