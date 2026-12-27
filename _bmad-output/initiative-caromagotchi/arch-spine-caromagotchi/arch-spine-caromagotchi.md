@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.11
+version: 1.5.0
 category: delivery
 status: final
 created: "2026-12-26"
@@ -116,7 +116,8 @@ flowchart TD
 | `activity` | Actividad y marca de «visto» | E02 (la marca, E08) |
 | `items` | Objetos y su cantidad por Miembro | E04 |
 | `collection` | Carodex y rachas | E05 |
-| `social` | Interacciones y uso diario | E06 |
+| `usage` | Uso diario (`daily_usage`) | E02 (tope de comandos); lo usan E06 y E07 |
+| `social` | Interacciones, visitas y Límites diarios sobre `daily_usage` | E06 |
 | `friendship` | Amistad y sus hitos | E07 |
 | `metrics` | Ninguna; solo lee | E02 y siguientes |
 
@@ -125,6 +126,8 @@ flowchart TD
 ## Invariants and decisions
 
 Cada regla se ha contrastado con los OKR y los INV del PRD. Ninguna obliga a relajar un invariante.
+
+**Numeración.** Esta columna usa AD-1 a AD-22. Cada diseño de épica numera sus decisiones en un rango reservado, para que dos épicas refinadas o construidas a la vez no repitan número: E01, AD-23 a AD-39; E02, AD-40 a AD-49; E03, AD-50 a AD-59; E04, AD-60 a AD-69; E05, AD-70 a AD-79; E09, AD-80 a AD-89; E06, AD-90 a AD-99; E07, AD-100 a AD-109; E08, AD-110 a AD-119; E10, AD-120 a AD-129.
 
 ### AD-1 – Un Worker de Cloudflare con D1
 
@@ -166,6 +169,8 @@ advance(state, now, species): { state, transitions }        // solo estadística
 applyCare(state, action, ctx, species): { state, outcome }  // ctx: dueño o familiar, Objeto
 rebase(state, deltaMs): state                               // solo al reactivar a un Miembro (AD-20)
 ```
+
+**Enmienda de E02** ([«Reglas de tiempo y decaimiento» de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#reglas-de-tiempo-y-decaimiento)): las firmas reciben además las reglas globales de cuidado y el instante; `advance` informa `hatchReady` y `evolveReady`, y `rules` exporta también `hatch`, `evolve`, `availableActions`, `metersOf` y `transitionId`. Los minutos completos se cuentan desde `last_updated_at`, no desde una rejilla absoluta.
 
 ### AD-3 – Decaimiento perezoso sin escrituras de lectura
 
@@ -224,6 +229,8 @@ sequenceDiagram
 
 **Enmienda de E01** ([AD-23 de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#ad-23--la-reserva-de-un-intento-de-pin-es-la-única-escritura-fuera-de-commitbatch)): la reserva de un intento de PIN (AD-13) es la única escritura fuera de `commitBatch`.
 
+**Enmienda de E02** ([AD-40 y AD-42 de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#invariants-and-decisions)): `commitBatch` recibe los hechos de Actividad aparte de las sentencias y devuelve los confirmados con su `seq` (AD-18); `versionIs` admite la tabla `carogotchis` y se añade la guarda `usageBelow`. Cada épica posterior declara en su diseño las tablas y guardas que añade.
+
 ### AD-6 – Comandos idempotentes y límites dentro del lote
 
 - **Binds:** E02, E04, E05, E06, E07
@@ -234,6 +241,8 @@ sequenceDiagram
   - Los comandos de acceso y administración no usan recibos, porque su respuesta puede contener un código o un PIN temporal.
   - El uso diario se guarda por `(member_id, interaction_type, clan_day)`. La regla comprueba el límite de `packages/content` al leer. El lote incrementa el contador y una guarda lo vuelve a comprobar.
   - Con el límite agotado, el servidor devuelve `daily_limit_reached` y no guarda nada.
+
+**Enmienda de E02** ([AD-41 y AD-42 de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#invariants-and-decisions)): la tubería comprueba el recibo en las rutas marcadas como idempotentes. El uso diario vive en la tabla `daily_usage`, con clave `(member_id, usage_type, clan_day)`: `usage_type` sustituye a `interaction_type`, porque la misma tabla sirve al tope diario de comandos de juego (400 por Miembro y Día del Clan; al superarlo, `daily_limit_reached`), que E02 añade para acotar las escrituras del plan gratuito. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E02-15).** E06 guarda en ella el Límite diario de cada tipo de Interacción.
 
 ### AD-7 – Concesiones y Amistad con clave única
 
@@ -444,6 +453,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 - **Prevents:** que un despliegue rompa la versión anterior o una pestaña abierta.
 - **Rule:** Las migraciones son archivos SQL numerados que `wrangler d1 migrations` aplica antes de desplegar el Worker. Una migración añade tablas, columnas o índices. Eliminar o renombrar exige dos despliegues: primero el código deja de usarlo, después se elimina. Los contratos de `/api` siguen la misma regla. Dos épicas no comparten número de migración: el segundo en fusionarse renumera el suyo.
 
+**Enmienda de E02:** una prueba del repositorio exige que las migraciones se llamen `NNNN_nombre.sql` y vayan numeradas sin huecos. Por eso una migración toma el siguiente número libre en el momento de fusionarse y los números que citan los diseños de épica son orientativos. Un archivo específico de SQLite (AD-22) lleva el sufijo `_sqlite` en el nombre y un comentario en su primera línea.
+
 ### AD-20 – Retirada reversible y congelación
 
 - **Binds:** E01, E02, E04, E05, E06, E07, E08, E10
@@ -558,6 +569,7 @@ Un corte puntual de Cloudflare no es motivo: migrar tarda más que casi cualquie
 | Rutas | `GET` para consultas, `POST` para comandos: `/api/carogotchis/{id}/care`. Ningún `GET` escribe datos de juego |
 | Errores | `{ "error": { "code", "requestId", "details?" } }`. Códigos comunes: `unauthenticated` 401, `forbidden` 403, `pin_required` 403, `not_found` 404, `validation_failed` 422, `conflict` 409, `daily_limit_reached` 409, `state_changed` 409, `pin_locked` 423, `rate_limited` 429, `internal` 500. De acceso y membresía: `pin_incorrect` 401, `pin_too_weak` 422, `family_full` 409, `name_taken` 409, `family_code_invalid` 401. `details` de `pin_incorrect`, `pin_locked` y `rate_limited`, en AD-13; el de `unauthenticated`, en AD-14. Un cuerpo de más de 4 KiB responde `validation_failed`; `details.fields` nombra 10 campos como máximo. La web traduce el código a texto |
 | Acceso a datos | SQL parametrizado, sin ORM. Toda consulta de lista usa índice y `LIMIT` |
+| Respuestas | Los esquemas de respuesta creados desde E02 ignoran las claves que no conocen, para que añadir un campo no rompa una pestaña abierta con la web anterior (AD-19 aplicado a los contratos); las peticiones siguen siendo estrictas y `Me` no cambia. `state_changed` lleva `details` `{ "reason" }` con una lista cerrada que amplía cada épica |
 | Paginación | Cursor opaco, 20 elementos por página |
 | Límite por IP | Clave: IPv4 completa o prefijo IPv6 /64; 60 peticiones cada 60 s; si el limitador falla, `internal` 500 (AD-13) |
 | Seguridad web | CSP con `default-src 'self'`, sin scripts en línea ni terceros; fuentes autoalojadas; sin HTML inyectado |
@@ -711,6 +723,7 @@ La dirección es `*.workers.dev`, sin coste. Un dominio propio es opcional y no 
 | Filas leídas (300 por petición) | 2,4 millones | 5 millones | 48 % |
 | Crecimiento de D1 (unos 3 000 hechos de 400 bytes con índices) | 1,2 MB | 500 MB en total | Más de un año |
 
+- **Filas por comando:** el diseño de E02 estima unas 20 filas escritas por comando de cuidado (recibo, tope diario e índices de `activity`), no 12: con las mismas 1 600 acciones son unas 32 000 filas, un 32 % del límite. Un Miembro en el tope diario de 400 comandos escribe unas 8 000.
 - **Tope de gasto:** el plan gratuito rechaza el exceso y no lo factura. Un abuso puede parar el juego hasta las 00:00 UTC, no generar una factura.
 - **Presupuesto de CPU:** E01 y E02 miden en producción que el percentil 95 no pase de 5 ms. Si se supera de forma sostenida, se simplifica la ruta antes de pagar.
 - **Salida de pago:** Workers Paid cuesta 5 USD al mes. Con impuestos puede rozar o superar los 5 € de Passable, así que la decide el product owner.
@@ -768,9 +781,10 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Sesión, pase, entrada, elección de PIN y respuestas de bloqueo (`auth`) | Reglas y respuestas aquí (AD-12 a AD-14); esquema en E01 | E01 | `packages/contracts/src/auth.ts` |
 | Administración de Clan y Familias | Reglas aquí; esquema en E01 | E01 | `packages/contracts/src/clan.ts` |
 | Rutas de acceso y administración | Definido en E01 | E01 | `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml` |
+| Rutas de cuidado, vista de Carogotchi, Actividad de E02 y métricas | Definido en E02 | E02 | `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/contract.yaml` |
 | Retirada, reactivación y lista de retirados | Reglas aquí (AD-20); esquema en E01 | E01; amplían el lote E02 y E05 | `packages/contracts/src/clan.ts` |
 | Política `authorise` y tabla de acciones | Definido aquí | E01 | `apps/api/src/http/policy.ts` |
-| `commitBatch`, guardas y recibos | Definido aquí | E01 (guardas), E02 (recibos) | `apps/api/src/store/commit-batch.ts` |
+| `commitBatch`, guardas y recibos | Definido aquí | E01 (guardas), E02 (hechos y recibos) | `apps/api/src/store/commit-batch.ts` y `apps/api/src/store/receipts.ts` |
 | Contrato de almacén y guardas con nombre | Reglas aquí (AD-22) | E01 | `apps/api/src/store/store.ts` |
 | `AppConfig` y `RateLimiter` | Reglas aquí (AD-22); construcción en `platform/cloudflare/` | E01 | `apps/api/src/http/platform-ports.ts` |
 | Día del Clan | Definido aquí | E02 | `apps/api/src/features/activity/clan-day.ts` |
@@ -806,7 +820,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Decisión | Dueño | Se revisa cuando |
 |---|---|---|
 | Columnas, índices y esquemas de petición de cada módulo | Cada épica | Se escribe su `arch-epic` |
-| Tasas, umbrales, tiempos por etapa y cuidados de un Huevo (OQ-5) | E02 | Inicio de E02 |
+| Tasas, umbrales, tiempos por etapa y cuidados de un Huevo (OQ-5) | E02 | Decidido en el refinamiento de E02 (D-E02-01 a D-E02-09 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Efecto de los Objetos y frecuencia con que se ganan | E04 | Inicio de E04 |
 | Número máximo de Carogotchis (OQ-7), rachas y rareza | E05 | Inicio de E05 |
 | Efecto de la Ayuda y la medicina (OQ-6) y Límites diarios (OQ-8) | E06 | Inicio de E06 |
