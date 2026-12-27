@@ -1,7 +1,7 @@
 ---
 title: "Caromagotchi"
 template: prd
-version: 1.7.7
+version: 1.7.8
 status: final
 created: "2026-12-26"
 updated: "2026-12-27"
@@ -407,7 +407,7 @@ OQ-3, OQ-4, OQ-11 y OQ-12 están cerradas: no queda ninguna pregunta pendiente p
 | OQ-6 | **Recuperación con ayuda ajena:** cuánta Ayuda hace falta y si un familiar puede usar «curar» o solo regalar medicina. **Decidida al refinar E06; decidido por el orquestador; pendiente de revisión del responsable de producto:** un familiar no usa «Curar»; un enfermo se recupera con 3 Ayudas recibidas estando enfermo (de una o de varias personas) o con una medicina regalada, que se aplica al momento ([decisiones de E06](../tickets/epic-visitar-y-ayudar/epic-visitar-y-ayudar.md#decisiones-del-orquestador-pendientes-de-revisión)) | E06, sobre las reglas de E02 | Decidida, pendiente de revisión |
 | OQ-7 | **Número de Carogotchis por Miembro:** si hay máximo y si todos decaen a la vez. **Decidida al refinar E05; decidido por el orquestador; pendiente de revisión del responsable de producto:** sin máximo total; como mucho 3 «en casa», que son los que decaen y se cuidan; los adultos que no caben descansan congelados y nadie los visita ([decisiones de E05](../tickets/epic-coleccion-y-carodex/epic-coleccion-y-carodex.md#decisiones-del-orquestador-pendientes-de-revisión)) | E05 | Decidida, pendiente de revisión |
 | OQ-8 | **Valores de los Límites diarios** por tipo de Interacción. **Decidida al refinar E06 y E07; decidido por el orquestador; pendiente de revisión del responsable de producto:** Ayuda 3, Regalo 1, Emote 5 y Cita 1, por Miembro y Día del Clan | E06 | Decidida, pendiente de revisión |
-| OQ-9 | **Umbral de Amistad** que concede un huevo de amistad y cada cuánto se repite | E07 | Inicio de E07 |
+| OQ-9 | **Umbral de Amistad** que concede un huevo de amistad y cada cuánto se repite. **Decidida al refinar E07; decidido por el orquestador; pendiente de revisión del responsable de producto, con el aviso de que es la apuesta menos segura (R-E07-01):** 20 puntos (5 corazones) para el primer huevo y otro cada 30 puntos más; una Cita da 2 puntos, o 1 si el visitado no está bien ([decisiones de E07](../tickets/epic-amistad-entre-carogotchis/epic-amistad-entre-carogotchis.md#decisiones-del-orquestador-pendientes-de-revisión)) | E07 | Decidida, pendiente de revisión |
 | OQ-10 | **Fórmula del ranking** para que una Familia pequeña pueda ganar | E08 | Inicio de E08 |
 | OQ-11 | **Alojamiento y tecnología.** **Cerrada:** un Worker de Cloudflare con D1 en el plan gratuito ([AD-1](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-1--un-worker-de-cloudflare-con-d1)) | Arquitectura | Cerrada |
 | OQ-12 | **Códigos de Familia:** quién puede emitirlos, sustituirlos y anularlos. **Cerrada:** solo el Administrador del Clan emite, sustituye y anula los Códigos de Familia ([AD-12](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-12--código-de-familia-y-pase-de-dispositivo)) | Product owner | Cerrada |
