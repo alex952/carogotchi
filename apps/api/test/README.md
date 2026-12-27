@@ -29,6 +29,15 @@ Written from the requirements, without reading the implementation.
   Its slice B (retire, the list of retired Members and reactivate) has its steps in
   `support/retirement.ts`, and its browser tests are in `e2e/specs/retirement.spec.ts`, with
   `e2e/support/retirement.ts`. They create the Family «Olivo Ocho» and remove it afterwards.
+- `clan-day/` holds the tests of the Clan day of story 2.1. Its contracts, those of the rules of care
+  and the map from requirement to test are in
+  [CONTRACTS-2.1.md](../../../packages/rules/test/CONTRACTS-2.1.md). The tests of the rules are in
+  `packages/rules/test/`, with a seeded generator and a minute-by-minute reference in its `support/`.
+  `node/care-rules-boundaries.test.ts` looks for Species ids in code and for anything impure in
+  `packages/rules`.
+- The content of `packages/content` is checked by `packages/content/src/data.unit.test.ts` and
+  `packages/rules/test/content.test.ts`. Unit tests of the rules sit in
+  `packages/rules/src/care.unit.test.ts`. `pnpm test` runs all of them.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
@@ -202,3 +211,10 @@ at about 40 to 60 tests.
 | E01-REQ-147      | Workers Logs of `preview` hold no name or PIN                                             | Only the console of the test Worker is read       |
 | E01-REQ-96       | A screen reader announces the question about the code, the list and the new messages      | Only roles, names, states and focus are tested    |
 | E01-REQ-95, 113  | The list and the avatars of the retired Members look like `DESIGN.md`                     | The drawing of each avatar is not checked         |
+
+## Not automatable locally – story 2.1
+
+| Requirement | What a person or a deployed environment must check           | Reason                                                |
+| ----------- | ------------------------------------------------------------ | ----------------------------------------------------- |
+| E02-REQ-27  | A pull request that breaks a test of `rules` is not deployed | Needs a real CI run; only the workflow text is tested |
+| E02-REQ-23  | No published content id is removed from the list or reused   | A test cannot stop somebody shortening its own list   |

@@ -1,0 +1,1843 @@
+openapi: 3.1.0
+info:
+  title: Caromagotchi – API de E05
+  version: 1.0.0
+  description: 'Contrato legible por máquina de arch-epic-coleccion-y-carodex.md; las reglas que un esquema no expresa están
+    allí. Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es otro, forbidden. Toda respuesta de /api lleva Cache-Control:
+    no-store. Una sesión con PIN temporal recibe forbidden. Id, Instant, DisplayName, CommandId, ErrorCode, Error, ValidationFailedDetails
+    y los demás componentes sin x-extends son los mismos de E02; los que llevan x-extends son el de E02 más lo que dice x-change.
+    Las rutas con x-extends describen solo lo que cambia de E02. carogotchi.rename y memberCarogotchis.list no cambian de
+    forma, pero sí de visibilidad: quien descansa es not_found para otros y la lista de otro solo trae los de casa. E05 no
+    añade tipos de Actividad. Las peticiones rechazan claves desconocidas; las respuestas las toleran (AD-44).'
+x-status: final
+x-updated: '2026-12-27'
+servers:
+- url: /
+paths:
+  /api/carogotchis/{id}/rest:
+    post:
+      operationId: carogotchi_rest
+      summary: Mandar a descansar
+      description: 'state_changed con reason not_adult, resting o last_at_home, en ese orden. Solo descansan los adultos y siempre queda en casa al menos uno que no sea Huevo. Carogotchi ajeno en casa: forbidden; ajeno que descansa o de retirado:
+        not_found.'
+      x-action: carogotchi.rest
+      x-story: '5.1'
+      x-caller: dueño
+      x-idempotency: Recibo (AD-41). Un rechazo no guarda recibo.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - commandId
+              properties:
+                commandId:
+                  $ref: '#/components/schemas/CommandId'
+            example:
+              commandId: 1f4b8d2a-6c90-4e17-a3b5-7d9e0c2a5f48
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarogotchiResponse'
+              example:
+                serverNow: 1799064000000
+                carogotchi:
+                  id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
+                  ownerId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                  speciesId: musguin
+                  stage: adult
+                  name: Musgo
+                  wellbeing: well
+                  asleep: false
+                  stats:
+                    food: 3800
+                    hygiene: 3800
+                    happiness: 3800
+                    energy: 3800
+                  meters:
+                    food: 3
+                    hygiene: 3
+                    happiness: 3
+                    energy: 3
+                  egg: null
+                  hatchReady: false
+                  evolveReady: false
+                  actions:
+                    warm: resting
+                    feed: resting
+                    clean: resting
+                    play: resting
+                    sleep: resting
+                    wake: resting
+                    heal: resting
+                  resting: true
+                  version: 9
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: not_found
+          x-codes:
+          - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: state_changed, conflict, daily_limit_reached
+          x-codes:
+          - state_changed
+          - conflict
+          - daily_limit_reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/carogotchis/{id}/come-home:
+    post:
+      operationId: carogotchi_comeHome
+      summary: Traer a casa a quien descansa
+      description: state_changed con reason not_resting o home_full.
+      x-action: carogotchi.comeHome
+      x-story: '5.1'
+      x-caller: dueño
+      x-idempotency: Recibo (AD-41). Un rechazo no guarda recibo.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - commandId
+              properties:
+                commandId:
+                  $ref: '#/components/schemas/CommandId'
+            example:
+              commandId: 2a5c9e3b-7d01-4f28-b4c6-8e0f1d3b6a59
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarogotchiResponse'
+              example:
+                serverNow: 1799064000000
+                carogotchi:
+                  id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
+                  ownerId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                  speciesId: musguin
+                  stage: adult
+                  name: Musgo
+                  wellbeing: well
+                  asleep: false
+                  stats:
+                    food: 3800
+                    hygiene: 3800
+                    happiness: 3800
+                    energy: 3800
+                  meters:
+                    food: 3
+                    hygiene: 3
+                    happiness: 3
+                    energy: 3
+                  egg: null
+                  hatchReady: false
+                  evolveReady: false
+                  actions:
+                    warm: not_egg
+                    feed: ok
+                    clean: ok
+                    play: ok
+                    sleep: ok
+                    wake: awake
+                    heal: not_sick
+                  resting: false
+                  version: 10
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: not_found
+          x-codes:
+          - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: state_changed, conflict, daily_limit_reached
+          x-codes:
+          - state_changed
+          - conflict
+          - daily_limit_reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/eggs/{id}/claim:
+    post:
+      operationId: egg_claim
+      summary: Traer a casa un Huevo pendiente
+      description: 'state_changed con reason already_claimed o home_full. Concesión ajena, inexistente, mal formada o que
+        no es de Huevo: not_found.'
+      x-action: egg.claim
+      x-story: '5.2'
+      x-caller: dueño de la concesión
+      x-idempotency: Recibo (AD-41). Un rechazo no guarda recibo.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - commandId
+              properties:
+                commandId:
+                  $ref: '#/components/schemas/CommandId'
+            example:
+              commandId: 3b6d0f4c-8e12-4a39-85d7-9f1a2e4c7b60
+      responses:
+        '201':
+          description: Huevo creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CarogotchiResponse'
+              example:
+                serverNow: 1799064000000
+                carogotchi:
+                  id: 9a2f6c1e-3b84-4d07-b5e9-1c7a0d4f8e32
+                  ownerId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                  speciesId: chispin
+                  stage: egg
+                  name: null
+                  wellbeing: well
+                  asleep: false
+                  stats:
+                    food: 4320
+                    hygiene: 5760
+                    happiness: 5760
+                    energy: 7200
+                  meters:
+                    food: 3
+                    hygiene: 4
+                    happiness: 4
+                    energy: 5
+                  egg:
+                    warmth: 0
+                    warmthToHatch: 5
+                  hatchReady: false
+                  evolveReady: false
+                  actions:
+                    warm: ok
+                    feed: egg
+                    clean: egg
+                    play: egg
+                    sleep: egg
+                    wake: egg
+                    heal: egg
+                  resting: false
+                  version: 1
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: not_found
+          x-codes:
+          - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: state_changed, conflict, daily_limit_reached
+          x-codes:
+          - state_changed
+          - conflict
+          - daily_limit_reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/carodex:
+    get:
+      operationId: carodex_readMine
+      summary: Mi Carodex y mi racha
+      description: Especies en el orden del contenido. owned cuenta los Carogotchis ya nacidos de la Especie, en casa o descansando. current es la racha
+        vigente. No escribe.
+      x-action: carodex.readMine
+      x-story: '5.3'
+      x-caller: sesión
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Carodex'
+              example:
+                total: 8
+                discovered:
+                - speciesId: musguin
+                  discoveredAt: 1799064000000
+                  owned: 2
+                - speciesId: chispin
+                  discoveredAt: 1799150400000
+                  owned: 1
+                streak:
+                  current: 3
+                  nextEggAt: 7
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/carodex/family:
+    get:
+      operationId: carodex_readFamily
+      summary: El Carodex de mi Familia
+      description: Solo Miembros activos de la Familia del actor, ordenados por nombre. Una Especie sin nadie no aparece.
+        No escribe.
+      x-action: carodex.readFamily
+      x-story: '5.3'
+      x-caller: sesión
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyCarodex'
+              example:
+                total: 8
+                species:
+                - speciesId: musguin
+                  members:
+                  - id: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                    displayName: Leo
+                    avatarId: avatar-2
+                  - id: 8d1e5b70-2c49-4f83-9a06-3e7b1d5c9f24
+                    displayName: Sara
+                    avatarId: avatar-5
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/carogotchis:
+    get:
+      operationId: carogotchis_listMine
+      x-extends: E02 carogotchis_listMine
+      x-story: '5.1'
+      x-action: carogotchis.listMine
+      x-caller: sesión
+      security:
+      - session: []
+      description: Orden resting, created_at, id (primero los de casa); LIMIT 200. pendingEggs por created_at, id; LIMIT 50.
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyCarogotchis'
+              example:
+                serverNow: 1799064000000
+                canAdopt: false
+                carogotchis:
+                - id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
+                  ownerId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                  speciesId: musguin
+                  stage: baby
+                  name: Musgo
+                  wellbeing: well
+                  asleep: false
+                  stats:
+                    food: 3200
+                    hygiene: 3800
+                    happiness: 3200
+                    energy: 3800
+                  meters:
+                    food: 3
+                    hygiene: 3
+                    happiness: 3
+                    energy: 3
+                  egg: null
+                  hatchReady: false
+                  evolveReady: false
+                  actions:
+                    warm: not_egg
+                    feed: ok
+                    clean: ok
+                    play: ok
+                    sleep: ok
+                    wake: awake
+                    heal: not_sick
+                  resting: false
+                  version: 8
+                pendingEggs:
+                - grantId: 5c8a2e94-1f7d-4b36-a2c5-8e0d6b4f9a21
+                  speciesId: chispin
+                  reason: streak
+                homeMax: 3
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/members/{id}/carogotchis:
+    get:
+      operationId: memberCarogotchis_list
+      x-extends: E02 memberCarogotchis_list
+      x-story: '5.1'
+      x-action: memberCarogotchis.list
+      x-caller: sesión
+      security:
+      - session: []
+      description: Hasta 200. A otros Miembros solo les trae los de casa; sobre uno mismo, todos.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemberCarogotchis'
+              example:
+                serverNow: 1799064000000
+                carogotchis: []
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: not_found
+          x-codes:
+          - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/carogotchis/{id}/care:
+    post:
+      operationId: carogotchi_care
+      x-extends: E02 carogotchi_care
+      x-story: '5.2'
+      x-action: carogotchi.care
+      x-caller: dueño
+      x-idempotency: Recibo (AD-41). La respuesta guardada incluye los campos nuevos.
+      summary: Cuidado, ahora con racha
+      description: Gana granted y el motivo resting (desde 5.1). Con E04, la petición admite además itemId (su contrato).
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - commandId
+              - action
+              properties:
+                commandId:
+                  $ref: '#/components/schemas/CommandId'
+                action:
+                  $ref: '#/components/schemas/CareAction'
+            example:
+              commandId: a4c2f8e6-1d3b-4f70-b95a-6e0c2a8d4f13
+              action: feed
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CareResponse'
+              example:
+                serverNow: 1799064000000
+                carogotchi:
+                  id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
+                  ownerId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                  speciesId: musguin
+                  stage: baby
+                  name: Musgo
+                  wellbeing: well
+                  asleep: false
+                  stats:
+                    food: 3200
+                    hygiene: 3800
+                    happiness: 3200
+                    energy: 3800
+                  meters:
+                    food: 3
+                    hygiene: 3
+                    happiness: 3
+                    energy: 3
+                  egg: null
+                  hatchReady: false
+                  evolveReady: false
+                  actions:
+                    warm: not_egg
+                    feed: ok
+                    clean: ok
+                    play: ok
+                    sleep: ok
+                    wake: awake
+                    heal: not_sick
+                  resting: false
+                  version: 8
+                transitions: []
+                granted:
+                - kind: egg
+                  grantId: 5c8a2e94-1f7d-4b36-a2c5-8e0d6b4f9a21
+                  speciesId: chispin
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: not_found
+          x-codes:
+          - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: state_changed, conflict, daily_limit_reached
+          x-codes:
+          - state_changed
+          - conflict
+          - daily_limit_reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/carogotchis/{id}/hatch:
+    post:
+      operationId: carogotchi_hatch
+      x-extends: E02 carogotchi_hatch
+      x-story: '5.3'
+      x-action: carogotchi.hatch
+      x-caller: dueño
+      x-idempotency: Recibo (AD-41). La respuesta guardada incluye los campos nuevos.
+      summary: Eclosión, ahora con Carodex
+      description: Gana newSpecies y el motivo resting. Con E04, además granted (su contrato).
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - commandId
+              - name
+              properties:
+                commandId:
+                  $ref: '#/components/schemas/CommandId'
+                name:
+                  $ref: '#/components/schemas/DisplayName'
+            example:
+              commandId: c7e1a3b5-8d2f-4c96-a041-5f7b9d1e3a68
+              name: Brote
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HatchResponse'
+              example:
+                serverNow: 1799064000000
+                carogotchi:
+                  id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
+                  ownerId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                  speciesId: musguin
+                  stage: baby
+                  name: Brote
+                  wellbeing: well
+                  asleep: false
+                  stats:
+                    food: 3200
+                    hygiene: 3800
+                    happiness: 3200
+                    energy: 3800
+                  meters:
+                    food: 3
+                    hygiene: 3
+                    happiness: 3
+                    energy: 3
+                  egg: null
+                  hatchReady: false
+                  evolveReady: false
+                  actions:
+                    warm: not_egg
+                    feed: ok
+                    clean: ok
+                    play: ok
+                    sleep: ok
+                    wake: awake
+                    heal: not_sick
+                  resting: false
+                  version: 8
+                newSpecies: true
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: not_found
+          x-codes:
+          - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: state_changed, conflict, daily_limit_reached
+          x-codes:
+          - state_changed
+          - conflict
+          - daily_limit_reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/carogotchis/{id}/evolve:
+    post:
+      operationId: carogotchi_evolve
+      x-extends: E02 carogotchi_evolve
+      x-story: '5.2'
+      x-action: carogotchi.evolve
+      x-caller: dueño
+      x-idempotency: Recibo (AD-41). La respuesta guardada incluye los campos nuevos.
+      summary: Evolución, ahora con Huevo
+      description: Gana granted y el motivo resting.
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - commandId
+              properties:
+                commandId:
+                  $ref: '#/components/schemas/CommandId'
+            example:
+              commandId: e3b7d9f1-2a4c-4e85-8b16-9c0d2f4a6e57
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvolveResponse'
+              example:
+                serverNow: 1799064000000
+                carogotchi:
+                  id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
+                  ownerId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                  speciesId: musguin
+                  stage: adult
+                  name: Musgo
+                  wellbeing: well
+                  asleep: false
+                  stats:
+                    food: 3200
+                    hygiene: 3800
+                    happiness: 3200
+                    energy: 3800
+                  meters:
+                    food: 3
+                    hygiene: 3
+                    happiness: 3
+                    energy: 3
+                  egg: null
+                  hatchReady: false
+                  evolveReady: false
+                  actions:
+                    warm: not_egg
+                    feed: ok
+                    clean: ok
+                    play: ok
+                    sleep: ok
+                    wake: awake
+                    heal: not_sick
+                  resting: false
+                  version: 8
+                granted:
+                - kind: egg
+                  grantId: 5c8a2e94-1f7d-4b36-a2c5-8e0d6b4f9a21
+                  speciesId: chispin
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: not_found
+          x-codes:
+          - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: state_changed, conflict, daily_limit_reached
+          x-codes:
+          - state_changed
+          - conflict
+          - daily_limit_reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/admin/metrics:
+    get:
+      operationId: metrics_read
+      x-extends: E02 metrics_read
+      x-story: '5.3'
+      x-action: metrics.read
+      x-caller: Administrador del Clan
+      security:
+      - session: []
+      description: 'Gana okr4: eclosiones de amistad hasta el final de la semana pedida o de la semana 8, lo que ocurra antes.
+        Sin semana cerrada, la respuesta de E02 no cambia. La consulta week es la de E02.'
+      parameters:
+      - name: week
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+        example: 1
+        description: 'Semana 1: la que contiene openingDay, desde su lunes. Sin week, la última cerrada.'
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricsResponse'
+              example:
+                week: 1
+                latestClosedWeek: 1
+                firstDay: '2027-01-04'
+                lastDay: '2027-01-10'
+                okr1:
+                  activeFamilies: 2
+                  families: 2
+                okr2:
+                  constantMembers: 3
+                  members: 5
+                counters:
+                  okr1SingleMemberFamilies:
+                    count: 1
+                    activeFamilies: 2
+                    alarm: false
+                  okr2LongSick:
+                    count: 0
+                    carogotchis: 4
+                    alarm: false
+                okr4:
+                  friendshipEggsHatched: 0
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+x-activity:
+  egg.granted:
+    x-extends: E02 egg.granted
+    x-story: '5.2'
+    x-change: reason es un texto abierto y gana streak y evolve; en ellos carogotchi_id queda vacío y origin es normal.
+    id: UUID v4
+    occurredAt: max(now, last_updated_at)
+    columns:
+    - seq
+    - id
+    - type
+    - clan_day
+    - occurred_at
+    - recorded_at
+    - payload
+    - actor_member_id
+    - actor_family_id
+    - owner_member_id
+    - owner_family_id
+    - origin
+    payload:
+      type: object
+      additionalProperties: false
+      required:
+      - speciesId
+      - reason
+      properties:
+        speciesId:
+          $ref: '#/components/schemas/SpeciesId'
+        reason:
+          type: string
+          description: Texto abierto. Hoy adoption, streak y evolve; E07 añade friendship.
+    example:
+      speciesId: chispin
+      reason: streak
+  carogotchi.adopted:
+    x-extends: E02 carogotchi.adopted
+    x-story: '5.2'
+    x-change: Lo anota también egg.claim.
+    id: UUID v4
+    occurredAt: max(now, last_updated_at)
+    columns:
+    - seq
+    - id
+    - type
+    - clan_day
+    - occurred_at
+    - recorded_at
+    - payload
+    - actor_member_id
+    - actor_family_id
+    - owner_member_id
+    - owner_family_id
+    - carogotchi_id
+    payload:
+      type: object
+      additionalProperties: false
+      required: []
+      properties: {}
+    example: {}
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-session
+  schemas:
+    Id:
+      type: string
+      format: uuid
+    Instant:
+      type: integer
+      format: int64
+      description: Milisegundos UTC.
+    DisplayName:
+      type: string
+      minLength: 1
+      maxLength: 12
+      description: 'El servidor normaliza antes de validar (AD-28): NFC, recorte, espacios seguidos en uno y apóstrofo tipográfico
+        en recto. Patrón en contracts: ^[\p{L}\p{N} ''-]+$ con la marca u. La longitud cuenta puntos de código. Se rechaza
+        todo nombre con un punto de código ignorable por defecto (Default_Ignorable_Code_Point, invisible, como U+3164).'
+    CommandId:
+      type: string
+      format: uuid
+      description: Uno por intención; se repite en cada reintento (AD-6, AD-41).
+    ClanDay:
+      type: string
+      format: date
+      description: Día del Clan, Europe/Madrid (AD-9).
+    SpeciesId:
+      type: string
+      description: Id estable de packages/content (AD-10).
+    Stage:
+      type: string
+      enum:
+      - egg
+      - baby
+      - adult
+    Wellbeing:
+      type: string
+      enum:
+      - well
+      - sad
+      - sick
+    CareAction:
+      type: string
+      enum:
+      - warm
+      - feed
+      - clean
+      - play
+      - sleep
+      - wake
+      - heal
+    Stats:
+      type: object
+      required:
+      - food
+      - hygiene
+      - happiness
+      - energy
+      properties:
+        food:
+          type: integer
+          minimum: 0
+          maximum: 7200
+        hygiene:
+          type: integer
+          minimum: 0
+          maximum: 7200
+        happiness:
+          type: integer
+          minimum: 0
+          maximum: 7200
+        energy:
+          type: integer
+          minimum: 0
+          maximum: 7200
+    Meters:
+      type: object
+      description: ceil(valor / 1440).
+      required:
+      - food
+      - hygiene
+      - happiness
+      - energy
+      properties:
+        food:
+          type: integer
+          minimum: 0
+          maximum: 5
+        hygiene:
+          type: integer
+          minimum: 0
+          maximum: 5
+        happiness:
+          type: integer
+          minimum: 0
+          maximum: 5
+        energy:
+          type: integer
+          minimum: 0
+          maximum: 5
+    Actions:
+      type: object
+      required:
+      - warm
+      - feed
+      - clean
+      - play
+      - sleep
+      - wake
+      - heal
+      properties:
+        warm:
+          $ref: '#/components/schemas/ActionState'
+        feed:
+          $ref: '#/components/schemas/ActionState'
+        clean:
+          $ref: '#/components/schemas/ActionState'
+        play:
+          $ref: '#/components/schemas/ActionState'
+        sleep:
+          $ref: '#/components/schemas/ActionState'
+        wake:
+          $ref: '#/components/schemas/ActionState'
+        heal:
+          $ref: '#/components/schemas/ActionState'
+    EggProgress:
+      type: object
+      required:
+      - warmth
+      - warmthToHatch
+      properties:
+        warmth:
+          type: integer
+          minimum: 0
+        warmthToHatch:
+          type: integer
+          minimum: 1
+    Transition:
+      type: object
+      required:
+      - type
+      - occurredAt
+      properties:
+        type:
+          type: string
+          enum:
+          - carogotchi.became_sad
+          - carogotchi.became_sick
+          - carogotchi.recovered
+        occurredAt:
+          $ref: '#/components/schemas/Instant'
+        stats:
+          type: array
+          items:
+            type: string
+            enum:
+            - food
+            - hygiene
+            - happiness
+            - energy
+          description: Solo en carogotchi.became_sad.
+        by:
+          const: owner
+          description: Solo en carogotchi.recovered.
+    ErrorCode:
+      type: string
+      enum:
+      - unauthenticated
+      - forbidden
+      - pin_required
+      - not_found
+      - validation_failed
+      - conflict
+      - daily_limit_reached
+      - state_changed
+      - pin_locked
+      - rate_limited
+      - internal
+      - pin_incorrect
+      - pin_too_weak
+      - family_full
+      - name_taken
+      - family_code_invalid
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - requestId
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            requestId:
+              type: string
+            details:
+              type: object
+              description: En E02, solo en state_changed (StateChangedDetails) y validation_failed (ValidationFailedDetails).
+    ValidationFailedDetails:
+      type: object
+      required:
+      - fields
+      properties:
+        fields:
+          type: array
+          items:
+            type: string
+          description: Nombres de los campos no válidos, nunca sus valores; 10 como máximo. Vacío si el cuerpo no es un objeto
+            JSON o pasa de 4 KiB, que se rechaza con validation_failed.
+    NoClosedWeek:
+      type: object
+      description: Ninguna semana cerrada todavía; sin ningún otro campo.
+      maxProperties: 2
+      required:
+      - week
+      - latestClosedWeek
+      properties:
+        week:
+          type: 'null'
+        latestClosedWeek:
+          type: 'null'
+    MetricsResponse:
+      oneOf:
+      - $ref: '#/components/schemas/MetricsWeek'
+      - $ref: '#/components/schemas/NoClosedWeek'
+    MetricsWeek:
+      x-extends: E02 MetricsWeek
+      type: object
+      description: Siempre enteros. E05 a E07 añaden campos (AD-44).
+      required:
+      - week
+      - latestClosedWeek
+      - firstDay
+      - lastDay
+      - okr1
+      - okr2
+      - counters
+      - okr4
+      properties:
+        week:
+          type: integer
+          minimum: 1
+        latestClosedWeek:
+          type: integer
+          minimum: 1
+        firstDay:
+          $ref: '#/components/schemas/ClanDay'
+        lastDay:
+          $ref: '#/components/schemas/ClanDay'
+        okr1:
+          type: object
+          required:
+          - activeFamilies
+          - families
+          properties:
+            activeFamilies:
+              type: integer
+              minimum: 0
+            families:
+              type: integer
+              minimum: 0
+        okr2:
+          type: object
+          required:
+          - constantMembers
+          - members
+          properties:
+            constantMembers:
+              type: integer
+              minimum: 0
+            members:
+              type: integer
+              minimum: 0
+        counters:
+          type: object
+          required:
+          - okr1SingleMemberFamilies
+          - okr2LongSick
+          properties:
+            okr1SingleMemberFamilies:
+              type: object
+              required:
+              - count
+              - activeFamilies
+              - alarm
+              properties:
+                count:
+                  type: integer
+                  minimum: 0
+                activeFamilies:
+                  type: integer
+                  minimum: 0
+                alarm:
+                  type: boolean
+                  description: count × 2 > activeFamilies.
+            okr2LongSick:
+              type: object
+              required:
+              - count
+              - carogotchis
+              - alarm
+              properties:
+                count:
+                  type: integer
+                  minimum: 0
+                carogotchis:
+                  type: integer
+                  minimum: 0
+                alarm:
+                  type: boolean
+                  description: count × 5 > carogotchis.
+        okr4:
+          type: object
+          required:
+          - friendshipEggsHatched
+          properties:
+            friendshipEggsHatched:
+              type: integer
+              minimum: 0
+      x-change: okr4.
+    CareRefusal:
+      x-extends: E02 CareRefusal
+      type: string
+      enum:
+      - resting
+      - egg
+      - not_egg
+      - asleep
+      - awake
+      - sick
+      - not_sick
+      - not_needed
+      - too_tired
+      - cooling
+      description: 'Orden de comprobación: egg/not_egg, asleep/awake, sick/not_sick, not_needed, too_tired, cooling.'
+      x-change: resting, el primero en el orden de comprobación.
+    ActionState:
+      x-extends: E02 ActionState
+      type: string
+      enum:
+      - ok
+      - egg
+      - not_egg
+      - asleep
+      - awake
+      - sick
+      - not_sick
+      - not_needed
+      - too_tired
+      - cooling
+      - resting
+      x-change: resting.
+    CarogotchiView:
+      x-extends: E02 CarogotchiView
+      type: object
+      required:
+      - id
+      - ownerId
+      - speciesId
+      - stage
+      - name
+      - wellbeing
+      - asleep
+      - stats
+      - meters
+      - egg
+      - hatchReady
+      - evolveReady
+      - version
+      - resting
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        ownerId:
+          $ref: '#/components/schemas/Id'
+        speciesId:
+          $ref: '#/components/schemas/SpeciesId'
+        stage:
+          $ref: '#/components/schemas/Stage'
+        name:
+          oneOf:
+          - $ref: '#/components/schemas/DisplayName'
+          - type: 'null'
+          description: null solo en un Huevo.
+        wellbeing:
+          $ref: '#/components/schemas/Wellbeing'
+        asleep:
+          type: boolean
+        stats:
+          $ref: '#/components/schemas/Stats'
+        meters:
+          $ref: '#/components/schemas/Meters'
+        egg:
+          oneOf:
+          - $ref: '#/components/schemas/EggProgress'
+          - type: 'null'
+          description: Con valor solo en un Huevo.
+        hatchReady:
+          type: boolean
+        evolveReady:
+          type: boolean
+        actions:
+          $ref: '#/components/schemas/Actions'
+          description: Solo en las respuestas al dueño.
+        version:
+          type: integer
+          minimum: 1
+          description: La web descarta una versión menor que la mostrada o, a igual versión, un serverNow menor.
+        resting:
+          type: boolean
+          description: Cierto si descansa; su estado está congelado.
+      x-change: resting.
+    CarogotchiResponse:
+      type: object
+      required:
+      - serverNow
+      - carogotchi
+      properties:
+        serverNow:
+          $ref: '#/components/schemas/Instant'
+        carogotchi:
+          $ref: '#/components/schemas/CarogotchiView'
+    CareResponse:
+      x-extends: E02 CareResponse
+      type: object
+      required:
+      - serverNow
+      - carogotchi
+      - transitions
+      properties:
+        serverNow:
+          $ref: '#/components/schemas/Instant'
+        carogotchi:
+          $ref: '#/components/schemas/CarogotchiView'
+        transitions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transition'
+          description: Las guardadas por este comando, por occurredAt.
+        granted:
+          type: array
+          items:
+            $ref: '#/components/schemas/Granted'
+          description: Lista abierta, sin tope. Falta en los recibos guardados antes y la web la toma como vacía; la web ignora un kind que no conoce. Primero los Objetos y después los Huevos.
+      x-change: granted.
+    MemberCarogotchis:
+      x-extends: E02 MemberCarogotchis
+      type: object
+      required:
+      - serverNow
+      - carogotchis
+      properties:
+        serverNow:
+          $ref: '#/components/schemas/Instant'
+        carogotchis:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/CarogotchiView'
+      x-change: hasta 200; a otros, solo los de casa.
+    MyCarogotchis:
+      x-extends: E02 MyCarogotchis
+      type: object
+      required:
+      - serverNow
+      - canAdopt
+      - carogotchis
+      - pendingEggs
+      - homeMax
+      properties:
+        serverNow:
+          $ref: '#/components/schemas/Instant'
+        canAdopt:
+          type: boolean
+        carogotchis:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/CarogotchiView'
+        pendingEggs:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/PendingEgg'
+        homeMax:
+          type: integer
+          minimum: 1
+      x-change: pendingEggs, homeMax y hasta 200 Carogotchis.
+    StateChangedDetails:
+      x-extends: E02 StateChangedDetails
+      type: object
+      description: details de state_changed (AD-43).
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          enum:
+          - egg
+          - not_egg
+          - not_baby
+          - asleep
+          - awake
+          - sick
+          - not_sick
+          - not_needed
+          - too_tired
+          - cooling
+          - not_ready
+          - already_adopted
+          - resting
+          - not_resting
+          - home_full
+          - already_claimed
+          - not_adult
+          - last_at_home
+      x-change: resting, not_resting, home_full, already_claimed, not_adult y last_at_home.
+    HatchResponse:
+      allOf:
+      - $ref: '#/components/schemas/CarogotchiResponse'
+      - type: object
+        required:
+        - newSpecies
+        properties:
+          newSpecies:
+            type: boolean
+          granted:
+            type: array
+            items:
+              $ref: '#/components/schemas/Granted'
+            description: Lista abierta, sin tope. Falta en los recibos guardados antes y la web la toma como vacía; la web ignora un kind que no conoce. Primero los Objetos y después los Huevos.
+    EvolveResponse:
+      allOf:
+      - $ref: '#/components/schemas/CarogotchiResponse'
+      - type: object
+        properties:
+          granted:
+            type: array
+            items:
+              $ref: '#/components/schemas/Granted'
+            description: Lista abierta, sin tope. Falta en los recibos guardados antes y la web la toma como vacía; la web ignora un kind que no conoce. Primero los Objetos y después los Huevos.
+    Granted:
+      description: Entrada de granted. Un kind desconocido es válido y se ignora.
+      anyOf:
+      - $ref: '#/components/schemas/GrantedEgg'
+      - $ref: '#/components/schemas/GrantedItem'
+      - $ref: '#/components/schemas/GrantedOther'
+    GrantedOther:
+      type: object
+      required:
+      - kind
+      properties:
+        kind:
+          type: string
+          not:
+            enum:
+            - egg
+            - item
+    GrantedEgg:
+      type: object
+      required:
+      - kind
+      - grantId
+      - speciesId
+      properties:
+        kind:
+          const: egg
+        grantId:
+          $ref: '#/components/schemas/Id'
+        speciesId:
+          $ref: '#/components/schemas/SpeciesId'
+    GrantedItem:
+      type: object
+      description: Variante de E04; E05 no la produce.
+      required:
+      - kind
+      - itemId
+      properties:
+        kind:
+          const: item
+        itemId:
+          type: string
+    EggReason:
+      type: string
+      description: Texto abierto. Hoy streak y evolve; E07 añade friendship. La web ignora un valor que no conoce y
+        muestra el texto genérico del premio, sin línea de motivo.
+    PendingEgg:
+      type: object
+      required:
+      - grantId
+      - speciesId
+      - reason
+      properties:
+        grantId:
+          $ref: '#/components/schemas/Id'
+        speciesId:
+          $ref: '#/components/schemas/SpeciesId'
+        reason:
+          $ref: '#/components/schemas/EggReason'
+    AvatarId:
+      type: string
+      enum:
+      - avatar-1
+      - avatar-2
+      - avatar-3
+      - avatar-4
+      - avatar-5
+      - avatar-6
+      - avatar-7
+      - avatar-8
+    Carodex:
+      type: object
+      required:
+      - total
+      - discovered
+      - streak
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        discovered:
+          type: array
+          items:
+            type: object
+            required:
+            - speciesId
+            - discoveredAt
+            - owned
+            properties:
+              speciesId:
+                $ref: '#/components/schemas/SpeciesId'
+              discoveredAt:
+                $ref: '#/components/schemas/Instant'
+              owned:
+                type: integer
+                minimum: 0
+        streak:
+          type: object
+          required:
+          - current
+          - nextEggAt
+          properties:
+            current:
+              type: integer
+              minimum: 0
+            nextEggAt:
+              type: integer
+              minimum: 3
+    FamilyCarodex:
+      type: object
+      required:
+      - total
+      - species
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        species:
+          type: array
+          items:
+            type: object
+            required:
+            - speciesId
+            - members
+            properties:
+              speciesId:
+                $ref: '#/components/schemas/SpeciesId'
+              members:
+                type: array
+                minItems: 1
+                maxItems: 12
+                items:
+                  type: object
+                  required:
+                  - id
+                  - displayName
+                  - avatarId
+                  properties:
+                    id:
+                      $ref: '#/components/schemas/Id'
+                    displayName:
+                      $ref: '#/components/schemas/DisplayName'
+                    avatarId:
+                      $ref: '#/components/schemas/AvatarId'

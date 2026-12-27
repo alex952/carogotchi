@@ -1,0 +1,13 @@
+{
+  "statMax": 7200,
+  "segment": 1440,
+  "low": 1440,
+  "sickAfterSadMinutes": 1440,
+  "dailyCommandMax": 400,
+  "actions": {
+    "feed": { "food": 2880 },
+    "clean": { "hygiene": 4320 },
+    "play": { "happiness": 2880, "energyCost": 720 },
+    "heal": { "floor": 2880 }
+  }
+}

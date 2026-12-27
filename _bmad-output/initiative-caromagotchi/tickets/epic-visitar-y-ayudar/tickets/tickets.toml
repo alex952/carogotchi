@@ -1,0 +1,49 @@
+# Historias de E06. Orden de construcción: el de las tablas.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Cada Miembro ve el Clan y visita a los Carogotchis de otros"
+description = "Cada Miembro ve en la pestaña Clan quién necesita ayuda y visita en solo lectura el Carogotchi de otro, con sus usos de Interacciones de hoy."
+verify = "En local, un Miembro abre Clan, ve en «Necesitan ayuda» un enfermo de otra Familia, lo visita y en D1 queda una fila en `visits` y un solo `visit.made` aunque vuelva a entrar."
+covers = ["E06-REQ-01", "E06-REQ-02", "E06-REQ-03", "E06-REQ-04", "E06-REQ-05", "E06-REQ-06", "E06-REQ-07", "E06-REQ-08", "E06-REQ-09", "E06-REQ-10", "E06-REQ-11", "E06-REQ-12", "E06-REQ-13", "E06-REQ-14", "E06-REQ-15", "E06-REQ-16", "E06-REQ-17", "E06-REQ-18", "E06-REQ-19", "E06-REQ-20", "E06-REQ-21", "E06-REQ-22", "E06-REQ-23", "E06-REQ-24", "E06-REQ-25", "E06-REQ-26", "E06-REQ-89", "E06-REQ-90"]
+okrs = []
+invariants = ["INV-1", "INV-4", "INV-7", "INV-10"]
+context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/visita.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md", "_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml", "_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md"]
+references = ["design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#components", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#information-architecture", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#accessibility-floor", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#key-flows", "mockup – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/visita.html", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-3 a AD-6, AD-8, AD-9, AD-11, AD-20 y AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md (AD-90 a AD-99)", "contract – _bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md (AD-41 y AD-42)"]
+after = ["2.5", "4.1"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Un familiar ayuda a un Carogotchi y lo saca de la enfermedad"
+description = "Un familiar da comida, limpia o anima a un Carogotchi ajeno, con 3 Ayudas al día. También lo saca de la enfermedad sin que su dueño esté. Una persona lo comprueba en `preview` con dos móviles de Familias distintas."
+verify = "En local, un familiar de otra Familia ayuda tres veces a un enfermo en 0/0/0/0 sin sesión del dueño, el Carogotchi queda `well` en 2880/4320/2880/2880 y la cuarta Ayuda responde `daily_limit_reached`."
+covers = ["E06-REQ-27", "E06-REQ-28", "E06-REQ-29", "E06-REQ-30", "E06-REQ-31", "E06-REQ-32", "E06-REQ-33", "E06-REQ-34", "E06-REQ-35", "E06-REQ-36", "E06-REQ-37", "E06-REQ-38", "E06-REQ-39", "E06-REQ-40", "E06-REQ-41", "E06-REQ-42", "E06-REQ-43", "E06-REQ-44", "E06-REQ-45", "E06-REQ-46", "E06-REQ-47", "E06-REQ-48", "E06-REQ-49", "E06-REQ-50", "E06-REQ-51", "E06-REQ-52", "E06-REQ-53", "E06-REQ-54", "E06-REQ-55", "E06-REQ-56", "E06-REQ-57", "E06-REQ-58", "E06-REQ-59", "E06-REQ-60", "E06-REQ-61"]
+okrs = ["OKR-3"]
+invariants = ["INV-1", "INV-5", "INV-7", "INV-8", "INV-10"]
+context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/visita.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md", "_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml", "_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md"]
+references = ["design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#components", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#information-architecture", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#accessibility-floor", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#key-flows", "mockup – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/visita.html", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-3 a AD-6, AD-8, AD-9, AD-11, AD-20 y AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md (AD-90 a AD-99)", "contract – _bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md (AD-41 y AD-42)"]
+after = [1, "2.6"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Los Miembros se envían Regalos y Emotes"
+description = "Cada Miembro regala comida, medicinas y juguetes de su Mochila y envía uno de los seis Emotes, con sus Límites diarios. Desde la Mochila, «Regalar» lleva al Clan."
+verify = "En local, regalar una tirita a un enfermo lo deja `well` y la cantidad baja en 1, un segundo Regalo el mismo día, una baya con Comida por debajo de 5 segmentos, responde `daily_limit_reached` y un sexto Emote también."
+covers = ["E06-REQ-62", "E06-REQ-63", "E06-REQ-64", "E06-REQ-65", "E06-REQ-66", "E06-REQ-67", "E06-REQ-68", "E06-REQ-69", "E06-REQ-70", "E06-REQ-71", "E06-REQ-72", "E06-REQ-73", "E06-REQ-74", "E06-REQ-75", "E06-REQ-76", "E06-REQ-77", "E06-REQ-78", "E06-REQ-79", "E06-REQ-80", "E06-REQ-81", "E06-REQ-82", "E06-REQ-83", "E06-REQ-84", "E06-REQ-85", "E06-REQ-86", "E06-REQ-87", "E06-REQ-88", "E06-REQ-91"]
+okrs = ["OKR-3"]
+invariants = ["INV-1", "INV-4", "INV-5", "INV-7", "INV-8", "INV-10"]
+context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/visita.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md", "_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml", "_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/arch-epic-objetos-y-mochila.md"]
+references = ["design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#components", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#information-architecture", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#accessibility-floor", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#key-flows", "mockup – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/visita.html", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-3 a AD-6, AD-8, AD-9, AD-11, AD-20 y AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md (AD-90 a AD-99)", "contract – _bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md (AD-41 y AD-42)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/arch-epic-objetos-y-mochila.md (AD-60 a AD-65)"]
+after = [2, "4.2"]
+hitl = false
+risk = "high"
+refine = true

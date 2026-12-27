@@ -6,7 +6,7 @@ version: 1.0.1
 category: ux-product
 status: final
 created: "2026-12-26"
-updated: "2026-12-26"
+updated: "2026-12-27"
 sources:
   - ../prd-caromagotchi/prd-caromagotchi.md
   - ../initiative-caromagotchi.md
@@ -32,7 +32,7 @@ sources:
 
 ## Visual identity and tokens
 
-Consola de bolsillo cálida y original; 16 colores, rejilla de 4 px, sprites de 32×32 y fuentes Jersey 20 y Atkinson Hyperlegible (las cifras, siempre en Atkinson Hyperlegible negrita). Ver [Colors](./DESIGN.md#colors), [Typography](./DESIGN.md#typography) y [Components](./DESIGN.md#components), que incluye el formato de las hojas de sprites y el presupuesto de arte.
+Consola de bolsillo cálida y original; 16 colores, rejilla de 4 px, sprites de 32×32 y fuentes Jersey 20 y Atkinson Hyperlegible (las cifras, siempre en Atkinson Hyperlegible negrita). Ver [Colors](./DESIGN.md#colors), [Typography](./DESIGN.md#typography) y [Components](./DESIGN.md#components), que incluye el formato de las hojas de sprites, el arte en mapas de texto (leyenda, glifos de cara y reglas), la escena de la mascota, las fichas de las 8 Especies y el presupuesto de arte.
 
 ## Information architecture
 
@@ -48,7 +48,7 @@ Todo se hace tocando, con lectura mínima, mínimo WCAG 2.2 AA y movimiento redu
 
 ## Key system flows
 
-[Key Flows](./EXPERIENCE.md#key-flows): UJ-1 – Una familia entra en el juego, UJ-2 – Un día cualquiera con premio, UJ-3 – Un rescate que acaba en amistad y UX-4 – Un PIN olvidado.
+[Key Flows](./EXPERIENCE.md#key-flows): UJ-1 – Una familia entra en el juego, UJ-2 – Un día cualquiera con premio, UJ-3 – Un rescate que acaba en amistad, UX-4 – Un PIN olvidado, UX-5 – Un día sin cuidar y UX-6 – Una cita en directo (E10).
 
 ## Artifacts and handoffs
 

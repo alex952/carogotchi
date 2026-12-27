@@ -13,6 +13,7 @@ import { createD1Store } from '../../src/platform/cloudflare/d1-store';
 import type { Guard, StatusTable, VersionedTable } from '../../src/store/store';
 
 export { isWeakPin } from '@caromagotchi/contracts/pin';
+export { clanDay, startOfClanDay } from '../../src/features/activity/clan-day';
 export {
   createPepperedCrypto,
   hashToken,
