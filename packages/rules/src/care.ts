@@ -89,71 +89,330 @@ export type CareResult =
 export type StageResult =
   { ok: true; state: CareState } | { ok: false; reason: 'not_egg' | 'not_baby' | 'not_ready' };
 
+const MINUTE = 60_000;
+const STAT_NAMES: readonly StatName[] = ['food', 'hygiene', 'happiness', 'energy'];
+
 /**
  * Applies the whole minutes between `lastUpdatedAt` and `now`. It never changes the stage: it says
  * whether the next one is ready.
+ *
+ * The result is that of `applyMinute` once per minute. The minutes in which neither the sleep nor
+ * the wellbeing can change are applied together, so the cost does not depend on the time elapsed.
  */
 export function advance(
-  _state: CareState,
-  _now: number,
-  _species: SpeciesRules,
-  _care: CareRules,
+  state: CareState,
+  now: number,
+  species: SpeciesRules,
+  care: CareRules,
 ): AdvanceResult {
-  throw new Error('not implemented');
+  const transitions: Transition[] = [];
+  let next = { ...state };
+  let minutes = Math.max(0, Math.floor((now - state.lastUpdatedAt) / MINUTE));
+
+  if (state.stage === 'egg') {
+    next.lastUpdatedAt += minutes * MINUTE;
+    minutes = 0;
+  }
+  while (minutes > 0) {
+    const quiet = Math.min(minutes, minutesToNextChange(next, species, care) - 1);
+    next = passQuietMinutes(next, quiet, species, care);
+    minutes -= quiet;
+    if (minutes > 0) {
+      next = applyMinute(next, species, care, transitions);
+      minutes -= 1;
+    }
+  }
+
+  return {
+    state: next,
+    transitions,
+    hatchReady: isHatchReady(next, species),
+    evolveReady: isEvolveReady(next, species),
+  };
 }
 
 /** Applies one action to a state already advanced to `ctx.now`. */
 export function applyCare(
-  _state: CareState,
-  _action: CareAction,
-  _ctx: { by: 'owner'; now: number },
-  _species: SpeciesRules,
-  _care: CareRules,
+  state: CareState,
+  action: CareAction,
+  ctx: { by: 'owner'; now: number },
+  species: SpeciesRules,
+  care: CareRules,
 ): CareResult {
-  throw new Error('not implemented');
+  const reason = refusalOf(state, action, ctx.now, species, care);
+  if (reason) return { ok: false, reason };
+
+  const { feed, clean, play, heal } = care.actions;
+  const raised = (stat: StatName, points: number) => clip(state[stat] + points, care);
+  switch (action) {
+    case 'warm':
+      return {
+        ok: true,
+        state: { ...state, warmth: state.warmth + 1, lastWarmedAt: ctx.now },
+        transitions: [],
+      };
+    case 'heal': {
+      const healed: CareState = { ...state, wellbeing: 'well', sadSince: null };
+      for (const stat of STAT_NAMES) healed[stat] = Math.max(state[stat], heal.floor);
+      const occurredAt = Math.max(ctx.now, state.lastUpdatedAt);
+      return {
+        ok: true,
+        state: healed,
+        transitions: [{ type: 'carogotchi.recovered', occurredAt, by: ctx.by }],
+      };
+    }
+    case 'feed':
+      return settled({ ...state, food: raised('food', feed.food) }, care);
+    case 'clean':
+      return settled({ ...state, hygiene: raised('hygiene', clean.hygiene) }, care);
+    case 'play':
+      return settled(
+        {
+          ...state,
+          happiness: raised('happiness', play.happiness),
+          energy: raised('energy', -play.energyCost),
+        },
+        care,
+      );
+    case 'sleep':
+      return settled({ ...state, asleep: true }, care);
+    case 'wake':
+      return settled({ ...state, asleep: false }, care);
+  }
 }
 
 /** What `applyCare` would answer to each action, for a state already advanced to `now`. */
 export function availableActions(
-  _state: CareState,
-  _now: number,
-  _species: SpeciesRules,
-  _care: CareRules,
+  state: CareState,
+  now: number,
+  species: SpeciesRules,
+  care: CareRules,
 ): Record<CareAction, 'ok' | CareRefusal> {
-  throw new Error('not implemented');
+  const answer = (action: CareAction) => refusalOf(state, action, now, species, care) ?? 'ok';
+  return {
+    warm: answer('warm'),
+    feed: answer('feed'),
+    clean: answer('clean'),
+    play: answer('play'),
+    sleep: answer('sleep'),
+    wake: answer('wake'),
+    heal: answer('heal'),
+  };
 }
 
 /** Turns an egg that is ready into a baby. `lastUpdatedAt` does not move. */
 export function hatch(
-  _state: CareState,
+  state: CareState,
   _now: number,
-  _species: SpeciesRules,
+  species: SpeciesRules,
   _care: CareRules,
 ): StageResult {
-  throw new Error('not implemented');
+  if (state.stage !== 'egg') return { ok: false, reason: 'not_egg' };
+  if (!isHatchReady(state, species)) return { ok: false, reason: 'not_ready' };
+  const { food, hygiene, happiness, energy } = species.hatch;
+  return {
+    ok: true,
+    state: {
+      ...state,
+      stage: 'baby',
+      food,
+      hygiene,
+      happiness,
+      energy,
+      asleep: false,
+      wellbeing: 'well',
+      sadSince: null,
+      growthMinutes: 0,
+    },
+  };
 }
 
 /** Turns a baby that is ready into an adult. Nothing else changes. */
 export function evolve(
-  _state: CareState,
+  state: CareState,
   _now: number,
-  _species: SpeciesRules,
+  species: SpeciesRules,
   _care: CareRules,
 ): StageResult {
-  throw new Error('not implemented');
+  if (state.stage !== 'baby') return { ok: false, reason: 'not_baby' };
+  if (!isEvolveReady(state, species)) return { ok: false, reason: 'not_ready' };
+  return { ok: true, state: { ...state, stage: 'adult' } };
 }
 
 /** Moves every instant of the state by `deltaMs`, when a Member comes back (AD-20). */
-export function rebase(_state: CareState, _deltaMs: number): CareState {
-  throw new Error('not implemented');
+export function rebase(state: CareState, deltaMs: number): CareState {
+  const moved = (instant: number | null) => (instant === null ? null : instant + deltaMs);
+  return {
+    ...state,
+    lastUpdatedAt: state.lastUpdatedAt + deltaMs,
+    sadSince: moved(state.sadSince),
+    lastWarmedAt: moved(state.lastWarmedAt),
+  };
 }
 
 /** Filled segments of each meter. */
-export function metersOf(_state: CareState, _care: CareRules): Stats {
-  throw new Error('not implemented');
+export function metersOf(state: CareState, care: CareRules): Stats {
+  return {
+    food: meterOf(state.food, care),
+    hygiene: meterOf(state.hygiene, care),
+    happiness: meterOf(state.happiness, care),
+    energy: meterOf(state.energy, care),
+  };
 }
 
 /** `{type}:{carogotchiId}:{occurredAt}`, the id of the transition in the Activity (AD-3). */
-export function transitionId(_carogotchiId: string, _transition: Transition): string {
-  throw new Error('not implemented');
+export function transitionId(carogotchiId: string, transition: Transition): string {
+  return `${transition.type}:${carogotchiId}:${transition.occurredAt}`;
+}
+
+const clip = (value: number, care: CareRules) => Math.min(care.statMax, Math.max(0, value));
+
+const meterOf = (value: number, care: CareRules) => Math.ceil(value / care.segment);
+
+const lowStats = (state: CareState, care: CareRules) =>
+  STAT_NAMES.filter((stat) => state[stat] <= care.low);
+
+const isHatchReady = (state: CareState, species: SpeciesRules) =>
+  state.stage === 'egg' && state.warmth >= species.egg.warmthToHatch;
+
+const isEvolveReady = (state: CareState, species: SpeciesRules) =>
+  state.stage === 'baby' && state.growthMinutes >= species.stages.baby.minutesWellToEvolve;
+
+/** Points that each stat gains per minute; negative when it loses them. */
+function changePerMinute(state: CareState, species: SpeciesRules): Stats {
+  const { awake, asleep } = state.stage === 'adult' ? species.stages.adult : species.stages.baby;
+  const lost = state.asleep ? { ...asleep, energy: -asleep.energyGain } : awake;
+  return {
+    food: -lost.food,
+    hygiene: -lost.hygiene,
+    happiness: -lost.happiness,
+    energy: -lost.energy,
+  };
+}
+
+/** The first minute, from 1, in which the sleep or the wellbeing may change. */
+function minutesToNextChange(state: CareState, species: SpeciesRules, care: CareRules): number {
+  const change = changePerMinute(state, species);
+  const minutes = STAT_NAMES.map((stat) => minutesToCrossLow(state[stat], change[stat], care.low));
+
+  if (state.asleep) minutes.push(Math.ceil((care.statMax - state.energy) / change.energy));
+  if (state.wellbeing !== 'sick') {
+    const isSad = state.sadSince !== null;
+    // No rule leaves the stats and the wellbeing out of step. If they arrive so, minute 1 settles it.
+    if (isSad !== lowStats(state, care).length > 0) return 1;
+    if (state.sadSince !== null) {
+      const sickAt = state.sadSince + care.sickAfterSadMinutes * MINUTE;
+      minutes.push(Math.ceil((sickAt - state.lastUpdatedAt) / MINUTE));
+    }
+  }
+  return Math.max(1, Math.min(...minutes));
+}
+
+/** The first minute in which a stat becomes low or stops being low. */
+function minutesToCrossLow(value: number, change: number, low: number): number {
+  if (value > low && change < 0) return Math.ceil((value - low) / -change);
+  if (value <= low && change > 0) return Math.floor((low - value) / change) + 1;
+  return Number.POSITIVE_INFINITY;
+}
+
+/** Rates and growth of `minutes` minutes in which the sleep and the wellbeing stay as they are. */
+function passQuietMinutes(
+  state: CareState,
+  minutes: number,
+  species: SpeciesRules,
+  care: CareRules,
+): CareState {
+  const change = changePerMinute(state, species);
+  const next = { ...state, lastUpdatedAt: state.lastUpdatedAt + minutes * MINUTE };
+  for (const stat of STAT_NAMES) next[stat] = clip(state[stat] + change[stat] * minutes, care);
+  if (next.stage === 'baby' && next.wellbeing === 'well') next.growthMinutes += minutes;
+  return next;
+}
+
+/** The rule of one minute, in its order: rates, waking, wellbeing and growth. */
+function applyMinute(
+  state: CareState,
+  species: SpeciesRules,
+  care: CareRules,
+  transitions: Transition[],
+): CareState {
+  const change = changePerMinute(state, species);
+  const next = { ...state, lastUpdatedAt: state.lastUpdatedAt + MINUTE };
+  for (const stat of STAT_NAMES) next[stat] = clip(state[stat] + change[stat], care);
+
+  if (next.asleep && next.energy === care.statMax) next.asleep = false;
+
+  const occurredAt = next.lastUpdatedAt;
+  if (next.wellbeing !== 'sick') {
+    const stats = lowStats(next, care);
+    if (stats.length === 0) {
+      next.wellbeing = 'well';
+      next.sadSince = null;
+    } else if (next.sadSince === null) {
+      next.wellbeing = 'sad';
+      next.sadSince = occurredAt;
+      transitions.push({ type: 'carogotchi.became_sad', occurredAt, stats });
+    } else if (occurredAt - next.sadSince >= care.sickAfterSadMinutes * MINUTE) {
+      next.wellbeing = 'sick';
+      next.sadSince = null;
+      transitions.push({ type: 'carogotchi.became_sick', occurredAt });
+    }
+  }
+
+  if (next.stage === 'baby' && next.wellbeing === 'well') next.growthMinutes += 1;
+  return next;
+}
+
+/** The wellbeing after an accepted action. Only `heal` takes a Carogotchi out of `sick`. */
+function settled(state: CareState, care: CareRules): CareResult {
+  if (state.wellbeing === 'sick') return { ok: true, state, transitions: [] };
+  const stats = lowStats(state, care);
+  if (stats.length === 0) {
+    return { ok: true, state: { ...state, wellbeing: 'well', sadSince: null }, transitions: [] };
+  }
+  if (state.sadSince !== null) return { ok: true, state, transitions: [] };
+  const occurredAt = state.lastUpdatedAt;
+  return {
+    ok: true,
+    state: { ...state, wellbeing: 'sad', sadSince: occurredAt },
+    transitions: [{ type: 'carogotchi.became_sad', occurredAt, stats }],
+  };
+}
+
+const RAISED_STAT = {
+  feed: 'food',
+  clean: 'hygiene',
+  play: 'happiness',
+  sleep: 'energy',
+} as const satisfies Partial<Record<CareAction, StatName>>;
+
+/** The first reason to refuse an action, in the order of `CareRefusal`, or null if it is accepted. */
+function refusalOf(
+  state: CareState,
+  action: CareAction,
+  now: number,
+  species: SpeciesRules,
+  care: CareRules,
+): CareRefusal | null {
+  if (action === 'warm') {
+    if (state.stage !== 'egg') return 'not_egg';
+    if (state.warmth >= species.egg.warmthToHatch) return 'not_needed';
+    return isCooling(state, now, species) ? 'cooling' : null;
+  }
+  if (state.stage === 'egg') return 'egg';
+  if (action === 'heal') return state.wellbeing === 'sick' ? null : 'not_sick';
+  if (action === 'wake') return state.asleep ? null : 'awake';
+  if (state.asleep) return 'asleep';
+  if (action === 'play' && state.wellbeing === 'sick') return 'sick';
+  if (meterOf(state[RAISED_STAT[action]], care) >= meterOf(care.statMax, care)) return 'not_needed';
+  if (action === 'play' && state.energy - care.actions.play.energyCost <= care.low) {
+    return 'too_tired';
+  }
+  return null;
+}
+
+function isCooling(state: CareState, now: number, species: SpeciesRules): boolean {
+  const interval = species.egg.warmIntervalMinutes * MINUTE;
+  // Without an interval there is no wait, even if `now` is before the last time.
+  return interval > 0 && state.lastWarmedAt !== null && now - state.lastWarmedAt < interval;
 }
