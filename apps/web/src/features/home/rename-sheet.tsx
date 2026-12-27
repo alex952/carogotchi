@@ -1,14 +1,12 @@
 import type { CarogotchiResponse, CarogotchiView } from '@caromagotchi/contracts/carogotchi';
-import { displayNameSchema } from '@caromagotchi/contracts/clan';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { Button } from '../../app/button';
-import { NameForm } from '../../app/name-form';
-import { DailyLimitToast, ErrorCard, FailureToast, RetryButton } from '../../app/notice';
 import { useAction } from '../../app/use-action';
 import { useHold } from '../../app/use-hold';
 import { useKeptFocus } from '../../app/use-kept-focus';
 import { renameCarogotchi } from './home-api';
+import { type NameRefusal, PetNameForm } from './pet-name-form';
 
 /** A live region under a modal dialog is not there for a screen reader until a moment after. */
 const SETTLE_MS = 100;
@@ -49,7 +47,7 @@ export function RenameSheet({
   onRefused,
 }: RenameSheetProps) {
   const action = useAction({ givesUp: true });
-  const [refusal, setRefusal] = useState<'name' | 'limit'>();
+  const [refusal, setRefusal] = useState<NameRefusal>();
   const [answer, setAnswer] = useState<CarogotchiResponse>();
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef(document.activeElement);
@@ -133,32 +131,16 @@ export function RenameSheet({
           Cerrar
         </Button>
       </div>
-      <NameForm
-        label="Nombre"
-        schema={displayNameSchema}
+      <PetNameForm
         initial={pet.name ?? ''}
         submitLabel="Guardar"
+        action={action}
         disabled={busy}
-        nameRefused={refusal === 'name'}
-        notice={
-          busy ? (
-            <p>Un momento…</p>
-          ) : action.failed ? (
-            <FailureToast error={action.error} />
-          ) : refusal === 'name' ? (
-            <ErrorCard>Ese nombre no vale</ErrorCard>
-          ) : (
-            refusal === 'limit' && <DailyLimitToast />
-          )
-        }
-        onEdit={() => {
-          action.dismiss();
-          setRefusal(undefined);
-        }}
+        waiting={busy}
+        refusal={refusal}
+        onEdit={() => setRefusal(undefined)}
         onSubmit={save}
-      >
-        {action.failed && <RetryButton onRetry={action.retry} />}
-      </NameForm>
+      />
     </dialog>
   );
 }

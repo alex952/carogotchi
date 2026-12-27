@@ -1,20 +1,18 @@
 import type { CarogotchiResponse, CarogotchiView } from '@caromagotchi/contracts/carogotchi';
-import { displayNameSchema } from '@caromagotchi/contracts/clan';
 import { validationFailedDetailsSchema } from '@caromagotchi/contracts/errors';
 import { useState } from 'preact/hooks';
 import { ApiError, isApiError } from '../../app/api-client';
 import { BackRow } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
-import { NameForm } from '../../app/name-form';
-import { DailyLimitToast, ErrorCard, FailureToast, RetryButton } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
 import { useFrames } from '../../app/use-frames';
 import { useHold } from '../../app/use-hold';
 import { hatch } from './home-api';
+import { type NameRefusal, PetNameForm } from './pet-name-form';
 import { eggText, ProvisionalPet, petText } from './provisional-pet';
 
-export interface HatchScreenProps {
+interface HatchScreenProps {
   /** The egg, with `hatchReady`. */
   readonly egg: CarogotchiView;
   /** Whether the answer of the server is on its way: nothing moves until it comes. */
@@ -63,7 +61,7 @@ export function HatchScreen({
   onClosed,
 }: HatchScreenProps) {
   const action = useAction({ givesUp: true });
-  const [refusal, setRefusal] = useState<'name' | 'limit'>();
+  const [refusal, setRefusal] = useState<NameRefusal>();
   /** The confirmed birth, while it is shown. */
   const [born, setBorn] = useState<{
     readonly answer: CarogotchiResponse;
@@ -109,31 +107,15 @@ export function HatchScreen({
           }
         />
       </div>
-      <NameForm
-        label="Nombre"
-        schema={displayNameSchema}
+      <PetNameForm
         submitLabel="Listo"
+        action={action}
         disabled={busy}
-        nameRefused={refusal === 'name'}
-        notice={
-          action.busy ? (
-            <p>Un momento…</p>
-          ) : action.failed ? (
-            <FailureToast error={action.error} />
-          ) : refusal === 'name' ? (
-            <ErrorCard>Ese nombre no vale</ErrorCard>
-          ) : (
-            refusal === 'limit' && <DailyLimitToast />
-          )
-        }
-        onEdit={() => {
-          action.dismiss();
-          setRefusal(undefined);
-        }}
+        waiting={action.busy}
+        refusal={refusal}
+        onEdit={() => setRefusal(undefined)}
         onSubmit={submit}
-      >
-        {action.failed && <RetryButton onRetry={action.retry} />}
-      </NameForm>
+      />
     </Screen>
   );
 }

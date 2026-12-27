@@ -12,7 +12,12 @@ export interface Scene {
 }
 
 /** The action that raises each stat. */
-const RAISES = { food: 'feed', hygiene: 'clean', happiness: 'play', energy: 'sleep' } as const;
+export const RAISES = {
+  food: 'feed',
+  hygiene: 'clean',
+  happiness: 'play',
+  energy: 'sleep',
+} as const;
 
 /** A meter with 1 segment or none. */
 export const isLow = (segments: number): boolean => segments <= 1;
