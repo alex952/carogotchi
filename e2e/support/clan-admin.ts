@@ -1,9 +1,9 @@
 /**
  * Steps of the browser tests of slice B of story 1.2: administration of the clan.
  *
- * ASSUMED, because no document draws Clan (administración): the name and the controls of a Family
- * sit together in one list item, section or screen of their own, and so do the name and the role
- * button of a Member. What is not there yet is opened by tapping the name.
+ * Rulings 1.2, «Accepted from the slice B implementation»: the code and session buttons of a Family
+ * are always visible, and tapping its name unfolds its Members. ASSUMED, because no document draws
+ * the screen: a Family is one list item, and so is a Member inside it.
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { button, headingOne, meButton, openMe } from './families';
@@ -11,8 +11,6 @@ import { LABELS } from './labels';
 
 /** A complete Family code, as it is shown once. */
 export const CODE = /[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}/;
-
-const BLOCKS = 'li, tr, section, article, details, [role="group"], [role="region"], main, body';
 
 const exact = (scope: Page | Locator, name: string) =>
   scope.getByRole('button', { name, exact: true });
@@ -25,29 +23,36 @@ export async function openClan(page: Page, clanName: string) {
   await expect(headingOne(page, clanName)).toBeVisible();
 }
 
-/** The innermost block that holds the text and one of those buttons. */
-const blockOf = (page: Page, text: string, buttons: RegExp) =>
+/** The innermost list item with that text and one of those buttons. */
+const itemOf = (page: Page, text: string, buttons: RegExp) =>
   page
-    .locator(BLOCKS)
+    .getByRole('listitem')
     .filter({ has: page.getByText(text, { exact: true }) })
     .filter({ has: page.getByRole('button', { name: buttons }) })
     .last();
 
-async function open(page: Page, text: string, buttons: RegExp): Promise<Locator> {
-  const block = blockOf(page, text, buttons);
-  const label = page.getByText(text, { exact: true }).first();
-  await expect(block.or(label).first()).toBeVisible();
-  if ((await block.count()) === 0) await label.click();
-  await expect(block, `the controls of «${text}»`).toBeVisible();
-  return block;
+/** The item of a Family, whose code and session buttons are there before anything is tapped. */
+export async function findFamily(page: Page, name: string): Promise<Locator> {
+  const item = itemOf(page, name, /^(Emitir código|Emitir otro)$/);
+  await expect(exact(item, name)).toBeVisible();
+  await expect(exact(item, LABELS.closeSessions)).toBeVisible();
+  return item;
 }
 
-export const openFamily = (page: Page, name: string) =>
-  open(page, name, /^(Emitir código|Emitir otro|Cerrar sesiones)$/);
+/** Taps the name of a Family, which unfolds its Members. */
+export async function unfoldMembers(page: Page, family: string): Promise<Locator> {
+  const item = await findFamily(page, family);
+  await exact(item, family).click();
+  await expect(exact(item, family)).toHaveAttribute('aria-expanded', 'true');
+  return item;
+}
 
-/** The row of a Member, once their Family is open. */
-export const openMember = (page: Page, name: string) =>
-  open(page, name, /^(Hacer|Quitar) administrador$/);
+/** The row of a Member who can be named or dismissed, once their Family is unfolded. */
+export async function findMember(page: Page, name: string): Promise<Locator> {
+  const row = itemOf(page, name, /^(Hacer|Quitar) administrador$/);
+  await expect(row, `the row of «${name}»`).toBeVisible();
+  return row;
+}
 
 export const dialog = (page: Page) => page.getByRole('dialog').or(page.getByRole('alertdialog'));
 

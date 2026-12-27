@@ -248,7 +248,7 @@ Where this section differs from the sections above, it holds: the rulings of the
 | E01-REQ-43            | `admin-families` (replace, passes stay), `admin-races`                           | «Emitir otro» asks and keeps the devices                                   |
 | E01-REQ-44            | `admin-families` (annul, passes), `admin-races` (redeem, enter, create)          | Devices go back to the code screen                                         |
 | E01-REQ-46            | `admin-families` (close sessions)                                                | «Cerrar sesiones» asks, Members go to the PIN                              |
-| E01-REQ-53            | `admin-members`, `admin-authorisation`, `admin-races`                            | Name and dismiss, role told by more than colour                            |
+| E01-REQ-53            | `admin-members`, `admin-authorisation`, `admin-races`                            | Name and dismiss, the name of each role                                    |
 | E01-REQ-62, 102       | `admin-authorisation` (10 minutes, then `me.verifyPin`)                          | Prompt, right and wrong PIN, «Atrás», fifth failure                        |
 | E01-REQ-93            | `admin-authorisation`, `unimplemented-routes`, `entry/all-routes`                | –                                                                          |
 | E01-REQ-101           | –                                                                                | «Anular» dialog with the safe button focused                               |
@@ -262,15 +262,23 @@ Where this section differs from the sections above, it holds: the rulings of the
 
 The rescue with `issueFamilyCode` records `clan_admin_pin_reset` and `family_code_issued`, both without a pass: `pin-session/security-log.test.ts` changed for it.
 
+### Settled at the convergence
+
+By «Accepted from the slice B implementation» of the rulings of the build, and tested in `clan-admin.spec`:
+
+- The fifth wrong PIN on the prompt to administer goes to «Elegir perfil» and nowhere else. A session that expired on the prompt goes to the PIN of the same profile and, from there, back to Clan (administración).
+- The roles read «Miembro», «Administrador de Familia» and «Administrador del Clan».
+- Tapping the name of a Family unfolds its Members. Its code and session buttons are always visible.
+- `state_changed` (a code already annulled, a role already changed) shows «Hecho», and the lists are read again.
+- «Hecho» follows «Copiar».
+
 ### Assumed by the browser tests
 
-No document draws Clan (administración). `e2e/support/clan-admin.ts` expects the name and the controls of a Family in one list item, section or screen of their own, and the name and the role button of a Member likewise; what is not on screen is opened by tapping the name. A dialog has exactly two buttons. «Hecho» follows «Anular», «Cerrar sesiones», «Hacer administrador» and «Quitar administrador».
+No document draws Clan (administración). `e2e/support/clan-admin.ts` expects a Family to be one list item with its name and controls, and a Member another inside it. A dialog has exactly two buttons. «Hecho» follows «Anular», «Cerrar sesiones», «Hacer administrador» and «Quitar administrador».
 
 ### Open in slice B
 
-- **Fifth wrong PIN on the prompt to administer.** The rulings say «Elegir perfil»; the screens table above and «Sesión caducada» of `EXPERIENCE.md` give the PIN of the same profile. The test accepts both.
 - **Confirmations.** `EXPERIENCE.md`, «Acción destructiva», names only annulling among the actions of this story. The tests follow the rulings: also «Emitir otro», «Cerrar sesiones» and «Quitar administrador».
-- How each role is said. The test only asks that the two read differently.
 - Whether the clan admin's own row offers a role button (the server answers `forbidden`). Not asserted.
 - Where «Atrás» leads from the code shown once. Only that the code is gone.
-- What a screen says on `state_changed` (a code already annulled, a role already changed) or `conflict`, and what it shows when the answer to «Crear» or «Emitir» is lost. Not tested.
+- What a screen says on `conflict`, and what it shows when the answer to «Crear» or «Emitir» is lost. Not tested.

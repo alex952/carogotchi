@@ -237,4 +237,22 @@ describe('nothing personal in any log (AD-16)', () => {
     for (const secret of secrets.filter((s) => s !== PIN)) expect(text).not.toContain(secret);
     expect(text).not.toMatch(new RegExp(`(^|["\\s=:])${PIN}($|["\\s,}])`, 'm'));
   });
+
+  it('E01-REQ-146: neither the code nor the temporary PIN of a rescue reaches the console', async () => {
+    const output = captureConsole();
+    await asClanAdmin();
+
+    const rescue = await expectOk(
+      await resetClanAdmin(newBrowser(), { issueFamilyCode: true }),
+      resetClanAdminResponseSchema,
+    );
+
+    const code = String(rescue.familyCode);
+    expect(output.text()).not.toContain(code);
+    expect(output.text()).not.toContain(code.replace('-', ''));
+    // As above: digits count only as a whole value.
+    expect(output.text()).not.toMatch(
+      new RegExp(`(^|["\\s=:])${rescue.temporaryPin}($|["\\s,}])`, 'm'),
+    );
+  });
 });
