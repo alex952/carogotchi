@@ -10,7 +10,7 @@ import { AdminClanScreen } from '../admin-clan/admin-clan-screen';
 import { ConfirmPinScreen } from '../me/confirm-pin-screen';
 import { changePin } from '../me/me-api';
 import { MeScreen } from '../me/me-screen';
-import { isSessionConfirmed } from './browser-session';
+import { isSessionConfirmed, onSessionChanged } from './browser-session';
 import { ChoosePinScreen } from './choose-pin-screen';
 import { CodeScreen } from './code-screen';
 import {
@@ -102,6 +102,8 @@ export function Entry() {
   >({ attempt: 0, failed: false });
   /** An action is on its way: leaving now would not stop it. */
   const held = useRef(false);
+  /** Somebody came back, or changed the session, while an action was on its way. */
+  const unchecked = useRef(false);
   /**
    * A login or a new profile left and nobody refused it: this browser may have its session without
    * knowing.
@@ -109,28 +111,24 @@ export function Entry() {
   const unsettled = useRef(false);
   /** The name of a new profile whose answer was lost: there may be a profile with it. */
   const lostName = useRef<string | undefined>(undefined);
-  /** Closes what covers the step, such as a question: back does that before it moves. */
-  const closeCover = useRef<(() => void) | undefined>(undefined);
-  const cover = useCallback((close: (() => void) | undefined) => {
-    closeCover.current = close;
-  }, []);
 
   const mayMove = (from: Step, to: Step): boolean => {
-    if (loading || held.current) return false;
-    if (closeCover.current) {
-      closeCover.current();
-      return false;
-    }
     if (unsettled.current && !NEW_PROFILE.includes(to.name)) {
       abandonLogin();
       return false;
     }
+    // The way in is the current PIN, each time.
+    if (to.name === 'change-pin-new' && from.name !== 'change-pin-new') return false;
     // Choosing a PIN cannot be skipped. Casa needs no rule: it is always the first step.
     return from.name !== 'choose-pin' || to.name === 'choose-pin';
   };
-  const { step, push, replace, reset, rewind, revise, trail, back } = useSteps<Step>(
+  const { step, push, replace, reset, rewind, revise, trail, cover, back } = useSteps<Step>(
     { name: 'code' },
-    mayMove,
+    {
+      isHeld: () => !!loading || held.current,
+      mayMove,
+      isSecret: ({ name }) => name === 'change-pin-new',
+    },
   );
 
   /** Who last had a session here. In memory only: after a reload the person chooses again. */
@@ -203,20 +201,36 @@ export function Entry() {
   }, [online, failed, load]);
 
   /** The screen of a session can be left open for days: it is checked when somebody comes back. */
-  useReturn(async () => {
-    if (loading || held.current || !('me' in step)) return;
+  const checkWho = async () => {
+    if (held.current) {
+      unchecked.current = true;
+      return;
+    }
+    if (loading) return;
+    // Left at a PIN because another tab closed the session, which may have opened one since.
+    const isLeft = step.name === 'pin' && !!origin.current && !isSessionConfirmed();
+    if (!('me' in step) && !isLeft) return;
     const attempt = attempts.current;
-    const shown = step.me.id;
+    const shown = 'me' in step ? step.me.id : undefined;
     let now: Me;
     try {
       now = await checkSession();
     } catch (error) {
-      if (isApiError(error, 'unauthenticated') && attempt === attempts.current) closed(error);
+      if (isLeft || attempt !== attempts.current) return;
+      if (isApiError(error, 'unauthenticated')) closed(error);
       return;
     }
     // Another tab entered with another profile: what this one sent would change that profile.
-    if (now.id !== shown && attempt === attempts.current) load({ find: findStart, show: reset });
-  });
+    if (now.id !== shown && attempt === attempts.current) startAgain();
+  };
+  useReturn(checkWho);
+
+  const latestCheck = useRef(checkWho);
+  latestCheck.current = checkWho;
+  // Two windows side by side: this one is told, because it is never hidden.
+  useEffect(() => onSessionChanged(() => latestCheck.current()), []);
+
+  const startAgain = () => load({ find: findStart, show: reset });
 
   /** `error` is the answer that says that the session is over. */
   const closed = (error: unknown) =>
@@ -284,10 +298,15 @@ export function Entry() {
 
   const hold = useCallback((busy: boolean) => {
     held.current = busy;
+    if (busy || !unchecked.current) return;
+    unchecked.current = false;
+    // Once the answer has moved this screen where it had to.
+    setTimeout(() => latestCheck.current());
   }, []);
 
-  /** Every step of the session shows the new data. */
-  const update = (me: Me) => revise((past) => ('me' in past ? { ...past, me } : past));
+  /** Every step of that person shows the new data. By now the session can be of another one. */
+  const update = (me: Me) =>
+    revise((past) => ('me' in past && past.me.id === me.id ? { ...past, me } : past));
 
   const toProfiles = () =>
     unsettled.current ? abandonLogin() : load({ find: findProfiles, show: reset });
@@ -396,6 +415,7 @@ export function Entry() {
           onChangePin={() => push({ name: 'change-pin', me: step.me })}
           onAdminClan={() => push({ name: 'admin-clan', me: step.me })}
           onLeft={toProfiles}
+          onSomebodyElse={startAgain}
           onClosed={closed}
         />
       );

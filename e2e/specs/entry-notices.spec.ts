@@ -395,11 +395,16 @@ test.describe('the line of an expired session', () => {
       const other = await page.context().newPage();
       await other.goto('/');
       await expect(home(other)).toBeVisible();
+      // This tab hears of the change and cannot find out whose session it is now. When it can, it
+      // follows the other one (story 1.2).
+      await page.route('**/api/me', (route) => route.abort());
       await signOut(other);
       await profile(other, NEIGHBOUR.name).click();
       await typePin(other, NEIGHBOUR.pin);
       await expect(home(other)).toBeVisible();
       expireNeighbourSessions();
+      await expect(home(page)).toBeVisible();
+      await page.unroute('**/api/me');
 
       await page.bringToFront();
       const checked = page.waitForResponse('**/api/me');

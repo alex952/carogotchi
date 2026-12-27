@@ -24,6 +24,8 @@ interface MeScreenProps {
   readonly onChangePin: () => void;
   /** To Clan (administración). Only the clan admin has the way there. */
   readonly onAdminClan: () => void;
+  /** The session is of another profile: another window entered with it. */
+  readonly onSomebodyElse: () => void;
   /** «Salir» closed the session. */
   readonly onLeft: () => void;
   /** The session is over. */
@@ -38,6 +40,7 @@ export function MeScreen({
   onUpdated,
   onChangePin,
   onAdminClan,
+  onSomebodyElse,
   onLeft,
   onClosed,
 }: MeScreenProps) {
@@ -54,10 +57,14 @@ export function MeScreen({
     dismiss();
   };
 
-  const save = async (draft: ProfileDraft) => {
+  const save = async (draft: ProfileDraft, signal: AbortSignal) => {
     try {
-      onUpdated(await updateProfile(draft));
+      const saved = await updateProfile(draft);
+      if (saved.id === me.id) onUpdated(saved);
+      else if (!signal.aborted) return onSomebodyElse();
     } catch (refusal) {
+      // Who left does not wait for it, and somebody else may be here.
+      if (signal.aborted) return;
       if (isApiError(refusal, 'unauthenticated')) return onClosed(refusal);
       if (isApiError(refusal, 'name_taken')) return setResult('name_taken');
       if (isApiError(refusal, 'validation_failed')) return setResult('validation_failed');
@@ -103,7 +110,7 @@ export function MeScreen({
         nameRefused={result === 'name_taken' || result === 'validation_failed'}
         notice={message()}
         onEdit={forget}
-        onSubmit={(draft) => run(() => save(draft))}
+        onSubmit={(draft) => run((signal) => save(draft, signal))}
       />
       {(failed || slow) && <RetryButton onRetry={retry} />}
       <Button disabled={busy} onClick={onChangePin}>

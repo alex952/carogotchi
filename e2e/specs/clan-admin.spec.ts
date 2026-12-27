@@ -53,6 +53,7 @@ import {
   button,
   enter,
   expectDisplayFont,
+  expectFocusSomewhere,
   expectNumericFigures,
   expectStill,
   expectUncut,
@@ -473,6 +474,161 @@ test.describe('Clan (administración)', () => {
     await expect(notice(page, LABELS.done)).toBeVisible();
     await expect(family.getByRole('button', { name: LABELS.issueCode, exact: true })).toBeVisible();
     await expect(family.getByText(LABELS.codeActive)).toHaveCount(0);
+  });
+});
+
+/** The name of the Family of the clan admin. */
+const ownFamily = () =>
+  String(
+    localRow(
+      "SELECT families.name FROM families JOIN members ON members.family_id = families.id WHERE members.role = 'clan_admin'",
+    )?.name,
+  );
+
+test.describe('what the questions say, and where the focus goes', () => {
+  test('E01-REQ-101: the questions about their own Family warn the clan admin', async ({
+    page,
+  }) => {
+    await atClan(page);
+    const own = await findFamily(page, ownFamily());
+    const other = await findFamily(page, FAMILY.name);
+    for (const [trigger, warning] of [
+      [LABELS.annulCode, LABELS.ownCodeWarning],
+      [LABELS.issueAnotherCode, LABELS.ownCodeWarning],
+      [LABELS.closeSessions, LABELS.ownSessionsWarning],
+    ] as const) {
+      await own.getByRole('button', { name: trigger, exact: true }).click();
+      await expect(dialog(page)).toContainText(warning);
+      await dialogButton(page, LABELS.no).click();
+      await other.getByRole('button', { name: trigger, exact: true }).click();
+      await expect(dialog(page)).toBeVisible();
+      await expect(dialog(page)).not.toContainText('Es tu familia');
+      await dialogButton(page, LABELS.no).click();
+    }
+  });
+
+  test('E01-REQ-96, E01-REQ-44: after «Anular» goes away, the focus is on the name of its Family', async ({
+    page,
+  }) => {
+    await atClan(page);
+    const family = await findFamily(page, FAMILY.name);
+    await family.getByRole('button', { name: LABELS.annulCode, exact: true }).click();
+    await dialogButton(page, LABELS.annulCode).click();
+    await expect(family.getByRole('button', { name: LABELS.issueCode })).toBeVisible();
+
+    await expect(family.getByRole('button', { name: FAMILY.name, exact: true })).toBeFocused();
+  });
+
+  test('E01-REQ-96, E01-REQ-42: after «Reintentar» goes away, the focus is on what the answer says', async ({
+    page,
+  }) => {
+    await atClan(page);
+    await page.route(`**${FAMILIES}`, (route) => route.abort(), { times: 1 });
+    await createFamily(page, FAMILY.name);
+    await page.getByRole('button', { name: LABELS.retry }).click();
+    await expect(notice(page, LABELS.familyTaken)).toBeVisible();
+    await expect(page.getByRole('button', { name: LABELS.retry })).toHaveCount(0);
+
+    await expectFocusSomewhere(page);
+    const focused = await page.evaluate(() => document.activeElement?.textContent);
+    expect(focused).toContain(LABELS.familyTaken);
+  });
+
+  test('E01-REQ-101, E01-REQ-96: at 320 px with text at 200 % a question opens at its start, and all of it is in reach', async ({
+    page,
+  }) => {
+    await atClan(page);
+    await page.setViewportSize({ width: 320, height: 640 });
+    await doubleTextSize(page);
+    const own = await findFamily(page, ownFamily());
+    await own.getByRole('button', { name: LABELS.annulCode, exact: true }).click();
+    const safe = dialogButton(page, LABELS.no);
+    await expect(safe).toBeFocused();
+
+    const start = await dialog(page).evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const text = element.querySelector('p')?.getBoundingClientRect();
+      return { above: box.top >= 0, first: (text?.top ?? -1) >= box.top, at: element.scrollTop };
+    });
+    expect(start).toEqual({ above: true, first: true, at: 0 });
+
+    await dialog(page).evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await expect(safe).toBeInViewport({ ratio: 1 });
+    await expect(dialogButton(page, LABELS.annulCode)).toBeInViewport({ ratio: 1 });
+  });
+
+  test('E01-REQ-167: at 320 px with text at 200 % a short name breaks between its words only', async ({
+    page,
+  }) => {
+    addFamily('Los Nogales', '5555NVGA55');
+    try {
+      await atClan(page);
+      await page.setViewportSize({ width: 320, height: 640 });
+      await doubleTextSize(page);
+      await findFamily(page, 'Los Nogales');
+      const lines = await page.getByText('Los Nogales', { exact: true }).evaluate((element) => {
+        const text = element.firstChild as Text;
+        return [...text.data.matchAll(/\S+/g)].map(({ 0: word, index }) => {
+          const range = document.createRange();
+          range.setStart(text, index);
+          range.setEnd(text, index + word.length);
+          return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+        });
+      });
+      expect(lines).toEqual([1, 1]);
+    } finally {
+      removeFamily('Los Nogales');
+    }
+  });
+
+  test('E01-REQ-46: «Hecho» goes away when another action starts', async ({ page }) => {
+    await atClan(page);
+    const family = await findFamily(page, FAMILY.name);
+    const close = async () => {
+      await family.getByRole('button', { name: LABELS.closeSessions, exact: true }).click();
+      await dialogButton(page, LABELS.close).click();
+      await expect(notice(page, LABELS.done)).toBeVisible();
+    };
+    await close();
+    await button(page, LABELS.createFamily).click();
+    await expect(notice(page, LABELS.done)).toHaveCount(0);
+
+    await close();
+    const own = await findFamily(page, ownFamily());
+    await own.getByRole('button', { name: LABELS.closeSessions, exact: true }).click();
+    await expect(notice(page, LABELS.done)).toHaveCount(0);
+    await dialogButton(page, LABELS.no).click();
+  });
+
+  test('E01-REQ-168, E01-REQ-56: a new name of the Clan answered late does not bring its administrator back', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    addNeighbour();
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/api/clan/rename', async (route) => {
+      const response = await route.fetch();
+      await released;
+      await route.fulfill({ response });
+    });
+    await atClan(page);
+    await renameClan(page, NEW_CLAN);
+    // Until then the screen waits for the answer.
+    await expect(page.getByRole('button', { name: LABELS.retry })).toBeVisible({ timeout: 15_000 });
+    await backButton(page).click();
+    await button(page, LABELS.signOut).click();
+    await enter(page, NEIGHBOUR.name, NEIGHBOUR.pin);
+
+    const answered = page.waitForResponse('**/api/clan/rename');
+    release();
+    await answered;
+    await page.waitForTimeout(200);
+
+    await expect(page.getByText(NEIGHBOUR.name, { exact: true })).toBeVisible();
+    await expect(page.getByText(credentials.adminName, { exact: true })).toHaveCount(0);
   });
 });
 

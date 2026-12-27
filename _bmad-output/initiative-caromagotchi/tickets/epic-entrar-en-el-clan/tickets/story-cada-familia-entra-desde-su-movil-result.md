@@ -2,9 +2,9 @@
 title: "Cada Familia entra desde su móvil"
 ticket: "2"
 status: blocked
-blocked_reason: "both slices converged; QA and independent review pending"
+blocked_reason: "fixes applied; simplify, doc drift and final gates pending"
 interactive: false
-review: "none"
+review: "independent"
 baseline_revision: "586bb1276b18be245f30d8f3bb6d2b4da53e0abd"
 ---
 
@@ -12,7 +12,7 @@ baseline_revision: "586bb1276b18be245f30d8f3bb6d2b4da53e0abd"
 
 Step 3b is built in two slices. **Slice A, entry and «Yo»** (17 requirements), has converged: every section up to «Slice B» is about it. **Slice B, administration** (E01-REQ-15, 37, 42 to 46, 53, 101, 102, 103, 133, 146 and 168), has converged too: see [Slice B](#slice-b--administration).
 
-Browser QA (phase 4) and the independent review (phase 5) of both slices are pending.
+Browser QA (phase 4) and an independent security review (phase 5) have read both slices. Their nine findings are fixed: see [Fixes after the review and QA](#fixes-after-the-review-and-qa).
 
 Contracts commit: `ca1a046`. Implementation of slice A: `b004f16`. Its acceptance tests: `2ea1cb9`. Merge: `c62c5d0`. The fixes of the convergence are the commit after it.
 
@@ -98,7 +98,6 @@ Also checked by hand in a browser: 320 px with text at 200 % without sideways sc
 - Two phones and a shared device, by a person.
 - Safari, and any phone on `preview`.
 - A screen reader.
-- Two windows side by side with different profiles: neither comes back into view, so the one behind does not notice.
 
 ## Human steps
 
@@ -135,8 +134,6 @@ Tests that are stricter than they came, all by the same section of the rulings: 
 
 **Mutations.** 99 changes to the API, one at a time, against the acceptance tests alone. 96 were caught at first. Two showed one gap, the code and the temporary PIN of a rescue in the console, which a new test in `admin-record.test` catches. The last one, logging the text of an error, changes no property: those texts hold no personal data. 12 changes to the web are all caught by `clan-admin.spec`.
 
-Not built: the line «Es tu familia. Saca un código nuevo antes de salir.» in the dialogs of the clan admin's own Family. It belongs to the fix phase and has no test yet.
-
 Left open, because no document decides it: what a screen says on `conflict`, what it shows when the answer to «Crear familia» or «Emitir código» is lost, whether the clan admin's own row offers a role button, and where «Atrás» leads from the code. No test asserts any of them.
 
 ### Proof of slice B
@@ -163,3 +160,29 @@ Rulings of slice B:
 - Ruling: the Members of a Family open under its name, as each Family does in «Clan» (`EXPERIENCE.md`, Component Patterns) – no document says how they are reached – one component.
 - Ruling: the roles are said with the names of the PRD, «Miembro», «Administrador de Familia» and «Administrador del Clan» – no document gives other words for the screen – one table in `family-card.tsx`.
 - Ruling: `state_changed` says «Hecho» and reads the lists again – what was asked for is already so, often because of a lost answer, and no document gives a sentence.
+
+## Fixes after the review and QA
+
+Each test was seen to fail with the web of `3bc5412` and passes with the fix. They are browser tests of `families.spec` (F) and `clan-admin.spec` (C).
+
+| # | Source | Finding | Fix | Test |
+|---|---|---|---|---|
+| 1 | Security review | Forward reopened «Elige un PIN nuevo» with the verified current PIN still in memory | Going back past a step that `isSecret` forgets it and all after it (`use-steps.ts`), and `mayMove` refuses to enter `change-pin-new` through the history (`entry.tsx`) | F «forward does not reopen the choice of a PIN…» |
+| 2 | Security review | A late answer to a save or a rename put its person back on the screens of whoever had entered since | `update` changes only the steps of the same id; a late refusal of a screen that was left does nothing (`entry.tsx`, `me-screen.tsx`) | F «a save answered late…», C «a new name of the Clan answered late…» |
+| 3 | QA | Of two windows side by side, the stale one saved its form over the other profile | A window checks its session when another one says that it changed, and when it gets the focus (`browser-session.ts`, `use-return.ts`, `entry.tsx`). If the check finds an action on its way, it waits for its end | F «a window left on «Yo»…», F «a window that gets the focus…» |
+| 4 | QA | The question of «Anular» said that the phones have to enter again, against AD-12 | New text, below | C ««Anular» says the consequence…» |
+| 5 | QA | Nothing warned the clan admin about their own Family | A second sentence in the three questions | C «the questions about their own Family…» |
+| 6 | QA | The focus fell to `body` when a control took itself away | `use-kept-focus.ts`, in every `Screen`: the focus goes to the nearest name of a Family or notice, and if there is none to the title | C «after «Anular» goes away…», C «after «Reintentar» goes away…» |
+| 7 | QA | With large text a question opened scrolled to its buttons | The safe button gets the focus without scrolling (`confirm-dialog.tsx`) | C «a question opens at its start…» |
+| 8 | QA | Back with «¿Entrar con otra familia?» open on the first screen left the page | On the first step, what covers the screen has a history entry of its own, which goes away with it (`cover` in `use-steps.ts`) | F «the back of the browser closes the question first…» |
+| 9 | QA | A short name broke inside a word; «Hecho» stayed when another action started | The sides of a Family card and of its name are in px and narrower; every action and every form that opens clears the message | C «a short name breaks between its words only», C ««Hecho» goes away…» |
+
+Texts: «¿Anular el código? Ya no servirá para entrar. Quien está dentro sigue hasta salir. Para echar a todos, usa «Cerrar sesiones».» In their own Family, «Anular» and «Emitir otro» add «Es tu familia. Saca un código nuevo antes de salir.» and «Cerrar sesiones» adds «Es tu familia. Tú también saldrás.» «¿Emitir otro código? El anterior deja de valer.» did not change: it speaks of the code only, and that is true.
+
+No other step holds a PIN: «Soy nuevo» keeps the name and the avatar, and the first writing of a new PIN and the prompt to administer live in their screen and go with it.
+
+Two tests about two tabs changed, because their first tab now follows the other one at once: `entry-notices.spec`, «absent when the session that expired is of another profile», and `families.spec`, «a tab that comes back into view shows the profile…». Both now keep the first tab from asking who is signed in until it comes back, so they still check what they did.
+
+Recorded as product questions and not changed: when «Soy nuevo» says that a name is taken, a lost answer on «Crear familia», codes nobody saw before a reload, and names such as «-» or «123».
+
+Gates after the fixes, 2026-12-27: `pnpm lint` and `pnpm typecheck` exit 0; `pnpm test` `packages/contracts` 133/133 and `apps/api` 1693/1693; `pnpm e2e` 408/408 and `pnpm e2e:preview` 408/408, each from an empty local D1 and again without emptying it.

@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { Icon } from './icon';
+import { FOCUS_HOME } from './use-kept-focus';
 import { useOnline } from './use-online';
 
 interface ButtonProps {
@@ -12,6 +13,8 @@ interface ButtonProps {
   readonly expanded?: boolean;
   /** The id of what tells this button from others with the same text. */
   readonly describedBy?: string;
+  /** Takes the focus of a control beside it that goes away. */
+  readonly focusHome?: boolean;
   /** Only for what changes nothing outside the screen. */
   readonly worksOffline?: boolean;
 }
@@ -28,6 +31,7 @@ export function Button({
   disabled = false,
   expanded,
   describedBy,
+  focusHome = false,
   worksOffline = false,
 }: ButtonProps) {
   const online = useOnline();
@@ -39,6 +43,7 @@ export function Button({
       aria-disabled={blocked}
       aria-expanded={expanded}
       aria-describedby={describedBy}
+      {...(focusHome && FOCUS_HOME)}
       onClick={() => {
         if (!blocked) onClick?.();
       }}

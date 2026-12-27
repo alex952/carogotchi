@@ -44,6 +44,9 @@ type Command = (signal: AbortSignal) => Promise<unknown>;
 /** Where the message of an action goes: a form, or the card of the Family with that id. */
 type Place = 'rename' | 'create' | { readonly familyId: string };
 
+const OWN_CODE = 'Es tu familia. Saca un código nuevo antes de salir.';
+const OWN_SESSIONS = 'Es tu familia. Tú también saldrás.';
+
 type Result = 'done' | 'taken' | 'invalid';
 
 /** What takes the place of the screen, which stays behind as it was. */
@@ -53,6 +56,7 @@ type Cover =
 
 interface Question {
   readonly text: ComponentChildren;
+  readonly warning?: string;
   readonly yes: string;
   readonly danger?: boolean;
   readonly onYes: () => void;
@@ -194,7 +198,8 @@ export function AdminClanScreen({
     });
 
   /** Acts only after a «yes». */
-  const ask = (asked: Omit<Question, 'onYes'>, onYes: () => void) =>
+  const ask = (asked: Omit<Question, 'onYes'>, onYes: () => void) => {
+    forget();
     setQuestion({
       ...asked,
       onYes: () => {
@@ -202,6 +207,7 @@ export function AdminClanScreen({
         onYes();
       },
     });
+  };
 
   const messageAt = (here: Place) => {
     const isHere =
@@ -240,7 +246,7 @@ export function AdminClanScreen({
             expanded={renaming}
             onClick={() => {
               setRenaming(!renaming);
-              if (place === 'rename') forget();
+              forget();
             }}
           >
             Cambiar nombre
@@ -265,7 +271,7 @@ export function AdminClanScreen({
             expanded={creating}
             onClick={() => {
               setCreating(!creating);
-              if (place === 'create') forget();
+              forget();
             }}
           >
             Crear familia
@@ -295,6 +301,7 @@ export function AdminClanScreen({
             {families?.map((family) => {
               const here = { familyId: family.id };
               const message = messageAt(here);
+              const isOwn = family.id === me.family.id;
               return (
                 <FamilyCard
                   key={family.id}
@@ -314,6 +321,7 @@ export function AdminClanScreen({
                       ? ask(
                           {
                             text: '¿Emitir otro código? El anterior deja de valer.',
+                            warning: isOwn ? OWN_CODE : undefined,
                             yes: 'Emitir otro',
                           },
                           () => issue(family),
@@ -323,7 +331,8 @@ export function AdminClanScreen({
                   onAnnul={() =>
                     ask(
                       {
-                        text: '¿Anular el código? Los móviles de esta familia tendrán que entrar otra vez.',
+                        text: '¿Anular el código? Ya no servirá para entrar. Quien está dentro sigue hasta salir. Para echar a todos, usa «Cerrar sesiones».',
+                        warning: isOwn ? OWN_CODE : undefined,
                         yes: 'Anular',
                         danger: true,
                       },
@@ -335,11 +344,17 @@ export function AdminClanScreen({
                     )
                   }
                   onCloseSessions={() =>
-                    ask({ text: '¿Cerrar las sesiones de esta familia?', yes: 'Cerrar' }, () =>
-                      act(here, async () => {
-                        await closeFamilySessions(family.id);
-                        finish();
-                      }),
+                    ask(
+                      {
+                        text: '¿Cerrar las sesiones de esta familia?',
+                        warning: isOwn ? OWN_SESSIONS : undefined,
+                        yes: 'Cerrar',
+                      },
+                      () =>
+                        act(here, async () => {
+                          await closeFamilySessions(family.id);
+                          finish();
+                        }),
                     )
                   }
                   onRole={(member) => {
@@ -371,6 +386,7 @@ export function AdminClanScreen({
       {question && (
         <ConfirmDialog
           question={question.text}
+          warning={question.warning}
           yes={question.yes}
           danger={question.danger}
           onYes={question.onYes}

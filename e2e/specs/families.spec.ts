@@ -9,6 +9,7 @@ import {
   addFamily,
   addMembers,
   expireClanAdminSessions,
+  localSql,
   makeFamilyAdmin,
   removeFamily,
 } from '../support/database';
@@ -350,6 +351,33 @@ test.describe('«Otra familia»', () => {
     expect(sent).toEqual([]);
   });
 
+  test('E01-REQ-57: the back of the browser closes the question first, also on the first screen of the page', async ({
+    page,
+  }) => {
+    await reachProfiles(page);
+    // Now «Elegir perfil» is the first screen: another back leaves the page.
+    await page.reload();
+    await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
+    const question = page.getByText(LABELS.otherFamilyQuestion);
+    const left = () => page.evaluate(() => history.state?.depth ?? 0);
+
+    await button(page, LABELS.otherFamily).click();
+    await expect(question).toBeVisible();
+    await page.evaluate(() => history.back());
+    await expect(question).toHaveCount(0);
+    await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
+    await expect(button(page, LABELS.otherFamily)).toBeFocused();
+
+    // Closed in any other way, the question leaves nothing behind for back to undo.
+    await button(page, LABELS.otherFamily).click();
+    await button(page, LABELS.no).click();
+    await expect(question).toHaveCount(0);
+    await expect.poll(left).toBe(0);
+    await page.evaluate(() => history.forward());
+    await expect(question).toHaveCount(0);
+    await expect.poll(left).toBe(0);
+  });
+
   test('E01-REQ-57, E01-REQ-149, E01-REQ-150: «Sí» returns to the code screen and the list is gone', async ({
     page,
   }) => {
@@ -597,16 +625,118 @@ test.describe('«Yo»', () => {
     await onMe(page);
     const other = await page.context().newPage();
     await other.goto('/');
+    await expect(home(other)).toBeVisible();
+    // Without connection it cannot follow the other tab at once: it does when somebody comes back.
+    await page.route('**/api/me', (route) => route.abort());
     await signOut(other);
     await join(other, 'Elsa', NEW_PIN);
     await expect(nameField(page), 'the first tab still shows the other person').toHaveValue('Dora');
 
+    await page.unroute('**/api/me');
     await comeBackToTheApp(page);
 
     await expect(page.getByText('Elsa', { exact: true })).toBeVisible();
     await expect(home(page)).toBeVisible();
     await openMe(page);
     await expect(nameField(page)).toHaveValue('Elsa');
+  });
+
+  test('E01-REQ-59: forward does not reopen the choice of a PIN with the current one still in memory', async ({
+    page,
+  }) => {
+    addMembers(FAMILY.name, ['Gala'], PIN);
+    const changes = posts(page, CHANGE);
+    await reachProfiles(page);
+    await enter(page, 'Gala', PIN);
+    await openMe(page);
+    await button(page, LABELS.changePin).click();
+    await typePin(page, PIN);
+    await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
+
+    for (const screen of [LABELS.writePin, LABELS.me, LABELS.home]) {
+      await page.evaluate(() => history.back());
+      await expect(headingOne(page, screen)).toBeVisible();
+    }
+    for (const screen of [LABELS.me, LABELS.writePin, LABELS.writePin]) {
+      await page.evaluate(() => history.forward());
+      await expect(headingOne(page, screen)).toBeVisible();
+      // A move that is refused is undone a moment later.
+      await page.waitForTimeout(200);
+      await expect(heading(page, LABELS.chooseNewPin)).toHaveCount(0);
+    }
+    expect(changes).toEqual([]);
+
+    // The current PIN is asked for again, and then the way is open.
+    await typePin(page, PIN);
+    await chooseTwice(page, NEW_PIN);
+    await expect(notice(page, LABELS.pinChanged)).toBeVisible();
+  });
+
+  test('E01-REQ-56, E01-REQ-58: a save answered late changes nothing for whoever entered since', async ({
+    page,
+  }) => {
+    addMembers(FAMILY.name, ['Gala', 'Hugo'], PIN);
+    let release = () => {};
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(`**${UPDATE}`, async (route) => {
+      const response = await route.fetch();
+      await released;
+      await route.fulfill({ response });
+    });
+    await reachProfiles(page);
+    await enter(page, 'Gala', PIN);
+    await openMe(page);
+    await nameField(page).fill('Galatea');
+    await button(page, LABELS.save).click();
+    await page.goBack();
+    await expect(home(page)).toBeVisible();
+    await signOut(page);
+    await enter(page, 'Hugo', PIN);
+
+    const answered = page.waitForResponse(`**${UPDATE}`);
+    release();
+    await answered;
+    await page.waitForTimeout(200);
+
+    await expect(page.getByText('Hugo', { exact: true })).toBeVisible();
+    await expect(page.getByText('Galatea')).toHaveCount(0);
+  });
+
+  test('E01-REQ-56, E01-REQ-58: a window left on «Yo» does not keep the form of a profile that left in another one', async ({
+    page,
+  }) => {
+    addMembers(FAMILY.name, ['Gala', 'Hugo'], PIN);
+    await reachProfiles(page);
+    await enter(page, 'Gala', PIN);
+    await openMe(page);
+    const saves = posts(page, UPDATE);
+
+    // Side by side: neither window is ever hidden, and the first one receives no event of its own.
+    const other = await page.context().newPage();
+    await other.goto('/');
+    await expect(home(other)).toBeVisible();
+    await signOut(other);
+    await enter(other, 'Hugo', PIN);
+
+    await expect(home(page)).toBeVisible();
+    await expect(page.getByText('Hugo', { exact: true })).toBeVisible();
+    expect(saves).toEqual([]);
+  });
+
+  test('E01-REQ-36: a window that gets the focus checks its session', async ({ page }) => {
+    addMembers(FAMILY.name, ['Gala'], PIN);
+    await reachProfiles(page);
+    await enter(page, 'Gala', PIN);
+    await openMe(page);
+    localSql(
+      "DELETE FROM sessions WHERE member_id IN (SELECT id FROM members WHERE display_name = 'Gala')",
+    );
+
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+    await expect(headingOne(page, LABELS.writePin)).toBeVisible();
   });
 
   test('E01-REQ-57: «Salir» closes the session and goes to «Elegir perfil»', async ({ page }) => {

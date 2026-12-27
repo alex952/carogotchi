@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { isApiError } from './api-client';
 import { Button } from './button';
 import { Icon } from './icon';
+import { FOCUS_HOME } from './use-kept-focus';
 import { useOnline } from './use-online';
 
 interface NoticeProps {
@@ -24,7 +25,7 @@ export function Notice({ children, reveal = false }: NoticeProps) {
     if (reveal) region.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }, [reveal, online]);
   return (
-    <div ref={region} class="notice" role="status">
+    <div ref={region} class="notice" role="status" tabIndex={-1} {...FOCUS_HOME}>
       {children}
     </div>
   );

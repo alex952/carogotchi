@@ -6,21 +6,34 @@ const depthHere = (): number => {
   return typeof depth === 'number' ? depth : 0;
 };
 
+interface StepRules<Step> {
+  /** Something is on its way: nothing moves, and what covers the step stays. */
+  readonly isHeld: () => boolean;
+  /** Decides on what the person does with the browser; a refused move is undone. */
+  readonly mayMove: (from: Step, to: Step) => boolean;
+  /** The step holds something that must not outlive it: going back past it forgets it. */
+  readonly isSecret: (step: Step) => boolean;
+}
+
 /**
  * Makes each step an entry of the browser history, so that back and forward move one step. What a
  * step shows lives in memory only, so a page that loads again has to call `reset`: it can be on a
  * deeper entry, whose steps are lost.
- * `mayMove` decides on what the person does with the browser; a refused move is undone.
  */
 export function useSteps<Step extends { readonly name: string }>(
   first: Step,
-  mayMove: (from: Step, to: Step) => boolean,
+  rules: StepRules<Step>,
 ) {
   const [step, setStep] = useState(first);
   const steps = useRef([first]);
   const depth = useRef(0);
-  const allowed = useRef(mayMove);
-  allowed.current = mayMove;
+  const latest = useRef(rules);
+  latest.current = rules;
+
+  /** Closes what covers the step, such as a question. */
+  const closeCover = useRef<(() => void) | undefined>(undefined);
+  /** The cover has an entry of its own, one deeper than the step. */
+  const coverEntry = useRef(false);
 
   // The browser moves later than it is asked to, so our own moves wait for each other.
   const moves = useRef(Promise.resolve());
@@ -58,12 +71,25 @@ export function useSteps<Step extends { readonly name: string }>(
         trip.current = undefined;
         return;
       }
-      if (to === depth.current) return;
+      const here = depth.current + (coverEntry.current ? 1 : 0);
+      if (to === here) return;
+      if (latest.current.isHeld()) return travel(here);
+      if (closeCover.current) {
+        // With an entry of its own the browser has already gone back; without it, nothing moves.
+        if (!coverEntry.current) travel(here);
+        else if (to !== depth.current) travel(depth.current);
+        coverEntry.current = false;
+        return closeCover.current();
+      }
       const from = steps.current[depth.current];
       const next = steps.current[to];
-      if (from === undefined || next === undefined || !allowed.current(from, next)) {
-        return travel(depth.current);
+      if (from === undefined || next === undefined || !latest.current.mayMove(from, next)) {
+        return travel(here);
       }
+      const secret = steps.current.findIndex(
+        (later, index) => index > to && latest.current.isSecret(later),
+      );
+      if (secret >= 0) steps.current = steps.current.slice(0, secret);
       depth.current = to;
       show(next);
     };
@@ -76,6 +102,7 @@ export function useSteps<Step extends { readonly name: string }>(
     (next: Step) => {
       steps.current = [next];
       depth.current = 0;
+      coverEntry.current = false;
       travel(0);
       show(next);
     },
@@ -125,10 +152,29 @@ export function useSteps<Step extends { readonly name: string }>(
   /** The steps that lead here, this one included. */
   const trail = useCallback((): readonly Step[] => steps.current.slice(0, depth.current + 1), []);
 
+  /**
+   * Says how to close what covers the step, or that nothing does any more. Back closes it before it
+   * moves. On the first step back would leave the page, so there the cover gets an entry to go back
+   * from.
+   */
+  const cover = useCallback(
+    (close: (() => void) | undefined) => {
+      closeCover.current = close;
+      if (close && depth.current === 0) {
+        coverEntry.current = true;
+        moves.current = moves.current.then(() => history.pushState({ depth: 1 }, ''));
+      } else if (!close && coverEntry.current) {
+        coverEntry.current = false;
+        travel(depth.current);
+      }
+    },
+    [travel],
+  );
+
   /** The same as the back of the browser. */
   const back = useCallback(() => {
     moves.current.then(() => history.back());
   }, []);
 
-  return { step, push, replace, reset, rewind, revise, trail, back };
+  return { step, push, replace, reset, rewind, revise, trail, cover, back };
 }
