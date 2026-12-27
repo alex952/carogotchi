@@ -1,0 +1,46 @@
+import {
+  type AdminFamily,
+  type AdminMember,
+  adminFamiliesResponseSchema,
+  adminMemberSchema,
+  type CreateFamilyRequest,
+  type CreateFamilyResponse,
+  createFamilyResponseSchema,
+  familyMembersResponseSchema,
+  type IssueFamilyCodeResponse,
+  issueFamilyCodeResponseSchema,
+  type RenameClanRequest,
+  type RenameClanResponse,
+  renameClanResponseSchema,
+  type SetRoleRequest,
+} from '@caromagotchi/contracts/clan';
+import { apiGet, apiPost } from '../../app/api-client';
+import { changeSession } from '../entry/browser-session';
+
+export const listFamilies = async (): Promise<AdminFamily[]> =>
+  adminFamiliesResponseSchema.parse(await apiGet('/api/admin/families')).families;
+
+export const createFamily = async (request: CreateFamilyRequest): Promise<CreateFamilyResponse> =>
+  createFamilyResponseSchema.parse(await apiPost('/api/families', request));
+
+export const issueFamilyCode = async (familyId: string): Promise<IssueFamilyCodeResponse> =>
+  issueFamilyCodeResponseSchema.parse(await apiPost(`/api/families/${familyId}/code/issue`, {}));
+
+export const annulFamilyCode = (familyId: string) =>
+  apiPost(`/api/families/${familyId}/code/annul`, {});
+
+/** Closes the session of this browser too when it is of that Family. */
+export const closeFamilySessions = (familyId: string) =>
+  changeSession(() => apiPost(`/api/families/${familyId}/sessions/close`, {}));
+
+export const listFamilyMembers = async (familyId: string): Promise<AdminMember[]> =>
+  familyMembersResponseSchema.parse(await apiGet(`/api/families/${familyId}/members`)).members;
+
+export const setMemberRole = async (
+  memberId: string,
+  request: SetRoleRequest,
+): Promise<AdminMember> =>
+  adminMemberSchema.parse(await apiPost(`/api/members/${memberId}/role`, request));
+
+export const renameClan = async (request: RenameClanRequest): Promise<RenameClanResponse> =>
+  renameClanResponseSchema.parse(await apiPost('/api/clan/rename', request));

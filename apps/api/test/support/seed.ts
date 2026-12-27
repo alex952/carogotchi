@@ -36,8 +36,9 @@ export const seedFamilyCode = async (
     ended_at: status === 'active' ? null : TEST_NOW,
   });
 
-interface MemberSeed {
+export interface MemberSeed {
   name?: string;
+  avatarId?: string;
   role?: 'member' | 'family_admin' | 'clan_admin';
   pin?: string;
   temporaryPin?: boolean;
@@ -57,7 +58,7 @@ export async function seedMember(familyId: string, seed: MemberSeed = {}) {
     family_id: familyId,
     display_name: name,
     display_name_key: name.toLowerCase(),
-    avatar_id: 'avatar-1',
+    avatar_id: seed.avatarId ?? 'avatar-1',
     role,
     status: retired ? 'retired' : 'active',
     pin_salt: retired ? null : salt,

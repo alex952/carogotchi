@@ -88,3 +88,67 @@ export const resetClanAdminResponseSchema = z.strictObject({
 });
 
 export type ResetClanAdminResponse = z.infer<typeof resetClanAdminResponseSchema>;
+
+/** What an administrator sees of an active Member. */
+export const adminMemberSchema = z.strictObject({
+  id: idSchema,
+  displayName: displayNameSchema,
+  avatarId: avatarIdSchema,
+  role: roleSchema,
+});
+
+export type AdminMember = z.infer<typeof adminMemberSchema>;
+
+/** What the clan admin sees of a Family. Its code is never here: only whether it has one. */
+export const adminFamilySchema = z.strictObject({
+  id: idSchema,
+  name: groupNameSchema,
+  hasActiveCode: z.boolean(),
+  activeMemberCount: z.int().min(0).max(12),
+});
+
+export type AdminFamily = z.infer<typeof adminFamilySchema>;
+
+/** `GET /api/admin/families` */
+export const adminFamiliesResponseSchema = z.strictObject({ families: z.array(adminFamilySchema) });
+
+export type AdminFamiliesResponse = z.infer<typeof adminFamiliesResponseSchema>;
+
+/** `GET /api/families/{id}/members` */
+export const familyMembersResponseSchema = z.strictObject({ members: z.array(adminMemberSchema) });
+
+export type FamilyMembersResponse = z.infer<typeof familyMembersResponseSchema>;
+
+/** `POST /api/families` */
+export const createFamilyRequestSchema = z.strictObject({ name: groupNameSchema });
+
+export type CreateFamilyRequest = z.infer<typeof createFamilyRequestSchema>;
+
+export const createFamilyResponseSchema = z.strictObject({
+  family: familyRefSchema,
+  familyCode: familyCodeSchema,
+});
+
+export type CreateFamilyResponse = z.infer<typeof createFamilyResponseSchema>;
+
+/** Answer of `POST /api/families/{id}/code/issue`: the only time that the code is seen. */
+export const issueFamilyCodeResponseSchema = z.strictObject({ familyCode: familyCodeSchema });
+
+export type IssueFamilyCodeResponse = z.infer<typeof issueFamilyCodeResponseSchema>;
+
+/** `POST /api/members/{id}/role`, answered with `adminMemberSchema`. Nobody becomes clan admin. */
+export const setRoleRequestSchema = z.strictObject({
+  role: roleSchema.extract(['member', 'family_admin']),
+});
+
+export type SetRoleRequest = z.infer<typeof setRoleRequestSchema>;
+
+/** `POST /api/clan/rename` */
+export const renameClanRequestSchema = z.strictObject({ clanName: groupNameSchema });
+
+export type RenameClanRequest = z.infer<typeof renameClanRequestSchema>;
+
+/** The name as stored. */
+export const renameClanResponseSchema = z.strictObject({ clanName: groupNameSchema });
+
+export type RenameClanResponse = z.infer<typeof renameClanResponseSchema>;

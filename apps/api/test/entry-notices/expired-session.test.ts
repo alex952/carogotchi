@@ -14,6 +14,7 @@ import {
   sessionPast,
 } from '../support/entry-notices';
 import { expectEnvelope } from '../support/envelope';
+import { exampleBody } from '../support/examples';
 import { snapshot, update } from '../support/inspect';
 import { clockOf, MINUTE, seedEntry, visibleAnswer } from '../support/pin-session';
 import { registeredRoutes } from '../support/seams';
@@ -37,7 +38,7 @@ const SESSION_ROUTES = registeredRoutes().filter((route) => route.caller === 'se
 function call(browser: Browser, { method, path }: { method: string; path: string }) {
   const url = path.replace(/:id|\{id\}/, 'x');
   if (method === 'GET') return browser.get(url);
-  return browser.post(url, url.endsWith('/choose') ? { newPin: OTHER_PIN } : {});
+  return browser.post(url, exampleBody(path));
 }
 
 const me = (browser: Browser, headers: Record<string, string> = {}) =>

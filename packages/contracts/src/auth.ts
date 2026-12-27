@@ -35,6 +35,15 @@ export const loginRequestSchema = z.strictObject({ memberId: idSchema, pin: pinS
 
 export type LoginRequest = z.infer<typeof loginRequestSchema>;
 
+/** `POST /api/profiles`, answered with `meSchema`. */
+export const createProfileRequestSchema = z.strictObject({
+  displayName: displayNameSchema,
+  avatarId: avatarIdSchema,
+  pin: pinSchema,
+});
+
+export type CreateProfileRequest = z.infer<typeof createProfileRequestSchema>;
+
 /** `GET /api/me` */
 export const meSchema = z.strictObject({
   id: idSchema,
@@ -54,6 +63,23 @@ export type Me = z.infer<typeof meSchema>;
 export const choosePinRequestSchema = z.strictObject({ newPin: pinSchema });
 
 export type ChoosePinRequest = z.infer<typeof choosePinRequestSchema>;
+
+/** `POST /api/me/pin/verify` */
+export const verifyPinRequestSchema = z.strictObject({ pin: pinSchema });
+
+export type VerifyPinRequest = z.infer<typeof verifyPinRequestSchema>;
+
+/** `POST /api/me/pin/change` */
+export const changePinRequestSchema = z.strictObject({ currentPin: pinSchema, newPin: pinSchema });
+
+export type ChangePinRequest = z.infer<typeof changePinRequestSchema>;
+
+/** `POST /api/me/profile`, answered with `meSchema`. At least one of the two. */
+export const updateProfileRequestSchema = z
+  .strictObject({ displayName: displayNameSchema.optional(), avatarId: avatarIdSchema.optional() })
+  .refine(({ displayName, avatarId }) => displayName !== undefined || avatarId !== undefined);
+
+export type UpdateProfileRequest = z.infer<typeof updateProfileRequestSchema>;
 
 /** `details` of `unauthenticated`: only for a session that exists and is past one of its limits. */
 export const unauthenticatedDetailsSchema = z.strictObject({ reason: z.literal('expired') });

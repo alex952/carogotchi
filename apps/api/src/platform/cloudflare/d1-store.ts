@@ -51,6 +51,20 @@ function guardStatement(db: D1Database, guard: Guard): D1PreparedStatement {
         guard.memberId,
         guard.pinHmac,
       ]);
+    case 'memberActive':
+      return guard.role === undefined
+        ? holds(db, "members WHERE id = ? AND status = 'active'", [guard.memberId])
+        : holds(db, "members WHERE id = ? AND status = 'active' AND role = ?", [
+            guard.memberId,
+            guard.role,
+          ]);
+    case 'activeMembersBelow':
+      return holds(
+        db,
+        `(SELECT COUNT(*) AS total FROM members WHERE family_id = ? AND status = 'active') AS active
+         WHERE active.total < ?`,
+        [guard.familyId, guard.max],
+      );
     default:
       throw new Error(`Unknown guard: ${(guard as Guard).name}`);
   }

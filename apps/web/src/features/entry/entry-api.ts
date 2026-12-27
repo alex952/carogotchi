@@ -1,5 +1,6 @@
 import {
   type ChoosePinRequest,
+  type CreateProfileRequest,
   type LoginRequest,
   type Me,
   meSchema,
@@ -21,6 +22,15 @@ export const listProfiles = async (): Promise<Profile[]> =>
 
 export const redeemCode = (request: RedeemRequest) =>
   changeSession(() => apiPost('/api/device-pass/redeem', request));
+
+/** «Otra familia». The browser keeps its pass, which no longer gives access to anything. */
+export const releaseDevicePass = () => changeSession(() => apiPost('/api/device-pass/release', {}));
+
+/** «Soy nuevo». It opens a session, like `login`. */
+export const createProfile = (request: CreateProfileRequest, signal: AbortSignal): Promise<Me> =>
+  changeSession(() =>
+    confirmSession(async () => meSchema.parse(await apiPost('/api/profiles', request, signal))),
+  );
 
 export const login = (request: LoginRequest, signal: AbortSignal): Promise<Me> =>
   changeSession(() =>

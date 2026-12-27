@@ -2,7 +2,17 @@ import type { Statement } from '../../store/store';
 
 /** The closed list of AD-31. A story that records something else adds its types here. */
 export type SecurityEventType =
-  'pin_wait_started' | 'pin_blocked' | 'clan_bootstrapped' | 'clan_admin_pin_reset';
+  | 'pin_wait_started'
+  | 'pin_blocked'
+  | 'clan_bootstrapped'
+  | 'clan_admin_pin_reset'
+  | 'family_created'
+  | 'family_code_issued'
+  | 'family_code_annulled'
+  | 'family_sessions_closed'
+  | 'member_role_changed'
+  | 'member_joined'
+  | 'clan_renamed';
 
 /** Ids only. One that does not apply is `null`. */
 export interface SecurityEvent {

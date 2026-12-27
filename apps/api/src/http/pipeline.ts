@@ -62,7 +62,7 @@ export interface Route<Input = unknown, Reserved = unknown> {
   /** Counts against the limit per IP address. */
   readonly rateLimited?: boolean;
   /** Reads what `{id}` points to, on every attempt and before `authorise`. */
-  loadResource?(id: string): Promise<Resource>;
+  loadResource?(store: Store, id: string): Promise<Resource>;
   /**
    * The write that must not repeat with the attempt (AD-23). It runs after the first `authorise`
    * and its result reaches every attempt. Only a `RetryableStoreError` makes it run again.
@@ -99,7 +99,7 @@ export async function runRoute(
     // An operator is only an operator: the cookies of that browser do not count.
     const access = isOperatorRoute ? {} : await resolveAccess(store, tokens, now);
     const actor: Actor = isOperatorRoute ? { kind: 'operator' } : toActor(access, now);
-    const resource = (await route.loadResource?.(context.req.param('id') ?? '')) ?? {};
+    const resource = (await route.loadResource?.(store, context.req.param('id') ?? '')) ?? {};
     if (!authorise(actor, action, resource)) {
       const code = denialReason(actor, action, resource) ?? 'forbidden';
       throw new ApiError(code, code === 'unauthenticated' ? expiryOf(actor, action) : undefined);
