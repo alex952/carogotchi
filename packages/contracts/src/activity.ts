@@ -18,6 +18,7 @@ export const activityPayloadSchemas = {
   /** Waking it up is not taking care of it: `wake` leaves no fact. */
   'care.performed': z.strictObject({ action: careActionSchema.exclude(['wake']) }),
   'carogotchi.hatched': z.strictObject({ speciesId: speciesIdSchema }),
+  'carogotchi.evolved': nothing,
   'carogotchi.became_sad': z.strictObject({ stats: z.array(statNameSchema).min(1) }),
   'carogotchi.became_sick': nothing,
   'carogotchi.recovered': z.strictObject({ by: z.literal('owner') }),

@@ -23,6 +23,7 @@ export const SPECIES = content<{
   id: string;
   hatch: { food: number; hygiene: number; happiness: number; energy: number };
   egg: { warmthToHatch: number };
+  stages: { baby: { minutesWellToEvolve: number } };
 }>(`species/${CLAN.adoptionSpeciesIds[0]}.json`);
 
 /** `YYYY-MM-DD` in the zone of the Clan: Swedish writes its dates so. */
@@ -168,6 +169,9 @@ function forgetGame(members: string): string {
   );
 }
 
+/** Minutes that a baby has to be well before it can grow. */
+export const MINUTES_TO_GROW = SPECIES.stages.baby.minutesWellToEvolve;
+
 /** What a Carogotchi of the browser tests is seeded with. The rest is that of a new egg. */
 export interface PetSeed {
   readonly warmth?: number;
@@ -177,6 +181,8 @@ export interface PetSeed {
   /** From 0 to 7200. Those left out are the ones that the Species hatches with. */
   readonly stats?: Partial<typeof SPECIES.hatch>;
   readonly asleep?: boolean;
+  /** Minutes that it has been well as a baby: with `MINUTES_TO_GROW` it can grow. */
+  readonly growthMinutes?: number;
   /** It has to agree with the stats: with one at 1440 or less it is `sad` or `sick`. */
   readonly wellbeing?: 'well' | 'sad' | 'sick';
   /** Minutes since the last command: the server works out what has happened in them. */
@@ -200,11 +206,11 @@ export function givePet(displayName: string, seed: PetSeed = {}): void {
   localSql(
     `${forgetGame(member)}` +
       'INSERT INTO carogotchis (id, member_id, species_id, name, stage, warmth, food, hygiene, ' +
-      'happiness, energy, asleep, wellbeing, sad_since, last_updated_at, created_at, hatched_at, ' +
-      'evolved_at, version) ' +
+      'happiness, energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, ' +
+      'created_at, hatched_at, evolved_at, version) ' +
       `VALUES ('${id}', (${member}), '${SPECIES.id}', ${named}, '${stage}', ${warmth}, ${food}, ` +
       `${hygiene}, ${happiness}, ${energy}, ${seed.asleep ? 1 : 0}, '${wellbeing}', ${sadSince}, ` +
-      `${updated}, ${updated}, ${hatched}, ${evolved}, 1); ` +
+      `${seed.growthMinutes ?? 0}, ${updated}, ${updated}, ${hatched}, ${evolved}, 1); ` +
       'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
       'carogotchi_id, clan_day, created_at, delivered_at, version) ' +
       `SELECT '${crypto.randomUUID()}', 'adoption:' || id, id, 'egg', '${SPECIES.id}', ` +

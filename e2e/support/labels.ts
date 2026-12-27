@@ -283,4 +283,18 @@ export const LABELS = {
   },
   /** PINNED: what a screen reader hears when a meter changes. */
   meterChange: (name: string, segments: number) => `${name}, ${segments} de 5`,
+
+  // Story 2.4. The section is of EXPERIENCE.md. PINNED: fixed by CONTRACTS-2.4.md.
+
+  /** Component Patterns, «Evolución»: the main button of Casa, the full screen and its button. */
+  growing: '¡Está creciendo!',
+  grown: (name: string) => `¡${name} ha crecido!`,
+  okay: '¡Vale!',
+  /** State Patterns, «Otro dispositivo actuó antes»: `not_baby`. */
+  alreadyGrown: '¡Ya ha crecido!',
+  /** Component Patterns, «Cambiar nombre»: the sheet, and the button of each row that opens it. */
+  renamePet: 'Cambiar nombre',
+  /** Component Patterns, «Sus Carogotchis»: the heading, and a Member without any. */
+  theirPets: 'Sus Carogotchis',
+  noPetYet: 'Aún sin Carogotchi',
 } as const;

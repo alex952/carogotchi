@@ -48,6 +48,9 @@ Written from the requirements, without reading the implementation.
   with the map from requirement to test, and its steps in `support/care.ts`. Its browser tests are in
   `e2e/specs/care.spec.ts`, with their steps in `e2e/support/care.ts`. Each runs on the Members of
   «Olivo Diez», which it creates and removes.
+- `growth-names/` is for the tests of story 2.4. Its contracts are in
+  [CONTRACTS-2.4.md](./CONTRACTS-2.4.md) and its seeds and calls in `support/carogotchis.ts`. Its
+  browser tests go in `e2e/specs/growth-names.spec.ts`, with the Family «Olivo Once».
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.

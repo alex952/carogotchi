@@ -11,6 +11,7 @@ import { AdminClanScreen } from '../admin-clan/admin-clan-screen';
 import { AdminFamilyScreen } from '../admin-family/admin-family-screen';
 import { changedText } from '../home/changed-text';
 import { type Known, keepNewest } from '../home/freshness';
+import { GrownScreen } from '../home/grown-screen';
 import { HatchScreen } from '../home/hatch-screen';
 import { HomeScreen, type Message } from '../home/home-screen';
 import { ConfirmPinScreen } from '../me/confirm-pin-screen';
@@ -46,6 +47,8 @@ type Step =
   | { readonly name: 'home'; readonly me: Me }
   /** «¡Va a nacer!», from `home`. */
   | { readonly name: 'hatch'; readonly me: Me; readonly egg: CarogotchiView }
+  /** «¡{nombre} ha crecido!», from `home`. */
+  | { readonly name: 'grown'; readonly me: Me; readonly pet: CarogotchiView }
   /** «Soy nuevo», from `profiles`. */
   | {
       readonly name: 'new-profile';
@@ -132,6 +135,8 @@ export function Entry() {
     }
     // The way in is the current PIN, each time.
     if (to.name === 'change-pin-new' && from.name !== 'change-pin-new') return false;
+    // It is seen once, when it happens.
+    if (to.name === 'grown' && from.name !== 'grown') return false;
     // Choosing a PIN cannot be skipped. Casa needs no rule: it is always the first step.
     return from.name !== 'choose-pin' || to.name === 'choose-pin';
   };
@@ -430,6 +435,8 @@ export function Entry() {
           onClosed={closed}
         />
       );
+    case 'grown':
+      return <GrownScreen pet={step.pet} onClose={() => rewind({ name: 'home', me: step.me })} />;
     case 'new-profile':
       return (
         <NewProfileScreen

@@ -139,6 +139,29 @@ const administration = (roles: readonly Role[], ...checks: readonly Check[]): Ru
 const CLAN_ADMIN: readonly Role[] = ['clan_admin'];
 const ADMINS: readonly Role[] = ['family_admin', 'clan_admin'];
 
+/**
+ * The name of a Carogotchi. Its owner changes it at any time; that of another is administration, also
+ * when the owner is an administrator, and asks for the recent PIN last.
+ */
+const ownerOrAdministrator: Rule = {
+  caller: 'session',
+  denial: (actor, resource) => {
+    const denial = withSession.denial(actor, resource);
+    if (denial || actor.kind !== 'member') return denial;
+    if (!resource.carogotchiId) return 'not_found';
+    if (actor.memberId === resource.memberId) return null;
+    if (!ADMINS.includes(actor.role)) return 'forbidden';
+    return withinReach(actor, resource) ?? recentPin(actor, resource);
+  },
+};
+
+/** What anybody of the Clan may see of a Member, while there is such a Member. */
+const ofAnyMember: Rule = {
+  caller: 'session',
+  denial: (actor, resource) =>
+    withSession.denial(actor, resource) ?? (resource.memberId ? null : 'not_found'),
+};
+
 /** The exception to `withSession`: what the web needs in order to ask for the new PIN. */
 const withSessionOfAnyPin: Rule = {
   caller: 'session',
@@ -187,6 +210,9 @@ const rules = {
   'carogotchi.adopt': withSession,
   'carogotchi.care': ownerOnly,
   'carogotchi.hatch': ownerOnly,
+  'carogotchi.evolve': ownerOnly,
+  'carogotchi.rename': ownerOrAdministrator,
+  'memberCarogotchis.list': ofAnyMember,
 } satisfies Record<string, Rule>;
 
 export type Action = keyof typeof rules;
