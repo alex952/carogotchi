@@ -3,6 +3,7 @@ import {
   avatarIdSchema,
   displayNameSchema,
   familyRefSchema,
+  groupNameSchema,
   idSchema,
   pinSchema,
   roleSchema,
@@ -41,6 +42,8 @@ export const meSchema = z.strictObject({
   avatarId: avatarIdSchema,
   role: roleSchema,
   family: familyRefSchema,
+  /** The stored name of the Clan: the web names it with this and nothing of its own (INV-10). */
+  clanName: groupNameSchema,
   /** True while the PIN is a temporary one: the only thing to do is to choose another. */
   mustChoosePin: z.boolean(),
 });

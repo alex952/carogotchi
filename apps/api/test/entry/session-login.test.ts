@@ -69,6 +69,7 @@ describe('POST /api/session/login', () => {
       avatarId: 'avatar-1',
       role: 'member',
       family: { id: world.familyA.id, name: 'Caro Uno' },
+      clanName: world.clan.name,
       mustChoosePin: false,
     });
     const sessions = await rows('sessions');

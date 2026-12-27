@@ -3,12 +3,28 @@ import { z } from 'zod';
 export const idSchema = z.uuid();
 
 /** The rule for every name that a person types (AD-28). The server stores what this returns. */
-export const displayNameSchema = z
-  .string()
-  .transform((name) => name.normalize('NFC').trim().replace(/ +/g, ' ').replaceAll('’', "'"))
-  // One to twelve code points: with the `u` flag a character outside the BMP counts as one.
-  // Some letters are invisible, such as U+3164: a name could look empty or like another one.
-  .pipe(z.string().regex(/^(?:(?!\p{Default_Ignorable_Code_Point})[\p{L}\p{N} '-]){1,12}$/u));
+const nameSchema = (maxLength: number) =>
+  z
+    .string()
+    .transform((name) => name.normalize('NFC').trim().replace(/ +/g, ' ').replaceAll('’', "'"))
+    // The length counts code points: with the `u` flag a character outside the BMP counts as one.
+    // Some letters are invisible, such as U+3164: a name could look empty or like another one.
+    .pipe(
+      z
+        .string()
+        .regex(
+          new RegExp(
+            `^(?:(?!\\p{Default_Ignorable_Code_Point})[\\p{L}\\p{N} '-]){1,${maxLength}}$`,
+            'u',
+          ),
+        ),
+    );
+
+/** Names of Members and of Carogotchis. */
+export const displayNameSchema = nameSchema(12);
+
+/** Names of the Clan and of Families (E01-REQ-166). */
+export const groupNameSchema = nameSchema(24);
 
 export const avatarIdSchema = z.enum([
   'avatar-1',
@@ -35,11 +51,14 @@ export const familyCodeSchema = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-H
 /** The body of a command without data, and the answer of one that has nothing to tell. */
 export const emptySchema = z.strictObject({});
 
-export const familyRefSchema = z.strictObject({ id: idSchema, name: displayNameSchema });
+export const familyRefSchema = z.strictObject({ id: idSchema, name: groupNameSchema });
 
 /** `POST /api/operator/bootstrap` */
 export const bootstrapRequestSchema = z.strictObject({
-  familyName: displayNameSchema,
+  // Temporarily optional, only between the contracts commit of story 1.8 and its implementation,
+  // which makes it required (E01-REQ-163) and removes this note.
+  clanName: groupNameSchema.optional(),
+  familyName: groupNameSchema,
   adminDisplayName: displayNameSchema,
   adminAvatarId: avatarIdSchema,
 });
@@ -47,6 +66,8 @@ export const bootstrapRequestSchema = z.strictObject({
 export type BootstrapRequest = z.infer<typeof bootstrapRequestSchema>;
 
 export const bootstrapResponseSchema = z.strictObject({
+  /** As stored. */
+  clanName: groupNameSchema,
   familyId: idSchema,
   memberId: idSchema,
   familyCode: familyCodeSchema,
