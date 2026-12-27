@@ -25,6 +25,7 @@ import {
 } from '../support/carogotchis';
 import { TestClock } from '../support/clock';
 import { resetDatabase } from '../support/database';
+import { expectInvalid } from '../support/entry-and-me';
 import { testEnv } from '../support/env';
 import { expectEnvelope } from '../support/envelope';
 import { signInAs } from '../support/families';
@@ -131,6 +132,51 @@ describe.each(COMMANDS)('the same «%s» delivered twice', (name, status, types)
     expect(response).toEqual(twin);
     expect(await factTypes()).toEqual(types);
     expect((await usageOf(member.id))[0]?.count).toBe(1);
+  });
+});
+
+describe('a twin saved between the look for its receipt and the reading of the rule', () => {
+  it.each([
+    ['adopt', 0],
+    ['warm', 0],
+    ['hatch', 0],
+    ['adopt', DAILY_MAX - 1],
+    ['warm', DAILY_MAX - 1],
+    ['hatch', DAILY_MAX - 1],
+  ] as const)(
+    'E02-REQ-33, E02-REQ-52: «%s» after %i uses answers what the twin saved',
+    async (name, used) => {
+      const { phone, kid: member } = await kid();
+      const send = await prepare(name, member.id);
+      if (used > 0) await seedUsage(member.id, used);
+      let twin: Awaited<ReturnType<typeof answer>> | undefined;
+      const { store } = hookedStore({
+        looked: async () => {
+          twin = await answer(await send(later(phone)));
+        },
+      });
+
+      const response = await answer(await send(sameBrowser(phone, { store })));
+
+      expect([200, 201]).toContain(twin?.status);
+      expect(response).toEqual(twin);
+      expect((await usageOf(member.id))[0]?.count).toBe(used + 1);
+      expect(await rows('command_receipts')).toHaveLength(1);
+    },
+  );
+
+  it('E02-REQ-34: another request with that commandId is not valid, whatever the rule says', async () => {
+    const { phone, kid: member } = await kid();
+    const egg = await seedReadyEgg(member.id);
+    const commandId = newCommandId();
+    const { store } = hookedStore({
+      looked: () => hatch(later(phone), egg.id, 'Brote', commandId),
+    });
+
+    const response = await hatch(sameBrowser(phone, { store }), egg.id, 'Otro', commandId);
+
+    await expectInvalid(response, ['commandId']);
+    expect((await rowById('carogotchis', egg.id))?.name).toBe('Brote');
   });
 });
 
@@ -292,6 +338,24 @@ describe('the use of the day goes from 399 to 400', () => {
 });
 
 describe('against administration and retirement', () => {
+  it.each(['warm', 'hatch'] as const)(
+    'E02-REQ-46: «%s» saves nothing if the Carogotchi is of another by the time it is read',
+    async (name) => {
+      const { phone, world, kid: member } = await kid();
+      const send = await prepare(name, member.id);
+      const [pet] = await rows('carogotchis');
+      const { store } = hookedStore({
+        renewed: () =>
+          update('carogotchis', String(pet?.id), { member_id: world.other.id, version: 2 }),
+      });
+
+      await expectEnvelope(await send(sameBrowser(phone, { store })), 403, 'forbidden');
+
+      expect(await rows('activity')).toEqual([]);
+      expect((await rows('carogotchis'))[0]).toMatchObject({ stage: 'egg', version: 2 });
+    },
+  );
+
   it('E02-REQ-37: a command of an administrator on the same Member and an adoption both apply', async () => {
     const { phone, world } = await kidAtHome();
     const admin = newBrowser();

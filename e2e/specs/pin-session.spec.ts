@@ -33,6 +33,7 @@ import { LABELS } from '../support/labels';
 import {
   answerPinLocked,
   attemptPin,
+  CASA_CLOSED,
   comeBackToTheApp,
   expectIcon,
   expectInView,
@@ -424,7 +425,7 @@ test.describe('an expired session', () => {
     const pin = await reachHome(page);
     expireClanAdminSessions();
 
-    watch.expect('401 /api/me');
+    watch.expect(...CASA_CLOSED);
     await comeBackToTheApp(page);
     await expectPinOfTheSameProfile(page);
     expect(await storage(page)).not.toContain(credentials.adminName);

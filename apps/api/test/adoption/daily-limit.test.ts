@@ -138,6 +138,20 @@ describe('at the limit', () => {
     await expectStateChanged(await takeCare(phone, egg.id), 'not_needed');
   });
 
+  it.each([
+    ['not_ready', 'egg'],
+    ['not_egg', 'baby'],
+  ] as const)(
+    'E02-REQ-44, E02-REQ-137: a birth that is %s reads that, not the limit',
+    async (reason, stage) => {
+      const { phone, kid } = await kidAtHome();
+      const { id } = await seedCarogotchi(kid.id, { stage });
+      await seedUsage(kid.id, DAILY_MAX);
+
+      await expectStateChanged(await hatch(phone, id), reason);
+    },
+  );
+
   it('E02-REQ-137: a rejected command does not count', async () => {
     const { phone, kid } = await kidAtHome();
     const egg = await seedReadyEgg(kid.id);

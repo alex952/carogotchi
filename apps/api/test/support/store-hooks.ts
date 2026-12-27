@@ -12,6 +12,8 @@ export function hookedStore(hooks: {
    * already authorised and its command has not read anything yet.
    */
   renewed?: () => Promise<unknown>;
+  /** Once, after the first look for a receipt: the command goes on as if there were none. */
+  looked?: () => Promise<unknown>;
   before?: () => Promise<unknown>;
   after?: () => Promise<unknown>;
   /** `false` runs the hooks on every attempt. */
@@ -21,9 +23,17 @@ export function hookedStore(hooks: {
   const { once = true } = hooks;
   let guarded = 0;
   let renewals = 0;
+  let looks = 0;
   const store: Store = {
     ping: (() => real.ping()) as Store['ping'],
-    query: ((...args: Parameters<Store['query']>) => real.query(...args)) as Store['query'],
+    query: (async (...args: Parameters<Store['query']>) => {
+      const found = await real.query(...args);
+      if (/\bFROM command_receipts\b/.test(args[0])) {
+        looks += 1;
+        if (looks === 1) await hooks.looked?.();
+      }
+      return found;
+    }) as Store['query'],
     commitBatch: (async (...args: Parameters<Store['commitBatch']>) => {
       const run = args[0].guards.length > 0 && (!once || guarded === 0);
       if (args[0].guards.length > 0) guarded += 1;

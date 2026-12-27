@@ -129,6 +129,26 @@ describe('the guard of the daily limit', () => {
     if (holds) await expect(commit).resolves.toBeDefined();
     else await expect(commit).rejects.toThrow();
   });
+
+  it('E02-REQ-136: usageBelow looks only at that Member and that day', async () => {
+    const world = await seedWorld();
+    for (const { id } of [world.kid, world.admin, world.other]) {
+      await seedUsage(id, 400, TEST_NOW - DAY);
+      await seedUsage(id, 400, TEST_NOW + DAY);
+    }
+    const today = (memberId: string) =>
+      store().commitBatch({
+        guards: [guards.usageBelow(memberId, clanDay(TEST_NOW), 400)],
+        statements: [],
+      });
+    await seedUsage(world.kid.id, 399);
+    await seedUsage(world.admin.id, 400);
+    await seedUsage(world.other.id, 398);
+
+    await expect(today(world.kid.id)).resolves.toBeDefined();
+    await expect(today(world.other.id)).resolves.toBeDefined();
+    await expect(today(world.admin.id)).rejects.toThrow();
+  });
 });
 
 describe('the clean-up of receipts', () => {
