@@ -80,6 +80,13 @@ export const EMPTY = { food: 0, hygiene: 0, happiness: 0, energy: 0 } as const;
 export const seedBaby = (memberId: string, seed: CarogotchiSeed = {}) =>
   seedCarogotchi(memberId, { stage: 'baby', ...FULL, ...seed });
 
+/** Minutes that a baby has to be well before it can grow. */
+export const MINUTES_TO_GROW = SPECIES.stages.baby.minutesWellToEvolve;
+
+/** A baby that can become an adult. */
+export const seedGrownBaby = (memberId: string, seed: CarogotchiSeed = {}) =>
+  seedBaby(memberId, { growth_minutes: MINUTES_TO_GROW, ...seed });
+
 /** The grant that says that the Member has already adopted that Carogotchi. */
 export const seedAdoptionGrant = (memberId: string, carogotchiId: string) =>
   insert('grants', {
@@ -145,3 +152,9 @@ export const hatch = (
   name: unknown = 'Brote',
   commandId = newCommandId(),
 ) => browser.post(`/api/carogotchis/${id}/hatch`, { commandId, name });
+export const evolve = (browser: Browser, id: string, commandId = newCommandId()) =>
+  browser.post(`/api/carogotchis/${id}/evolve`, { commandId });
+export const renamePet = (browser: Browser, id: string, name: unknown = 'Musgo') =>
+  browser.post(`/api/carogotchis/${id}/rename`, { name });
+export const listPetsOf = (browser: Browser, memberId: string) =>
+  browser.get(`/api/members/${memberId}/carogotchis`);

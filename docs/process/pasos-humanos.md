@@ -173,5 +173,5 @@ La historia no añade pantallas ni rutas, así que no tiene paso en un móvil. E
 
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
-| 1. Revisar las decisiones D-E02-17 a D-E02-26 y los puntos abiertos de la historia. D-E02-21 (`evolve` con cualquier bienestar) se revisa antes de la historia 2.4 | `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/epic-cuidar-un-carogotchi.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |
+| 1. Revisar las decisiones D-E02-17 a D-E02-26 y los puntos abiertos de la historia. El orquestador confirmó D-E02-21 (`evolve` con cualquier bienestar) antes de la historia 2.4; falta la revisión del product owner | `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/epic-cuidar-un-carogotchi.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |
 | 2. Con la rama en GitHub, romper una prueba de `packages/rules` en la pull request y confirmar que `preview` no se despliega. Después deshacer el cambio | La pull request y GitHub Actions | E02-REQ-27 en real | pendiente |

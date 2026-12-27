@@ -28,6 +28,8 @@ const BODIES: Record<string, object> = {
     commandId: 'c7e1a3b5-8d2f-4c96-a041-5f7b9d1e3a68',
     name: 'Musgo',
   },
+  '/api/carogotchis/:id/evolve': { commandId: 'e3b7d9f1-2a4c-4e85-8b16-9c0d2f4a6e57' },
+  '/api/carogotchis/:id/rename': { name: 'Brote' },
 };
 
 /** The routes that take no data receive an empty object. */

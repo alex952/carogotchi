@@ -124,7 +124,7 @@ export const adoptRequestSchema = z.strictObject({
 
 export type AdoptRequest = z.infer<typeof adoptRequestSchema>;
 
-/** Answer of adopting and of hatching. */
+/** Answer of adopting, hatching, growing and renaming. */
 export const carogotchiResponseSchema = z.object({
   serverNow: instantSchema,
   carogotchi: carogotchiViewSchema,
@@ -154,3 +154,22 @@ export const hatchRequestSchema = z.strictObject({
 });
 
 export type HatchRequest = z.infer<typeof hatchRequestSchema>;
+
+/** `POST /api/carogotchis/{id}/evolve` */
+export const evolveRequestSchema = z.strictObject({ commandId: commandIdSchema });
+
+export type EvolveRequest = z.infer<typeof evolveRequestSchema>;
+
+/** `POST /api/carogotchis/{id}/rename`. No `commandId`: repeating it changes nothing. */
+export const renameCarogotchiRequestSchema = z.strictObject({ name: displayNameSchema });
+
+export type RenameCarogotchiRequest = z.infer<typeof renameCarogotchiRequestSchema>;
+
+/** `GET /api/members/{id}/carogotchis` */
+export const memberCarogotchisSchema = z.object({
+  serverNow: instantSchema,
+  /** From the oldest to the newest. Without `actions`, whoever asks. */
+  carogotchis: z.array(carogotchiViewSchema).max(50),
+});
+
+export type MemberCarogotchis = z.infer<typeof memberCarogotchisSchema>;

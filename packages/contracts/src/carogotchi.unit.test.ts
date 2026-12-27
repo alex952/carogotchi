@@ -5,8 +5,10 @@ import {
   careRequestSchema,
   careResponseSchema,
   carogotchiResponseSchema,
+  evolveRequestSchema,
   hatchRequestSchema,
   myCarogotchisSchema,
+  renameCarogotchiRequestSchema,
   stateChangedDetailsSchema,
 } from './carogotchi';
 
@@ -58,6 +60,24 @@ describe('the requests', () => {
   });
 });
 
+describe('growing and renaming', () => {
+  it('E02-REQ-95: growing takes a commandId and nothing else', () => {
+    const request = { commandId: EGG.id };
+    expect(evolveRequestSchema.parse(request)).toEqual(request);
+    expect(evolveRequestSchema.safeParse({}).success).toBe(false);
+    expect(evolveRequestSchema.safeParse({ ...request, stage: 'adult' }).success).toBe(false);
+  });
+
+  it('E02-REQ-99: renaming takes a name of 1 to 12 characters and nothing else', () => {
+    expect(renameCarogotchiRequestSchema.parse({ name: '  Musgo ' })).toEqual({ name: 'Musgo' });
+    for (const name of ['', '   ', 'a'.repeat(13), null]) {
+      expect(renameCarogotchiRequestSchema.safeParse({ name }).success).toBe(false);
+    }
+    const more = { name: 'Musgo', version: 2 };
+    expect(renameCarogotchiRequestSchema.safeParse(more).success).toBe(false);
+  });
+});
+
 describe('the responses', () => {
   const answer = { serverNow: 1_799_064_000_000, carogotchi: EGG };
 
@@ -97,6 +117,7 @@ describe('the payload of a fact', () => {
       'carogotchi.adopted': {},
       'care.performed': { action: 'warm' },
       'carogotchi.hatched': { speciesId: 'invented' },
+      'carogotchi.evolved': {},
       'carogotchi.became_sad': { stats: ['food', 'happiness'] },
       'carogotchi.became_sick': {},
       'carogotchi.recovered': { by: 'owner' },

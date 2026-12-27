@@ -28,7 +28,7 @@ import {
   type VersionedTable,
 } from '../../store/store';
 import { ApiError } from '../api-error';
-import { drawTemporaryPin, hashToken, newFamilyCode } from './crypto';
+import { drawTemporaryPin, newFamilyCode } from './crypto';
 import { annulFamilyPasses } from './device-pass';
 import type { Services } from './entry';
 import { formatFamilyCode, insertFamilyCode, replaceFamilyCode, touchFamily } from './family-code';
@@ -42,7 +42,12 @@ import {
 } from './members';
 import { nameKey } from './names';
 import type { MemberStatus } from './resources';
-import { recordSecurityEvent, type SecurityEvent, type SecurityEventType } from './security-log';
+import {
+  passOfSession,
+  recordSecurityEvent,
+  type SecurityEvent,
+  type SecurityEventType,
+} from './security-log';
 
 /** A row as `authorise` judged it: the command changes that version or none. */
 export interface Judged {
@@ -474,19 +479,11 @@ async function administer(
   statements: readonly Statement[],
   ...guards: readonly Guard[]
 ): Promise<void> {
-  // The pass of the session, which may have been annulled since: it is where the request comes from.
-  const [session] = await store.query<{ device_pass_id: string }>(
-    'SELECT device_pass_id FROM sessions WHERE token_hash = ?',
-    [await hashToken(tokens.session ?? '')],
-  );
-  if (!session) throw new ApiError('unauthenticated');
+  const devicePassId = await passOfSession(store, tokens);
   const recorded = { memberId: null, familyId: null, ...event };
   await store.commitBatch({
     guards: [{ name: 'memberActive', memberId, role }, ...guards],
-    statements: [
-      ...statements,
-      recordSecurityEvent({ ...recorded, devicePassId: session.device_pass_id }, now),
-    ],
+    statements: [...statements, recordSecurityEvent({ ...recorded, devicePassId }, now)],
   });
 }
 

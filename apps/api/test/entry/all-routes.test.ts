@@ -294,6 +294,29 @@ const CALLS: Call[] = [
     body: exampleBody('/api/carogotchis/:id/hatch'),
     anonymous: [401, 'unauthenticated'],
   },
+  {
+    method: 'POST',
+    path: '/api/carogotchis/:id/evolve',
+    action: 'carogotchi.evolve',
+    caller: 'session',
+    body: exampleBody('/api/carogotchis/:id/evolve'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/carogotchis/:id/rename',
+    action: 'carogotchi.rename',
+    caller: 'session',
+    body: exampleBody('/api/carogotchis/:id/rename'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'GET',
+    path: '/api/members/:id/carogotchis',
+    action: 'memberCarogotchis.list',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
 ];
 
 const POSTS = CALLS.filter((c) => c.method === 'POST');

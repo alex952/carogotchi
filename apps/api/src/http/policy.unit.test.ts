@@ -39,10 +39,10 @@ const retired = (familyId: string, role: Role): Resource => ({
 });
 
 /** It has the Family of its owner: being of the same one gives no right to it. */
-const carogotchiOf = (memberId: string): Resource => ({
+const carogotchiOf = (memberId: string, familyId = 'own'): Resource => ({
   carogotchiId: 'pet',
   memberId,
-  familyId: 'own',
+  familyId,
   version: 1,
 });
 
@@ -136,6 +136,21 @@ const MATRIX: readonly (readonly [Action, string, Resource, Row])[] = [
   ['carogotchi.hatch', 'their own', carogotchiOf('me'), ANY_ROLE],
   ['carogotchi.hatch', 'that of another', carogotchiOf('somebody'), FORBIDDEN],
   ['carogotchi.hatch', 'nothing', NOTHING, NOBODY_FINDS],
+  ['carogotchi.evolve', 'their own', carogotchiOf('me'), ANY_ROLE],
+  ['carogotchi.evolve', 'that of another', carogotchiOf('somebody'), FORBIDDEN],
+  ['carogotchi.evolve', 'nothing', NOTHING, NOBODY_FINDS],
+  ['carogotchi.rename', 'their own', carogotchiOf('me'), ANY_ROLE],
+  ['carogotchi.rename', 'that of another of their Family', carogotchiOf('somebody'), ADMINS],
+  [
+    'carogotchi.rename',
+    'that of another Family',
+    carogotchiOf('somebody', 'other'),
+    ONLY_CLAN_ADMIN,
+  ],
+  ['carogotchi.rename', 'nothing', NOTHING, NOBODY_FINDS],
+  ['memberCarogotchis.list', 'oneself', ONESELF, ANY_ROLE],
+  ['memberCarogotchis.list', 'a member of another Family', member('other', 'member'), ANY_ROLE],
+  ['memberCarogotchis.list', 'nobody', NOTHING, NOBODY_FINDS],
 ];
 
 const ROLES: readonly Role[] = ['member', 'family_admin', 'clan_admin'];
@@ -158,6 +173,7 @@ const NEEDS_RECENT_PIN: readonly Action[] = [
   'member.retire',
   'retiredMembers.list',
   'member.reactivate',
+  'carogotchi.rename',
 ];
 
 function expectAnswer(actor: Actor, action: Action, resource: Resource, answer: Answer) {
@@ -172,8 +188,9 @@ describe('an action that needs a session', () => {
 
   it.each(CELLS)('$action on $scope by a $role with an old PIN', (cell) => {
     const { action, resource, role, answer } = cell;
-    // The PIN is asked for only when everything else allows the action.
-    const asked = answer === 'yes' && NEEDS_RECENT_PIN.includes(action);
+    // The PIN is asked for only when everything else allows the action, and never for what is theirs.
+    const isOwn = resource.memberId === 'me';
+    const asked = answer === 'yes' && !isOwn && NEEDS_RECENT_PIN.includes(action);
     const actor = session(role, { pinFresh: false });
     expectAnswer(actor, action, resource, asked ? 'pin_required' : answer);
   });
