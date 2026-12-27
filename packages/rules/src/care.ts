@@ -315,8 +315,8 @@ function minutesToCrossLow(value: number, change: number, low: number): number {
   return Number.POSITIVE_INFINITY;
 }
 
-/** Rates and growth of `minutes` minutes in which the sleep and the wellbeing stay as they are. */
-function passQuietMinutes(
+/** The rates of `minutes` minutes, all of them awake or all of them asleep. */
+function applyRates(
   state: CareState,
   minutes: number,
   species: SpeciesRules,
@@ -325,6 +325,17 @@ function passQuietMinutes(
   const change = changePerMinute(state, species);
   const next = { ...state, lastUpdatedAt: state.lastUpdatedAt + minutes * MINUTE };
   for (const stat of STAT_NAMES) next[stat] = clip(state[stat] + change[stat] * minutes, care);
+  return next;
+}
+
+/** Rates and growth of `minutes` minutes in which the sleep and the wellbeing stay as they are. */
+function passQuietMinutes(
+  state: CareState,
+  minutes: number,
+  species: SpeciesRules,
+  care: CareRules,
+): CareState {
+  const next = applyRates(state, minutes, species, care);
   if (next.stage === 'baby' && next.wellbeing === 'well') next.growthMinutes += minutes;
   return next;
 }
@@ -336,9 +347,7 @@ function applyMinute(
   care: CareRules,
   transitions: Transition[],
 ): CareState {
-  const change = changePerMinute(state, species);
-  const next = { ...state, lastUpdatedAt: state.lastUpdatedAt + MINUTE };
-  for (const stat of STAT_NAMES) next[stat] = clip(state[stat] + change[stat], care);
+  const next = applyRates(state, 1, species, care);
 
   if (next.asleep && next.energy === care.statMax) next.asleep = false;
 

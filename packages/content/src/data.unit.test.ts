@@ -29,3 +29,11 @@ it('hatches within the scale and with no stat low', () => {
 it('E02-REQ-19: healing leaves no stat low', () => {
   expect(care.actions.heal.floor).toBeGreaterThan(care.low);
 });
+
+it('E02-REQ-19: a stat that is low can always be raised', () => {
+  const { statMax, segment, low, actions } = care;
+  // A full meter refuses the action, so a low stat must never have one.
+  expect(low).toBeLessThanOrEqual(statMax - segment);
+  // Otherwise playing would be too tiring even with all the energy.
+  expect(statMax - actions.play.energyCost).toBeGreaterThan(low);
+});
