@@ -83,6 +83,7 @@ components:
   badge-sick: { backgroundColor: '{colors.brick}', textColor: '{colors.cream}', borderColor: '{colors.ink}' }
   tab-bar: { backgroundColor: '{colors.paper}', textColor: '{colors.ink}', activeColor: '{colors.sun}', height: '{spacing.touch-action}' }
   card: { backgroundColor: '{colors.cream}', textColor: '{colors.ink}', borderColor: '{colors.ink}', borderWidth: '{spacing.border-thin}', shadowOffset: '{spacing.shadow-sm}' }
+  rank-bar: { trackColor: '{colors.cream}', fillColor: '{colors.forest}', borderColor: '{colors.ink}', borderWidth: '{spacing.border-thin}', height: '{spacing.4}' }
   item-card: { backgroundColor: '{colors.cream}', textColor: '{colors.ink}', borderColor: '{colors.ink}', borderWidth: '{spacing.border-thin}', rounded: '{rounded.sm}', shadowOffset: '{spacing.shadow-sm}' }
   quantity-badge: { backgroundColor: '{colors.sun}', textColor: '{colors.ink}', borderColor: '{colors.ink}', borderWidth: '{spacing.border-thin}', typography: '{typography.label}' }
   gift-dot: { size: '{spacing.icon-grid}' }
@@ -183,8 +184,8 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | `heat-meter` | Como `stat-meter`, a todo el ancho: icono `icon-warmth`, nombre «Calor» y 5 segmentos. Lleno `tangerine` con un cuadro `ink` de 4×4 px en el centro, porque `tangerine` sobre `cream` no llega a 3:1. Sin estado bajo ni «!» |
 | Eclosión y evolución | Pantalla completa sobre `paper`, sin carcasa: título `title` arriba, `pet-screen` en el centro y abajo, al alcance del pulgar, el campo «Nombre» con «Listo» (eclosión) o «¡Vale!» (evolución). En «Cambiar nombre» y eclosión el campo mide 48 px de alto. Una sola acción primaria |
 | `badge`, `badge-sick` | Cuadro de 24 px en la esquina de una miniatura: gota o lágrima (triste), termómetro (enfermo), «Z» (dormido), huevo (huevo), regalo (novedad). En la pantalla de la mascota de E02 el cuadro mide 40 px, arriba a la izquierda, con el icono a ×2. E05: «Z» con `badge-sleep` también para quien descansa, junto a la palabra «Descansando»; no hay mapa `rest-z` |
-| `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px. Solo se pinta con 2 o más pestañas (en E02 no hay barra). Desde E04 hay dos, «Casa» y «Mochila», a partes iguales, sin huecos para las que faltan: fondo `paper`, borde superior `ink` de 4 px, 64 px de alto como mínimo e iconos 16×16 a ×2 (`tab-home` y `tab-backpack`, provisionales hasta E03). `gift-dot` va en la esquina superior derecha del icono de «Mochila». E05 añade «Carodex» (`tab-carodex`): se pintan las pestañas que existan, en el orden Casa, Mochila, Clan, Muro y Carodex. E06 añade «Clan» (`tab-clan`), tercera |
-| `card` | Fila o ficha de Miembro, Carogotchi, entrada del Muro o especie |
+| `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px. Solo se pinta con 2 o más pestañas (en E02 no hay barra). Desde E04 hay dos, «Casa» y «Mochila», a partes iguales, sin huecos para las que faltan: fondo `paper`, borde superior `ink` de 4 px, 64 px de alto como mínimo e iconos 16×16 a ×2 (`tab-home` y `tab-backpack`, provisionales hasta E03). `gift-dot` va en la esquina superior derecha del icono de «Mochila». E05 añade «Carodex» (`tab-carodex`): se pintan las pestañas que existan, en el orden Casa, Mochila, Clan, Muro y Carodex. E06 añade «Clan» (`tab-clan`), tercera E08 añade «Muro» (`tab-wall`), cuarta, sin punto ni contador |
+| `card` | Fila o ficha de Miembro, Carogotchi, entrada del Muro o especie **E08:** la entrada del Muro y la tarjeta del ranking están en [Muro, regreso y ranking](#muro-regreso-y-ranking-e08) |
 | `item-card` | Casilla de la Mochila: botón `cream` con borde `ink` de 2 px, `rounded.sm` y `shadow-sm`, relleno de 8 px. De arriba abajo: `quantity-badge` a la derecha, icono del Objeto 16×16 a ×3 (48 px) centrado y nombre `label` centrado, que pasa a dos líneas si no cabe. Pulsada o en curso: baja y pierde la sombra. Rejilla con separación `spacing.2` y margen `spacing.3`: 3 columnas por debajo de 420 px de ancho y 4 desde 420; con el texto al 200 %, 2 |
 | `quantity-badge` | Cuadro `sun` con borde `ink` de 2 px, 24×24 px como mínimo, que crece con la cifra y con el texto. La cantidad, sin «×», en Atkinson Hyperlegible negrita. También a la derecha de cada Objeto en la hoja de cuidado |
 | `gift-dot` | Punto de novedad con forma de regalo: mapa de 8×8 a ×2 (16 px), [Objetos y Mochila](#objetos-y-mochila-e04). Quieto, sin cifra |
@@ -221,6 +222,11 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | Hoja «¿Quién va a la cita?» (E07) | `sheet`: título y «Cerrar»; una columna de `button-secondary` de 64 px como mínimo con miniatura ×2, nombre o «Huevo» en Jersey 20 y los 5 corazones a ×1, a la derecha o debajo. No disponible: estilo desactivado, tocable, con el motivo en `body`. El diálogo lleva «¡A la cita!» (`button-primary`) y «No» (`button-secondary`) |
 | Escena de Cita (E07) | Pantalla completa sobre `paper`, sin carcasa: «¡Cita!» en `display`, `pet-screen` con los dos `Sprite`, fila de corazones a ×2 en una `card`, textos en `body` («¡Ya tienen {n} corazones!» en `title`, cifra en Atkinson Hyperlegible negrita) y «¡Vale!» `button-primary` a todo el ancho ([Escena de Cita](#escena-de-cita)) |
 | «¡Huevo de amistad!» (E07) | La pantalla de «¡Huevo nuevo!» con ese título en `display`, el huevo de la Especie concedida y sin línea de motivo |
+| Segmentos del Muro (E08) | Como los del Carodex, con tres pestañas: «Familia», «Clan» y «Ranking»; la activa, fondo `sun`, borde `ink` y subrayado de 4 px |
+| Entrada del Muro (E08) | `card` en una columna: avatar e icono del hecho; frase y día; Carogotchi a ×2. Con sombra si se puede visitar; plana si no |
+| `rank-bar` (E08) | Barra de 16 px de alto, borde `ink` de 2 px, fondo `cream` y relleno `forest` desde la izquierda según la puntuación; sin marcas ni cifra |
+| Tarjeta del ranking (E08) | `card` con la posición, el nombre y `rank-bar`; la propia, fondo `sun` y «tu familia» |
+| «Mientras no estabas» (E08) | Pantalla completa sobre `paper`, sin carcasa ni `tab-bar`: huevo, Cita y resumen ([disposición](#muro-regreso-y-ranking-e08)) |
 
 ### Sprites de Carogotchi
 
@@ -2268,6 +2274,166 @@ Aparece como mucho un corazón nuevo cada 400 ms (2,5 por segundo) y ninguno par
 ................................
 ................................
 ................................
+```
+
+### Muro, regreso y ranking (E08)
+
+No hay colores nuevos; el único token nuevo es `rank-bar`. Los textos van en los pares verificados: `ink` sobre `cream`, `paper` o `sun` y `stone` sobre `cream` para el día. El comportamiento está en [EXPERIENCE.md](./EXPERIENCE.md#component-patterns).
+
+#### Entrada del Muro
+
+`card` a todo el ancho, separadas `spacing.2`, con relleno `spacing.2` y tres columnas:
+
+| Columna | Contenido |
+|---|---|
+| Izquierda | Avatar a 32 px y debajo el icono del hecho a ×2 (32 px) |
+| Centro, flexible | La frase en `body` negrita e `ink`, que parte en líneas; debajo, el día en `label` `stone`, con el número del día en Atkinson Hyperlegible negrita; en «ha enfermado», «Visitar» (`button-primary`) |
+| Derecha | Carogotchi a ×2 (64 px), primer fotograma quieto |
+
+Si el centro baja de `9rem`, el Carogotchi pasa debajo del texto. Visitable: `shadow-sm`, se hunde al tocar y `focus-ring`. No visitable: la misma tarjeta sin sombra. «Visitar» es la única acción primaria de su tarjeta; «Ver más» es `button-secondary` a todo el ancho.
+
+| Hecho | Dibujo del Carogotchi |
+|---|---|
+| Huevo nuevo o de amistad | El huevo de su Especie, haya o no un Carogotchi |
+| Eclosión | La cría |
+| Evolución | El adulto |
+| Los demás | La etapa actual; en la Cita, el visitado |
+
+Sin hoja de la Especie o sin E03, el dibujo de reserva de siempre ([Escena de la mascota](#escena-de-la-mascota-e03)).
+
+#### Tarjeta del ranking
+
+«Esta semana» en `title`; debajo, una `card` por Familia: a la izquierda la posición en `number` (Atkinson Hyperlegible negrita, `ink`), en una columna de 32 px como mínimo; a la derecha el nombre en Jersey 20 (`title`), hasta dos líneas, y la `rank-bar` a todo ese ancho. La propia tiene fondo `sun` y «tu familia» en `label` bajo el nombre; el fondo de su barra sigue siendo `cream`. Se distingue por el texto, no solo por el color. Ninguna otra tarjeta se marca: sin `brick`, `coral`, medallas ni flechas. El pie, en `body` `ink` sobre `paper`, centrado.
+
+#### «Mientras no estabas»
+
+Una pantalla por paso, sobre `paper`, con «Atrás» (`button-secondary`) arriba a la izquierda.
+
+| Paso | De arriba abajo |
+|---|---|
+| Huevo de amistad | «¡Huevo de amistad!» en `display`, `pet-screen` con el huevo (`wobble` con 1 s de pausa), «{mío} y {otro} son amigos» en `body` y «Ver huevo» (`button-primary`) a todo el ancho |
+| Cita | «¡Cita!» en `display`, `pet-screen` con los dos Carogotchis como en la [Escena de Cita](#escena-de-cita), en su primer fotograma quieto y con `date-hearts` en su primer fotograma; fila de 5 corazones a ×2, la frase en `body`, «Seguir» (`button-primary`) y «Saltar» (`button-secondary`) |
+| Resumen | «Mientras no estabas» en `display`; una `card` por persona; «Ver todo en el Muro» (`button-secondary`) si toca; «Así están ahora» en `title` con miniaturas como las de la tira, sin borde de elegida ni botón; «¡Vale!» (`button-primary`) a todo el ancho |
+
+La tarjeta de persona lleva el avatar a 32 px y el nombre en Jersey 20; debajo, en fila que pasa de línea, cada icono a ×2 con «2 ayudas» en `body` y la cifra en Atkinson Hyperlegible negrita; a la derecha, o debajo si no cabe, «Responder» (`button-secondary`) con sus cinco cuadritos de `limit-counter` o, agotado, el estilo desactivado con `moon` y «Mañana».
+
+#### Iconos reutilizados
+
+| Para | Mapas |
+|---|---|
+| Ayudas | `help-feed`, `help-clean` y `help-cheer` ([E06](#visitar-y-ayudar-e06)); en las cantidades, `help-feed` |
+| Regalo | `gift` ([E06](#visitar-y-ayudar-e06)) |
+| Emotes | Los seis `emote-*` ([E06](#visitar-y-ayudar-e06)); `emote` en las cantidades y si no se conoce cuál |
+| Cita | `date` ([E07](#amistad-y-cita-e07)) |
+| Visita, en las cantidades | `wall-visit` |
+
+#### Iconos del Muro (16×16)
+
+Cinco dibujos originales con la [leyenda única](#fuente-en-texto-y-leyenda), contorno `K` y 4 colores como máximo, contorno incluido. Se ven a ×2 y son decorativos para el lector de pantalla.
+
+**`wall-visit`** – «visitó»: una puerta con su escalón.
+
+```text
+................
+.....KKKKKK.....
+....KGGGGGGK....
+...KGGGGGGGGK...
+...KGKKKKKKGK...
+...KGKGGGGKGK...
+...KGKGGGGKGK...
+...KGKKKKKKGK...
+...KGGGGGGGGK...
+...KGGGGGYYGK...
+...KGGGGGYYGK...
+...KGGGGGGGGK...
+...KGGGGGGGGK...
+.KKKKKKKKKKKKKK.
+.KTTTTTTTTTTTTK.
+.KKKKKKKKKKKKKK.
+```
+
+**`wall-hatch`** – eclosión: un huevo abierto por la mitad, con la cáscara lisa, sin motas.
+
+```text
+.........KKKK...
+.......KKCCCCK..
+......KCCCCCCCK.
+......KCCCCCCCK.
+......KCKCCKCCK.
+.......K.KK.KK..
+................
+...K....K.......
+..KCK..KCK..KK..
+..KCCKKCCCKKCCK.
+..KCCCCCCCCCCCK.
+..KCCCCCCCCCCPK.
+..KCCCCCCCCCPPK.
+...KCCCCCCCPPK..
+....KKPPPPPKK...
+......KKKKK.....
+```
+
+**`wall-evolve`** – evolución: un brote que acaba en una flecha hacia arriba.
+
+```text
+.......KK.......
+......KLLK......
+.....KLLLLK.....
+....KLLLLLLK....
+...KLLLLLLLLK...
+...KKKKLLKKKK...
+......KLLK......
+.KKK..KLLK..KKK.
+KLLLK.KLLK.KLLLK
+KLLLLKKLLKKLLLLK
+.KLLLLKLLKLLLLK.
+..KKKKKLLKKKKK..
+......KLLK......
+.KKKKKKKKKKKKKK.
+.KGGGGGGGGGGGGK.
+.KKKKKKKKKKKKKK.
+```
+
+**`wall-egg`** – huevo nuevo o de amistad: un huevo liso en un nido.
+
+```text
+................
+......KKKK......
+.....KCCCCK.....
+....KCCCCCCK....
+....KCCCCCCK....
+...KCCCCCCCCK...
+...KCCCCCCCCK...
+...KCCCCCCCCK...
+K..KCCCCCCCCK..K
+KK..KCCCCCCK..KK
+KGKKKKKKKKKKKKGK
+KGGBGGBGGGBGGGGK
+KGBGGBGGBGGBGBGK
+.KGGGBGGGGBGGGK.
+..KKGGGGGGGGKK..
+....KKKKKKKK....
+```
+
+**`wall-sick`** – «ha enfermado»: un termómetro con sus marcas, sin cruz.
+
+```text
+......KKKK......
+.....KCCCCK.....
+.....KCCCCKKK...
+.....KCCCCK.....
+.....KCBBCKKK...
+.....KCBBCK.....
+.....KCBBCKKK...
+.....KCBBCK.....
+.....KCBBCK.....
+....KKCBBCKK....
+...KCCBBBBCCK...
+...KCBBBBBBCK...
+...KCBCBBBBCK...
+...KCCBBBBCCK...
+....KKCCCCKK....
+......KKKK......
 ```
 
 ## Do's and Don'ts
