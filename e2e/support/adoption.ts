@@ -1,8 +1,8 @@
 /** Steps and checks of the browser tests of story 2.2. Screens: `CONTRACTS-2.2.md`. */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { localRow } from './database';
-import { button, redeemCode } from './entry';
-import { enter, headingOne, notice } from './families';
+import { button, profile, redeemCode, typePin } from './entry';
+import { headingOne, notice } from './families';
 import { LABELS } from './labels';
 
 /** The Family that these tests create and remove, with its invented code and Members. */
@@ -44,11 +44,18 @@ export const announced = (page: Page, text: string) =>
     .filter({ hasText: text })
     .first();
 
-/** From a first visit to Casa. */
-export async function enterAs(page: Page, name: string) {
+/** From a first visit to the PIN, without waiting for what comes after. */
+export async function writePinOf(page: Page, name: string) {
   await page.goto('/');
   await redeemCode(page, FAMILY.code);
-  await enter(page, name, PIN);
+  await profile(page, name).click();
+  await typePin(page, PIN);
+}
+
+/** From a first visit to Casa, with its first answer. */
+export async function enterAs(page: Page, name: string) {
+  await writePinOf(page, name);
+  await expect(home(page)).toBeVisible();
 }
 
 export async function expectEgg(page: Page, warmth: number) {
@@ -130,6 +137,36 @@ export const isForScreenReadersOnly = (target: Locator) =>
     const style = getComputedStyle(element);
     const clipped = style.clipPath !== 'none' || style.clip !== 'auto';
     return width <= 1 || height <= 1 || right <= 0 || bottom <= 0 || clipped;
+  });
+
+/** Notes when the drawing of the baby and then the heading of Casa come to the page. */
+export const watchBirth = (page: Page, babyName: string, casa: string) =>
+  page.evaluate(
+    ([drawing, heading]) => {
+      const seen: Record<string, number> = {};
+      Object.assign(window, { birthSeen: seen });
+      new MutationObserver(() => {
+        const now = performance.now();
+        if (document.querySelector(`[role="img"][aria-label="${drawing}"]`)) seen.born ??= now;
+        if (document.querySelector('h1')?.textContent === heading) seen.atHome ??= now;
+      }).observe(document.body, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+      });
+    },
+    [babyName, casa] as const,
+  );
+
+/** In ms of the page: the answer of the server, the first sight of the baby and Casa. */
+export const birthTimes = (page: Page) =>
+  page.evaluate(() => {
+    const { birthSeen } = window as unknown as { birthSeen: { born: number; atHome: number } };
+    const [answer] = performance
+      .getEntriesByType('resource')
+      .filter(({ name }) => name.endsWith('/hatch')) as PerformanceResourceTiming[];
+    return { answered: answer?.responseEnd ?? Number.NaN, ...birthSeen };
   });
 
 /** The stored Carogotchi of the only Member of that name. */

@@ -9,6 +9,7 @@ import {
   announced,
   baby,
   back,
+  birthTimes,
   CARE,
   commands,
   egg,
@@ -44,6 +45,8 @@ import {
   WIDE_NAME,
   warm,
   warmKey,
+  watchBirth,
+  writePinOf,
 } from '../support/adoption';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
@@ -66,6 +69,7 @@ import {
   expectFocusSomewhere,
   expectStill,
   expectUncut,
+  headingOne,
   meButton,
   shapeOf,
   sidewaysScroll,
@@ -124,6 +128,7 @@ test.describe('the journey', () => {
 
     await expect(said(page, LABELS.hello('Brote'))).toBeVisible();
     await expectBorn(page, 'Brote');
+    await expect(button(page, 'Brote'), 'plain text until story 2.4').toHaveCount(0);
     await noKeys(page);
     await expect(hatchButton(page)).toHaveCount(0);
 
@@ -253,20 +258,22 @@ test.describe('Casa', () => {
 
   test('loading: no nest before the answer, and «Reintentar» when it fails', async ({ page }) => {
     let fail = true;
-    const release = { now: () => {} };
+    let release: (() => void) | undefined;
     await page.route(`**${LIST}`, async (route) => {
       if (!fail) return route.continue();
       await new Promise<void>((resolve) => {
-        release.now = resolve;
+        release = resolve;
       });
       await route.abort();
     });
-    await enterAs(page, LEO);
+    await writePinOf(page, LEO);
 
+    // The PIN screen also says «Un momento…» while it enters.
+    await expect.poll(() => !!release).toBe(true);
     await expect(said(page, LABELS.loading)).toBeVisible();
     await expect(nest(page)).toHaveCount(0);
     await expect(adoptButton(page)).toHaveCount(0);
-    release.now();
+    release?.();
     await expect(retry(page)).toBeVisible();
     await expect(nest(page)).toHaveCount(0);
 
@@ -276,9 +283,13 @@ test.describe('Casa', () => {
   });
 
   test('loading: «Reintentar» after 10 s without an answer', async ({ page }) => {
-    await page.route(`**${LIST}`, () => {});
-    await enterAs(page, LEO);
+    let asked = false;
+    await page.route(`**${LIST}`, () => {
+      asked = true;
+    });
+    await writePinOf(page, LEO);
 
+    await expect.poll(() => asked).toBe(true);
     await expect(said(page, LABELS.loading)).toBeVisible();
     await expect(retry(page)).toBeVisible({ timeout: 15_000 });
   });
@@ -416,6 +427,41 @@ test('E02-REQ-56: a command without an answer for 10 s offers «Reintentar»', a
   await retry(page).click();
   await expectEgg(page, 1);
   expect(sent[1]).toEqual(sent[0]);
+});
+
+test('«Yo» still works while a command has no answer', async ({ page }) => {
+  givePet(LEO);
+  await enterAs(page, LEO);
+  await expectEgg(page, 0);
+  const sent = commands(page);
+  const release = await hold(page, CARE);
+
+  await warmKey(page).click();
+  await expect.poll(() => sent.length).toBe(1);
+  await expect(meButton(page)).not.toHaveAttribute('aria-disabled', 'true');
+  await meButton(page).click();
+
+  await expect(headingOne(page, LABELS.me)).toBeVisible();
+  release();
+});
+
+test('a message of Casa stays until the next thing that the person does', async ({ page }) => {
+  givePet(LEO, { warmth: 2 });
+  reachDailyLimit(LEO);
+  await page.clock.install();
+  await enterAs(page, LEO);
+  await expectEgg(page, 2);
+  await warmKey(page).click();
+  await expect(said(page, LABELS.dailyLimit)).toBeVisible();
+
+  const refreshed = page.waitForResponse((response) => response.url().endsWith(LIST));
+  await page.clock.fastForward(5 * 60_000);
+  await refreshed;
+  await expect(said(page, LABELS.dailyLimit)).toBeVisible();
+
+  localSql('DELETE FROM daily_usage');
+  await warm(page, 3);
+  await expect(said(page, LABELS.dailyLimit)).toHaveCount(0);
 });
 
 test('a session closed elsewhere leads to the PIN, and nothing is warmed', async ({ page }) => {
@@ -645,6 +691,34 @@ test.describe('less motion', () => {
     await readyButton(page).click();
     await expect(baby(page, 'Brote')).toBeVisible();
     await expectStill(page);
+  }
+
+  /** DESIGN.md, «Movimiento»: three images of the egg and the baby, 300 ms each, or two still ones. */
+  for (const { name, reducedMotion, eggMs, babyMs } of [
+    { name: 'with motion', reducedMotion: 'no-preference', eggMs: 900, babyMs: 300 },
+    { name: 'with less motion', reducedMotion: 'reduce', eggMs: 300, babyMs: 1000 },
+  ] as const) {
+    test(`E02-REQ-58: ${name}, the egg is seen for ${eggMs} ms after the answer and the baby for ${babyMs} ms`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      givePet(LEO, { warmth: 5 });
+      await enterAs(page, LEO);
+      await openNaming(page);
+      await watchBirth(page, LABELS.babyAlt('Brote'), LABELS.home);
+
+      await petName(page).fill('Brote');
+      await readyButton(page).click();
+      await expectBorn(page, 'Brote');
+
+      const { answered, born, atHome } = await birthTimes(page);
+      // Timers are never early; how late they are depends on the machine.
+      const late = 500;
+      expect(born - answered).toBeGreaterThanOrEqual(eggMs - 20);
+      expect(born - answered).toBeLessThan(eggMs + late);
+      expect(atHome - born).toBeGreaterThanOrEqual(babyMs - 20);
+      expect(atHome - born).toBeLessThan(babyMs + late);
+    });
   }
 
   test('E02-REQ-58: with prefers-reduced-motion nothing moves, the birth included', async ({

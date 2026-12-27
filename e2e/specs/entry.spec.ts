@@ -92,7 +92,9 @@ async function expectPadSpacing(page: Page) {
 async function expectNothingCut(page: Page) {
   const cut = await page.evaluate(() => {
     const root = document.documentElement;
-    const wide = [...document.querySelectorAll<HTMLElement>('h1, .title, button, input')].filter(
+    // The heading of Casa is only for screen readers, so nobody can see it cut.
+    const seen = 'h1:not(.visually-hidden), .title, button, input';
+    const wide = [...document.querySelectorAll<HTMLElement>(seen)].filter(
       (e) => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > root.clientWidth,
     );
     const page = root.scrollWidth > root.clientWidth ? ['the page'] : [];
@@ -103,7 +105,9 @@ async function expectNothingCut(page: Page) {
   /** Words split between two lines although they fit in a line of their own. */
   const broken = await page.evaluate(() => {
     const words: string[] = [];
-    for (const element of document.querySelectorAll<HTMLElement>('h1, .title')) {
+    for (const element of document.querySelectorAll<HTMLElement>(
+      'h1:not(.visually-hidden), .title',
+    )) {
       const text = element.firstChild as Text;
       const parent = element.parentElement as HTMLElement;
       const { paddingLeft, paddingRight } = getComputedStyle(parent);

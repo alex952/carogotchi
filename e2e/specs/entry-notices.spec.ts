@@ -41,6 +41,7 @@ import {
 import { LABELS } from '../support/labels';
 import {
   attemptPin,
+  CASA_CLOSED,
   comeBackToTheApp,
   expectFocusInPad,
   expectIcon,
@@ -220,7 +221,7 @@ test.describe('the line of an expired session', () => {
     const pin = await reachHome(page);
     await expect(expiredLine(page)).toHaveCount(0);
     expireClanAdminSessions();
-    watch.expect('401 /api/me');
+    watch.expect(...CASA_CLOSED);
     await comeBackToTheApp(page);
 
     await expect(expiredLine(page)).toBeVisible();
@@ -485,7 +486,7 @@ test.describe('the line of an expired session', () => {
     await reachHome(page);
     closeClanAdminSessions();
 
-    watch.expect('401 /api/me');
+    watch.expect(...CASA_CLOSED);
     await comeBackToTheApp(page);
 
     await expect(heading(page, LABELS.writePin)).toBeVisible();

@@ -91,16 +91,16 @@ OPEN: what a Member reads who has more than 50 Carogotchis. No route of E02 give
 
 With `hookedStore`, and the real store for two requests at once:
 
-| N.º of the design | Between the read and the batch                   | Expected                                                                                 |
-| ----------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| 1                 | Another `warm`                                   | Both count, two facts; with one segment left, the loser reads `not_needed`               |
-| 2                 | The same `commandId`, delivered twice            | One effect and two equal answers, for `adopt`, `warm` and `hatch`                        |
-| 4                 | Another adoption with its own `commandId`        | One egg, one grant, two facts; the loser reads `already_adopted`                         |
-| 5                 | The owner is retired                             | `unauthenticated` and nothing saved. Until 1.3 is here, by SQL: status, PIN and sessions |
-| 6, 14             | Another `hatch`, or a `warm` before a `hatch`    | `not_egg` for the second birth; the `hatch` that follows a `warm` is applied             |
-| 12                | A fact with an id already taken                  | `conflict` after 3 attempts and nothing saved                                            |
-| 16                | A command of an administrator on the same Member | Both are applied                                                                         |
-| –                 | The use of the day goes from 399 to 400          | `daily_limit_reached` and nothing saved                                                  |
+| N.º of the design | Between the read and the batch                   | Expected                                                                                                                    |
+| ----------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| 1                 | Another `warm`                                   | Both count, two facts; with one segment left, the loser reads `not_needed`                                                  |
+| 2                 | The same `commandId`, delivered twice            | One effect and two equal answers, for `adopt`, `warm` and `hatch`, also if the twin is saved after the look for the receipt |
+| 4                 | Another adoption with its own `commandId`        | One egg, one grant, two facts; the loser reads `already_adopted`                                                            |
+| 5                 | The owner is retired                             | `unauthenticated` and nothing saved. Until 1.3 is here, by SQL: status, PIN and sessions                                    |
+| 6, 14             | Another `hatch`, or a `warm` before a `hatch`    | `not_egg` for the second birth; the `hatch` that follows a `warm` is applied                                                |
+| 12                | A fact with an id already taken                  | `conflict` after 3 attempts and nothing saved                                                                               |
+| 16                | A command of an administrator on the same Member | Both are applied                                                                                                            |
+| –                 | The use of the day goes from 399 to 400          | `daily_limit_reached` and nothing saved                                                                                     |
 
 ## Screens
 
@@ -123,7 +123,10 @@ Casa keeps its `h1` «Casa», which since this story is only for screen readers:
 - Messages are in a polite live region. Each change of the meter is announced there as «Calor, n de 5» (PINNED).
 - Tab goes through «Yo», the main button if there is one and the key, in the order in which they are seen. A refresh does not move the focus.
 - Casa reads again when the page gets the focus back and every 60 s while visible, with `X-Refresh: auto`. It drops an answer with a lower `version` or, with the same one, a lower `serverNow`.
-- With less motion, hatching is two still images. Otherwise four of 300 ms each, once, after the answer.
+- With less motion, hatching is two still images: the egg for 300 ms and the baby for 1 s (PINNED). Otherwise four of 300 ms each, once, after the answer.
+- A message in Casa stays until the next thing that the person does; a refresh does not take it away (PINNED).
+- «Yo» works while a command has no answer (PINNED).
+- While Casa has nothing to show it is the screen of «Carga inicial», which has no heading.
 - There is no tab bar. `:root` has the 16 colour variables of `DESIGN.md`.
 - The egg is plain cream with a band of moss, never with spots.
 
@@ -160,7 +163,7 @@ API files are in `apps/api/test/adoption/` unless another folder is given; «bro
 | 36      | `list-and-adopt`                                                      |
 | 37      | `list-and-adopt`, `races`                                             |
 | 38      | `list-and-adopt`, `daily-limit`, `races`, browser («a second device») |
-| 39      | `list-and-adopt`                                                      |
+| 39      | `list-and-adopt`, `species-draw`                                      |
 | 40      | `warm-and-hatch`, `races`                                             |
 | 41      | `warm-and-hatch`, `daily-limit`, `races`                              |
 | 42      | `warm-and-hatch`, `races`                                             |
@@ -196,7 +199,7 @@ Nothing here is settled by a document, so no test asks for one answer:
 - The fields that `validation_failed` names for a key too many.
 - The text after `cooling`: no Species of E02 waits between two warms.
 - Which screen shows «Por hoy ya está» after «Listo».
-- The four images of the birth with motion, and its two without: only that nothing runs on with less motion.
+- What each image of the birth with motion looks like: only how long the egg and the baby are seen.
 - `loadVisibleCarogotchi`, `listCarogotchisOf` and `readCarogotchi` directly: the routes cover the first, and the other two belong to story 2.3.
 
 ## Not testable here
