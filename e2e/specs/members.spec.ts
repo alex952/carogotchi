@@ -16,6 +16,7 @@ import {
   makePinStale,
   removeFamily,
   removeProfiles,
+  retireProfile,
 } from '../support/database';
 import {
   backButton,
@@ -45,6 +46,7 @@ import { LABELS } from '../support/labels';
 import {
   addMemberNamed,
   expectNoPin,
+  expectPinNotKept,
   memberItem,
   memberName,
   openCard,
@@ -173,6 +175,8 @@ test.describe('«Mi Familia»', () => {
   test('E01-REQ-66: one’s own row has no button', async ({ page }) => {
     await atMyFamily(page);
 
+    // The list has arrived: before it does there is no button either.
+    await expect(memberItem(page, TUTOR)).toBeVisible();
     await expect(memberItem(page, TUTOR).getByRole('button')).toHaveCount(0);
   });
 
@@ -321,6 +325,8 @@ test.describe('adding a Member', () => {
     });
     await backButton(page).click();
     await expect(headingOne(page, LABELS.myFamily)).toBeVisible();
+    // The screen of the PIN was the confirmation.
+    await expect(notice(page, LABELS.done)).toHaveCount(0);
     await expect(
       memberItem(page, CHILD).getByText(LABELS.roles.member, { exact: true }),
     ).toBeVisible();
@@ -462,6 +468,11 @@ test.describe('resetting a PIN', () => {
     ]) {
       await trigger.click();
       await expectDialog(page, LABELS.resetPinQuestion(KID), LABELS.reset);
+      // `button-danger` of DESIGN.md, in `brick`.
+      await expect(dialogButton(page, LABELS.reset)).toHaveCSS(
+        'background-color',
+        'rgb(168, 57, 47)',
+      );
       await leave();
       await expect(dialog(page)).toHaveCount(0);
       await expect(trigger).toBeFocused();
@@ -491,15 +502,41 @@ test.describe('resetting a PIN', () => {
   });
 });
 
+test.describe('a Member who is retired meanwhile', () => {
+  test('E01-REQ-64, E01-REQ-65: renaming or resetting says «No ha podido ser» and the list is read again', async ({
+    page,
+  }) => {
+    await atMyFamily(page);
+    const kid = await openCard(page, KID);
+    const other = await openCard(page, SECOND_KID);
+    retireProfile(KID);
+
+    await renameTo(kid, RENAMED);
+
+    await expect(notice(page, LABELS.actionFailed)).toBeVisible();
+    await expect(memberItem(page, KID)).toHaveCount(0);
+
+    // The card of the other one was open too, and still is.
+    retireProfile(SECOND_KID);
+    await button(other, LABELS.resetPin).click();
+    await dialogButton(page, LABELS.reset).click();
+
+    await expect(memberItem(page, SECOND_KID)).toHaveCount(0);
+    await expect(notice(page, LABELS.actionFailed)).toBeVisible();
+    await expect(page.getByText(LABELS.codeSeenOnce)).toHaveCount(0);
+  });
+});
+
 test.describe('the temporary PIN', () => {
   test('E01-REQ-63, E01-REQ-65: is gone after leaving, and is not in the address or in storage', {
     tag: '@ci',
   }, async ({ page }) => {
+    const said: string[] = [];
+    page.on('console', (message) => said.push(message.text()));
     await atMyFamily(page);
     await addMemberNamed(page, CHILD);
     const first = await shownPin(page, CHILD);
-    expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain(first);
-    expect(new URL(page.url()).pathname + new URL(page.url()).search).not.toContain(first);
+    await expectPinNotKept(page, first);
 
     await backButton(page).click();
     await expect(headingOne(page, LABELS.myFamily)).toBeVisible();
@@ -513,12 +550,17 @@ test.describe('the temporary PIN', () => {
 
     // The same with the back of the browser.
     const second = await resetPinOf(page, KID);
+    await expectPinNotKept(page, second);
     await page.goBack();
     await expect(headingOne(page, LABELS.myFamily)).toBeVisible();
     await expectNoPin(page, second);
     await page.goForward();
     await page.waitForTimeout(200);
     await expectNoPin(page, second);
+    // The PIN of the added child, that of the reset and the names stay out of the console.
+    for (const secret of [first, second, CHILD, KID]) {
+      expect(said.join('\n')).not.toContain(secret);
+    }
   });
 
   test('E01-REQ-63: a reload while it shows loses it', async ({ page }) => {
@@ -640,6 +682,8 @@ test.describe('the clan admin, in Clan (administración)', () => {
     );
     await unfoldMembers(page, own);
 
+    // The list has arrived: before it does there is no button either.
+    await expect(memberItem(page, credentials.adminName)).toBeVisible();
     await expect(memberItem(page, credentials.adminName).getByRole('button')).toHaveCount(0);
   });
 

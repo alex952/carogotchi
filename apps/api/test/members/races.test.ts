@@ -3,6 +3,7 @@
  * (E01-REQ-112). `hookedStore` runs the other command between the read and the batch.
  */
 import { meSchema } from '@caromagotchi/contracts/auth';
+import { emptySchema } from '@caromagotchi/contracts/clan';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { answerOf, phoneOf, setRole } from '../support/admin';
 import { Browser } from '../support/browser';
@@ -224,9 +225,9 @@ describe('a reset against the Member', () => {
     await login(kid, world.kid.id, temporaryPin);
     const chosen = temporaryPin === THIRD_PIN ? PIN : THIRD_PIN;
 
-    const response = await kid.post('/api/me/pin/choose', { newPin: chosen });
+    await expectOk(await kid.post('/api/me/pin/choose', { newPin: chosen }), emptySchema);
 
-    expect((await expectOk(response, meSchema)).mustChoosePin).toBe(false);
+    expect((await expectOk(await kid.get('/api/me'), meSchema)).mustChoosePin).toBe(false);
     await expectStoredPin(world.kid.id, chosen);
   });
 });

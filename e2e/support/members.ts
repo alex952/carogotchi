@@ -51,7 +51,8 @@ export async function renameTo(card: Locator, name: string) {
 /** The screen that shows a temporary PIN once, in place of the list. Returns the PIN. */
 export async function shownPin(page: Page, name: string): Promise<string> {
   await expect(headingOne(page, name)).toBeVisible();
-  await expect(page.locator('h1')).toHaveCount(1);
+  // By role: the screen that this one covers keeps its heading, hidden from everybody.
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByText(LABELS.codeSeenOnce)).toBeVisible();
   const digits = page.getByText(/^\s*\d{4}\s*$/);
   await expect(digits).toHaveCount(1);
@@ -61,13 +62,22 @@ export async function shownPin(page: Page, name: string): Promise<string> {
   return (await digits.innerText()).trim();
 }
 
-/**
- * The PIN is not on the page, in the address, in the state of the history nor in anything that the
- * browser stores. The port of the address is left out: it has four digits of its own.
- */
+/** Not on the page either, hidden parts included, once its screen is left. */
 export async function expectNoPin(page: Page, pin: string) {
   await expect(page.getByText(LABELS.codeSeenOnce)).toHaveCount(0);
-  const shown = await page.locator('body').innerText();
+  expect(await page.locator('body').textContent()).not.toMatch(wholePin(pin));
+  await expectPinNotKept(page, pin);
+}
+
+/** Ids are digits and letters too: a PIN counts only as a whole value. */
+const wholePin = (pin: string) => new RegExp(`(?<![0-9a-f])${pin}(?![0-9a-f])`);
+
+/**
+ * The PIN is not in the address, in the state of the history nor in anything that the browser
+ * stores, which holds also while it shows. The port of the address is left out: it has four digits
+ * of its own.
+ */
+export async function expectPinNotKept(page: Page, pin: string) {
   const kept = await page.evaluate(() =>
     JSON.stringify([
       location.pathname + location.search + location.hash,
@@ -77,8 +87,7 @@ export async function expectNoPin(page: Page, pin: string) {
       document.cookie,
     ]),
   );
-  // Ids are digits and letters too: a PIN counts only as a whole value.
-  expect(`${shown}\n${kept}`).not.toMatch(new RegExp(`(?<![0-9a-f])${pin}(?![0-9a-f])`));
+  expect(kept).not.toMatch(wholePin(pin));
   const stores = await page.evaluate(async () => [
     ...(await indexedDB.databases()).map(({ name }) => name),
     ...(await caches.keys()),

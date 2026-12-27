@@ -118,6 +118,7 @@ The texts are in `LABELS` (`e2e/support/labels.ts`), after «Story 1.3». The fr
 - An open card has «Renombrar» and «Restablecer PIN», and from slice B «Retirar».
 - «Hacer administrador» and «Quitar administrador» stay where they were, always visible, only in Clan (administración).
 - One's own row has no button at all, for a family admin and for the clan admin: name and PIN are changed in «Yo» (ruled, D5).
+- Several cards can be open at once: look for a button inside the item of its Member (settled at the convergence of slice A).
 - In «Mi Familia», the card of another administrator, the clan admin included, opens and has «Lo restablece quien lleva el clan» and no button inside.
 
 **Actions of slice A**
@@ -127,6 +128,14 @@ The texts are in `LABELS` (`e2e/support/labels.ts`), after «Story 1.3». The fr
 - **Rename.** «Renombrar» has `aria-expanded` and unfolds, in the card, the text box «Nombre» with the current name, and «Guardar». No dialog. Then «Hecho», and the list shows the new name.
 - **Reset.** «Restablecer PIN» asks «¿Restablecer el PIN de {nombre}? Tendrá que elegir otro.», with «Restablecer» and «No».
 - **The temporary PIN** takes the place of the screen, like a new code: the heading is the name of the Member, then the four digits together as one text, «Solo se ve ahora» and «Atrás». There is no «Copiar» (ruled). «Atrás» and the back of the browser return to the list. After that, or after a reload, the PIN is nowhere: not on the page, in the address, in the history nor in storage.
+
+Settled at the convergence of slice A:
+
+- «Ese nombre no vale», «Ese nombre ya está» and «La familia está completa» are in the form. «Hecho» and «No ha podido ser» after a rename or a reset are those of the Family.
+- Adding and resetting do not say «Hecho»: the screen of the temporary PIN is the confirmation.
+- «Restablecer» is the `button-danger` of `DESIGN.md`.
+- If the Member was retired meanwhile (`not_found`), it says «No ha podido ser» and the list is read again.
+- The PIN is not in the address, the history, storage or the console while it shows either.
 
 **Actions of slice B**
 
@@ -153,8 +162,8 @@ API tests are in `apps/api/test/members/`; browser tests in `e2e/specs/members.s
 | ----------- | ----------------------------------------------------- | -------------------------------------------------------------- |
 | E01-REQ-29  | `reset-pin` (blocked and waiting profiles)            | Resetting a blocked profile                                    |
 | E01-REQ-63  | `add`, `permissions`, `races`                         | «adding a Member», «the temporary PIN», stale PIN, lost answer |
-| E01-REQ-64  | `rename`, `permissions`, `races`                      | «renaming a Member», card unfolds                              |
-| E01-REQ-65  | `reset-pin`, `permissions`, `races`                   | «resetting a PIN», «the temporary PIN»                         |
+| E01-REQ-64  | `rename`, `permissions`, `races`                      | «renaming a Member», card unfolds, retired meanwhile           |
+| E01-REQ-65  | `reset-pin`, `permissions`, `races`                   | «resetting a PIN», «the temporary PIN», retired meanwhile      |
 | E01-REQ-66  | `permissions`, `races` (named family admin meanwhile) | Own row, card of another administrator                         |
 | E01-REQ-67  | `permissions`, `reset-pin`                            | «the clan admin, in Clan (administración)»                     |
 | E01-REQ-68  | – (web only)                                          | «asks first, and «No», Esc and Enter change nothing»           |

@@ -232,3 +232,23 @@ describe('a PIN written more than 10 minutes ago', () => {
     expect(await rowById('sessions', session.id)).toBeDefined();
   });
 });
+
+describe('a body that is not valid', () => {
+  it.each([
+    ['familyMembers.add', (w: World) => `/api/families/${w.familyA.id}/members`],
+    ['member.rename', (w: World) => `/api/members/${w.kid.id}/rename`],
+    ['member.resetPin', (w: World) => `/api/members/${w.kid.id}/reset-pin`],
+  ] as const)(
+    'E01-REQ-63, E01-REQ-64, E01-REQ-65: gives %s validation_failed before the session, the role and the recent PIN',
+    async (_name, pathOf) => {
+      const { world, phone } = await actingAs('tutor', {}, 'stale');
+      const plain = newBrowser();
+      await signInAs(plain, world.kid, world.codeA.id);
+
+      for (const caller of [newBrowser(), plain, phone]) {
+        const response = await caller.post(pathOf(world), { unknown: true });
+        expect(await answerOf(response)).toBe('422 validation_failed');
+      }
+    },
+  );
+});
