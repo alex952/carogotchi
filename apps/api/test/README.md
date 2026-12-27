@@ -37,7 +37,10 @@ Written from the requirements, without reading the implementation.
   `e2e/specs/adoption.spec.ts`, with their steps in `e2e/support/adoption.ts`. Each runs on the
   Members of «Olivo Ocho», which it creates and removes. `node/activity-triggers-file.test.ts` and
   `node/receipt-clean-up.test.ts` read files.
-- `care/` is for the tests of story 2.3. Its contracts are in [CONTRACTS-2.3.md](./CONTRACTS-2.3.md).
+- `care/` is for the tests of story 2.3. Its contracts are in [CONTRACTS-2.3.md](./CONTRACTS-2.3.md),
+  with the map from requirement to test, and its steps in `support/care.ts`. Its browser tests are in
+  `e2e/specs/care.spec.ts`, with their steps in `e2e/support/care.ts`. Each runs on the Members of
+  «Olivo Diez», which it creates and removes.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.
@@ -213,3 +216,13 @@ at about 40 to 60 tests.
 | E02-REQ-57     | A screen reader announces the meter, the reasons and the greeting       | Only roles, names and the live region are checked       |
 | E02-REQ-58, 59 | The screens and the birth look like `DESIGN.md`                         | Only colours, stillness and sizes are checked           |
 | Race table     | Two batches at once on a deployed D1                                    | Local D1 is one process                                 |
+
+## Not automatable locally – story 2.3
+
+| Requirement | What a person or a deployed environment must check                  | Reason                                               |
+| ----------- | ------------------------------------------------------------------- | ---------------------------------------------------- |
+| E02-REQ-79  | A day without a visit on `preview` lowers 4320, 2880, 4320 and 2880 | Needs 24 real hours                                  |
+| E02-REQ-84  | The icon of the action beside the drawing                           | No document gives it a name                          |
+| E02-REQ-87  | A child tells the four states apart                                 | A person judges the drawing                          |
+| E02-REQ-89  | A screen reader announces the meters, reasons and results           | Only roles, names and the live region are checked    |
+| E02-REQ-93  | No text blames anybody                                              | Only a list of expressions is searched on one screen |

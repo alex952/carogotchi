@@ -137,7 +137,25 @@ test.describe('the journey', () => {
     await expect(said(page, LABELS.hello('Brote'))).toBeVisible();
     await expectBorn(page, 'Brote');
     await expect(button(page, 'Brote'), 'plain text until story 2.4').toHaveCount(0);
-    await noKeys(page);
+    // E02-REQ-82, E02-REQ-83 (story 2.3): the newborn has its four meters and its five keys.
+    await expect(page.getByRole('meter')).toHaveCount(4);
+    for (const [name, segments] of [
+      [LABELS.meters.food, 3],
+      [LABELS.meters.hygiene, 4],
+      [LABELS.meters.happiness, 4],
+      [LABELS.meters.energy, 5],
+    ] as const) {
+      const found = page.getByRole('meter', { name, exact: true });
+      await expect(found).toHaveAttribute('aria-valuenow', String(segments));
+    }
+    const { feed, clean, play, sleep, heal } = LABELS.keys;
+    for (const name of [feed, clean, play]) {
+      await expect(button(page, name)).not.toHaveAttribute('aria-disabled', 'true');
+    }
+    for (const name of [sleep, heal]) {
+      await expect(button(page, name)).toHaveAttribute('aria-disabled', 'true');
+    }
+    await expect(warmKey(page)).toHaveCount(0);
     await expect(hatchButton(page)).toHaveCount(0);
 
     await page.reload();
