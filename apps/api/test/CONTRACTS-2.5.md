@@ -104,6 +104,7 @@ An adoption that wins is dated some milliseconds after `retired_at`, and so may 
 No screen and no text changes (PINNED, D-E02-29): `retireQuestion` and `reactivateQuestion` say nothing about Carogotchis, and `LABELS` has nothing new. The layout is that of stories 1.3 and 2.4. What there is to see:
 
 - In «Mi Familia» and in Clan (administración) the card of the Member leaves the list with its «Sus Carogotchis», and comes back with it.
+- An open card reads its «Sus Carogotchis» again only once the list of Members says that they are still there: nothing asks for those of whoever has just been retired.
 - The open Casa of whoever is retired goes to «Elegir perfil», as in story 1.3, and no longer shows the Carogotchi.
 - Whoever comes back enters with the temporary PIN, chooses theirs and finds in Casa the same Carogotchi, with the name, the stage and the meters that it had, and not the nest.
 
