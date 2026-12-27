@@ -13,10 +13,6 @@ import { registeredRoutes } from '../support/seams';
 beforeEach(resetDatabase);
 
 const PENDING = [
-  // Slice A.
-  'POST /api/families/:id/members',
-  'POST /api/members/:id/rename',
-  'POST /api/members/:id/reset-pin',
   // Slice B.
   'POST /api/members/:id/retire',
   'GET /api/members/retired',
