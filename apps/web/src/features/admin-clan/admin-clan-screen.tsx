@@ -1,6 +1,7 @@
 import type { Me } from '@caromagotchi/contracts/auth';
 import { type AdminFamily, type AdminMember, groupNameSchema } from '@caromagotchi/contracts/clan';
 import { useEffect, useState } from 'preact/hooks';
+import { isApiError } from '../../app/api-client';
 import { BackRow, Button } from '../../app/button';
 import { NameForm } from '../../app/name-form';
 import { Screen } from '../../app/screen';
@@ -16,6 +17,7 @@ import {
 } from './admin-clan-api';
 import { CodePanel } from './code-panel';
 import { FamilyCard } from './family-card';
+import { RetiredMembers } from './retired-members';
 import { useListing } from './use-listing';
 
 interface AdminClanScreenProps extends AdministrationProps {
@@ -32,6 +34,7 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
   const { me, onBack, onUpdated } = props;
   const [renaming, setRenaming] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [showingRetired, setShowingRetired] = useState(false);
   const administration = useAdministration(props);
   const { round, refresh, refuse, busy, held, act, ask, succeed, forget, reveal } = administration;
   const { frame, messageAt, retryAt, isNameRefused } = administration;
@@ -112,6 +115,40 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
         }),
     );
 
+  /** For whoever was retired: replacing the code would keep the passes, so it is annulled first. */
+  const changeCode = ({ id, name }: AdminFamily) =>
+    act(id, async (signal) => {
+      try {
+        await annulFamilyCode(id);
+      } catch (error) {
+        // Annulled by an earlier try, whose second half failed.
+        if (!isApiError(error, 'state_changed')) throw error;
+      }
+      // If the other half fails, the Family offers «Emitir código».
+      refresh();
+      const { familyCode } = await issueFamilyCode(id);
+      if (signal.aborted) return;
+      refresh();
+      showCode(name, familyCode);
+    });
+
+  const askAboutCode = (family: AdminFamily) => {
+    // Without an active code, whoever was retired has no way in.
+    if (family.hasActiveCode) {
+      ask(
+        {
+          text: '¿Cambiar también el código?',
+          warning: isOwn(family) ? OWN_CODE_REPLACED : undefined,
+          yes: 'Anular y emitir otro',
+          no: 'Ahora no',
+          danger: true,
+        },
+        () => changeCode(family),
+      );
+    }
+    succeed();
+  };
+
   const changeRole = (family: AdminFamily, member: AdminMember) => {
     const change = (role: 'member' | 'family_admin') =>
       act(family.id, async () => {
@@ -177,13 +214,25 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
             schema={groupNameSchema}
             submitLabel="Crear"
             disabled={busy}
-            notice={messageAt('create', 'Esa familia ya está')}
+            notice={messageAt('create', { taken: 'Esa familia ya está' })}
             nameRefused={isNameRefused('create')}
             onEdit={forget}
             onSubmit={create}
           />
           {retryAt('create')}
         </>
+      )}
+      <Button
+        expanded={showingRetired}
+        onClick={() => {
+          setShowingRetired(!showingRetired);
+          forget();
+        }}
+      >
+        Miembros retirados
+      </Button>
+      {showingRetired && (
+        <RetiredMembers administration={administration} onLeft={() => setShowingRetired(false)} />
       )}
       {listing.status}
       <ul class="list">
@@ -197,6 +246,7 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
             onIssue={() => (family.hasActiveCode ? askToReplace(family) : issue(family))}
             onAnnul={() => askToAnnul(family)}
             onCloseSessions={() => askToCloseSessions(family)}
+            onRetired={() => askAboutCode(family)}
             onRole={(member) => changeRole(family, member)}
           />
         ))}

@@ -8,18 +8,21 @@ interface ConfirmDialogProps {
   readonly warning?: string;
   /** What goes ahead. */
   readonly yes: string;
+  /** The safe one. */
+  readonly no?: string;
   /** There is no way back. */
   readonly danger?: boolean;
   readonly onYes: () => void;
-  /** «No», Esc, or the back of the browser. */
+  /** The safe one, Esc, or the back of the browser. */
   readonly onNo: () => void;
 }
 
-/** Opens with the focus on «No», and gives it back to where it was. */
+/** Opens with the focus on the safe button, and gives it back to where it was. */
 export function ConfirmDialog({
   question,
   warning,
   yes,
+  no = 'No',
   danger = false,
   onYes,
   onNo,
@@ -55,7 +58,7 @@ export function ConfirmDialog({
         </Button>
         <div ref={safe}>
           <Button variant="primary" worksOffline onClick={onNo}>
-            No
+            {no}
           </Button>
         </div>
       </div>

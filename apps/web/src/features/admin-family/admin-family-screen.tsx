@@ -8,13 +8,18 @@ import { type AdministrationProps, useAdministration } from './use-administratio
 export function AdminFamilyScreen(props: AdministrationProps) {
   const { me, onBack } = props;
   const administration = useAdministration(props);
-  const { held, frame, messageAt, retryAt, mustSee } = administration;
+  const { held, frame, succeed, messageAt, retryAt, mustSee } = administration;
   const here = me.family.id;
   return frame(
     <Screen title="Mi Familia" before={<BackRow disabled={held} onClick={onBack} />}>
       <Notice reveal={mustSee(here) && 'message'}>{messageAt(here)}</Notice>
       {retryAt(here)}
-      <FamilyMembers me={me} familyId={here} administration={administration} />
+      <FamilyMembers
+        me={me}
+        familyId={here}
+        administration={administration}
+        onRetired={() => succeed('retired')}
+      />
     </Screen>,
   );
 }
