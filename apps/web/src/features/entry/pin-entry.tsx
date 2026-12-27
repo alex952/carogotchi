@@ -1,12 +1,18 @@
-import { type PinIncorrectDetails, pinIncorrectDetailsSchema } from '@caromagotchi/contracts/auth';
+import {
+  type PinIncorrectDetails,
+  type Profile,
+  pinIncorrectDetailsSchema,
+} from '@caromagotchi/contracts/auth';
 import type { ErrorCode } from '@caromagotchi/contracts/errors';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { ApiError, isApiError } from '../../app/api-client';
-import { BackButton } from '../../app/button';
+import { Avatar } from '../../app/avatar';
+import { BackRow } from '../../app/button';
 import { ErrorCard, FailureToast, Notice } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
+import { useHold } from '../../app/use-hold';
 import { usePause } from '../../app/use-pause';
 import { useSettled } from '../../app/use-settled';
 import { PinPad } from './pin-pad';
@@ -15,7 +21,7 @@ import { type PinStop, PinStopNotice, pinStopOf } from './pin-stop';
 interface PinEntryProps<Answer> {
   readonly title: string;
   /** Whose PIN it is, beside «Atrás». */
-  readonly whose: ComponentChildren;
+  readonly whose: Pick<Profile, 'avatarId' | 'displayName'>;
   /** What the person has to know when the screen opens, until the first answer. */
   readonly news?: ComponentChildren;
   /** Opens as after a wrong PIN: this one was accepted here and refused later. */
@@ -56,10 +62,7 @@ export function PinEntry<Answer>({
   // again: the person writes it, knowing that it is another attempt.
   const { busy, failed, run, dismiss } = useAction({ givesUp: true });
 
-  useLayoutEffect(() => {
-    onHold(busy);
-    return () => onHold(false);
-  }, [busy, onHold]);
+  useHold(busy, onHold);
 
   useLayoutEffect(() => onMovedOn, [onMovedOn]);
 
@@ -89,10 +92,10 @@ export function PinEntry<Answer>({
     <Screen
       title={title}
       before={
-        <div class="row">
-          <BackButton disabled={busy} onClick={onBack} />
-          {whose}
-        </div>
+        <BackRow disabled={busy} onClick={onBack}>
+          <Avatar id={whose.avatarId} />
+          <span class="title">{whose.displayName}</span>
+        </BackRow>
       }
     >
       <Notice

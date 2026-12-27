@@ -89,15 +89,9 @@ export function removeNeighbour(): void {
   removeProfiles([NEIGHBOUR.name]);
 }
 
-/** Its PIN is stored as AD-27 says: an HMAC with the secret of the local Worker. */
 export function addNeighbour(): void {
   removeNeighbour();
-  const id = crypto.randomUUID();
-  const salt = '0'.repeat(32);
-  const pinHmac = createHmac('sha256', Buffer.from(localSecret('AUTH_PEPPER'), 'hex'))
-    .update(`pin:v1:${id}${salt}${NEIGHBOUR.pin}`)
-    .digest('hex');
-  addProfile({ id, name: NEIGHBOUR.name, role: 'member', salt, pinHmac, failedCount: 0 });
+  addProfile(memberWithPin(NEIGHBOUR.name, NEIGHBOUR.pin));
 }
 
 /** As if the sessions of that profile had been unused for 91 days. */
@@ -144,23 +138,38 @@ interface InventedProfile {
 }
 
 /** In the clan admin's Family, with a PIN that is not temporary. */
-function addProfile({ id, name, role, salt, pinHmac, failedCount }: InventedProfile): void {
-  localSql(
-    'INSERT INTO members (id, family_id, display_name, display_name_key, avatar_id, role, ' +
-      'status, pin_salt, pin_hmac, pin_temporary, pin_failed_count, created_at, version) ' +
-      `SELECT '${id}', family_id, '${name}', '${name.toLowerCase()}', 'avatar-2', '${role}', ` +
-      `'active', '${salt}', '${pinHmac}', 0, ${failedCount}, ${Date.now()}, 1 ` +
-      "FROM members WHERE role = 'clan_admin'",
-  );
-}
+const addProfile = (profile: InventedProfile): void =>
+  localSql(insertProfile(profile, "SELECT family_id FROM members WHERE role = 'clan_admin'"));
 
-const pepper = () => Buffer.from(localSecret('AUTH_PEPPER'), 'hex');
+/** `family` is a query for the id of one Family. */
+const insertProfile = (
+  { id, name, role, salt, pinHmac, failedCount }: InventedProfile,
+  family: string,
+): string =>
+  'INSERT INTO members (id, family_id, display_name, display_name_key, avatar_id, role, ' +
+  'status, pin_salt, pin_hmac, pin_temporary, pin_failed_count, created_at, version) ' +
+  `VALUES ('${id}', (${family}), '${name}', '${name.toLowerCase()}', 'avatar-2', '${role}', ` +
+  `'active', '${salt}', '${pinHmac}', 0, ${failedCount}, ${Date.now()}, 1)`;
+
+/** An HMAC with the secret of the local Worker. */
+const peppered = (text: string): string =>
+  createHmac('sha256', Buffer.from(localSecret('AUTH_PEPPER'), 'hex'))
+    .update(text)
+    .digest('hex');
+
+/** A Member who enters with `pin`, which is stored as AD-27 says. */
+function memberWithPin(name: string, pin: string): InventedProfile {
+  const id = crypto.randomUUID();
+  const salt = '0'.repeat(32);
+  const pinHmac = peppered(`pin:v1:${id}${salt}${pin}`);
+  return { id, name, role: 'member', salt, pinHmac, failedCount: 0 };
+}
 
 /** A Family of the Clan with an active code, for the tests of story 1.2. Remove it afterwards. */
 export function addFamily(name: string, code: string): void {
   removeFamily(name);
   const id = crypto.randomUUID();
-  const codeHmac = createHmac('sha256', pepper()).update(`code:v1:${code}`).digest('hex');
+  const codeHmac = peppered(`code:v1:${code}`);
   localSql(
     'INSERT INTO families (id, clan_id, name, name_key, created_at, version) ' +
       `SELECT '${id}', id, '${name}', '${name.toLowerCase()}', ${Date.now()}, 1 FROM clans; ` +
@@ -171,21 +180,8 @@ export function addFamily(name: string, code: string): void {
 
 /** Invented Members of that Family who enter with `pin`, written with one command. */
 export function addMembers(family: string, names: string[], pin: string): void {
-  const rows = names.map((name) => {
-    const id = crypto.randomUUID();
-    const salt = '0'.repeat(32);
-    const pinHmac = createHmac('sha256', pepper())
-      .update(`pin:v1:${id}${salt}${pin}`)
-      .digest('hex');
-    return (
-      'INSERT INTO members (id, family_id, display_name, display_name_key, avatar_id, role, ' +
-      'status, pin_salt, pin_hmac, pin_temporary, pin_failed_count, created_at, version) ' +
-      `SELECT '${id}', id, '${name}', '${name.toLowerCase()}', 'avatar-2', 'member', 'active', ` +
-      `'${salt}', '${pinHmac}', 0, 0, ${Date.now()}, 1 ` +
-      `FROM families WHERE name_key = '${family.toLowerCase()}'`
-    );
-  });
-  localSql(rows.join('; '));
+  const familyId = `SELECT id FROM families WHERE name_key = '${family.toLowerCase()}'`;
+  localSql(names.map((name) => insertProfile(memberWithPin(name, pin), familyId)).join('; '));
 }
 
 /** As the clan admin does when naming a family admin. The name must be of one Member only. */

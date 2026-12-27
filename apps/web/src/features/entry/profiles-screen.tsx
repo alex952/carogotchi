@@ -1,11 +1,12 @@
 import type { Profile } from '@caromagotchi/contracts/auth';
-import { useLayoutEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { ConfirmDialog } from '../../app/confirm-dialog';
 import { FailureToast, Notice, RetryButton } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
+import { useCover } from '../../app/use-cover';
 import { releaseDevicePass } from './entry-api';
 
 interface ProfilesScreenProps {
@@ -26,11 +27,7 @@ export function ProfilesScreen({
   onReleased,
 }: ProfilesScreenProps) {
   const [confirming, setConfirming] = useState(false);
-  useLayoutEffect(() => {
-    if (!confirming) return;
-    onCover(() => setConfirming(false));
-    return () => onCover(undefined);
-  }, [confirming, onCover]);
+  useCover(confirming, () => setConfirming(false), onCover);
   const { busy, slow, failed, error, run, retry } = useAction();
   const release = async () => {
     await releaseDevicePass();

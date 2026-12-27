@@ -12,12 +12,18 @@ import type {
   Role,
   SetRoleRequest,
 } from '@caromagotchi/contracts/clan';
-import { type Guard, RetryableStoreError, type Statement, type Store } from '../../store/store';
+import {
+  type Guard,
+  RetryableStoreError,
+  type Statement,
+  type Store,
+  type VersionedTable,
+} from '../../store/store';
 import { ApiError } from '../api-error';
 import { hashToken, newFamilyCode } from './crypto';
 import { annulFamilyPasses } from './device-pass';
 import { MAX_ACTIVE_MEMBERS, type Services } from './entry';
-import { formatFamilyCode, insertFamilyCode, replaceFamilyCode } from './family-code';
+import { formatFamilyCode, insertFamilyCode, replaceFamilyCode, touchFamily } from './family-code';
 import { nameKey } from './names';
 import { recordSecurityEvent, type SecurityEvent } from './security-log';
 
@@ -168,7 +174,7 @@ export async function annulFamilyCode(
         params: [now, family.id],
       },
       annulFamilyPasses(family.id, now),
-      { sql: 'UPDATE families SET version = version + 1 WHERE id = ?', params: [family.id] },
+      touchFamily(family.id),
     ],
     unchanged('families', family),
   );
@@ -245,7 +251,7 @@ async function administer(
   });
 }
 
-const unchanged = (table: 'families' | 'members', { id, version }: Judged): Guard => ({
+const unchanged = (table: VersionedTable, { id, version }: Judged): Guard => ({
   name: 'versionIs',
   table,
   id,

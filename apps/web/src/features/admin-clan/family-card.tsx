@@ -1,12 +1,10 @@
 import type { AdminFamily, AdminMember, Role } from '@caromagotchi/contracts/clan';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useState } from 'preact/hooks';
-import { isApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
-import { FailureToast, Notice, RetryButton } from '../../app/notice';
-import { useAction } from '../../app/use-action';
 import { listFamilyMembers } from './admin-clan-api';
+import { useListing } from './use-listing';
 
 /** The names of the product documents («Shared nouns and seams» of the PRD). */
 const ROLE_NAMES: Record<Role, string> = {
@@ -88,32 +86,15 @@ interface MemberListProps extends Pick<FamilyCardProps, 'round' | 'busy' | 'onRo
 }
 
 function MemberList({ familyId, round, busy, onRole, onRefused }: MemberListProps) {
-  const [members, setMembers] = useState<readonly AdminMember[]>();
-  const { busy: reading, slow, failed, error, run, retry, cancel } = useAction();
+  const { items: members, read, status } = useListing(() => listFamilyMembers(familyId), onRefused);
   const id = useId();
 
   // Not when the functions change, which is on every render.
-  useEffect(() => {
-    cancel();
-    run(async (signal) => {
-      try {
-        const found = await listFamilyMembers(familyId);
-        if (!signal.aborted) setMembers(found);
-      } catch (refusal) {
-        if (signal.aborted) return;
-        if (!isApiError(refusal, 'unauthenticated', 'forbidden')) throw refusal;
-        onRefused(refusal);
-      }
-    });
-  }, [familyId, round]);
+  useEffect(read, [familyId, round]);
 
   return (
     <>
-      <Notice reveal={failed && 'failed'}>
-        {failed && <FailureToast error={error} />}
-        {reading && !members && <p>Un momento…</p>}
-      </Notice>
-      {(failed || slow) && <RetryButton onRetry={retry} />}
+      {status}
       <ul class="list">
         {members?.map((member) => (
           <li key={member.id} class="row">

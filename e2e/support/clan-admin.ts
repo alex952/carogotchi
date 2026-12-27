@@ -6,14 +6,12 @@
  * the screen: a Family is one list item, and so is a Member inside it.
  */
 import { expect, type Locator, type Page } from '@playwright/test';
-import { button, headingOne, meButton, openMe } from './families';
+import { button } from './entry';
+import { headingOne, meButton, openMe } from './families';
 import { LABELS } from './labels';
 
 /** A complete Family code, as it is shown once. */
 export const CODE = /[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}/;
-
-const exact = (scope: Page | Locator, name: string) =>
-  scope.getByRole('button', { name, exact: true });
 
 /** From Casa to Clan (administración), by way of «Yo». */
 export async function openClan(page: Page, clanName: string) {
@@ -34,16 +32,16 @@ const itemOf = (page: Page, text: string, buttons: RegExp) =>
 /** The item of a Family, whose code and session buttons are there before anything is tapped. */
 export async function findFamily(page: Page, name: string): Promise<Locator> {
   const item = itemOf(page, name, /^(Emitir código|Emitir otro)$/);
-  await expect(exact(item, name)).toBeVisible();
-  await expect(exact(item, LABELS.closeSessions)).toBeVisible();
+  await expect(button(item, name)).toBeVisible();
+  await expect(button(item, LABELS.closeSessions)).toBeVisible();
   return item;
 }
 
 /** Taps the name of a Family, which unfolds its Members. */
 export async function unfoldMembers(page: Page, family: string): Promise<Locator> {
   const item = await findFamily(page, family);
-  await exact(item, family).click();
-  await expect(exact(item, family)).toHaveAttribute('aria-expanded', 'true');
+  await button(item, family).click();
+  await expect(button(item, family)).toHaveAttribute('aria-expanded', 'true');
   return item;
 }
 
@@ -56,7 +54,7 @@ export async function findMember(page: Page, name: string): Promise<Locator> {
 
 export const dialog = (page: Page) => page.getByRole('dialog').or(page.getByRole('alertdialog'));
 
-export const dialogButton = (page: Page, name: string) => exact(dialog(page), name);
+export const dialogButton = (page: Page, name: string) => button(dialog(page), name);
 
 /** A dialog with the question, and the safe button focused (E01-REQ-101). */
 export async function expectDialog(page: Page, question: string, goOn: string) {

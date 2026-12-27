@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { BackButton, Button } from '../../app/button';
+import { BackRow, Button } from '../../app/button';
 import { DoneCard, FailureToast, Notice } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
@@ -15,14 +15,7 @@ export function CodePanel({ familyName, familyCode, onClose }: CodePanelProps) {
   const [copied, setCopied] = useState(false);
   const { busy, failed, run } = useAction();
   return (
-    <Screen
-      title={familyName}
-      before={
-        <div class="row">
-          <BackButton onClick={onClose} />
-        </div>
-      }
-    >
+    <Screen title={familyName} before={<BackRow onClick={onClose} />}>
       <div class="card stack">
         <p class="family-code">{familyCode}</p>
         <p>

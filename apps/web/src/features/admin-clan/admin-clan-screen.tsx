@@ -3,12 +3,14 @@ import { type AdminFamily, groupNameSchema } from '@caromagotchi/contracts/clan'
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError, isSessionExpired } from '../../app/api-client';
-import { BackButton, Button } from '../../app/button';
+import { BackRow, Button } from '../../app/button';
 import { ConfirmDialog } from '../../app/confirm-dialog';
 import { NameForm } from '../../app/name-form';
 import { DoneCard, ErrorCard, FailureToast, Notice, RetryButton } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
+import { useCover } from '../../app/use-cover';
+import { useHold } from '../../app/use-hold';
 import { ConfirmPinScreen } from '../me/confirm-pin-screen';
 import {
   annulFamilyCode,
@@ -21,6 +23,7 @@ import {
 } from './admin-clan-api';
 import { CodePanel } from './code-panel';
 import { FamilyCard } from './family-card';
+import { useListing } from './use-listing';
 
 interface AdminClanScreenProps {
   readonly me: Me;
@@ -44,7 +47,9 @@ type Command = (signal: AbortSignal) => Promise<unknown>;
 /** Where the message of an action goes: a form, or the card of the Family with that id. */
 type Place = 'rename' | 'create' | { readonly familyId: string };
 
-const OWN_CODE = 'Es tu familia. Saca un código nuevo antes de salir.';
+const OWN_CODE_ANNULLED = 'Es tu familia. Saca un código nuevo antes de salir.';
+const OWN_CODE_REPLACED =
+  'Es tu familia. Apunta el código nuevo: lo necesitarás para volver a entrar.';
 const OWN_SESSIONS = 'Es tu familia. Tú también saldrás.';
 
 type Result = 'done' | 'taken' | 'invalid';
@@ -72,10 +77,8 @@ export function AdminClanScreen({
   onClosed,
   onLockedOut,
 }: AdminClanScreenProps) {
-  const [families, setFamilies] = useState<readonly AdminFamily[]>();
   /** Each time that the lists are read. */
   const [round, setRound] = useState(0);
-  const listing = useAction();
   const action = useAction();
   const [place, setPlace] = useState<Place>();
   const [result, setResult] = useState<Result>();
@@ -86,20 +89,13 @@ export function AdminClanScreen({
 
   // An answer can bring a code that is seen only once.
   const held = action.busy && !action.slow;
-  useLayoutEffect(() => {
-    onHold(held);
-    return () => onHold(false);
-  }, [held, onHold]);
+  useHold(held, onHold);
 
-  const covered = !!question || !!cover;
-  useLayoutEffect(() => {
-    if (!covered) return;
-    onCover(() => {
-      setQuestion(undefined);
-      setCover(undefined);
-    });
-    return () => onCover(undefined);
-  }, [covered, onCover]);
+  const uncover = () => {
+    setQuestion(undefined);
+    setCover(undefined);
+  };
+  useCover(!!question || !!cover, uncover, onCover);
 
   /** The focus goes back to what opened the cover, and a cover opens at its top. */
   const behind = useRef<HTMLDivElement>(null);
@@ -122,19 +118,10 @@ export function AdminClanScreen({
   const refuse = (error: unknown) =>
     isApiError(error, 'forbidden') ? onForbidden() : onClosed(error);
 
+  const listing = useListing(listFamilies, refuse);
   const refresh = () => {
     setRound((count) => count + 1);
-    listing.cancel();
-    listing.run(async (signal) => {
-      try {
-        const found = await listFamilies();
-        if (!signal.aborted) setFamilies(found);
-      } catch (error) {
-        if (signal.aborted) return;
-        if (!isApiError(error, 'unauthenticated', 'forbidden')) throw error;
-        refuse(error);
-      }
-    });
+    listing.read();
   };
   // Once, when the screen opens.
   useEffect(refresh, []);
@@ -234,14 +221,7 @@ export function AdminClanScreen({
   return (
     <>
       <div ref={behind} class="behind" hidden={hidden}>
-        <Screen
-          title={me.clanName}
-          before={
-            <div class="row">
-              <BackButton disabled={held} onClick={onBack} />
-            </div>
-          }
-        >
+        <Screen title={me.clanName} before={<BackRow disabled={held} onClick={onBack} />}>
           <Button
             expanded={renaming}
             onClick={() => {
@@ -291,14 +271,10 @@ export function AdminClanScreen({
               {retryAt('create')}
             </>
           )}
-          <Notice reveal={listing.failed && 'failed'}>
-            {listing.failed && <FailureToast error={listing.error} />}
-            {listing.busy && !families && <p>Un momento…</p>}
-          </Notice>
-          {(listing.failed || listing.slow) && <RetryButton onRetry={() => listing.retry()} />}
+          {listing.status}
           <ul class="list">
-            {!families && !listing.failed && <li class="skeleton" aria-hidden="true" />}
-            {families?.map((family) => {
+            {!listing.items && !listing.failed && <li class="skeleton" aria-hidden="true" />}
+            {listing.items?.map((family) => {
               const here = { familyId: family.id };
               const message = messageAt(here);
               const isOwn = family.id === me.family.id;
@@ -321,7 +297,7 @@ export function AdminClanScreen({
                       ? ask(
                           {
                             text: '¿Emitir otro código? El anterior deja de valer.',
-                            warning: isOwn ? OWN_CODE : undefined,
+                            warning: isOwn ? OWN_CODE_REPLACED : undefined,
                             yes: 'Emitir otro',
                           },
                           () => issue(family),
@@ -332,7 +308,7 @@ export function AdminClanScreen({
                     ask(
                       {
                         text: '¿Anular el código? Ya no servirá para entrar. Quien está dentro sigue hasta salir. Para echar a todos, usa «Cerrar sesiones».',
-                        warning: isOwn ? OWN_CODE : undefined,
+                        warning: isOwn ? OWN_CODE_ANNULLED : undefined,
                         yes: 'Anular',
                         danger: true,
                       },

@@ -1,5 +1,4 @@
 import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
-import { Avatar } from '../../app/avatar';
 import { WarningCard } from '../../app/notice';
 import { PinEntry } from './pin-entry';
 
@@ -23,12 +22,7 @@ export function PinScreen({ profile, expired, login, onEntered, ...rest }: PinSc
     <PinEntry
       {...rest}
       title="Escribe tu PIN"
-      whose={
-        <>
-          <Avatar id={profile.avatarId} />
-          <span class="title">{profile.displayName}</span>
-        </>
-      }
+      whose={profile}
       news={expired && <WarningCard>Ha pasado mucho tiempo. Escribe tu PIN otra vez</WarningCard>}
       send={(pin, signal) => login({ memberId: profile.id, pin }, signal)}
       onAccepted={onEntered}

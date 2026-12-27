@@ -9,7 +9,7 @@ import { NameForm } from './name-form';
 export type ProfileDraft = Omit<CreateProfileRequest, 'pin'>;
 
 interface ProfileFormProps {
-  readonly initial: Partial<ProfileDraft>;
+  readonly initial: ProfileDraft;
   readonly avatarLabel: string;
   readonly submitLabel: string;
   readonly disabled?: boolean;
@@ -24,7 +24,7 @@ interface ProfileFormProps {
 }
 
 export function ProfileForm({ initial, avatarLabel, onEdit, onSubmit, ...form }: ProfileFormProps) {
-  const [avatarId, setAvatarId] = useState<AvatarId>(initial.avatarId ?? 'avatar-1');
+  const [avatarId, setAvatarId] = useState<AvatarId>(initial.avatarId);
   const group = useId();
   return (
     <NameForm

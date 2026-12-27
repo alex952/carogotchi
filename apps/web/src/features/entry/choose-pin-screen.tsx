@@ -1,10 +1,11 @@
 import { isWeakPin } from '@caromagotchi/contracts/pin';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
-import { BackButton } from '../../app/button';
+import { BackRow } from '../../app/button';
 import { ErrorCard, FailureToast, Notice, RetryButton, WarningCard } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
+import { useHold } from '../../app/use-hold';
 import { usePause } from '../../app/use-pause';
 import { PinPad } from './pin-pad';
 import { type PinStop, PinStopNotice, pinStopOf } from './pin-stop';
@@ -58,10 +59,7 @@ export function ChoosePinScreen<Saved>({
 
   // A choice that never answers must not lock the person in.
   const held = busy && !slow;
-  useLayoutEffect(() => {
-    onHold(held);
-    return () => onHold(false);
-  }, [held, onHold]);
+  useHold(held, onHold);
 
   // Back at the first time, also with the browser, nobody waits for the second any more.
   useLayoutEffect(() => {
@@ -106,13 +104,7 @@ export function ChoosePinScreen<Saved>({
   return (
     <Screen
       title="Elige un PIN nuevo"
-      before={
-        (repeat || mayLeave) && (
-          <div class="row">
-            <BackButton disabled={held} onClick={onBack} />
-          </div>
-        )
-      }
+      before={(repeat || mayLeave) && <BackRow disabled={held} onClick={onBack} />}
     >
       <p class="hint">
         No vale <b>1234</b>, <b>1111</b> ni un año

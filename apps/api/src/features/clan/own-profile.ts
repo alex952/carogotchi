@@ -10,7 +10,14 @@ import { RetryableStoreError, type Statement, type Store } from '../../store/sto
 import { ApiError } from '../api-error';
 import type { AccessTokens } from './access';
 import { hashToken, newPinSalt } from './crypto';
-import { type ActiveMember, readActiveMember, type Services, toMe } from './entry';
+import {
+  type ActiveMember,
+  logout,
+  readActiveMember,
+  readOneself,
+  type Services,
+  toMe,
+} from './entry';
 import { nameKey } from './names';
 
 /** Failures in a row, inside a session, that close it (AD-13). */
@@ -136,12 +143,7 @@ async function checkSessionPin(
 }
 
 async function closeSession(store: Store, tokens: AccessTokens): Promise<never> {
-  await store.commitBatch({
-    guards: [],
-    statements: [
-      { sql: 'DELETE FROM sessions WHERE token_hash = ?', params: [await sessionHash(tokens)] },
-    ],
-  });
+  await logout(store, tokens);
   throw new ApiError('unauthenticated');
 }
 
@@ -182,11 +184,4 @@ const pinWritten = (tokenHash: string, now: number): Statement => ({
 async function sessionHash({ session }: AccessTokens): Promise<string> {
   if (!session) throw new ApiError('unauthenticated');
   return hashToken(session);
-}
-
-/** Retired after the session was read: there is no session any more. */
-async function readOneself(store: Store, memberId: string): Promise<ActiveMember> {
-  const member = await readActiveMember(store, memberId);
-  if (!member) throw new ApiError('unauthenticated');
-  return member;
 }
