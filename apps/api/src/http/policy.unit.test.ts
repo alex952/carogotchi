@@ -30,7 +30,12 @@ const member = (familyId: string, role: Role): Resource => ({
   memberId: 'somebody',
   familyId,
   role,
+  status: 'active',
   version: 1,
+});
+const retired = (familyId: string, role: Role): Resource => ({
+  ...member(familyId, role),
+  status: 'retired',
 });
 
 /** It has the Family of its owner: being of the same one gives no right to it. */
@@ -50,6 +55,18 @@ const ONLY_CLAN_ADMIN: Row = ['forbidden', 'forbidden', 'yes'];
 const ANY_ROLE: Row = ['yes', 'yes', 'yes'];
 const NOBODY_FINDS: Row = ['not_found', 'not_found', 'not_found'];
 const MISSING: Row = ['forbidden', 'forbidden', 'not_found'];
+const ADMINS: Row = ['forbidden', 'yes', 'yes'];
+const MISSING_FOR_ADMINS: Row = ['forbidden', 'not_found', 'not_found'];
+
+/** What an administrator does with an active Member. */
+const managing = (action: Action): readonly (readonly [Action, string, Resource, Row])[] => [
+  [action, 'a member of their Family', member('own', 'member'), ADMINS],
+  [action, 'a member of another', member('other', 'member'), ONLY_CLAN_ADMIN],
+  [action, 'a family admin of their Family', member('own', 'family_admin'), ONLY_CLAN_ADMIN],
+  [action, 'a family admin of another', member('other', 'family_admin'), ONLY_CLAN_ADMIN],
+  [action, 'oneself', ONESELF, FORBIDDEN],
+  [action, 'nobody', NOTHING, MISSING_FOR_ADMINS],
+];
 
 /**
  * «Matriz de permisos» of the E01 design and then of the E02 one, row by row. Every session has a
@@ -71,14 +88,45 @@ const MATRIX: readonly (readonly [Action, string, Resource, Row])[] = [
   ['familySessions.close', 'their Family', OWN_FAMILY, ONLY_CLAN_ADMIN],
   ['familySessions.close', 'another Family', OTHER_FAMILY, ONLY_CLAN_ADMIN],
   ['familySessions.close', 'no Family', NOTHING, MISSING],
-  ['familyMembers.list', 'their Family', OWN_FAMILY, ['forbidden', 'yes', 'yes']],
+  ['familyMembers.list', 'their Family', OWN_FAMILY, ADMINS],
   ['familyMembers.list', 'another Family', OTHER_FAMILY, ONLY_CLAN_ADMIN],
-  ['familyMembers.list', 'no Family', NOTHING, ['forbidden', 'not_found', 'not_found']],
+  ['familyMembers.list', 'no Family', NOTHING, MISSING_FOR_ADMINS],
   ['member.setRole', 'a member of their Family', member('own', 'member'), ONLY_CLAN_ADMIN],
   ['member.setRole', 'a member of another', member('other', 'member'), ONLY_CLAN_ADMIN],
   ['member.setRole', 'a family admin', member('other', 'family_admin'), ONLY_CLAN_ADMIN],
   ['member.setRole', 'oneself', ONESELF, FORBIDDEN],
   ['member.setRole', 'nobody', NOTHING, MISSING],
+  ['familyMembers.add', 'their Family', OWN_FAMILY, ADMINS],
+  ['familyMembers.add', 'another Family', OTHER_FAMILY, ONLY_CLAN_ADMIN],
+  ['familyMembers.add', 'no Family', NOTHING, MISSING_FOR_ADMINS],
+  ...managing('member.rename'),
+  ...managing('member.resetPin'),
+  ...managing('member.retire'),
+  // Who could manage them goes on, for the command to answer `state_changed`.
+  ['member.retire', 'a retired member of their Family', retired('own', 'member'), ADMINS],
+  [
+    'member.retire',
+    'a retired member of another',
+    retired('other', 'member'),
+    ['forbidden', 'not_found', 'yes'],
+  ],
+  [
+    'member.retire',
+    'a retired family admin of their Family',
+    retired('own', 'family_admin'),
+    ['forbidden', 'not_found', 'yes'],
+  ],
+  ['retiredMembers.list', 'the Clan', NOTHING, ONLY_CLAN_ADMIN],
+  ['member.reactivate', 'a retired member', retired('own', 'member'), ONLY_CLAN_ADMIN],
+  [
+    'member.reactivate',
+    'a retired family admin',
+    retired('other', 'family_admin'),
+    ONLY_CLAN_ADMIN,
+  ],
+  // `state_changed` is the answer of the command.
+  ['member.reactivate', 'an active member', member('own', 'member'), ONLY_CLAN_ADMIN],
+  ['member.reactivate', 'nobody', NOTHING, MISSING],
   // E02.
   ['carogotchis.listMine', 'their own', NOTHING, ANY_ROLE],
   ['carogotchi.adopt', 'oneself', NOTHING, ANY_ROLE],
@@ -104,6 +152,12 @@ const NEEDS_RECENT_PIN: readonly Action[] = [
   'familyCode.annul',
   'familySessions.close',
   'member.setRole',
+  'familyMembers.add',
+  'member.rename',
+  'member.resetPin',
+  'member.retire',
+  'retiredMembers.list',
+  'member.reactivate',
 ];
 
 function expectAnswer(actor: Actor, action: Action, resource: Resource, answer: Answer) {
@@ -152,6 +206,15 @@ const ANY_SESSION: readonly Actor[] = [
     session(role, { mustChoosePin: true }),
   ]),
 ];
+
+it('a family admin does not manage the clan admin, of their own Family or not', () => {
+  for (const action of ['member.rename', 'member.resetPin', 'member.retire'] as const) {
+    for (const familyId of ['own', 'other']) {
+      const clanAdmin = member(familyId, 'clan_admin');
+      expectAnswer(session('family_admin'), action, clanAdmin, 'forbidden');
+    }
+  }
+});
 
 describe('an action that needs no session', () => {
   it('profiles.create asks for a valid pass and nothing else', () => {

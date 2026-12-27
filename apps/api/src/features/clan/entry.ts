@@ -12,7 +12,7 @@ import type { AccessTokens, DevicePass } from './access';
 import { hashToken, newPinSalt, newToken, type PepperedCrypto } from './crypto';
 import { inheritPassHistory, releasePass } from './device-pass';
 import { normaliseFamilyCode, touchFamily } from './family-code';
-import { nameKey } from './names';
+import { insertMember, MAX_ACTIVE_MEMBERS, requirePlace } from './members';
 import {
   BLOCKING_FAILURES,
   PIN_WAIT_MS,
@@ -30,8 +30,6 @@ export interface Services {
   /** The cookies as they came: a command closes what they point to, whatever its state. */
   readonly tokens: AccessTokens;
 }
-
-export const MAX_ACTIVE_MEMBERS = 12;
 
 /** Returns the token of the new pass. Unknown, replaced, annulled and malformed codes look alike. */
 export async function redeemFamilyCode(
@@ -213,30 +211,7 @@ export async function createProfile(
 ): Promise<{ me: Me; sessionToken: string }> {
   if (isWeakPin(pin)) throw new ApiError('pin_too_weak');
   const { familyId } = pass;
-  const key = nameKey(displayName);
-  const [family] = await store.query<{
-    name: string;
-    clan_name: string;
-    active_members: number;
-    same_name: number;
-  }>(
-    `SELECT families.name, clans.name AS clan_name,
-            (SELECT COUNT(*) FROM members
-             WHERE members.family_id = families.id AND members.status = 'active'
-            ) AS active_members,
-            (SELECT COUNT(*) FROM members
-             WHERE members.family_id = families.id AND members.status = 'active'
-               AND members.display_name_key = ?
-            ) AS same_name
-     FROM families
-     JOIN clans ON clans.id = families.clan_id
-     WHERE families.id = ?`,
-    [key, familyId],
-  );
-  // A pass always belongs to a Family, and no Family is ever deleted.
-  if (!family) throw new ApiError('unauthenticated');
-  if (family.active_members >= MAX_ACTIVE_MEMBERS) throw new ApiError('family_full');
-  if (family.same_name > 0) throw new ApiError('name_taken');
+  const { familyName, clanName } = await requirePlace(store, familyId, displayName);
 
   const memberId = crypto.randomUUID();
   const salt = newPinSalt();
@@ -248,12 +223,18 @@ export async function createProfile(
       { name: 'activeMembersBelow', familyId, max: MAX_ACTIVE_MEMBERS },
     ],
     statements: [
-      {
-        sql: `INSERT INTO members (id, family_id, display_name, display_name_key, avatar_id, role,
-                                   status, pin_salt, pin_hmac, pin_temporary, created_at, version)
-              VALUES (?, ?, ?, ?, ?, 'member', 'active', ?, ?, 0, ?, 1)`,
-        params: [memberId, familyId, displayName, key, avatarId, salt, pinHmac, now],
-      },
+      insertMember(
+        {
+          id: memberId,
+          familyId,
+          displayName,
+          avatarId,
+          role: 'member',
+          credential: { salt, pinHmac },
+          pinTemporary: false,
+        },
+        now,
+      ),
       // The anchor of the places of the Family (E01-REQ-131).
       touchFamily(familyId),
       ...session.statements,
@@ -269,8 +250,8 @@ export async function createProfile(
       displayName,
       avatarId,
       role: 'member',
-      family: { id: familyId, name: family.name },
-      clanName: family.clan_name,
+      family: { id: familyId, name: familyName },
+      clanName,
       mustChoosePin: false,
     },
     sessionToken: session.token,

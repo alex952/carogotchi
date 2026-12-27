@@ -1,5 +1,7 @@
-/** What the clan admin does with the Clan, its Families and their codes, and who administers. */
+/** What administrators do with the Clan, its Families, their codes and their Members. */
 import type {
+  AddMemberRequest,
+  AddMemberResponse,
   AdminFamiliesResponse,
   AdminMember,
   AvatarId,
@@ -7,10 +9,16 @@ import type {
   CreateFamilyResponse,
   FamilyMembersResponse,
   IssueFamilyCodeResponse,
+  PinTemporaryDetails,
+  ReactivateMemberRequest,
   RenameClanRequest,
   RenameClanResponse,
+  RenameMemberRequest,
+  RetiredMember,
+  RetiredMembersResponse,
   Role,
   SetRoleRequest,
+  TemporaryPinResponse,
 } from '@caromagotchi/contracts/clan';
 import {
   type Guard,
@@ -20,12 +28,21 @@ import {
   type VersionedTable,
 } from '../../store/store';
 import { ApiError } from '../api-error';
-import { hashToken, newFamilyCode } from './crypto';
+import { drawTemporaryPin, hashToken, newFamilyCode } from './crypto';
 import { annulFamilyPasses } from './device-pass';
-import { MAX_ACTIVE_MEMBERS, type Services } from './entry';
+import type { Services } from './entry';
 import { formatFamilyCode, insertFamilyCode, replaceFamilyCode, touchFamily } from './family-code';
+import {
+  closeSessionsOf,
+  insertMember,
+  MAX_ACTIVE_MEMBERS,
+  replacePin,
+  requireFreeName,
+  requirePlace,
+} from './members';
 import { nameKey } from './names';
-import { recordSecurityEvent, type SecurityEvent } from './security-log';
+import type { MemberStatus } from './resources';
+import { recordSecurityEvent, type SecurityEvent, type SecurityEventType } from './security-log';
 
 /** A row as `authorise` judged it: the command changes that version or none. */
 export interface Judged {
@@ -36,6 +53,7 @@ export interface Judged {
 export interface JudgedMember extends Judged {
   readonly familyId: string;
   readonly role: Role;
+  readonly status: MemberStatus;
 }
 
 /** Who acts, with the role that `authorise` saw. */
@@ -194,7 +212,10 @@ export async function closeFamilySessions(
   ]);
 }
 
-/** Their sessions end with their role: they write their PIN again. */
+/**
+ * Their sessions end with their role: they write their PIN again. Nobody becomes family admin with a
+ * temporary PIN, because whoever handed it out could enter as them.
+ */
 export async function setMemberRole(
   services: Services,
   administrator: Administrator,
@@ -202,27 +223,245 @@ export async function setMemberRole(
   { role }: SetRoleRequest,
 ): Promise<AdminMember> {
   if (member.role === role) throw new ApiError('state_changed');
-  const [row] = await services.store.query<MemberRow>(
-    'SELECT id, display_name, avatar_id, role FROM members WHERE id = ? AND version = ?',
-    [member.id, member.version],
-  );
-  if (!row) throw new RetryableStoreError('The Member changed after it was judged');
-
+  const promotes = role === 'family_admin';
+  // Only naming depends on more than the role: whether the PIN is still a temporary one.
+  const row = await (promotes
+    ? readJudged(services.store, member)
+    : readMember(services.store, member.id));
+  if (promotes && row.pin_temporary === 1) {
+    throw new ApiError('state_changed', { reason: 'pin_temporary' } satisfies PinTemporaryDetails);
+  }
   await administer(
     services,
     administrator,
-    { type: 'member_role_changed', memberId: member.id, familyId: member.familyId },
+    about('member_role_changed', member),
     [
       {
         sql: 'UPDATE members SET role = ?, version = version + 1 WHERE id = ?',
         params: [role, member.id],
       },
-      { sql: 'DELETE FROM sessions WHERE member_id = ?', params: [member.id] },
+      closeSessionsOf(member.id),
     ],
-    unchanged('members', member),
+    promotes ? unchanged('members', member) : sameRole(member),
   );
   return toAdminMember({ ...row, role });
 }
+
+/** They enter with a PIN that only the answer tells, and then choose their own. */
+export async function addMember(
+  services: Services,
+  administrator: Administrator,
+  { id: familyId }: Judged,
+  { displayName, avatarId }: AddMemberRequest,
+): Promise<AddMemberResponse> {
+  await requirePlace(services.store, familyId, displayName);
+  const id = crypto.randomUUID();
+  const role = 'member';
+  const { pin, ...credential } = await drawTemporaryPin(services.peppered, id);
+  await administer(
+    services,
+    administrator,
+    about('member_added', { id, familyId }),
+    [
+      insertMember(
+        { id, familyId, displayName, avatarId, role, credential, pinTemporary: true },
+        services.now,
+      ),
+      // The anchor of the places of the Family (E01-REQ-131).
+      touchFamily(familyId),
+    ],
+    { name: 'activeMembersBelow', familyId, max: MAX_ACTIVE_MEMBERS },
+  );
+  return { member: { id, displayName, avatarId, role }, temporaryPin: pin };
+}
+
+export async function renameMember(
+  services: Services,
+  administrator: Administrator,
+  member: JudgedMember,
+  { displayName }: RenameMemberRequest,
+): Promise<AdminMember> {
+  const row = await readJudged(services.store, member);
+  await requireFreeName(services.store, member, displayName);
+  await administer(
+    services,
+    administrator,
+    about('member_renamed', member),
+    [
+      {
+        sql: `UPDATE members SET display_name = ?, display_name_key = ?, version = version + 1
+              WHERE id = ?`,
+        params: [displayName, nameKey(displayName), member.id],
+      },
+    ],
+    unchanged('members', member),
+  );
+  return toAdminMember({ ...row, display_name: displayName });
+}
+
+/** For a forgotten PIN and for a blocked profile. */
+export async function resetMemberPin(
+  services: Services,
+  administrator: Administrator,
+  member: JudgedMember,
+): Promise<TemporaryPinResponse> {
+  const { pin, ...credential } = await drawTemporaryPin(services.peppered, member.id);
+  await administer(
+    services,
+    administrator,
+    about('member_pin_reset', member),
+    replacePin(member.id, credential),
+    sameRole(member),
+  );
+  return { temporaryPin: pin };
+}
+
+/**
+ * Reversible: the row stays with its name, avatar and role, and so do the passes of the Family. What
+ * another epic freezes with the Member goes in this same batch (AD-20).
+ */
+export async function retireMember(
+  services: Services,
+  administrator: Administrator,
+  member: JudgedMember,
+): Promise<void> {
+  if (member.status === 'retired') throw new ApiError('state_changed');
+  await administer(
+    services,
+    administrator,
+    about('member_retired', member),
+    [
+      {
+        sql: 'INSERT INTO member_retirements (id, member_id, retired_at, version) VALUES (?, ?, ?, 1)',
+        params: [crypto.randomUUID(), member.id, services.now],
+      },
+      {
+        sql: `UPDATE members
+              SET status = 'retired', pin_salt = NULL, pin_hmac = NULL, pin_temporary = 0,
+                  pin_failed_count = 0, pin_locked_until = NULL, version = version + 1
+              WHERE id = ?`,
+        params: [member.id],
+      },
+      closeSessionsOf(member.id),
+    ],
+    sameRole(member),
+  );
+}
+
+/** The design has no cursor here either: the newest ones. */
+const MAX_LISTED_RETIRED = 100;
+
+export async function listRetiredMembers(store: Store): Promise<RetiredMembersResponse> {
+  // A Family without an active code has no active pass either: annulling ends them all (AD-12).
+  const rows = await store.query<{
+    id: string;
+    display_name: string;
+    avatar_id: AvatarId;
+    role: RetiredMember['role'];
+    family_id: string;
+    family_name: string;
+    retired_at: number;
+    codes_active_then: number;
+    codes_annulled_since: number;
+  }>(
+    `SELECT members.id, members.display_name, members.avatar_id, members.role, members.family_id,
+            families.name AS family_name, member_retirements.retired_at,
+            (SELECT COUNT(*) FROM family_codes
+             WHERE family_codes.family_id = members.family_id
+               AND family_codes.created_at <= member_retirements.retired_at
+               AND (family_codes.ended_at IS NULL
+                    OR family_codes.ended_at >= member_retirements.retired_at)
+            ) AS codes_active_then,
+            (SELECT COUNT(*) FROM family_codes
+             WHERE family_codes.family_id = members.family_id
+               AND family_codes.status = 'annulled'
+               AND family_codes.ended_at >= member_retirements.retired_at
+            ) AS codes_annulled_since
+     FROM members
+     JOIN member_retirements ON member_retirements.member_id = members.id
+     JOIN families ON families.id = members.family_id
+     WHERE members.status = 'retired' AND member_retirements.reactivated_at IS NULL
+     ORDER BY member_retirements.retired_at DESC, members.display_name_key, members.id
+     LIMIT ${MAX_LISTED_RETIRED}`,
+  );
+  return {
+    members: rows.map((row) => ({
+      id: row.id,
+      displayName: row.display_name,
+      avatarId: row.avatar_id,
+      role: row.role,
+      family: { id: row.family_id, name: row.family_name },
+      retiredAt: row.retired_at,
+      codeAnnulledSince: row.codes_annulled_since > 0 || row.codes_active_then === 0,
+    })),
+  };
+}
+
+/** To the same Family with the same role, if there is a place and the name is free. */
+export async function reactivateMember(
+  services: Services,
+  administrator: Administrator,
+  member: JudgedMember,
+  { displayName }: ReactivateMemberRequest,
+): Promise<TemporaryPinResponse> {
+  if (member.status === 'active') throw new ApiError('state_changed');
+  const { store, peppered, now } = services;
+  const { id, familyId } = member;
+  const name = displayName ?? (await readJudged(store, member)).display_name;
+  await requirePlace(store, familyId, name);
+  const { pin, salt, pinHmac } = await drawTemporaryPin(peppered, id);
+  await administer(
+    services,
+    administrator,
+    about('member_reactivated', member),
+    [
+      {
+        // Never before it started, whatever the clock says now.
+        sql: `UPDATE member_retirements
+              SET reactivated_at = CASE WHEN retired_at > ? THEN retired_at ELSE ? END,
+                  version = version + 1
+              WHERE member_id = ? AND reactivated_at IS NULL`,
+        params: [now, now, id],
+      },
+      {
+        // In one statement: the schema wants a PIN for whoever is active, and for nobody else.
+        sql: `UPDATE members
+              SET status = 'active', display_name = ?, display_name_key = ?,
+                  pin_salt = ?, pin_hmac = ?, pin_temporary = 1,
+                  pin_failed_count = 0, pin_locked_until = NULL, version = version + 1
+              WHERE id = ?`,
+        params: [name, nameKey(name), salt, pinHmac, id],
+      },
+      closeSessionsOf(id),
+      touchFamily(familyId),
+    ],
+    unchanged('members', member),
+    { name: 'activeMembersBelow', familyId, max: MAX_ACTIVE_MEMBERS },
+  );
+  return { temporaryPin: pin };
+}
+
+/** What the answer says of the Member, as `authorise` judged them. */
+async function readJudged(store: Store, { id, version }: Judged): Promise<ReadMember> {
+  const row = await readMember(store, id);
+  if (row.version !== version) {
+    throw new RetryableStoreError('The Member changed after it was judged');
+  }
+  return row;
+}
+
+async function readMember(store: Store, id: string): Promise<ReadMember> {
+  const [row] = await store.query<ReadMember>(
+    'SELECT id, display_name, avatar_id, role, pin_temporary, version FROM members WHERE id = ?',
+    [id],
+  );
+  // The policy found them, and no Member is ever deleted.
+  if (!row) throw new ApiError('not_found');
+  return row;
+}
+
+/** `administer` adds the pass, and `null` for an id that does not apply. */
+type AdministrationEvent = Pick<SecurityEvent, 'type'> & Partial<SecurityEvent>;
 
 /**
  * The one way to commit here: whoever acts must still have the role that allowed it, and the
@@ -231,7 +470,7 @@ export async function setMemberRole(
 async function administer(
   { store, tokens, now }: Services,
   { memberId, role }: Administrator,
-  event: Pick<SecurityEvent, 'type'> & Partial<SecurityEvent>,
+  event: AdministrationEvent,
   statements: readonly Statement[],
   ...guards: readonly Guard[]
 ): Promise<void> {
@@ -251,6 +490,21 @@ async function administer(
   });
 }
 
+const about = (
+  type: SecurityEventType,
+  { id, familyId }: Pick<JudgedMember, 'id' | 'familyId'>,
+): AdministrationEvent => ({ type, memberId: id, familyId });
+
+/**
+ * For what must not depend on anything else about the Member: they change their own version when
+ * they save their profile, and could stop their retirement, their reset or their dismissal that way.
+ */
+const sameRole = ({ id, role }: JudgedMember): Guard => ({
+  name: 'memberActive',
+  memberId: id,
+  role,
+});
+
 const unchanged = (table: VersionedTable, { id, version }: Judged): Guard => ({
   name: 'versionIs',
   table,
@@ -263,6 +517,11 @@ interface MemberRow {
   readonly display_name: string;
   readonly avatar_id: AvatarId;
   readonly role: Role;
+}
+
+interface ReadMember extends MemberRow {
+  readonly pin_temporary: number;
+  readonly version: number;
 }
 
 const toAdminMember = (row: MemberRow): AdminMember => ({

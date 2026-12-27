@@ -8,8 +8,11 @@ import { TEST_SECRETS } from './secrets';
 
 const peppered = createPepperedCrypto(TEST_SECRETS.AUTH_PEPPER);
 
-async function insert<Values extends Row>(table: string, values: Values) {
-  const row = { id: crypto.randomUUID() as string, created_at: TEST_NOW, version: 1, ...values };
+const insert = <Values extends Row>(table: string, values: Values) =>
+  insertRow(table, { created_at: TEST_NOW, ...values });
+
+async function insertRow<Values extends Row>(table: string, values: Values) {
+  const row = { id: crypto.randomUUID() as string, version: 1, ...values };
   const columns = Object.keys(row);
   const marks = columns.map(() => '?');
   await testEnv.DB.prepare(`INSERT INTO ${table} (${columns}) VALUES (${marks})`)
@@ -45,15 +48,17 @@ export interface MemberSeed {
   failedCount?: number;
   /** The instant until which it waits. */
   lockedUntil?: number;
-  /** A retired Member has no PIN. */
+  /** A retired Member has no PIN, and an open period of retirement. */
   retired?: boolean;
+  /** When that period started; `TEST_NOW` if it is left out. */
+  retiredAt?: number;
 }
 
 export async function seedMember(familyId: string, seed: MemberSeed = {}) {
   const { name = 'Inventado', role = 'member', pin = '4071', retired = false } = seed;
   const id = crypto.randomUUID();
   const salt = newPinSalt();
-  return insert('members', {
+  const member = await insert('members', {
     id,
     family_id: familyId,
     display_name: name,
@@ -67,7 +72,21 @@ export async function seedMember(familyId: string, seed: MemberSeed = {}) {
     pin_failed_count: seed.failedCount ?? 0,
     pin_locked_until: seed.lockedUntil ?? null,
   });
+  if (retired) await seedRetirement(id, seed.retiredAt);
+  return member;
 }
+
+/** A period of retirement: open, unless it says when it ended. A Member has one open at most. */
+export const seedRetirement = (
+  memberId: string,
+  retiredAt: number = TEST_NOW,
+  reactivatedAt: number | null = null,
+) =>
+  insertRow('member_retirements', {
+    member_id: memberId,
+    retired_at: retiredAt,
+    reactivated_at: reactivatedAt,
+  });
 
 /** `token` is the value of the `__Host-device` cookie. */
 export async function seedDevicePass(

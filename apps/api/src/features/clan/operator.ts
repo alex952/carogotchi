@@ -8,6 +8,7 @@ import type { Guard, Statement, Store } from '../../store/store';
 import { ApiError } from '../api-error';
 import { drawTemporaryPin, newFamilyCode, type PepperedCrypto } from './crypto';
 import { formatFamilyCode, insertFamilyCode, replaceFamilyCode } from './family-code';
+import { insertMember, replacePin } from './members';
 import { nameKey } from './names';
 import { recordSecurityEvent } from './security-log';
 
@@ -29,7 +30,7 @@ export async function bootstrapClan(
   const familyId = crypto.randomUUID();
   const memberId = crypto.randomUUID();
   const code = newFamilyCode();
-  const { pin, salt, pinHmac } = await drawTemporaryPin(peppered, memberId);
+  const { pin, ...credential } = await drawTemporaryPin(peppered, memberId);
 
   await store.commitBatch({
     guards: [],
@@ -44,21 +45,18 @@ export async function bootstrapClan(
         params: [familyId, clanId, familyName, nameKey(familyName), now],
       },
       insertFamilyCode(familyId, await peppered.hashFamilyCode(code), now),
-      {
-        sql: `INSERT INTO members (id, family_id, display_name, display_name_key, avatar_id, role,
-                                   status, pin_salt, pin_hmac, pin_temporary, created_at, version)
-              VALUES (?, ?, ?, ?, ?, 'clan_admin', 'active', ?, ?, 1, ?, 1)`,
-        params: [
-          memberId,
+      insertMember(
+        {
+          id: memberId,
           familyId,
-          adminDisplayName,
-          nameKey(adminDisplayName),
-          adminAvatarId,
-          salt,
-          pinHmac,
-          now,
-        ],
-      },
+          displayName: adminDisplayName,
+          avatarId: adminAvatarId,
+          role: 'clan_admin',
+          credential,
+          pinTemporary: true,
+        },
+        now,
+      ),
       recordSecurityEvent(
         { type: 'clan_bootstrapped', memberId, familyId, devicePassId: null },
         now,
@@ -85,19 +83,12 @@ export async function resetClanAdmin(
   );
   if (!admin) throw new ApiError('state_changed');
 
-  const { pin, salt, pinHmac } = await drawTemporaryPin(peppered, admin.id);
+  const { pin, ...credential } = await drawTemporaryPin(peppered, admin.id);
   const guards: Guard[] = [
     { name: 'versionIs', table: 'members', id: admin.id, version: admin.version },
   ];
   const statements: Statement[] = [
-    {
-      sql: `UPDATE members
-            SET pin_salt = ?, pin_hmac = ?, pin_temporary = 1,
-                pin_failed_count = 0, pin_locked_until = NULL, version = version + 1
-            WHERE id = ?`,
-      params: [salt, pinHmac, admin.id],
-    },
-    { sql: 'DELETE FROM sessions WHERE member_id = ?', params: [admin.id] },
+    ...replacePin(admin.id, credential),
     recordSecurityEvent(
       {
         type: 'clan_admin_pin_reset',
