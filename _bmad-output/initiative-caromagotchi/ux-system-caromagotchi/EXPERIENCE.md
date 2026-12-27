@@ -45,7 +45,7 @@ flowchart TD
 | Código de Familia | Primer uso, o código anulado | Un campo y «Entrar» | E01 |
 | Elegir perfil | Código válido; arranque en dispositivo conocido | Avatares y nombres de la Familia, «Soy nuevo» y «Otra familia» | E01 |
 | PIN | Perfil elegido; sesión caducada | Teclado propio de 4 dígitos | E01 |
-| **Casa** (pestaña 1, inicio) | PIN correcto | Tira de Mis Carogotchis, pantalla de la mascota, 4 medidores, 5 teclas | E02, E03 |
+| **Casa** (pestaña 1, inicio) | PIN correcto | Tira de Mis Carogotchis, pantalla de la mascota, 4 medidores, 5 teclas. En E02: cabecera con el avatar «Yo» y el nombre del Carogotchi (tocarlo abre «Cambiar nombre»), sin tira y sin barra de pestañas | E02, E03 |
 | Mis Carogotchis | Tira de Casa; «Todos» abre un sheet | Miniaturas con estado; elegir cambia la mascota de Casa | E05 |
 | **Mochila** (2) | Pestaña; también como sheet al comer, curar o regalar | Objetos con cantidad | E04 |
 | **Clan** (3) | Pestaña | Franja «Necesitan ayuda», luego Familias → Miembros → sus Carogotchis | E06 |
@@ -54,9 +54,15 @@ flowchart TD
 | **Carodex** (5) | Pestaña | Segmentos «Mío» y «Familia»; ficha de especie | E05 |
 | Mientras no estabas | Tras entrar, si hay novedades | Resumen de lo ocurrido | E06–E08 |
 | Yo | Avatar de la cabecera | Nombre y avatar (con «Guardar»), «Cambiar PIN», «Menos movimiento», «Administrar el clan» (solo Administrador del Clan) y «Salir» | E01 |
-| Mi Familia | Yo, solo Administrador de Familia | Miembros: añadir, renombrar (también sus Carogotchis), restablecer PIN, retirar. Sin acciones de código | E01 |
-| Clan (administración) | Yo, solo Administrador del Clan | Nombre del Clan (cambiar), Familias (crear), códigos (emitir o sustituir, anular), cerrar las sesiones de una Familia, designar administradores, Miembros retirados (reactivar, historia 1.3) | E01 |
+| Mi Familia | Yo, solo Administrador de Familia | Miembros: añadir, renombrar (también sus Carogotchis), restablecer PIN, retirar. Sin acciones de código. Desde E02, la ficha de un Miembro lista «Sus Carogotchis» | E01, E02 |
+| Clan (administración) | Yo, solo Administrador del Clan | Nombre del Clan (cambiar), Familias (crear), códigos (emitir o sustituir, anular), cerrar las sesiones de una Familia, designar administradores, Miembros retirados (reactivar, historia 1.3). Desde E02, «Sus Carogotchis» al desplegar un Miembro y el botón «Cómo va el clan» | E01, E02 |
+| Cómo va el clan | Clan (administración), solo Administrador del Clan | Semana cerrada, «Anterior» y «Siguiente», dos cifras del clan y sus avisos | E02 |
+| Eclosión | Casa, «¡Va a nacer!» | Pantalla completa: «Ponle nombre», campo «Nombre» y «Listo» | E02 |
+| Evolución | Casa, «¡Está creciendo!» | Pantalla completa: «¡{nombre} ha crecido!» y «¡Vale!» | E02 |
+| Cambiar nombre | Nombre en la cabecera de Casa; «Sus Carogotchis» | Sheet con el campo «Nombre» y «Guardar» | E02 |
 
+- **E02 – una sola pestaña:** la barra de pestañas solo se pinta cuando hay dos o más pestañas. En E02 solo existe Casa, así que no hay barra ni huecos reservados para ella. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-53).**
+- **E02 – cabecera de Casa:** a la izquierda el botón del avatar, llamado «Yo»; a su lado el nombre del Carogotchi, que es un botón. Con un Huevo se lee «Huevo» y, sin Carogotchi, el nombre del Miembro; ninguno de los dos se puede tocar. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-55 y UXQ-58).**
 - **Nombre del Clan:** donde una pantalla con sesión nombra al Clan (los títulos de «Clan», de Clan (administración) y del Muro del Clan) usa el nombre guardado, dado al arrancar el juego y que el Administrador del Clan puede cambiar; la aplicación no lleva ninguno propio. Las etiquetas «Clan» de pestaña y segmento y frases como «quien lleva el clan» no cambian. Los nombres de Clan y de Familia admiten hasta 24 caracteres y pasan a dos líneas si no caben, sin recortarse.
 - **Profundidad:** máximo tres niveles bajo una pestaña y un sheet o diálogo abierto a la vez. «Atrás» (botón visible y gesto del navegador) deshace un nivel y cierra primero el sheet.
 - **Puntos de ruptura:** < 600 px, una columna. 600–1023 px, consola centrada y un panel lateral (Mis Carogotchis y últimas entradas del Muro). ≥ 1024 px, dos paneles (izquierda Mis Carogotchis y Mochila; derecha Muro). Los paneles duplican accesos; nunca son el único camino. La barra de pestañas permanece en la consola. En móvil apaisado, pantalla a la izquierda y teclas a la derecha.
@@ -80,11 +86,20 @@ Tú, frases de 6 palabras como máximo, cálido y sin culpa. Sin género del jug
 
 | Componente | Reglas de comportamiento |
 |---|---|
-| Teclas de cuidado | Comer, Baño, Jugar, Dormir y Curar, siempre en ese orden y sitio. Un toque actúa; se ve la animación y sube el medidor. Comer y Curar abren la Mochila como sheet si hay Objeto útil, con la opción básica gratis primera (A-12 del PRD). Curar solo se activa con el Carogotchi enfermo; desactivada, al tocarla dice «Está sano». Dormir alterna con «Arriba» (despertar; cabe en la tecla a 360 px) y la escena pasa a noche |
-| Acción en curso | La tecla queda hundida y no admite segundo toque hasta la respuesta. La animación empieza al confirmar el servidor |
-| Medidores | Comida (hambre), Limpieza (higiene), Alegría (felicidad) y Energía. Más segmentos siempre es mejor. Tocar uno muestra su nombre y resalta la tecla que lo sube. [ASSUMPTION: A-UX-4] |
-| Pantalla de la mascota | Muestra una sola animación según prioridad: dormido, enfermo, triste, bien. Tocar la mascota reproduce `happy` si está bien; no cambia estadísticas |
-| Huevo | Ocupa la pantalla con `wobble` y un medidor de «calor» hasta eclosionar. Solo se muestran las teclas que las reglas de E02 permitan. La eclosión es a pantalla completa, con «Ponle nombre» (máximo 12 caracteres) |
+| Teclas de cuidado | Comer, Baño, Jugar, Dormir y Curar, siempre en ese orden y sitio. Un toque actúa; se ve la animación y sube el medidor. Comer y Curar abren la Mochila como sheet si hay Objeto útil, con la opción básica gratis primera (A-12 del PRD). Curar solo se activa con el Carogotchi enfermo; desactivada, al tocarla dice «Está sano». Dormir alterna con «Arriba» (despertar; cabe en la tecla a 360 px) y la escena pasa a noche **E02:** la disponibilidad y el motivo de cada tecla los da el servidor (`actions`); la web no los calcula. Sin Objetos hasta E04, Comer y Curar actúan directamente. Una tecla no disponible se ve desactivada pero se puede tocar: no envía nada y dice su motivo en un `toast`. «Comer»: «No tiene hambre». «Baño»: «Ya está limpio». «Jugar»: «No quiere jugar más», «Está cansado» o «Está malito. ¡Cúralo!». «Dormir»: «No tiene sueño». «Curar»: «Está sano». «Calor»: «Ya está calentito», también mientras hay que esperar (`cooling`). Dormido, «Comer», «Baño» y «Jugar» dicen «Está dormido». La tecla queda hundida hasta que el servidor responde. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-50).** |
+| Acción en curso | La tecla queda hundida y no admite segundo toque hasta la respuesta. La animación empieza al confirmar el servidor **E02:** vale igual para «Adoptar mi huevo», «Listo», «¡Está creciendo!» y «Guardar»: un solo envío cada vez y nada se da por hecho antes de la respuesta. |
+| Medidores | Comida (hambre), Limpieza (higiene), Alegría (felicidad) y Energía. Más segmentos siempre es mejor. Tocar uno muestra su nombre y resalta la tecla que lo sube. [ASSUMPTION: A-UX-4] **E02:** cada medidor tiene 5 segmentos: los encendidos son el valor (0 a 7200) dividido entre 1440 y redondeado hacia arriba. Con 1 segmento o ninguno está bajo: `brick` y «!». El nombre está siempre visible. Tocar un medidor marca durante 2 s la tecla que lo sube: Comida, «Comer»; Limpieza, «Baño»; Alegría, «Jugar»; Energía, «Dormir». Un Huevo no tiene estos medidores, solo el de «Calor». |
+| Pantalla de la mascota | Muestra una sola animación según prioridad: dormido, enfermo, triste, bien. Tocar la mascota reproduce `happy` si está bien; no cambia estadísticas **E02:** dibujo provisional fijo ([Arte provisional](./DESIGN.md#arte-provisional-de-e02)); el estado se ve por la insignia y el escenario y se oye por el texto alternativo. Tocarla estando bien da dos saltitos. Triste, se marca cada tecla disponible que sube una estadística baja; si lo único bajo es la Alegría y «Jugar» se rechaza por cansancio (`too_tired`, Energía entre 1441 y 2160), se marca «Dormir»; enfermo, solo «Curar»; dormido, ninguna por estar triste. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-57).** |
+| Huevo | Ocupa la pantalla con `wobble` y un medidor de «calor» hasta eclosionar. Solo se muestran las teclas que las reglas de E02 permitan. La eclosión es a pantalla completa, con «Ponle nombre» (máximo 12 caracteres) **E02:** medidor «Calor» de 5 segmentos y **una sola tecla**, «Calor». Cada toque aceptado enciende un segmento. Con el medidor lleno aparece el botón principal «¡Va a nacer!»; la tecla «Calor» sigue a la vista, desactivada. No hay teclas «Baño» ni «Jugar», aunque un mockup las muestre. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-52).** |
+| Eclosión | Se abre con «¡Va a nacer!», a pantalla completa: el huevo, «Ponle nombre», el campo «Nombre» (1 a 12 caracteres) y «Listo». «Atrás» vuelve a Casa sin hacer nada. Un nombre que no vale: «Ese nombre no vale». En curso: «Un momento…», con «Listo» y «Atrás» desactivados. Si falla: «No ha podido ser» y «Reintentar», con el nombre escrito intacto. Solo cuando el servidor confirma se ve la animación, el paso vuelve a Casa y sale el `toast` «¡Hola, {nombre}!» |
+| Evolución | Con la evolución lista, Casa muestra el botón principal «¡Está creciendo!». Al tocarlo queda hundido hasta la respuesta; confirmado, pantalla completa con la animación, «¡{nombre} ha crecido!» y «¡Vale!», que vuelve a Casa. Si falla: «No ha podido ser» y «Reintentar», sin salir de Casa |
+| Dormir y «Arriba» | «Dormir» ocupa la cuarta tecla; dormido, esa tecla dice «Arriba» y la escena es de noche. El Carogotchi se despierta solo con la Energía llena y se ve al refrescar. Las teclas que no se pueden usar dormido dicen «Está dormido». «Curar» funciona dormido si está enfermo, sin despertarlo |
+| Curar | Solo disponible enfermo. Un toque lo deja bien al momento: desaparecen insignia y escenario de enfermo, los medidores bajos suben a 2 segmentos y se lee «¡Ya está bien!». No pide confirmación, medicina ni espera |
+| Cambiar nombre | Sheet «Cambiar nombre»: campo «Nombre» con el actual escrito, «Guardar» y «Cerrar». Al confirmar el servidor, se cierra y se lee «Guardado». Un nombre que no vale: «Ese nombre no vale», con el sheet abierto. Si falla: «No ha podido ser» y «Reintentar». Un Huevo no tiene nombre ni ofrece cambiarlo |
+| Sus Carogotchis | En la ficha de un Miembro (Mi Familia) y al desplegarlo (Clan (administración)): una fila por Carogotchi con su dibujo, su nombre o «Huevo» y «Cambiar nombre» salvo en el huevo. Sin ninguno: «Aún sin Carogotchi». Abre el mismo sheet. Cambiar uno ajeno pide el PIN reciente como en «Administración» («Escribe tu PIN para seguir») y después se guarda. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-55).** |
+| Cómo va el clan | Botón en Clan (administración). Título «Cómo va el clan», la semana («Semana 3») con «Anterior» y «Siguiente» y una tarjeta: «Familias activas: 3 de 4» y «Cuidan 3 días o más: 12 de 30». Se abre en la última semana cerrada; en la primera y en la última, el botón que no lleva a nada queda desactivado. Avisos, solo cuando toca: «Ojo: una sola persona mueve a muchas familias» y «Ojo: muchos llevan días malitos». Sin porcentajes ni nombres. Cargando, «Un momento…»; si falla, «No ha podido ser» y «Reintentar». **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-54).** |
+| Refresco | Casa vuelve a leer al recuperar el foco y cada 60 s mientras la pestaña está visible. Ese refresco nunca renueva la sesión. Una respuesta más antigua que lo que se ve (menor `version` o, con la misma, menor `serverNow`) se descarta. No mueve el foco ni muestra carga. Si falla por falta de red, sale la banda «No hay conexión» |
+| Lo que la web nunca hace | No predice medidores, estados ni disponibilidad; no muestra temporizadores, cuentas atrás ni «faltan X»; no anima ni celebra nada antes de que el servidor lo confirme |
 | Mis Carogotchis | Tira horizontal; la seleccionada con borde doble. Insignia de estado en cada una. El orden es estable: no se reordena por urgencia |
 | Mochila | Rejilla de iconos con cantidad. Tocar: «Usar» o «Regalar». Lo usado o regalado desaparece |
 | Interacciones (Visita) | Ayuda (Dar comida, Limpiar, Animar), Regalo, Cita y Emote. Cada botón muestra los usos restantes como cuadritos; agotado, sigue visible con una luna y «Mañana» (INV-8). No existen teclas que cambien nada más (INV-7) |
@@ -127,13 +142,24 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 
 | Estado | Superficie | Tratamiento |
 |---|---|---|
-| Bien | Mascota | `idle`, cielo despejado y sol |
-| Triste | Mascota | `sad`, nube con lluvia e insignia de gota; la tecla que hace falta parpadea dos veces y queda marcada |
-| Enfermo | Mascota | `ill`, manta, termómetro, `badge-sick`; Curar resaltada. Nunca hay muerte ni plazo (INV-5) |
-| Dormido | Mascota | `sleep`, escena de noche, «Z»; la tecla dice «Arriba» |
+| Bien | Mascota | `idle`, cielo despejado y sol E02: dibujo provisional, cielo `sky`, sin insignia |
+| Triste | Mascota | `sad`, nube con lluvia e insignia de gota; la tecla que hace falta parpadea dos veces y queda marcada E02: dibujo provisional, cielo `mist` y `badge-sad`; sin lluvia hasta E03 |
+| Enfermo | Mascota | `ill`, manta, termómetro, `badge-sick`; Curar resaltada. Nunca hay muerte ni plazo (INV-5) E02: dibujo provisional, cielo `paper` y `badge-sick`; sin manta hasta E03 |
+| Dormido | Mascota | `sleep`, escena de noche, «Z»; la tecla dice «Arriba» E02: dibujo provisional, `pet-screen-night` y `badge-sleep`; tiene prioridad sobre triste y enfermo, y si está enfermo «Curar» sigue resaltada |
 | Carga inicial | Todas | Huevo que se mece y «Un momento…»; a los 10 s, «Reintentar» |
 | Carga parcial | Listas | Cajas `mist` con la forma final, sin destellos |
-| Sin Carogotchi | Casa | Huevo en un nido y «Adoptar mi huevo» |
+| Sin Carogotchi | Casa | Huevo en un nido y «Adoptar mi huevo» E02: el huevo del [Arte provisional](./DESIGN.md#arte-provisional-de-e02) sobre el nido; sin medidores ni teclas. En curso, «Un momento…»; si falla, «No ha podido ser» y «Reintentar», y el huevo sigue en el nido |
+| Huevo | Casa | El huevo, `badge-egg`, medidor «Calor» y la tecla «Calor». Nunca triste ni enfermo |
+| Huevo listo para nacer | Casa | Medidor «Calor» lleno, botón principal «¡Va a nacer!» y «Calor» desactivada («Ya está calentito») |
+| Eclosión en curso | Eclosión | «Un momento…», sin animación hasta la confirmación |
+| Evolución lista | Casa | Botón principal «¡Está creciendo!» sobre los medidores; el resto funciona igual |
+| Acción no disponible | Teclas | Desactivada pero tocable; `toast` con el motivo ([Component Patterns](#component-patterns), «Teclas de cuidado»). No envía nada |
+| Acción en curso | Teclas y botones | Hundida, sin segundo envío, hasta la respuesta |
+| Otro dispositivo actuó antes (`state_changed`) | Casa | La web vuelve a leer y dice una frase según `details.reason`: el motivo de la tecla si es uno de «Teclas de cuidado»; `awake`, «Ya está despierto»; `not_egg`, «¡Ya ha nacido!»; `not_baby`, «¡Ya ha crecido!»; `egg` o `not_ready`, «Ha cambiado. Mira otra vez». **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-51).** |
+| `conflict` | Casa | «No ha podido ser» y «Reintentar», que repite el mismo comando (mismo `commandId`). Igual si se pierde la respuesta |
+| Adopción ya hecha en otro dispositivo | Casa | `already_adopted`: se lee el Huevo y se muestra, con «Ya tienes tu huevo» |
+| Tope del día (`daily_limit_reached`) | Casa y Cambiar nombre | `toast` «Por hoy ya está. Vuelve mañana»; las teclas se quedan como están y no se guarda nada. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-61).** |
+| Métricas sin semanas cerradas | Cómo va el clan | «Aún no hay semanas cerradas», sin «Anterior» ni «Siguiente» |
 | Mochila vacía | Mochila | «¡Juega y gana cosas!» y botón a Casa |
 | Muro vacío | Muro | «Aún no ha pasado nada» y botón «Visitar» |
 | Carodex inicial | Carodex | 8 siluetas y contador «0 de 8» |
@@ -155,7 +181,7 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 | Canje sin éxito por un fallo | Código de Familia | «No ha podido ser» y «Reintentar» |
 | Mensaje que detiene el teclado, o fallo | Elegir PIN, PIN | Todo mensaje sobre un PIN se desplaza a la vista al aparecer, sin transición: espera, bloqueo, límite, «No ha podido ser», «Prueba otra vez» con o sin los intentos que quedan, «Muy fácil. Elige otro.», «No son iguales» y la línea de sesión caducada. «Reintentar» se desplaza a la vista con su mensaje; «Un momento…» y «Otra vez» no desplazan la pantalla. El mensaje queda entero por encima de los cuadrados del PIN y nunca tapado por la banda «No hay conexión»: si la banda aparece, se vuelve a desplazar a la vista. Excepción: a 320×640 con el texto al 200 % y sin conexión, el bloqueo con su línea de ayuda y la línea de sesión caducada son más altos que el hueco y la persona desplaza para leerlos enteros |
 | Cuatro dígitos escritos y un fallo a la vista | Elegir un PIN nuevo | Las teclas de dígitos quedan desactivadas y «Borrar» funciona |
-| Casa provisional (hasta que llegue la mascota) | Casa | En la cabecera, el botón del avatar, llamado «Yo», y el nombre; debajo, «Estamos preparando el juego. Vuelve pronto.». «Salir» está en Yo. **Corrección: antes «Salir» figuraba en la cabecera. Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-35).** |
+| Casa provisional (hasta que llegue la mascota) | Casa | En la cabecera, el botón del avatar, llamado «Yo», y el nombre; debajo, «Estamos preparando el juego. Vuelve pronto.». «Salir» está en Yo. **Corrección: antes «Salir» figuraba en la cabecera. Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-35).** La sustituye Casa cuando llega la historia 2.2 de E02. |
 | Sesión caducada | Cualquiera | Vuelve a PIN del mismo perfil; si el servidor dice que caducó (`details.reason` `expired`), con la línea «Ha pasado mucho tiempo. Escribe tu PIN otra vez» encima del teclado, y si se cerró por otro motivo, sin ella. La línea va en la misma tarjeta que los demás avisos, con el signo «!», y se escribe en una región viva que ya estaba en la página, para que se anuncie. Solo se ve si la sesión caducada es la del perfil al que la web devuelve: si otra pestaña del mismo navegador ha entrado, salido o probado un PIN mientras tanto, no se muestra ninguna línea hasta que esta pestaña vuelva a entrar o se recargue (las pestañas se avisan en memoria; no se guarda nada). Sigue mientras se escribe el PIN, también encima de «Un momento…», y se va con la primera respuesta; cualquier otro mensaje de PIN la sustituye, «No ha podido ser» incluido. No aparece tras recargar la página, al elegir un perfil a mano, al volver con adelante del navegador ni con una sesión cerrada; al entrar, a la pantalla de origen. El perfil se recuerda solo en memoria: tras recargar la página se llega a «Elegir perfil». Una pantalla abierta lo nota cuando vuelve a verse o vuelve la conexión, con una comprobación que no renueva la sesión. Una ventana que recupera el foco, o a la que otra avisa de un cambio, comprueba de quién es la sesión y, si es de otro perfil, pasa a mostrar ese (UXQ-37). El quinto PIN erróneo del teclado de administración es la excepción: lleva a «Elegir perfil» ([Component Patterns](#component-patterns), «Administración»). Caduca a los 90 días sin uso (365 como máximo) o, en un dispositivo compartido, a los 30 minutos sin uso ([AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) |
 | Miembro retirado | Todas | Él y sus Carogotchis desaparecen de perfiles, listas, Visitas, Carodex de Familia y ranking. Sus entradas del Muro siguen, sin abrir la Visita ni ofrecer «Responder». En su dispositivo, la sesión se cierra y vuelve a Elegir perfil, donde ya no está |
 | Sin permiso | Rutas de administración o datos ajenos | «Aquí no se puede pasar» y botón «Casa» (INV-1, INV-7, INV-11). Las pantallas no tienen dirección: se ve cuando el servidor responde `forbidden` a una pantalla de administración (UXQ-33) |
@@ -168,6 +194,7 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 - Confirmación solo cuando se gasta algo o no hay vuelta atrás (Regalo, Cita, usar un Objeto, administración). Cuidar no confirma.
 - Animaciones de acción de 2 s como máximo; no bloquean la navegación.
 - Cambiar de pestaña conserva la mascota elegida y la posición de la lista.
+- **Movimiento en E02:** una animación de cuidado dura 2 s como máximo y empieza solo cuando el servidor confirma. La eclosión son 4 fotogramas de 300 ms, una sola vez; la evolución, igual ([Arte provisional](./DESIGN.md#arte-provisional-de-e02)). La tecla que hace falta parpadea dos veces y queda marcada. Nada parpadea más de 3 veces por segundo. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-60).**
 - **Prohibido:** temporizadores en pantalla, mensajes de culpa, rachas rotas en rojo, contadores de no leídos en números grandes (solo un punto con forma de regalo), chat y compras.
 
 ## Accessibility Floor
@@ -181,6 +208,12 @@ Objetivo: WCAG 2.2 AA en texto, controles y foco.
 - **Lector de pantalla:** cada botón con nombre completo («Comer», «Ayudar: dar comida, quedan 2 hoy»). La pantalla de la mascota es una imagen con texto alternativo vivo («Musgo, cría, está triste»). Medidores como `meter` («Comida, 2 de 5»). Resultados y toasts en una región `aria-live` educada. El PIN anuncia «2 de 4», nunca los dígitos. Los sprites decorativos quedan ocultos.
 - **Movimiento reducido** (`prefers-reduced-motion` o «Menos movimiento» en Yo): sin bucles ni transiciones; se ve el primer fotograma de cada estado y el resultado de la acción se indica con un icono fijo y texto. La eclosión son dos imágenes: huevo y cría. Ningún elemento parpadea más de 3 veces por segundo.
 - **Texto:** ampliable al 200 % sin cortes; los sprites bajan un paso de escala antes que provocar scroll horizontal.
+- **E02 – acciones:** cada tecla se llama «Comer», «Baño», «Jugar», «Dormir», «Arriba», «Curar» o «Calor». La no disponible lleva `aria-disabled="true"` (nunca `disabled`), sigue en el orden del foco y al activarla su motivo se anuncia en la región `aria-live` educada.
+- **E02 – texto alternativo vivo:** «{nombre}, cría, está triste», «Huevo, calor 2 de 5», «{nombre}, adulto, está dormido». El estado es «está bien», «está triste», «está malito» o «está dormido». La insignia y el escenario son decorativos para el lector.
+- **E02 – medidores:** `role="meter"` con nombre y valor: «Comida, 2 de 5», «Calor, 2 de 5». El toque que marca la tecla es un botón hermano del medidor (no lo envuelve) llamado «Comida: Comer», «Limpieza: Baño», «Alegría: Jugar» o «Energía: Dormir» (dormido, Energía no tiene este botón).
+- **E02 – orden del foco en Casa:** «Yo», nombre del Carogotchi, pantalla de la mascota, medidores (Comida, Limpieza, Alegría, Energía o Calor), botón principal si lo hay y teclas de izquierda a derecha. El botón principal va en la página donde le toca en este orden, debajo de los medidores. Un refresco no mueve el foco.
+- **E02 – movimiento reducido:** la eclosión son dos imágenes fijas (huevo y cría) y la evolución otras dos (cría y adulto). Sin saltos ni parpadeo: la tecla que hace falta aparece ya marcada.
+- **E02 – 320 px y texto al 200 %:** los medidores van en 2×2 y, si un nombre no cabe junto al icono, pasa encima de los segmentos. Las teclas siguen en 5 columnas hasta 320 px, con la etiqueta bajo el icono. Para que quepan, primero encoge la pantalla de la mascota (un paso de escala), después el relleno de `device-frame` (de 8 a 4 px) y por último las etiquetas de las teclas, que crecen solo hasta caber en una línea, nunca por debajo de 14 px. Sin scroll horizontal; la página sí puede desplazarse en vertical. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-59).**
 - **Comprobación de lectura cero (E03):** con la etiqueta tapada, un niño de unos 6 años distingue bien, triste, enfermo y dormido y encuentra qué tecla da de comer. Probar con fotogramas quietos y animados.
 
 ## Key Flows
@@ -193,8 +226,8 @@ Marta recibe el código por la mensajería de siempre; Leo tiene 8 años.
 2. Toca «Soy nuevo», pone nombre, elige avatar y fija su PIN dos veces. Entra como Miembro. Después, el Administrador del Clan la designa Administradora de su Familia (A-14 del PRD) y ella vuelve a escribir su PIN.
 3. Leo, en su móvil, escribe el código, toca «Soy nuevo», elige avatar y PIN.
 4. Casa muestra un huevo en un nido. Leo toca «Adoptar mi huevo».
-5. Leo lo cuida; el medidor de calor se llena.
-6. **Clímax:** el huevo se agrieta, sale la cría animada y Leo le pone nombre.
+5. Leo toca «Calor» cinco veces; el medidor de calor se llena y aparece «¡Va a nacer!».
+6. **Clímax:** Leo toca «¡Va a nacer!», le pone nombre y toca «Listo»: el huevo se agrieta (en E02, se mece), sale la cría animada y se lee «¡Hola, {nombre}!».
 
 Fallos: código no válido; PIN que no coincide («No son iguales»); sin conexión al adoptar (el huevo sigue en el nido).
 
@@ -203,8 +236,8 @@ Fallos: código no válido; PIN que no coincide («No son iguales»); sin conexi
 Leo, después del colegio.
 
 1. Toca su avatar y marca el PIN. No hay novedades: va a Casa.
-2. Comida a 1 segmento con «!» y la escena triste. Toca Comer y elige la comida básica. `eat`, el medidor sube.
-3. Toca Baño: burbujas. Toca Jugar: `happy`.
+2. Comida a 1 segmento con «!», la escena triste y «Comer» marcada. Toca Comer; con Objetos (E04), elige la comida básica. Cuando el servidor confirma, `eat` (en E02, dos saltitos con el icono de comida) y el medidor sube.
+3. Toca Baño: burbujas. Toca Jugar: `happy` (en E02, el icono de cada acción sobre el dibujo). Cada tecla solo actúa si su medidor no está lleno y, para Jugar, si le queda Energía.
 4. `toast` «¡Has ganado una pelota!»; la pestaña Mochila muestra el punto de regalo.
 5. Otro día, la racha concede un huevo: pantalla de premio y «Ver huevo».
 6. Lo cuida desde Mis Carogotchis hasta que eclosiona.
@@ -238,6 +271,17 @@ Fallos: otro familiar la cura antes («¡Ya está curado!»); Sara sin medicina 
 
 Fallo: si quien olvida el PIN es Administradora de Familia, otra administradora de la Familia no puede restablecerlo; la pantalla dice «Pide ayuda a quien lleva el clan».
 
+### UX-5 – Un día sin cuidar
+
+1. Leo deja a su cría con todo lleno y no vuelve en unas 38 horas.
+2. Entra y la ve triste: cielo gris, gota, «Comer» y «Jugar» marcadas y dos medidores con «!».
+3. Toca «Comer» y «Jugar». Los medidores suben y la escena vuelve a estar bien, sin reproches.
+4. Otra vez no vuelve en tres días. La ve malita: termómetro y «Curar» resaltada.
+5. Toca «Curar»: «¡Ya está bien!», con los medidores a 2 segmentos.
+6. **Clímax:** toca «Comer», la cría da dos saltitos y el medidor sube.
+
+Fallo: sin conexión, las teclas quedan desactivadas bajo la banda «No hay conexión»; nunca se finge el éxito. Si la tiene dormida, «Comer» dice «Está dormido» y «Arriba» la despierta.
+
 ## Responsive & Platform
 
 Definido en [Information Architecture](#information-architecture). Navegadores móviles actuales (Android e iOS) y de escritorio. La orientación no se bloquea.
@@ -247,13 +291,13 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 | ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
 |---|---|---|---|
 | UXQ-1 | Catálogo y autoría del arte (OQ-2) | 8 especies, arte en el repositorio | Product owner, antes de E03 |
-| UXQ-2 | ¿Qué cuidados admite un Huevo y cómo se ve su avance? (OQ-5) | Medidor de calor; teclas según reglas | E02 |
+| UXQ-2 | ¿Qué cuidados admite un Huevo y cómo se ve su avance? (OQ-5) | **Cerrada (2026-12-27):** medidor de calor; teclas según reglas, que en E02 son una sola, «Calor», 5 toques sin espera. Decidido por el orquestador; pendiente de revisión del responsable de producto | E02 |
 | UXQ-3 | ¿La medicina regalada cura sola o hace falta más? ¿La comida regalada se aplica o se guarda? (OQ-6) | Se aplica al momento | E06 |
 | UXQ-4 | Límites diarios, y si Ayudar cuenta como uno o por acción (OQ-8) | Cuadritos; mockups con 3 ilustrativos | E06 |
 | UXQ-5 | Longitud del PIN, intentos y duración de sesión (OQ-4) | **Cerrada:** 4 dígitos, bloqueo progresivo y sesión según el dispositivo ([AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo), [AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) | Cerrada por la arquitectura |
 | UXQ-6 | ¿Qué se ve de un Miembro retirado? (OQ-3) | **Cerrada:** nada. Él y sus Carogotchis desaparecen de las listas; las entradas pasadas del Muro se quedan. Solo el Administrador del Clan lo ve, en Miembros retirados, y puede reactivarlo ([AD-20](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-20--retirada-reversible-y-congelación)) | Cerrada por el product owner |
 | UXQ-7 | Tope de Carogotchis por Miembro (OQ-7) | La tira y el sheet admiten cualquier número | E05 |
-| UXQ-8 | ¿«Jugar» será un minijuego? | Un toque con animación | E02/E04 |
+| UXQ-8 | ¿«Jugar» será un minijuego? | **Cerrada (2026-12-27):** un toque con animación y sin minijuego, que gasta Energía. Decidido por el orquestador; pendiente de revisión del responsable de producto | E02/E04 |
 | UXQ-9 | ¿Se necesita tema oscuro? | No en el MVP | Product owner, tras el lanzamiento |
 
 **Pendientes para el responsable de UX (historias 1.4, 1.5 y 1.7).** Sin decidir, salvo las marcadas como cerradas. En las abiertas, el valor de trabajo es lo que hace la web hoy.
@@ -306,6 +350,23 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 | UXQ-48 | Un «Guardar» enviado en el instante en que otra ventana entra con otro perfil llega al servidor con la sesión nueva. Cerrarlo exige cambiar el contrato | Hueco aceptado por ahora | Responsable de arquitectura |
 | UXQ-49 | Dos cambios de PIN a la vez no están en la tabla de carreras del diseño de E01. ¿Qué debe recibir el que pierde? | Un 401: `pin_incorrect` o `unauthenticated` según la sesión | Responsable de arquitectura |
 
+**Épica E02.** UXQ-50 a UXQ-61 son decisiones de diseño de la épica: «Decidido por el orquestador; pendiente de revisión del responsable de producto».
+
+| ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
+|---|---|---|---|
+| UXQ-50 | ¿Se aprueban los textos de rechazo de las teclas? | [Component Patterns](#component-patterns), «Teclas de cuidado» | Responsable de producto |
+| UXQ-51 | ¿Qué se dice cuando otro dispositivo actuó antes? | «Ya está despierto», «¡Ya ha nacido!», «¡Ya ha crecido!», «Ha cambiado. Mira otra vez» y «Ya tienes tu huevo» | Responsable de producto |
+| UXQ-52 | ¿El Huevo tiene una sola tecla? | Sí, «Calor» | Responsable de producto |
+| UXQ-53 | ¿Hay barra de pestañas en E02? | No, hasta que exista una segunda pestaña | Responsable de producto |
+| UXQ-54 | ¿Se aprueban los textos de «Cómo va el clan»? El primer aviso pasa de 6 palabras | [Component Patterns](#component-patterns), «Cómo va el clan» | Responsable de producto |
+| UXQ-55 | ¿Se cambia el nombre tocándolo en la cabecera y, los administradores, desde «Sus Carogotchis»? | Sí | Responsable de producto |
+| UXQ-56 | ¿Vale el arte provisional y su escenario (cielo `mist` si triste, `paper` si enfermo) hasta E03? | [Arte provisional](./DESIGN.md#arte-provisional-de-e02) | Responsable de producto |
+| UXQ-57 | ¿Qué teclas se marcan como necesarias? | Triste, todas las disponibles que suben una estadística baja; enfermo, solo «Curar» | Responsable de producto |
+| UXQ-58 | ¿Qué se lee en la cabecera con un Huevo o sin Carogotchi? | «Huevo» o el nombre del Miembro | Responsable de producto |
+| UXQ-59 | ¿Es aceptable que a 320 px las etiquetas de las teclas no lleguen al 200 %? | Crecen solo hasta caber en una línea | Responsable de producto |
+| UXQ-60 | ¿Cómo se ven la eclosión y la evolución con arte provisional? | 4 fotogramas de 300 ms, una vez | Responsable de producto |
+| UXQ-61 | ¿Se aprueba «Por hoy ya está. Vuelve mañana» al llegar al tope del día? | [State Patterns](#state-patterns), «Tope del día» | Responsable de producto |
+
 ## Assumptions
 
 Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera confirmación.
@@ -321,3 +382,5 @@ Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera conf
 - **A-UX-9 – Muro:** incluye «ha enfermado», que E08 no lista pero UJ-3 necesita.
 - **A-UX-10 – Ajustes:** «Menos movimiento» propio además del ajuste del sistema; no se guarda como dato personal (INV-6): vive en el dispositivo.
 - **A-UX-11 – Recompensa de juego:** el momento y la frecuencia del Objeto ganado los fija E04.
+- **A-UX-12 – Arte provisional:** tres dibujos fijos con insignia y escenario bastan hasta E03; la comprobación de lectura cero se hace con el arte de E03.
+- **A-UX-13 – Refresco:** 60 s bastan para que dos dispositivos se vean al día; no hay aviso en directo.

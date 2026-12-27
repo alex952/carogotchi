@@ -6,7 +6,7 @@ version: 1.0.1
 category: ux-product
 status: final
 created: "2026-12-26"
-updated: "2026-12-26"
+updated: "2026-12-27"
 sources:
   - ../prd-caromagotchi/prd-caromagotchi.md
   - ../initiative-caromagotchi.md
@@ -48,7 +48,7 @@ Todo se hace tocando, con lectura mínima, mínimo WCAG 2.2 AA y movimiento redu
 
 ## Key system flows
 
-[Key Flows](./EXPERIENCE.md#key-flows): UJ-1 – Una familia entra en el juego, UJ-2 – Un día cualquiera con premio, UJ-3 – Un rescate que acaba en amistad y UX-4 – Un PIN olvidado.
+[Key Flows](./EXPERIENCE.md#key-flows): UJ-1 – Una familia entra en el juego, UJ-2 – Un día cualquiera con premio, UJ-3 – Un rescate que acaba en amistad, UX-4 – Un PIN olvidado y UX-5 – Un día sin cuidar.
 
 ## Artifacts and handoffs
 
