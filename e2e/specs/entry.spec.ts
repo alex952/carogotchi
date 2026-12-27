@@ -18,6 +18,7 @@ import {
   reachPinPad,
   redeemCode,
   retryButton,
+  signOut,
   tabTo,
   typePin,
   watchConsole,
@@ -270,7 +271,7 @@ test.describe('the clan admin', () => {
       expect(readable.cookie, `${name} in document.cookie`).not.toContain(value);
     }
 
-    await page.getByRole('button', { name: LABELS.signOut }).click();
+    await signOut(page);
     // The device keeps its pass: it goes back to the profiles, not to the code.
     await expect(profile(page, credentials.adminName)).toBeVisible();
     await expect(codeField(page)).toHaveCount(0);
