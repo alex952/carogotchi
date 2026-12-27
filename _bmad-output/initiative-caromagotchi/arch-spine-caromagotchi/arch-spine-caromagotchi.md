@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.3
+version: 1.5.4
 category: delivery
 status: final
 created: "2026-12-26"
@@ -453,6 +453,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
   - El MVP usa un solo origen, rutas estables, archivos con hash y cookies persistentes. No registra un service worker. E09 podrá guardar en caché la aplicación, nunca las respuestas de `/api`.
   - **Costura solo para E09:** en iOS, la aplicación instalada guarda sus datos aparte de Safari y arranca sin sesión y sin pase de dispositivo. Su primera apertura pide Código de Familia, perfil y PIN. Quien ya no tenga el código se lo pide al Administrador del Clan, que puede emitir otro sin invalidar pases. E09 lo comprueba en un dispositivo real; ninguna épica del MVP hace nada por ello.
 
+**Enmienda de E09** ([AD-82 a AD-85 de `arch-epic-caromagotchi-instalable`](../tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md#invariants-and-decisions)): el service worker guarda solo el armazón (la lista de precarga y los archivos con hash); nunca intercepta ni guarda `/api/*` ni una petición que no sea `GET`, y nunca repite un `POST`. La web busca una versión nueva cada vez que vuelve a ser visible y se recarga sola al volver a Casa sin nada en curso, porque una aplicación instalada puede pasar semanas abierta y AD-19 solo garantiza un despliegue de compatibilidad. Un despliegue con `SW_DISABLED` retira el service worker de todos los dispositivos.
+
 ### AD-19 – Migraciones que solo añaden
 
 - **Binds:** all
@@ -583,7 +585,7 @@ Un corte puntual de Cloudflare no es motivo: migrar tarda más que casi cualquie
 | Límite por IP | Clave: IPv4 completa o prefijo IPv6 /64; 60 peticiones cada 60 s; si el limitador falla, `internal` 500 (AD-13) |
 | Seguridad web | CSP con `default-src 'self'`, sin scripts en línea ni terceros; fuentes autoalojadas; sin HTML inyectado |
 | Configuración | Secretos solo en el Worker; constantes de juego en `packages/content`; nada configurable en D1 durante el MVP |
-| Preferencias del dispositivo | «Menos movimiento» en `localStorage`; no llega al servidor |
+| Preferencias del dispositivo | «Menos movimiento» en `localStorage`; no llega al servidor. E09 añade dos claves que tampoco salen del dispositivo: `install.openDays` e `install.cardSeen` |
 
 `state_changed` indica que otro actuó antes («¡Ya está curado!»); la web refresca. `conflict` indica que se agotaron los reintentos; la web ofrece repetir con el mismo `commandId`.
 
@@ -838,7 +840,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Efecto de la Ayuda y la medicina (OQ-6) y Límites diarios (OQ-8) | E06 | Inicio de E06 |
 | Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Inicio de E07 |
 | Fórmula del ranking (OQ-10) y archivo de Actividad | E08 | Inicio de E08 o D1 en 300 MB |
-| Caché de la aplicación, actualización e instalación | E09 | OKR-1 y OKR-2 leídos |
+| Caché de la aplicación, actualización e instalación | E09 | Decidido en el refinamiento de E09 (AD-80 a AD-87 de su diseño y D-E09-01 a D-E09-08 de su épica); se construye cuando el MVP esté en uso. Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Protocolo de avisos, presencia y cierre de conexiones al revocar una sesión | E10 | OKR-3 alcanza Good |
 | Notificaciones push | Posterior a E09 | El product owner las pide |
 | Construir la reserva en AWS | Product owner | Se cumple un motivo de AD-21 |

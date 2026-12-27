@@ -152,7 +152,7 @@ El color nunca es la única señal: cada estado, rareza y aviso lleva además ic
 - **Nombres de Clan y de Familia** (hasta 24 caracteres): pasan a dos líneas cuando no caben en una; nunca se recortan ni llevan puntos suspensivos.
 Rejilla de 4 px (`spacing.1`). Todo margen, relleno y tamaño es múltiplo de 4, salvo los bordes de 2 px.
 
-- **Móvil (< 600 px):** una columna, margen `spacing.3`, barra de pestañas fija abajo y respeto de las safe areas. Las acciones frecuentes quedan en el tercio inferior (pulgar).
+- **Móvil (< 600 px):** una columna, margen `spacing.3`, barra de pestañas fija abajo y respeto de las safe areas. Las acciones frecuentes quedan en el tercio inferior (pulgar). **E09:** la barra de pestañas, el teclado de PIN, los sheets y un `toast` fijo abajo suman la zona segura inferior; la cabecera, la superior; la banda «No hay conexión» va debajo de la zona segura superior; y los lados suman las suyas.
 - **Tableta (600–1023 px):** la consola centrada con `screen-max` 420 px y un panel lateral.
 - **Ordenador (≥ 1024 px):** consola centrada y dos paneles laterales. Fondo `{colors.paper}`.
 - Zona táctil mínima `spacing.touch-min` (48 px). Teclas de acción y de PIN `spacing.touch-action` (64 px). Separación mínima entre teclas `spacing.2`.
@@ -204,6 +204,10 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | Contador y racha | «3 de 8» con `number` centrado. Debajo, en «Mío», dos líneas `body` `ink` sobre `paper`: «Días seguidos: 2» y, con `badge-egg` a ×1, «Huevo nuevo a los 3»; cifras en Atkinson Hyperlegible negrita. Nunca `brick` ni `coral`, ni barra que se vacíe |
 | Ficha de especie | `sheet`: nombre (`title`) y «Cerrar»; huevo, cría y adulto quietos a ×3 (×2 si no caben) sobre `cream`, cada uno con su palabra debajo; rareza, «Tienes 2» y, en «Familia», «Quién la tiene» con avatar y nombre por fila |
 | «¡Huevo nuevo!» y «¡Nueva especie!» | Pantalla completa sobre `paper`, como la eclosión: título `display`, `pet-screen` con el huevo (`wobble` con 1 s de pausa) o la cría (`idle`), en «¡Huevo nuevo!» el motivo en `body` («Por tu racha» o «Por crecer»; sin línea si no se conoce) y, abajo, una `button-primary` y una `button-secondary` a todo el ancho. Con la casa llena, el aviso en una `card` sobre los botones |
+| Fila para instalar (E09) | En «Yo», antes de «Salir». Android y ordenador: «Poner en la pantalla de inicio» en `body` y «Instalar» `button-secondary`, debajo si no cabe. iPhone y iPad: un `button-secondary` «Poner en la pantalla de inicio» a todo el ancho |
+| Hoja «Ponlo en tu pantalla» (E09) | `sheet` con el título en `title` y una lista numerada; cifras en Atkinson Hyperlegible negrita y texto `body`. Los pasos 1 y 2 llevan a la izquierda `install-share` e `install-add` a ×2; el 3, el mismo hueco vacío. Debajo, «Mejor en tu propio móvil o tableta» en `body` e `ink` y «Entendido» `button-primary` a todo el ancho |
+| Tarjeta para instalar (E09) | `card` en el flujo de Casa, debajo de las teclas, nunca encima de ellas ni flotando: «Pon el juego en tu pantalla» en Jersey 20 (`title`) y dos botones, «Ver cómo» (`button-primary`) y «Ahora no» (`button-secondary`), en fila o apilados si no caben. Sin cierre en esquina ni dibujo |
+| Línea de ayuda del código (E09) | Texto `body` `ink` debajo del campo del código, sin icono ni tarjeta |
 
 ### Sprites de Carogotchi
 
@@ -1749,6 +1753,108 @@ KHHHHKVCVVVVVVVK
 .........KVK....
 ..........K.....
 ................
+................
+```
+
+### Instalación (E09)
+
+#### Icono de la aplicación
+
+Un huevo crema liso con una franja de musgo en la base, dentro de un nido, sobre fondo `coral`. Es un huevo en un nido, no un aparato con forma de huevo, y no lleva motas ni lunares (D-E03-08). Fuente única: `apps/web/art/app-icon.art.txt`, 32×32 con la [leyenda única](#fuente-en-texto-y-leyenda). Usa `K C L F G B`; el mapa deja `.` alrededor y el generador rellena esos píxeles de `coral`, así que ningún PNG tiene transparencia.
+
+**`app-icon`**
+
+```text
+................................
+................................
+.............KKKKKK.............
+...........KKCCCCCCKK...........
+..........KCCCCCCCCCCK..........
+.........KCCCCCCCCCCCCK.........
+.........KCCCCCCCCCCCCK.........
+........KCCCCCCCCCCCCCCK........
+........KCCCCCCCCCCCCCCK........
+.......KCCCCCCCCCCCCCCCCK.......
+.......KCCCCCCCCCCCCCCCCK.......
+.......KCCCCCCCCCCCCCCCCK.......
+......KCCCCCCCCCCCCCCCCCCK......
+......KCCCCCCCCCCCCCCCCCCK......
+......KLLCCCCLCCCCLLCCCLCK......
+......KLLLCCLLLCCLLLLCLLLK......
+......KLLLLLLLLLLLLLLLLLLK......
+..K...KLLLLLLLLLLLLLLLLLLK...K..
+..KKK.KLLLLLLLLLLLLLLLLLLK.KKK..
+...KGKKKLFFLLFFLLFFLLFFLKKKGK...
+.KKGBGGKKFFFFFFFFFFFFFFKKGGBGKK.
+.KGGGBGGGKKKFFFFFFFFKKKGGGBGGGK.
+..KBGGGBGGGGKKKKKKKKGGGGBGGGBK..
+.KGGBBGGGBBGGGBBGGGBBGGGBBGGGGK.
+..KGGGBBGGGKKGGGBBGGGKKGGGBBGK..
+...KGGGGBBGGGBBGGGKKGGGBBGGKK...
+....KKKBGGGKKGGGBBGGGBBGGGKK....
+.......KKGGGGBBGGGKKGGGKKK......
+.........KKKKKKKKKKKKKK.........
+................................
+................................
+................................
+```
+
+**Zona segura:** todo el dibujo cabe en un círculo de radio 17 píxeles de arte desde el centro: cada píxel distinto de `.` queda entero dentro, con las columnas y las filas contadas desde 0 y el centro en el píxel (15.5, 15.5).
+
+Los PNG salen del generador de arte de E03, por vecino más próximo:
+
+| Archivo | Tamaño | Dibujo | Margen `coral` |
+|---|---|---|---|
+| `icon-192.png` | 192 | ×6 (192) | 0 |
+| `icon-512.png` | 512 | ×16 (512) | 0 |
+| `icon-maskable-512.png` | 512 | ×12 (384), centrado | 64 |
+| `apple-touch-icon-180.png` | 180 | ×5 (160), centrado | 10 |
+
+**Colores del manifiesto:** `theme_color` es `{colors.coral}` y `background_color`, `{colors.paper}`. No hay colores ni tokens nuevos.
+
+#### Iconos de los pasos de iOS (16×16)
+
+Pictogramas propios, a ×2 junto a su paso y ocultos al lector de pantalla. Representan el botón «Compartir» y la opción de añadir que la persona busca en su teléfono, sin copiar su dibujo. El «+» es `ink`, nunca una cruz roja.
+
+**`install-share`** – un cuadrado del que sale una flecha hacia arriba.
+
+```text
+................
+.......KK.......
+......KSSK......
+.....KSSSSK.....
+....KSSSSSSK....
+....KKKSSKKK....
+..KKKKKSSKKKKK..
+..KCCCKSSKCCCK..
+..KCCCKSSKCCCK..
+..KCCCKKKKCCCK..
+..KCCCCCCCCCCK..
+..KCCCCCCCCCCK..
+..KCCCCCCCCCCK..
+..KCCCCCCCCCCK..
+..KKKKKKKKKKKK..
+................
+```
+
+**`install-add`** – un cuadrado con «+».
+
+```text
+................
+..KKKKKKKKKKKK..
+.KCCCCCCCCCCCCK.
+.KCCCCCCCCCCCCK.
+.KCCCCCKKCCCCCK.
+.KCCCCCKKCCCCCK.
+.KCCCCCKKCCCCCK.
+.KCCKKKKKKKKCCK.
+.KCCKKKKKKKKCCK.
+.KCCCCCKKCCCCCK.
+.KCCCCCKKCCCCCK.
+.KCCCCCKKCCCCCK.
+.KCCCCCCCCCCCCK.
+.KCCCCCCCCCCCCK.
+..KKKKKKKKKKKK..
 ................
 ```
 
