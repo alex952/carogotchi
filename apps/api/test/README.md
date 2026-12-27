@@ -37,6 +37,7 @@ Written from the requirements, without reading the implementation.
   `e2e/specs/adoption.spec.ts`, with their steps in `e2e/support/adoption.ts`. Each runs on the
   Members of «Olivo Ocho», which it creates and removes. `node/activity-triggers-file.test.ts` and
   `node/receipt-clean-up.test.ts` read files.
+- `care/` is for the tests of story 2.3. Its contracts are in [CONTRACTS-2.3.md](./CONTRACTS-2.3.md).
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.

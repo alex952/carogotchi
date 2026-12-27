@@ -13,8 +13,14 @@ import { createD1Store } from '../../src/platform/cloudflare/d1-store';
 import type { Guard, StatusTable, VersionedTable } from '../../src/store/store';
 
 export { isWeakPin } from '@caromagotchi/contracts/pin';
+export { transitionId } from '@caromagotchi/rules/care';
 export { clanDay, startOfClanDay } from '../../src/features/activity/clan-day';
 export { type FactInput, newFact } from '../../src/features/activity/facts';
+export {
+  type CarogotchiReading,
+  listCarogotchisOf,
+  readCarogotchi,
+} from '../../src/features/care/queries';
 export { loadVisibleCarogotchi } from '../../src/features/care/resources';
 export {
   createPepperedCrypto,
