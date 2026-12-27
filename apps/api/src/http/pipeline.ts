@@ -69,7 +69,10 @@ export interface Route<Input = unknown, Reserved = unknown> {
   readonly method: 'GET' | 'POST';
   readonly path: `/api/${string}`;
   readonly action: Action;
-  /** Shape of the JSON body. Without it the handler receives no input. */
+  /**
+   * Shape of the JSON body or, in a `GET`, of the query, whose values arrive as text. Without it the
+   * handler receives no input.
+   */
   readonly schema?: ZodType<Input>;
   /** Counts against the limit per IP address. */
   readonly rateLimited?: boolean;
@@ -103,7 +106,8 @@ export async function runRoute(
   if (isOperatorRoute) await requireOperator(request, ports);
   if (method === 'POST') requireOwnOrigin(request, ports);
   if (route.rateLimited) await requireQuota(request, ports);
-  const input = schema && (await readInput(request, schema));
+  const input =
+    schema && validInput(method === 'GET' ? readQuery(request) : await readJson(request), schema);
   // The caller decides how long the body takes, so a clock read before it would be theirs to delay.
   const now = ports.clock.now();
   const seed = ports.seed.next();
@@ -206,12 +210,23 @@ const MAX_BODY_BYTES = 4096;
 /** More than any request of the contract has. The rest are unknown keys that the caller made up. */
 const MAX_INVALID_FIELDS = 10;
 
-async function readInput(request: Request, schema: ZodType): Promise<unknown> {
-  const parsed = schema.safeParse(await readJson(request));
+function validInput(received: unknown, schema: ZodType): unknown {
+  const parsed = schema.safeParse(received);
   if (parsed.success) return parsed.data;
   throw new ApiError('validation_failed', {
     fields: invalidFields(parsed.error),
   } satisfies ValidationFailedDetails);
+}
+
+/** A parameter that is repeated arrives as a list, so that a schema of one value refuses it. */
+function readQuery(request: Request): Record<string, string | string[]> {
+  const query = new Map<string, string | string[]>();
+  for (const [name, value] of new URL(request.url).searchParams) {
+    const before = query.get(name);
+    if (Array.isArray(before)) before.push(value);
+    else query.set(name, before === undefined ? value : [before, value]);
+  }
+  return Object.fromEntries(query);
 }
 
 /** `undefined`, which no schema accepts, when the body is too long or is not JSON. */

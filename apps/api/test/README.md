@@ -55,6 +55,9 @@ Written from the requirements, without reading the implementation.
   [CONTRACTS-2.5.md](./CONTRACTS-2.5.md) and its calls in `support/retirement.ts` and
   `support/carogotchis.ts`. Its browser tests go in `e2e/specs/care-retirement.spec.ts`, with the
   Family «Olivo Trece».
+- `metrics/` is for the tests of story 2.6. Its contracts are in [CONTRACTS-2.6.md](./CONTRACTS-2.6.md)
+  and its weeks, seeds and calls in `support/metrics.ts`. Its browser tests go in
+  `e2e/specs/metrics.spec.ts`, with the Family «Olivo Catorce».
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.

@@ -127,6 +127,33 @@ describe('stages before the attempt', () => {
     expect(resolveAccess).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['', {}],
+    ['?week=3', { week: '3' }],
+    ['?week=', { week: '' }],
+  ])('a GET gives its query %s to the handler as text', async (query, input) => {
+    const schema = z.strictObject({ week: z.string().optional() });
+    const handler = vi.fn(() => ({ body: {} }));
+
+    await appWith({ method: 'GET', schema, handler }).request(`/api/test/x${query}`);
+
+    expect(handler).toHaveBeenCalledWith(expect.objectContaining({ input }));
+  });
+
+  it.each([
+    ['?week=1&week=2&week=3', ['week']],
+    ['?other=1', ['other']],
+    ['?__proto__=1', ['__proto__']],
+  ])('names the invalid parameters of %s, without a session', async (query, fields) => {
+    const schema = z.strictObject({ week: z.string().optional() });
+
+    const response = await appWith({ method: 'GET', schema }).request(`/api/test/x${query}`);
+
+    expect(response.status).toBe(422);
+    expect(await codeOf(response)).toMatchObject({ details: { fields } });
+    expect(resolveAccess).not.toHaveBeenCalled();
+  });
+
   it('names ten invalid fields at most, the known ones first', async () => {
     const unknown = Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`x${i}`, 1]));
 

@@ -17,7 +17,9 @@ export { transitionId } from '@caromagotchi/rules/care';
 export { clanDay, startOfClanDay } from '../../src/features/activity/clan-day';
 export { type FactInput, newFact } from '../../src/features/activity/facts';
 export {
+  type CarogotchiForMetrics,
   type CarogotchiReading,
+  listCarogotchisForMetrics,
   listCarogotchisOf,
   readCarogotchi,
 } from '../../src/features/care/queries';

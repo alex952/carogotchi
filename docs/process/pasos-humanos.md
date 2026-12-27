@@ -185,3 +185,16 @@ La historia no añade pantallas, textos ni migraciones.
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
 | 1. Revisar las decisiones D-E02-27 (nadie evita su retirada cuidando), D-E02-28 (el tiempo se ajusta al reactivar) y D-E02-29 (los diálogos no mencionan a los Carogotchis). Decidido por el orquestador; pendiente de revisión del responsable de producto | `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/epic-cuidar-un-carogotchi.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |
+
+## Historia 2.6 – El Administrador del Clan lee cómo va el clan
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/tickets/story-el-administrador-del-clan-lee-como-va-el-clan.md`.
+
+La historia no añade migraciones. Ninguna semana cierra hasta el lunes siguiente a la semana de `openingDay`, así que las pruebas de navegador ven las semanas cerradas con respuestas inventadas; el cálculo se prueba entero en la API con un reloj de prueba.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Fijar la fecha de apertura antes de abrir el juego: cambiar `openingDay` (hoy `2027-01-04`, provisional), pasar las pruebas y confirmar el cambio con un commit. La semana 1 empieza el lunes de la semana de esa fecha. No cambiarla con el juego abierto: renumera todas las semanas | `packages/content/src/clan.json` y `pnpm test` | E02-REQ-134 y las semanas 5 a 8 de los OKR | pendiente |
+| 2. Tras cerrar la primera semana, abrir «Cómo va el clan» en un móvil y comprobar que las dos cifras son creíbles | Yo → «Administrar el clan» → «Cómo va el clan» | E02-REQ-132 en real | pendiente |
+| 3. Leer la CPU de `GET /api/admin/metrics` con una semana cerrada: 10 ms como máximo. Si no cabe, la contramétrica de enfermedad pasa a otra ruta | Panel de Cloudflare, métricas del Worker | E02-REQ-131 en real | pendiente |
+| 4. Revisar las decisiones D-E02-30 (Familias de un solo Miembro), D-E02-31 (quién cuenta), D-E02-32 (qué es mucho tiempo enfermo) y D-E02-33 (qué no enseña la pantalla). Decidido por el orquestador; pendiente de revisión del responsable de producto | `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/epic-cuidar-un-carogotchi.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |

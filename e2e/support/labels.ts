@@ -297,4 +297,21 @@ export const LABELS = {
   /** Component Patterns, «Sus Carogotchis»: the heading, and a Member without any. */
   theirPets: 'Sus Carogotchis',
   noPetYet: 'Aún sin Carogotchi',
+
+  // Story 2.6. Component Patterns, «Cómo va el clan», unless it says otherwise.
+
+  /** The button of Clan (administración) and the title of the screen. */
+  clanProgress: 'Cómo va el clan',
+  week: (number: number) => `Semana ${number}`,
+  previousWeek: 'Anterior',
+  nextWeek: 'Siguiente',
+  activeFamilies: (active: number, families: number) =>
+    `Familias activas: ${active} de ${families}`,
+  constantMembers: (constant: number, members: number) =>
+    `Cuidan 3 días o más: ${constant} de ${members}`,
+  /** The two warnings, in this order. A «!» goes before each one. */
+  singleMemberFamilies: 'Ojo: una sola persona mueve a muchas familias',
+  longSick: 'Ojo: muchos llevan días malitos',
+  /** State Patterns, «Métricas sin semanas cerradas». */
+  noClosedWeeks: 'Aún no hay semanas cerradas',
 } as const;
