@@ -2,6 +2,13 @@
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import type { Transition } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
+import {
+  advanceTo,
+  type Carogotchi,
+  findVisibleCarogotchi,
+  listVisibleCarogotchis,
+  viewOf,
+} from './carogotchis';
 
 export interface CarogotchiReading {
   /** As it is at `now`. Without `actions`, which are only for its owner. */
@@ -16,18 +23,28 @@ export interface CarogotchiReading {
 
 /** Those of an active Member, from the oldest to the newest; none if they are retired. */
 export async function listCarogotchisOf(
-  _store: Store,
-  _memberId: string,
-  _now: number,
+  store: Store,
+  memberId: string,
+  now: number,
 ): Promise<readonly CarogotchiReading[]> {
-  throw new Error('Contract step of story 2.3: not implemented');
+  const found = await listVisibleCarogotchis(store, memberId);
+  return found.map((carogotchi) => readingOf(carogotchi, now));
 }
 
 /** `null` if there is no such one, or its owner is retired. */
 export async function readCarogotchi(
-  _store: Store,
-  _id: string,
-  _now: number,
+  store: Store,
+  id: string,
+  now: number,
 ): Promise<CarogotchiReading | null> {
-  throw new Error('Contract step of story 2.3: not implemented');
+  const found = await findVisibleCarogotchi(store, id);
+  return found ? readingOf(found, now) : null;
+}
+
+function readingOf(carogotchi: Carogotchi, now: number): CarogotchiReading {
+  const advanced = advanceTo(carogotchi, now);
+  return {
+    carogotchi: viewOf(carogotchi, advanced),
+    pendingTransitions: advanced.transitions,
+  };
 }
