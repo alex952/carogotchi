@@ -8,14 +8,18 @@ import {
   verifyPinRequestSchema,
 } from '@caromagotchi/contracts/auth';
 import {
+  addMemberRequestSchema,
   bootstrapRequestSchema,
   createFamilyRequestSchema,
   emptySchema,
+  reactivateMemberRequestSchema,
   renameClanRequestSchema,
+  renameMemberRequestSchema,
   resetClanAdminRequestSchema,
   setRoleRequestSchema,
 } from '@caromagotchi/contracts/clan';
 import {
+  addMember,
   annulFamilyCode,
   closeFamilySessions,
   createFamily,
@@ -24,7 +28,12 @@ import {
   type JudgedMember,
   listFamilies,
   listFamilyMembers,
+  listRetiredMembers,
+  reactivateMember,
   renameClan,
+  renameMember,
+  resetMemberPin,
+  retireMember,
   setMemberRole,
 } from '../features/clan/administration';
 import {
@@ -46,7 +55,7 @@ import {
   updateProfile,
   verifyPin,
 } from '../features/clan/own-profile';
-import { loadActiveMember, loadFamily } from '../features/clan/resources';
+import { loadActiveMember, loadFamily, loadMember } from '../features/clan/resources';
 import { ApiError } from './errors';
 import type { Route } from './pipeline';
 import type { Actor, Resource } from './policy';
@@ -256,6 +265,64 @@ export const clanRoutes: readonly Route[] = [
       body: await setMemberRole(call, memberOf(call.actor), targetOf(call.resource), call.input),
     }),
   }),
+  route({
+    method: 'POST',
+    path: '/api/families/:id/members',
+    action: 'familyMembers.add',
+    schema: addMemberRequestSchema,
+    loadResource: loadFamily,
+    handler: async (call) => ({
+      status: 201,
+      body: await addMember(call, memberOf(call.actor), familyOf(call.resource), call.input),
+    }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/members/:id/rename',
+    action: 'member.rename',
+    schema: renameMemberRequestSchema,
+    loadResource: loadActiveMember,
+    handler: async (call) => ({
+      body: await renameMember(call, memberOf(call.actor), targetOf(call.resource), call.input),
+    }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/members/:id/reset-pin',
+    action: 'member.resetPin',
+    schema: emptySchema,
+    loadResource: loadActiveMember,
+    handler: async (call) => ({
+      body: await resetMemberPin(call, memberOf(call.actor), targetOf(call.resource)),
+    }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/members/:id/retire',
+    action: 'member.retire',
+    schema: emptySchema,
+    loadResource: loadMember,
+    handler: async (call) => {
+      await retireMember(call, memberOf(call.actor), targetOf(call.resource));
+      return { body: {} };
+    },
+  }),
+  route({
+    method: 'GET',
+    path: '/api/members/retired',
+    action: 'retiredMembers.list',
+    handler: async ({ store }) => ({ body: await listRetiredMembers(store) }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/members/:id/reactivate',
+    action: 'member.reactivate',
+    schema: reactivateMemberRequestSchema,
+    loadResource: loadMember,
+    handler: async (call) => ({
+      body: await reactivateMember(call, memberOf(call.actor), targetOf(call.resource), call.input),
+    }),
+  }),
 ];
 
 // The policy has already refused whoever lacks these; the checks give the compiler its proof.
@@ -276,7 +343,9 @@ function familyOf({ familyId, version }: Resource): Judged {
 }
 
 /** The Member that the `{id}` of the route names. */
-function targetOf({ memberId, familyId, role, version }: Resource): JudgedMember {
-  if (!memberId || !familyId || !role || version === undefined) throw new ApiError('not_found');
-  return { id: memberId, familyId, role, version };
+function targetOf({ memberId, familyId, role, status, version }: Resource): JudgedMember {
+  if (!memberId || !familyId || !role || !status || version === undefined) {
+    throw new ApiError('not_found');
+  }
+  return { id: memberId, familyId, role, status, version };
 }

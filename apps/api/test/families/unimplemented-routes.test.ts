@@ -1,4 +1,4 @@
-/** No route of story 1.2 is left without logic: each one has its acceptance tests. */
+/** No route is left without logic: a new one that answers `internal` goes in `PENDING`. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newBrowser } from '../support/browser';
 import { captureConsole } from '../support/console';
@@ -9,8 +9,10 @@ import { registeredRoutes } from '../support/seams';
 
 beforeEach(resetDatabase);
 
+const PENDING: string[] = [];
+
 describe('the routes without logic', () => {
-  it('E01-REQ-93: are none', async () => {
+  it('E01-REQ-93: are the pending ones and no other', async () => {
     captureConsole();
     const unimplemented: string[] = [];
 
@@ -28,6 +30,6 @@ describe('the routes without logic', () => {
       if (response.status === 500) unimplemented.push(`${method} ${path}`);
     }
 
-    expect(unimplemented).toEqual([]);
+    expect(unimplemented.sort()).toEqual(PENDING.sort());
   });
 });

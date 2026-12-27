@@ -3,6 +3,7 @@ import {
   rateLimitedDetailsSchema,
   unauthenticatedDetailsSchema,
 } from '@caromagotchi/contracts/auth';
+import { pinTemporaryDetailsSchema } from '@caromagotchi/contracts/clan';
 import { type ErrorCode, errorEnvelopeSchema } from '@caromagotchi/contracts/errors';
 
 export class ApiError extends Error {
@@ -61,6 +62,12 @@ export const isSessionExpired = (error: unknown): boolean =>
   error instanceof ApiError &&
   error.code === 'unauthenticated' &&
   unauthenticatedDetailsSchema.safeParse(error.details).success;
+
+/** Whether nobody can be named family admin yet: they have not chosen their PIN. */
+export const isPinTemporary = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  error.code === 'state_changed' &&
+  pinTemporaryDetailsSchema.safeParse(error.details).success;
 
 /** The seconds to wait if the answer is a limit of requests. */
 export function rateLimitOf(error: unknown): number | undefined {

@@ -14,6 +14,8 @@ const BODIES: Record<string, object> = {
   // Not one of the Families of `seedWorld`.
   '/api/families': { name: `${INVENTED_FAMILY_NAMES[1]} Bis` },
   '/api/members/:id/role': { role: 'family_admin' },
+  '/api/families/:id/members': { displayName: 'Peque', avatarId: 'avatar-4' },
+  '/api/members/:id/rename': { displayName: 'Otro' },
 };
 
 /** The routes that take no data receive an empty object. */

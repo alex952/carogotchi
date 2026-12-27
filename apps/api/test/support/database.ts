@@ -6,6 +6,7 @@ export const TABLES = [
   'device_pass_members',
   'sessions',
   'device_passes',
+  'member_retirements',
   'members',
   'family_codes',
   'families',

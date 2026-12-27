@@ -2,14 +2,17 @@
 import { meSchema } from '@caromagotchi/contracts/auth';
 import { adminMemberSchema, familyMembersResponseSchema } from '@caromagotchi/contracts/clan';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { asClanAdmin, listMembers, passOf, phoneOf, setRole } from '../support/admin';
+import { asClanAdmin, listMembers, passOf, phoneOf, sameBrowser, setRole } from '../support/admin';
 import { setCookies } from '../support/browser';
 import { resetDatabase } from '../support/database';
 import { expectCode, expectInvalid } from '../support/entry-and-me';
+import { expectEnvelope } from '../support/envelope';
 import { sessionsOf } from '../support/families';
 import { rowById, snapshotExceptRenewal, update } from '../support/inspect';
+import { resetPin, temporaryPinOf } from '../support/members';
 import { seedFamily, seedMember } from '../support/seed';
-import { expectOk, login, PIN } from '../support/world';
+import { hookedStore } from '../support/store-hooks';
+import { expectOk, login, PIN, pinOtherThan } from '../support/world';
 
 beforeEach(resetDatabase);
 
@@ -183,5 +186,53 @@ describe('naming and dismissing a family admin', () => {
 
     expect((await setRole(admin, dora.id, 'family_admin')).status).toBe(200);
     expect((await admin.get('/api/me')).status).toBe(200);
+  });
+});
+
+describe('naming somebody who has not chosen their PIN', () => {
+  /** Whoever handed out the temporary PIN could enter with it as the new family admin. */
+  async function expectRefused(response: Response) {
+    const { error } = await expectEnvelope(response, 409, 'state_changed');
+    expect(error.details).toEqual({ reason: 'pin_temporary' });
+  }
+
+  it('E01-REQ-53, E01-REQ-24: is refused, with its reason and without changes', async () => {
+    const { world, admin } = await asClanAdmin();
+    await update('members', world.other.id, { pin_temporary: 1 });
+    const before = await snapshotExceptRenewal();
+
+    await expectRefused(await setRole(admin, world.other.id, 'family_admin'));
+
+    expect(await snapshotExceptRenewal()).toEqual(before);
+  });
+
+  it('E01-REQ-53: goes ahead once they have entered and chosen one', async () => {
+    const { world, admin } = await asClanAdmin();
+    const temporaryPin = await temporaryPinOf(await resetPin(admin, world.other.id));
+    await expectRefused(await setRole(admin, world.other.id, 'family_admin'));
+    const { phone } = await passOf(admin, world.familyB.id, world.codeB.id);
+    await login(phone, world.other.id, temporaryPin);
+    await phone.post('/api/me/pin/choose', { newPin: pinOtherThan(temporaryPin) });
+
+    expect((await setRole(admin, world.other.id, 'family_admin')).status).toBe(200);
+  });
+
+  it('E01-REQ-53: is refused if the PIN is reset between the read and the batch', async () => {
+    const { world, admin } = await asClanAdmin();
+    const tutor = await phoneOf(admin, world.otherTutor, world.codeB.id);
+    const { store } = hookedStore({ before: () => resetPin(tutor.phone, world.other.id) });
+
+    await expectRefused(
+      await setRole(sameBrowser(admin, { store }), world.other.id, 'family_admin'),
+    );
+
+    expect((await rowById('members', world.other.id))?.role).toBe('member');
+  });
+
+  it('E01-REQ-53: dismissing does not ask for a chosen PIN', async () => {
+    const { world, admin } = await asClanAdmin();
+    await update('members', world.otherTutor.id, { pin_temporary: 1 });
+
+    expect((await setRole(admin, world.otherTutor.id, 'member')).status).toBe(200);
   });
 });

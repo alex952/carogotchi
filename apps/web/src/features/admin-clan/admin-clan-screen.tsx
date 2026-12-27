@@ -1,17 +1,12 @@
 import type { Me } from '@caromagotchi/contracts/auth';
-import { type AdminFamily, groupNameSchema } from '@caromagotchi/contracts/clan';
-import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { isApiError, isSessionExpired } from '../../app/api-client';
+import { type AdminFamily, type AdminMember, groupNameSchema } from '@caromagotchi/contracts/clan';
+import { useEffect, useState } from 'preact/hooks';
+import { isApiError, isPinTemporary } from '../../app/api-client';
 import { BackRow, Button } from '../../app/button';
-import { ConfirmDialog } from '../../app/confirm-dialog';
 import { NameForm } from '../../app/name-form';
-import { DoneCard, ErrorCard, FailureToast, Notice, RetryButton } from '../../app/notice';
 import { Screen } from '../../app/screen';
-import { useAction } from '../../app/use-action';
-import { useCover } from '../../app/use-cover';
-import { useHold } from '../../app/use-hold';
-import { ConfirmPinScreen } from '../me/confirm-pin-screen';
+import { roleOf } from '../admin-family/family-members';
+import { type AdministrationProps, useAdministration } from '../admin-family/use-administration';
 import {
   annulFamilyCode,
   closeFamilySessions,
@@ -23,148 +18,48 @@ import {
 } from './admin-clan-api';
 import { CodePanel } from './code-panel';
 import { FamilyCard } from './family-card';
+import { RetiredMembers } from './retired-members';
 import { useListing } from './use-listing';
 
-interface AdminClanScreenProps {
-  readonly me: Me;
-  /** Whether leaving has to wait for an answer. */
-  readonly onHold: (held: boolean) => void;
-  /** What back closes before it leaves the screen, while there is something. */
-  readonly onCover: (close: (() => void) | undefined) => void;
-  readonly onBack: () => void;
+interface AdminClanScreenProps extends AdministrationProps {
   /** The Clan has another name: every screen of the session shows the new one. */
   readonly onUpdated: (me: Me) => void;
-  /** The server answered `forbidden`: this person does not administer the Clan. */
-  readonly onForbidden: () => void;
-  /** The session is over, also because this person closed those of their own Family. */
-  readonly onClosed: (error: unknown) => void;
-  /** The fifth wrong PIN in a row closed the session. */
-  readonly onLockedOut: () => void;
 }
-
-type Command = (signal: AbortSignal) => Promise<unknown>;
-
-/** Where the message of an action goes: a form, or the card of the Family with that id. */
-type Place = 'rename' | 'create' | { readonly familyId: string };
 
 const OWN_CODE_ANNULLED = 'Es tu familia. Saca un código nuevo antes de salir.';
 const OWN_CODE_REPLACED =
   'Es tu familia. Apunta el código nuevo: lo necesitarás para volver a entrar.';
 const OWN_SESSIONS = 'Es tu familia. Tú también saldrás.';
 
-type Result = 'done' | 'taken' | 'invalid';
-
-/** What takes the place of the screen, which stays behind as it was. */
-type Cover =
-  | { readonly name: 'pin'; readonly command: Command }
-  | { readonly name: 'code'; readonly familyName: string; readonly familyCode: string };
-
-interface Question {
-  readonly text: ComponentChildren;
-  readonly warning?: string;
-  readonly yes: string;
-  readonly danger?: boolean;
-  readonly onYes: () => void;
-}
-
-export function AdminClanScreen({
-  me,
-  onHold,
-  onCover,
-  onBack,
-  onUpdated,
-  onForbidden,
-  onClosed,
-  onLockedOut,
-}: AdminClanScreenProps) {
-  /** Each time that the lists are read. */
-  const [round, setRound] = useState(0);
-  const action = useAction();
-  const [place, setPlace] = useState<Place>();
-  const [result, setResult] = useState<Result>();
+export function AdminClanScreen(props: AdminClanScreenProps) {
+  const { me, onBack, onUpdated } = props;
   const [renaming, setRenaming] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [question, setQuestion] = useState<Question>();
-  const [cover, setCover] = useState<Cover>();
-
-  // An answer can bring a code that is seen only once.
-  const held = action.busy && !action.slow;
-  useHold(held, onHold);
-
-  const uncover = () => {
-    setQuestion(undefined);
-    setCover(undefined);
-  };
-  useCover(!!question || !!cover, uncover, onCover);
-
-  /** The focus goes back to what opened the cover, and a cover opens at its top. */
-  const behind = useRef<HTMLDivElement>(null);
-  const opener = useRef<Element | null>(null);
-  const hidden = !!cover;
-  useLayoutEffect(() => {
-    if (hidden) return window.scrollTo(0, 0);
-    const target = opener.current;
-    opener.current = null;
-    if (!(target instanceof HTMLElement)) return;
-    if (target.isConnected) target.focus();
-    else behind.current?.querySelector('main')?.focus();
-  }, [hidden]);
-  const show = (next: Cover) => {
-    opener.current = document.activeElement;
-    setCover(next);
-  };
-
-  /** What no action or list can go on after. */
-  const refuse = (error: unknown) =>
-    isApiError(error, 'forbidden') ? onForbidden() : onClosed(error);
+  const [showingRetired, setShowingRetired] = useState(false);
+  /** The Families of those who came back here. Only one without a code has something to say. */
+  const [reactivatedIn, setReactivatedIn] = useState<readonly string[]>([]);
+  const administration = useAdministration({ ...props, readAgain: listFamilies });
+  const { round, refresh, refuse, busy, held, act, ask, succeed, forget, reveal } = administration;
+  const { frame, sendToEnter, messageAt, retryAt, isNameRefused } = administration;
 
   const listing = useListing(listFamilies, refuse);
-  const refresh = () => {
-    setRound((count) => count + 1);
-    listing.read();
-  };
-  // Once, when the screen opens.
-  useEffect(refresh, []);
-
-  const attempt = async (command: Command, signal: AbortSignal) => {
-    try {
-      await command(signal);
-    } catch (error) {
-      if (signal.aborted) return;
-      if (isApiError(error, 'unauthenticated', 'forbidden')) return refuse(error);
-      if (isApiError(error, 'pin_required')) return show({ name: 'pin', command });
-      if (isApiError(error, 'validation_failed')) return setResult('invalid');
-      // Somebody was faster, perhaps this person with a request whose answer was lost.
-      if (isApiError(error, 'state_changed', 'name_taken', 'not_found')) refresh();
-      if (isApiError(error, 'name_taken')) return setResult('taken');
-      // It already is as it was asked to be.
-      if (isApiError(error, 'state_changed')) return setResult('done');
-      throw error;
-    }
-  };
-
-  const send = (command: Command) => action.run((signal) => attempt(command, signal));
-
-  const act = (at: Place, command: Command) => {
-    setPlace(at);
-    setResult(undefined);
-    send(command);
-  };
-
-  const forget = () => {
-    setResult(undefined);
-    action.dismiss();
-  };
+  // Not when the functions change, which is on every render.
+  useEffect(listing.read, [round]);
 
   const finish = () => {
-    setResult('done');
+    succeed();
     refresh();
   };
+
+  const showCode = (familyName: string, familyCode: string) =>
+    reveal((close) => (
+      <CodePanel familyName={familyName} familyCode={familyCode} onClose={close} />
+    ));
 
   const rename = (clanName: string) =>
     act('rename', async () => {
       onUpdated({ ...me, ...(await renameClan({ clanName })) });
-      setResult('done');
+      succeed();
     });
 
   const create = (name: string) =>
@@ -173,217 +68,210 @@ export function AdminClanScreen({
       if (signal.aborted) return;
       setCreating(false);
       refresh();
-      show({ name: 'code', familyName: family.name, familyCode });
+      showCode(family.name, familyCode);
     });
 
   const issue = ({ id, name }: AdminFamily) =>
-    act({ familyId: id }, async (signal) => {
+    act(id, async (signal) => {
       const { familyCode } = await issueFamilyCode(id);
       if (signal.aborted) return;
       refresh();
-      show({ name: 'code', familyName: name, familyCode });
+      showCode(name, familyCode);
     });
 
-  /** Acts only after a «yes». */
-  const ask = (asked: Omit<Question, 'onYes'>, onYes: () => void) => {
-    forget();
-    setQuestion({
-      ...asked,
-      onYes: () => {
-        setQuestion(undefined);
-        onYes();
+  const askToReplace = (family: AdminFamily) =>
+    ask(
+      {
+        text: '¿Emitir otro código? El anterior deja de valer.',
+        warning: isOwn(family) ? OWN_CODE_REPLACED : undefined,
+        yes: 'Emitir otro',
       },
+      () => issue(family),
+    );
+
+  const askToAnnul = (family: AdminFamily) =>
+    ask(
+      {
+        text: '¿Anular el código? Ya no servirá para entrar. Quien está dentro sigue hasta salir. Para echar a todos, usa «Cerrar sesiones».',
+        warning: isOwn(family) ? OWN_CODE_ANNULLED : undefined,
+        yes: 'Anular',
+        danger: true,
+      },
+      () =>
+        act(family.id, async () => {
+          await annulFamilyCode(family.id);
+          finish();
+        }),
+    );
+
+  const askToCloseSessions = (family: AdminFamily) =>
+    ask(
+      {
+        text: '¿Cerrar las sesiones de esta familia?',
+        warning: isOwn(family) ? OWN_SESSIONS : undefined,
+        yes: 'Cerrar',
+      },
+      () =>
+        act(family.id, async () => {
+          await closeFamilySessions(family.id);
+          finish();
+        }),
+    );
+
+  /** For whoever was retired: replacing the code would keep the passes, so it is annulled first. */
+  const changeCode = ({ id, name }: AdminFamily) =>
+    act(id, async (signal) => {
+      try {
+        await annulFamilyCode(id);
+      } catch (error) {
+        // Annulled by an earlier try, whose second half failed.
+        if (!isApiError(error, 'state_changed')) throw error;
+      }
+      // If the other half fails, the Family offers «Emitir código».
+      refresh();
+      const { familyCode } = await issueFamilyCode(id);
+      if (signal.aborted) return;
+      refresh();
+      showCode(name, familyCode);
     });
-  };
 
-  const messageAt = (here: Place) => {
-    const isHere =
-      typeof here === 'object' && typeof place === 'object'
-        ? here.familyId === place.familyId
-        : here === place;
-    if (!isHere) return;
-    if (action.failed) return <FailureToast error={action.error} />;
-    if (action.busy) return <p>Un momento…</p>;
-    switch (result) {
-      case 'done':
-        return <DoneCard>Hecho</DoneCard>;
-      case 'taken':
-        return <ErrorCard>Esa familia ya está</ErrorCard>;
-      case 'invalid':
-        return <ErrorCard>Ese nombre no vale</ErrorCard>;
+  const askAboutCode = async (listed: AdminFamily, signal: AbortSignal, focusName: () => void) => {
+    // The code may have been annulled since the list was read. Without an answer, that one stands.
+    const families = await listFamilies().catch(() => []);
+    if (signal.aborted) return;
+    const family = families.find(({ id }) => id === listed.id) ?? listed;
+    // Without an active code, whoever was retired has no way in.
+    if (family.hasActiveCode) {
+      // What comes next is about the Family, and the card of the Member goes away.
+      focusName();
+      ask(
+        {
+          text: '¿Cambiar también el código?',
+          warning: isOwn(family) ? OWN_CODE_REPLACED : undefined,
+          yes: 'Anular y emitir otro',
+          no: 'Ahora no',
+          danger: true,
+        },
+        () => changeCode(family),
+      );
     }
+    succeed();
   };
 
-  const retryAt = (here: Place) =>
-    (action.failed || action.slow) &&
-    messageAt(here) && <RetryButton onRetry={() => action.retry()} />;
+  const changeRole = (family: AdminFamily, member: AdminMember) => {
+    const change = (role: 'member' | 'family_admin') =>
+      act(family.id, async () => {
+        try {
+          await setMemberRole(member.id, { role });
+        } catch (error) {
+          if (!isPinTemporary(error)) throw error;
+          return sendToEnter(roleOf(member.id));
+        }
+        finish();
+      });
+    if (member.role === 'member') return change('family_admin');
+    ask(
+      {
+        text: (
+          <>
+            ¿Quitar a <bdi>{member.displayName}</bdi> como administrador?
+          </>
+        ),
+        yes: 'Quitar',
+      },
+      () => change('member'),
+    );
+  };
 
-  return (
-    <>
-      <div ref={behind} class="behind" hidden={hidden}>
-        <Screen title={me.clanName} before={<BackRow disabled={held} onClick={onBack} />}>
-          <Button
-            expanded={renaming}
-            onClick={() => {
-              setRenaming(!renaming);
-              forget();
-            }}
-          >
-            Cambiar nombre
-          </Button>
-          {renaming && (
-            <>
-              <NameForm
-                label="Nombre del clan"
-                schema={groupNameSchema}
-                initial={me.clanName}
-                submitLabel="Guardar"
-                disabled={action.busy}
-                notice={messageAt('rename')}
-                nameRefused={place === 'rename' && result === 'invalid'}
-                onEdit={forget}
-                onSubmit={rename}
-              />
-              {retryAt('rename')}
-            </>
-          )}
-          <Button
-            expanded={creating}
-            onClick={() => {
-              setCreating(!creating);
-              forget();
-            }}
-          >
-            Crear familia
-          </Button>
-          {creating && (
-            <>
-              <NameForm
-                label="Nombre de la familia"
-                schema={groupNameSchema}
-                submitLabel="Crear"
-                disabled={action.busy}
-                notice={messageAt('create')}
-                nameRefused={place === 'create' && (result === 'taken' || result === 'invalid')}
-                onEdit={forget}
-                onSubmit={create}
-              />
-              {retryAt('create')}
-            </>
-          )}
-          {listing.status}
-          <ul class="list">
-            {!listing.items && !listing.failed && <li class="skeleton" aria-hidden="true" />}
-            {listing.items?.map((family) => {
-              const here = { familyId: family.id };
-              const message = messageAt(here);
-              const isOwn = family.id === me.family.id;
-              return (
-                <FamilyCard
-                  key={family.id}
-                  family={family}
-                  round={round}
-                  busy={action.busy}
-                  message={
-                    <>
-                      <Notice reveal={(!!result || action.failed) && !!message && 'message'}>
-                        {message}
-                      </Notice>
-                      {retryAt(here)}
-                    </>
-                  }
-                  onIssue={() =>
-                    family.hasActiveCode
-                      ? ask(
-                          {
-                            text: '¿Emitir otro código? El anterior deja de valer.',
-                            warning: isOwn ? OWN_CODE_REPLACED : undefined,
-                            yes: 'Emitir otro',
-                          },
-                          () => issue(family),
-                        )
-                      : issue(family)
-                  }
-                  onAnnul={() =>
-                    ask(
-                      {
-                        text: '¿Anular el código? Ya no servirá para entrar. Quien está dentro sigue hasta salir. Para echar a todos, usa «Cerrar sesiones».',
-                        warning: isOwn ? OWN_CODE_ANNULLED : undefined,
-                        yes: 'Anular',
-                        danger: true,
-                      },
-                      () =>
-                        act(here, async () => {
-                          await annulFamilyCode(family.id);
-                          finish();
-                        }),
-                    )
-                  }
-                  onCloseSessions={() =>
-                    ask(
-                      {
-                        text: '¿Cerrar las sesiones de esta familia?',
-                        warning: isOwn ? OWN_SESSIONS : undefined,
-                        yes: 'Cerrar',
-                      },
-                      () =>
-                        act(here, async () => {
-                          await closeFamilySessions(family.id);
-                          finish();
-                        }),
-                    )
-                  }
-                  onRole={(member) => {
-                    const change = (role: 'member' | 'family_admin') =>
-                      act(here, async () => {
-                        await setMemberRole(member.id, { role });
-                        finish();
-                      });
-                    if (member.role === 'member') return change('family_admin');
-                    ask(
-                      {
-                        text: (
-                          <>
-                            ¿Quitar a <bdi>{member.displayName}</bdi> como administrador?
-                          </>
-                        ),
-                        yes: 'Quitar',
-                      },
-                      () => change('member'),
-                    );
-                  }}
-                  onRefused={refuse}
-                />
-              );
-            })}
-          </ul>
-        </Screen>
-      </div>
-      {question && (
-        <ConfirmDialog
-          question={question.text}
-          warning={question.warning}
-          yes={question.yes}
-          danger={question.danger}
-          onYes={question.onYes}
-          onNo={() => setQuestion(undefined)}
+  const isOwn = (family: AdminFamily) => family.id === me.family.id;
+
+  return frame(
+    <Screen title={me.clanName} before={<BackRow disabled={held} onClick={onBack} />}>
+      <Button
+        expanded={renaming}
+        onClick={() => {
+          setRenaming(!renaming);
+          forget();
+        }}
+      >
+        Cambiar nombre
+      </Button>
+      {renaming && (
+        <>
+          <NameForm
+            label="Nombre del clan"
+            schema={groupNameSchema}
+            initial={me.clanName}
+            submitLabel="Guardar"
+            disabled={busy}
+            notice={messageAt('rename')}
+            nameRefused={isNameRefused('rename')}
+            onEdit={forget}
+            onSubmit={rename}
+          />
+          {retryAt('rename')}
+        </>
+      )}
+      <Button
+        focusHome
+        expanded={creating}
+        onClick={() => {
+          setCreating(!creating);
+          forget();
+        }}
+      >
+        Crear familia
+      </Button>
+      {creating && (
+        <>
+          <NameForm
+            label="Nombre de la familia"
+            schema={groupNameSchema}
+            submitLabel="Crear"
+            disabled={busy}
+            notice={messageAt('create', { taken: 'Esa familia ya está' })}
+            nameRefused={isNameRefused('create')}
+            onEdit={forget}
+            onSubmit={create}
+          />
+          {retryAt('create')}
+        </>
+      )}
+      <Button
+        focusHome
+        expanded={showingRetired}
+        onClick={() => {
+          setShowingRetired(!showingRetired);
+          forget();
+        }}
+      >
+        Miembros retirados
+      </Button>
+      {showingRetired && (
+        <RetiredMembers
+          administration={administration}
+          onLeft={() => setShowingRetired(false)}
+          onReactivated={(familyId) => setReactivatedIn((before) => [...before, familyId])}
         />
       )}
-      {cover?.name === 'pin' && (
-        <ConfirmPinScreen
-          me={me}
-          title="Escribe tu PIN para seguir"
-          onHold={onHold}
-          onBack={() => setCover(undefined)}
-          onConfirmed={() => {
-            setCover(undefined);
-            send(cover.command);
-          }}
-          // An expired session goes to the PIN of the same profile, like anywhere else.
-          onClosed={(error) => (isSessionExpired(error) ? onClosed(error) : onLockedOut())}
-        />
-      )}
-      {cover?.name === 'code' && <CodePanel {...cover} onClose={() => setCover(undefined)} />}
-    </>
+      {listing.status}
+      <ul class="list">
+        {!listing.items && !listing.failed && <li class="skeleton" aria-hidden="true" />}
+        {listing.items?.map((family) => (
+          <FamilyCard
+            key={family.id}
+            me={me}
+            family={family}
+            administration={administration}
+            onIssue={() => (family.hasActiveCode ? askToReplace(family) : issue(family))}
+            onAnnul={() => askToAnnul(family)}
+            onCloseSessions={() => askToCloseSessions(family)}
+            needsCode={!family.hasActiveCode && reactivatedIn.includes(family.id)}
+            onRetired={(signal, focusName) => askAboutCode(family, signal, focusName)}
+            onRole={(member) => changeRole(family, member)}
+          />
+        ))}
+      </ul>
+    </Screen>,
   );
 }

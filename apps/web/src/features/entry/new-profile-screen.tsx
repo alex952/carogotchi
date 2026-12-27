@@ -38,6 +38,7 @@ export function NewProfileScreen({
     <Screen title="Soy nuevo" before={<BackRow onClick={onBack} />}>
       <ProfileForm
         initial={draft}
+        nameLabel="Tu nombre"
         avatarLabel="Elige tu dibujo"
         submitLabel="Seguir"
         nameRefused={shown === 'name_taken'}
