@@ -151,6 +151,8 @@ Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tic
 
 Los pasos 1 a 3 van en este orden y en la misma terminal; el push vacía la D1 de `preview`. En los móviles se usan solo datos inventados.
 
+Comprobación automática en `preview` del 2026-12-27, con un navegador en modo móvil (Chromium y WebKit, 360×740 con táctil) sobre el commit `b42144c`: añadir un Miembro y entrar con su PIN temporal, el rechazo de nombrar administrador a quien aún no ha elegido PIN, «Mi Familia», renombrar, restablecer el PIN, retirar con la sesión abierta, la lista de retirados, reactivar, «Anular y emitir otro», los rechazos por permisos y el aviso de PIN caducado tras diez minutos. Todo pasó. No hay cabecera HSTS; el token de operador se borró y sus rutas responden 404. No sustituye a los pasos en móviles reales, Safari y lector de pantalla de esta tabla, ni a la lectura de `security_events` y de Workers Logs. El product owner autorizó el 2026-12-27 fusionar la pull request #4 cuando pasaran la CI y esta comprobación.
+
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
 | 1. Hacer el push y esperar a que termine el job `preview` | GitHub Actions | El despliegue de la historia | pendiente |
