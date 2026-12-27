@@ -70,8 +70,6 @@ export const LABELS = {
    * header of the provisional Casa (rulings 1.2).
    */
   signOut: 'Salir',
-  /** Not in EXPERIENCE.md – implementation's wording, flagged for UX. Body of the provisional Casa. */
-  homePlaceholder: 'Estamos preparando el juego. Vuelve pronto.',
   /** State Patterns, «Carga inicial». */
   loading: 'Un momento…',
   retry: 'Reintentar',
