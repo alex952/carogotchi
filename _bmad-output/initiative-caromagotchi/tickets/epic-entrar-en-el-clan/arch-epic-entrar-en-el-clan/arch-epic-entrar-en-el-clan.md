@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.4.0
+version: 1.4.1
 category: delivery
 status: final
 created: "2026-12-26"
@@ -36,12 +36,12 @@ companions:
 - [Component and state flows](#component-and-state-flows) – estados, comandos y carreras
 - [Invariants and decisions](#invariants-and-decisions) – AD-23 a AD-31, secretos, tiempo y amenazas
 - [Spine impact and deferred](#spine-impact-and-deferred) – contradicciones, registro y lo aplazado
-- [Open questions](#open-questions) – una pregunta, ya respondida
+- [Open questions](#open-questions) – una pregunta respondida y una abierta
 - [Assumptions](#assumptions) – lo que nadie había fijado
 
 ## Context and inherited spine
 
-Este documento fija lo que comparten las historias 1.5, 1.4, 1.7, 1.2, 1.3 y 1.6 de [E01](../epic-entrar-en-el-clan.md): tablas, rutas, permisos, guardas y secretos. La forma exacta de cada petición y respuesta está en [contract.yaml](./contract.yaml); aquí van las reglas que un esquema no expresa.
+Este documento fija lo que comparten las historias 1.5, 1.4, 1.7, 1.8, 1.2, 1.3 y 1.6 de [E01](../epic-entrar-en-el-clan.md): tablas, rutas, permisos, guardas y secretos. La forma exacta de cada petición y respuesta está en [contract.yaml](./contract.yaml); aquí van las reglas que un esquema no expresa.
 
 - **Capacidades:** acceso y roles (CAP-1) y plataforma web (CAP-8).
 - **OKR:** familias activas (OKR-1), con los instantes de alta y retirada; coste (OKR-5), sin servicios nuevos y con dos o tres HMAC por petición como máximo.
@@ -116,7 +116,7 @@ Las 29 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 
 **Reglas que el esquema no expresa**
 
-- **Nombre del Clan (historia 1.8):** `bootstrap` exige `clanName`, con la regla de `GroupName` (AD-28), lo guarda en `clans.name` y lo devuelve. La web lo recibe en `clanName` de `Me`; ninguna respuesta sin sesión lo lleva (INV-1). El código no tiene ningún nombre de Clan propio. La columna ya existe y no limita la longitud: no hay migración.
+- **Nombre del Clan (historia 1.8):** `bootstrap` exige `clanName`, con la regla de `GroupName` (AD-28), lo guarda normalizado en `clans.name` y lo devuelve. Si falta o no cumple la regla, responde `validation_failed` con `clanName` en `details.fields` y no crea nada; el esquema se comprueba antes que el comando, así que también con un Clan ya arrancado responde eso y no `state_changed`. La web lo recibe en `clanName` de `Me`; solo lo llevan las respuestas a una sesión autenticada y la del arranque al operador, y nada antes de entrar lo expone (INV-1). El código no tiene ningún nombre de Clan propio. La columna ya existe y no limita la longitud: no hay migración.
 - **Cambiar el nombre del Clan (historia 1.2):** `POST /api/clan/rename`, solo del Administrador del Clan y con PIN reciente. La web vuelve a leer `Me` o usa el `clanName` de la respuesta.
 - **Código mal formado:** `redeem` responde `family_code_invalid`, no `validation_failed`, si el texto normalizado no tiene 10 caracteres del alfabeto.
 - **Qué falta cuando llega `unauthenticated`:** en las rutas de pase (`profiles.*` y `session.login`) falta un pase vigente y la web va a «Código de Familia». En las demás falta la sesión: la web pide `GET /api/profiles` y va al PIN del último perfil si sigue en la lista, o a «Elegir perfil» si no está (E01-REQ-36, E01-REQ-137, E01-REQ-142). La web recuerda solo el id del último perfil, en memoria: tras recargar la página, a «Elegir perfil».
@@ -601,7 +601,7 @@ Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo 
 
 - **Binds:** 1.5, 1.8, 1.2, 1.3, E02
 - **Prevents:** dos perfiles que se leen igual o un código correcto rechazado por cómo se escribe.
-- **Rule:** El esquema compartido normaliza el nombre: NFC, sin espacios en los extremos, espacios seguidos en uno y `’` en `'`. Después exige puntos de código de `\p{L}`, `\p{N}`, espacio, guion o apóstrofo: de 1 a 12 en nombres de Miembro y de Carogotchi y de 1 a 24 en nombres de Clan y de Familia (E01-REQ-166). El servidor guarda el nombre normalizado. Para el código, el servidor quita espacios y guiones, pasa a mayúsculas y lee `O` como `0` e `I` y `L` como `1`, como define Base32 de Crockford.
+- **Rule:** Una sola regla de `packages/contracts/src/clan.ts` produce la de nombres de Miembro y de Carogotchi (`displayNameSchema`, de 1 a 12) y la de nombres de Clan y de Familia (`groupNameSchema`, de 1 a 24, E01-REQ-166). Primero normaliza: NFC; quita de los extremos todo el espacio en blanco que quita `String.prototype.trim` (como tabuladores, saltos de línea, espacios de no separación y U+FEFF); deja en uno los espacios U+0020 seguidos; y convierte `’` en `'`. Después acepta solo puntos de código de `\p{L}`, `\p{N}`, el espacio U+0020, el guion `-` y el apóstrofo `'`, y cuenta la longitud en puntos de código, ya normalizado. Se rechazan por tanto los demás espacios en blanco dentro del nombre, los emojis, los puntos de código invisibles o ignorables por defecto, los controles de dirección y los caracteres de marcado. El servidor guarda el nombre normalizado y no lo escribe en ningún registro (AD-16). Para el código, el servidor quita espacios y guiones, pasa a mayúsculas y lee `O` como `0` e `I` y `L` como `1`, como define Base32 de Crockford.
 - **Enmienda del 2026-12-26 (revisión de seguridad de 1.5):** el esquema rechaza todo nombre con un punto de código que Unicode marca como ignorable por defecto (`Default_Ignorable_Code_Point`, como U+3164, U+115F o U+1160), y con ello el que quedaría vacío sin ellos: cuentan como letras, pero no se ven.
 
 ### AD-29 – La sesión con PIN temporal se limita por el estado del Miembro
@@ -704,6 +704,7 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 ## Open questions
 
 - **Retirar a un Miembro ya retirado – respondida el 2026-12-26 por el product owner.** `member.retire` responde `state_changed` a quien podría gestionar a ese Miembro y `not_found` a los demás (ajusta E01-REQ-109 y E01-REQ-110).
+- **Un campo nuevo en `Me` con pestañas abiertas – abierta (2026-12-27), para el responsable de arquitectura.** `meSchema` es estricto: cuando exista `production`, añadir un campo a `Me` rompería las pestañas que siguen abiertas con la web anterior. La historia 1.8 añadió `clanName` antes de que exista. ¿Cómo se añaden campos a partir de entonces?
 
 ## Assumptions
 

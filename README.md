@@ -53,8 +53,8 @@ Un único **Clan** agrupa varias **Familias**. Cada **Miembro** pertenece a una 
 
 ```mermaid
 flowchart TD
-    CLAN["Clan"] --> FA["Familia Los Olivos"]
-    CLAN --> FB["Familia Las Dunas"]
+    CLAN["Clan"] --> FA["Familia Olivo Uno"]
+    CLAN --> FB["Familia Olivo Dos"]
     FA --> MA["Miembros"]
     FB --> MB["Miembros"]
     MA --> CA["Carogotchis"]
@@ -146,7 +146,7 @@ TOKEN=$(sed -n 's/^OPERATOR_TOKEN=//p' apps/api/.dev.vars)
 curl --fail-with-body -X POST http://localhost:5173/api/operator/bootstrap \
   -H "Authorization: Bearer $TOKEN" -H 'Origin: http://localhost:5173' \
   -H 'Content-Type: application/json' \
-  -d '{"familyName":"Los Olivos","adminDisplayName":"Inventado","adminAvatarId":"avatar-1"}'
+  -d '{"clanName":"Los Olivos","familyName":"Olivo Uno","adminDisplayName":"Inventado","adminAvatarId":"avatar-1"}'
 pnpm seed:invented --local   # opcional: añade Familias y Miembros inventados
 ```
 

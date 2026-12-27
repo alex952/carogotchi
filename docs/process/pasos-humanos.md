@@ -2,7 +2,7 @@
 
 Cola única de los pasos que solo puede hacer una persona, según la sección «Pasos humanos» de `docs/process/epic-loop.md`.
 
-**Historias `built` sin verificar en un entorno real: 1 (la 1.7). El tope es 2.** Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo, que no bloquean el loop.
+**Historias `built` sin verificar en un móvil real: 2 (la 1.7 y la 1.8). El tope es 2.** La 1.7 pasó el 2026-12-27 una comprobación automática en `preview` y la 1.8 aún no se ha desplegado. El product owner autorizó al loop a seguir por encima del tope mientras está ausente; las comprobaciones en móvil quedan en esta lista. Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo.
 
 **Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6) y a poder anular códigos (historia 1.2) y restablecer PIN (historia 1.3).
 
@@ -45,7 +45,7 @@ Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tic
 | 7. En un móvil, con Safari y con Chrome: escribir el código, elegir el perfil, escribir el PIN temporal, elegir otro, «Salir» y volver a entrar. Safari no se puede probar en local (WebKit descarta las cookies `__Host-` sobre `http://localhost`) | La URL de `preview` | La verificación real de la historia y de las cookies de sesión y de pase | hecho |
 | 8. Revisión de seguridad del diff de autenticación y sesión antes de fusionar | La pull request en GitHub | La fusión en `main` | hecho |
 
-`curl` de los pasos 3 y 6, con el subdominio `workers.dev` de la cuenta y sin barra final. `clanName` es el nombre del Clan que mostrará el juego (de 1 a 24 caracteres; el de abajo es inventado). Lo exige la historia 1.8 (E01-REQ-162): contra un despliegue anterior hay que quitar ese campo, porque lo rechaza.
+`curl` de los pasos 3 y 6, con el subdominio `workers.dev` de la cuenta y sin barra final. `clanName` es el nombre del Clan que mostrará el juego (de 1 a 24 caracteres; el de abajo es inventado). Es obligatorio (E01-REQ-162 y E01-REQ-163).
 
 ```sh
 PREVIEW_ORIGIN="https://caromagotchi-preview.<subdomain>.workers.dev"
@@ -95,13 +95,28 @@ done | sort | uniq -c
 
 Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-los-avisos-de-entrada-se-entienden-a-la-primera-result.md`.
 
-Los pasos 2 a 6 van en este orden. El push vacía la D1 de `preview`. En el móvil se usan solo datos inventados.
+El 2026-12-27 la historia se verificó en `preview` con un navegador automático a tamaño de móvil, en Chromium y en WebKit (el motor de Safari): el PIN débil se rechaza a la primera con la pista a la vista, los dos avisos tras el tercer y el cuarto PIN erróneo salen sin que las teclas se muevan, la banda sin conexión sale con su icono y sin nada atenuado, y WebKit acepta las dos cookies `__Host-` y las conserva tras recargar y en una página nueva. Faltan un móvil real, el Safari real y el texto del sistema al máximo. Esas comprobaciones se hacen tras el despliegue de la historia 1.8, con los pasos 1 a 4 de su sección, porque el push vacía la D1 de `preview`. En el móvil se usan solo datos inventados.
 
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
 | 1. Reconocer lo que revela `attemptsLeft`, o pedir otra respuesta. Recomendación del orquestador: aceptar | Las «Notes» de la épica E01 y el apartado «Residual risks» del archivo de resultado | Cerrar la decisión provisional | pendiente |
-| 2. Hacer el push y esperar a que termine el job `preview` | GitHub Actions | El despliegue de la historia | pendiente |
-| 3. Arrancar de nuevo el Clan: pasos 1 a 3 de la historia 1.5. Hasta que se construya la historia 1.8, quitar `clanName` del `curl`, porque el arranque lo rechaza | Sección de la historia 1.5 | Los pasos 4 y 5 | pendiente |
-| 4. En un móvil, con Safari y con Chrome: entrar con el PIN temporal, escribir `1234` como PIN nuevo y ver «Muy fácil. Elige otro.» a la primera, con la pista a la vista. Elegir otro y «Salir». Fallar el PIN cuatro veces y leer «Te quedan 2 intentos» y «Te queda 1 intento». Activar el modo avión y ver la banda con su icono, sin nada atenuado | La URL de `preview` | La verificación real de la historia | pendiente |
-| 5. Con el texto del sistema al máximo: entrar con el PIN elegido en el paso 4 (pone a cero los fallos), «Salir» y repetir las cuatro entradas erróneas. Las teclas del PIN no se mueven | La URL de `preview` | La verificación real con texto grande | pendiente |
-| 6. Borrar el secreto de operador | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview`, y comprobar el 404 como en el paso 6 de la historia 1.5 | Cerrar las rutas de operador | pendiente |
+| 2. Hacer el push y esperar a que termine el job `preview` | GitHub Actions | El despliegue de la historia | hecho |
+| 3. Arrancar de nuevo el Clan: pasos 1 a 3 de la historia 1.5 | Sección de la historia 1.5 | Los pasos 4 y 5 | hecho |
+| 4. En un móvil, con Safari y con Chrome: entrar con el PIN temporal, escribir `1234` como PIN nuevo y ver «Muy fácil. Elige otro.» a la primera, con la pista a la vista. Elegir otro y «Salir». Fallar el PIN cuatro veces y leer «Te quedan 2 intentos» y «Te queda 1 intento». Activar el modo avión y ver la banda con su icono, sin nada atenuado | La URL de `preview` | La verificación real de la historia | pendiente. La comprobación automática pasó; falta el móvil real con Safari y Chrome |
+| 5. Con el texto del sistema al máximo: entrar con el PIN elegido en el paso 4 (pone a cero los fallos), «Salir» y repetir las cuatro entradas erróneas. Las teclas del PIN no se mueven | La URL de `preview` | La verificación real con texto grande | pendiente. La comprobación automática no cubre el texto del sistema al máximo |
+| 6. Borrar el secreto de operador | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview`, y comprobar el 404 como en el paso 6 de la historia 1.5 | Cerrar las rutas de operador | hecho |
+
+## Historia 1.8 – El Clan tiene el nombre que le pone quien lo instala
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-el-clan-tiene-el-nombre-que-le-pone-quien-lo-instala-result.md`.
+
+Los pasos van en este orden y en la misma terminal. Ninguna pantalla muestra todavía el nombre del Clan: se verá con la historia 1.2.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Hacer el push y esperar a que termine el job `preview`. El push vacía la D1 de `preview` | GitHub Actions | El despliegue de la historia | pendiente |
+| 2. Definir un `OPERATOR_TOKEN` temporal: pasos 1 y 2 de la historia 1.5 | `OPERATOR_TOKEN=$(openssl rand -hex 32)` y `printf %s "$OPERATOR_TOKEN" \| pnpm --filter @caromagotchi/api exec wrangler secret put OPERATOR_TOKEN --env preview` | El paso 3 | pendiente |
+| 3. Arrancar el Clan con un nombre inventado. Guardar `familyCode` y `temporaryPin`: solo se muestran una vez | El `curl` de la historia 1.5, con `clanName` «Los Olivos» y `familyName` «Olivo Uno» | E01-REQ-162 en real | pendiente |
+| 4. Cargar Familias y Miembros inventados. Recuperar antes `AUTH_PEPPER` del gestor de contraseñas | `AUTH_PEPPER="$AUTH_PEPPER" pnpm seed:invented --env preview --remote` | Probar con datos inventados | pendiente |
+| 5. Borrar `OPERATOR_TOKEN` y repetir el `curl` del paso 3: tiene que responder 404 | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview` | Cerrar las rutas de operador | pendiente |
+| 6. En un móvil, con Safari y con Chrome: escribir el código, elegir el perfil, escribir el PIN temporal, elegir otro y entrar. Aprovechar para los pasos 4 y 5 de la historia 1.7 | La URL de `preview` | La verificación real de la historia | pendiente |

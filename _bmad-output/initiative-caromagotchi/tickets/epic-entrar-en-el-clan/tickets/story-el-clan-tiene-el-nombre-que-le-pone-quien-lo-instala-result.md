@@ -14,7 +14,7 @@ The six requirements are implemented and the two tracks have converged: every ga
 
 Contracts commit: `2beb5a7`. Implementation: `29f016a`. Acceptance tests: `33fb45d`, merged in `432c0f4`. Convergence: the commit after the merge.
 
-Phases 3 and 5 of `docs/process/epic-loop.md` are complete. The documentation drift check (phase 6) has not run.
+Phases 3 and 5 of `docs/process/epic-loop.md` are complete. The documentation drift check (phase 6) has run.
 
 ## Gates after convergence, 2026-12-27
 
@@ -98,7 +98,7 @@ Recorded by the review:
 
 ## Human steps
 
-The commands are in `docs/process/pasos-humanos.md`, story 1.5.
+The commands are in `docs/process/pasos-humanos.md`, story 1.8.
 
 1. Push and wait for the `preview` job. The push empties the D1 of `preview`.
 2. Set a new `OPERATOR_TOKEN` on `preview`.
