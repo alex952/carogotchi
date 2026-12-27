@@ -143,6 +143,14 @@ export const setRoleRequestSchema = z.strictObject({
 
 export type SetRoleRequest = z.infer<typeof setRoleRequestSchema>;
 
+/**
+ * `details` of `state_changed` when naming a family admin: the Member has not chosen a PIN yet.
+ * Without `details`, they already had that role.
+ */
+export const pinTemporaryDetailsSchema = z.strictObject({ reason: z.literal('pin_temporary') });
+
+export type PinTemporaryDetails = z.infer<typeof pinTemporaryDetailsSchema>;
+
 /** `POST /api/clan/rename` */
 export const renameClanRequestSchema = z.strictObject({ clanName: groupNameSchema });
 
@@ -152,3 +160,59 @@ export type RenameClanRequest = z.infer<typeof renameClanRequestSchema>;
 export const renameClanResponseSchema = z.strictObject({ clanName: groupNameSchema });
 
 export type RenameClanResponse = z.infer<typeof renameClanResponseSchema>;
+
+/** `POST /api/families/{id}/members`: an administrator adds a Member, who then chooses a PIN. */
+export const addMemberRequestSchema = z.strictObject({
+  displayName: displayNameSchema,
+  avatarId: avatarIdSchema,
+});
+
+export type AddMemberRequest = z.infer<typeof addMemberRequestSchema>;
+
+/** The only time that the temporary PIN is seen. */
+export const addMemberResponseSchema = z.strictObject({
+  member: adminMemberSchema,
+  temporaryPin: pinSchema,
+});
+
+export type AddMemberResponse = z.infer<typeof addMemberResponseSchema>;
+
+/** `POST /api/members/{id}/rename`, answered with `adminMemberSchema`. */
+export const renameMemberRequestSchema = z.strictObject({ displayName: displayNameSchema });
+
+export type RenameMemberRequest = z.infer<typeof renameMemberRequestSchema>;
+
+/** Answer of `reset-pin` and `reactivate`: the only time that the temporary PIN is seen. */
+export const temporaryPinResponseSchema = z.strictObject({ temporaryPin: pinSchema });
+
+export type TemporaryPinResponse = z.infer<typeof temporaryPinResponseSchema>;
+
+/** What the clan admin sees of a retired Member. */
+export const retiredMemberSchema = z.strictObject({
+  id: idSchema,
+  displayName: displayNameSchema,
+  avatarId: avatarIdSchema,
+  /** The one that they get back. The clan admin is never retired. */
+  role: roleSchema.extract(['member', 'family_admin']),
+  family: familyRefSchema,
+  /** Milliseconds UTC. */
+  retiredAt: z.int(),
+  /** The code that they could know gives no access: annulled since, or none was active then. */
+  codeAnnulledSince: z.boolean(),
+});
+
+export type RetiredMember = z.infer<typeof retiredMemberSchema>;
+
+/** `GET /api/members/retired` */
+export const retiredMembersResponseSchema = z.strictObject({
+  members: z.array(retiredMemberSchema),
+});
+
+export type RetiredMembersResponse = z.infer<typeof retiredMembersResponseSchema>;
+
+/** `POST /api/members/{id}/reactivate`. Another name, for when theirs is taken. */
+export const reactivateMemberRequestSchema = z.strictObject({
+  displayName: displayNameSchema.optional(),
+});
+
+export type ReactivateMemberRequest = z.infer<typeof reactivateMemberRequestSchema>;

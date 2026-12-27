@@ -38,7 +38,7 @@ export const isChosen = (option: Locator) =>
  * A message of a screen: its whole text, after the icon that DESIGN.md asks of every notice
  * («El color nunca es la única señal»), which is hidden from assistive technology.
  */
-export const notice = (page: Page, text: string) =>
+export const notice = (page: Page | Locator, text: string) =>
   page.getByText(new RegExp(`^(?:[✕!✓] )?${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
 
 /** What a control looks like with everything in its label, leaving every colour out. */
@@ -146,6 +146,13 @@ export async function expectUncut(text: Locator) {
   expect(found).toEqual([]);
 }
 
+/** Nothing inside is wider than it, so it neither cuts nor scrolls sideways. */
+export async function expectFitsInside(box: Locator) {
+  await expect(box).toBeVisible();
+  const spare = await box.evaluate((element) => element.scrollWidth - element.clientWidth);
+  expect(spare, 'wider than its box').toBeLessThanOrEqual(0);
+}
+
 export const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);
 
 /** How much wider than its window the page is, at the width that the test chose. */
@@ -154,6 +161,21 @@ export const sidewaysScroll = (page: Page) =>
 
 export const scrollDown = (page: Page) =>
   page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+
+/** No word of the text is broken over two lines. */
+export async function expectWholeWords(text: Locator) {
+  await expect(text).toBeVisible();
+  const lines = await text.evaluate((element) => {
+    const node = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode() as Text;
+    return [...node.data.matchAll(/\S+/g)].map(({ 0: word, index }) => {
+      const range = document.createRange();
+      range.setStart(node, index);
+      range.setEnd(node, index + word.length);
+      return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+    });
+  });
+  expect(lines, 'lines that each word takes').toEqual(lines.map(() => 1));
+}
 
 /** The person who uses a keyboard or a screen reader is not left at the start of the document. */
 export const expectFocusSomewhere = (page: Page) =>

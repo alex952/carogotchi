@@ -47,6 +47,8 @@ body {
   background: var(--paper);
   color: var(--ink);
   font: 400 1rem / 1.5rem var(--font-text);
+  /* Only a word that does not fit in a line of its own breaks. */
+  overflow-wrap: break-word;
 }
 
 .list {
@@ -64,13 +66,19 @@ body {
   background: var(--mist);
 }
 
+/* What is beside it goes below before a word of the name breaks. */
 .member {
-  flex: 1 1 6rem;
+  flex: 1 1 min-content;
   min-width: 0;
 }
 
+/* Clear of the shadow of the button. */
+.member > .button + p {
+  margin-top: 8px;
+}
+
 /* To be read aloud and copied by hand: never in the pixel font, never in two lines. */
-.family-code {
+.seen-once {
   font: 700 1.5rem / 2rem var(--font-text);
   font-size: min(1.5rem, 9vw);
   text-align: center;
@@ -97,8 +105,6 @@ h1,
   font-family: var(--font-pixel);
   font-weight: 400;
   font-variant-ligatures: none;
-  /* Only a word that does not fit in a line of its own breaks. */
-  overflow-wrap: break-word;
 }
 
 h1 {
@@ -436,6 +442,12 @@ html:has(.band) {
   text-align: center;
   /* No last word on a line of its own. */
   text-wrap: balance;
+}
+
+/* Out of the flow, so that it leaves no gap either. */
+.notice-compact:empty {
+  position: absolute;
+  min-height: 0;
 }
 
 .notice:has(~ .pin-dock) {

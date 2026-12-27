@@ -18,6 +18,7 @@ import {
   type Services,
   toMe,
 } from './entry';
+import { requireFreeName } from './members';
 import { nameKey } from './names';
 
 /** Failures in a row, inside a session, that close it (AD-13). */
@@ -32,13 +33,7 @@ export async function updateProfile(
   const member = await readOneself(store, memberId);
   const displayName = changes.displayName ?? member.display_name;
   const avatarId = changes.avatarId ?? member.avatar_id;
-  const key = nameKey(displayName);
-  const others = await store.query(
-    `SELECT id FROM members
-     WHERE family_id = ? AND status = 'active' AND display_name_key = ? AND id <> ?`,
-    [member.family_id, key, memberId],
-  );
-  if (others.length > 0) throw new ApiError('name_taken');
+  await requireFreeName(store, { id: memberId, familyId: member.family_id }, displayName);
 
   await store.commitBatch({
     guards: [
@@ -50,7 +45,7 @@ export async function updateProfile(
         sql: `UPDATE members
               SET display_name = ?, display_name_key = ?, avatar_id = ?, version = version + 1
               WHERE id = ?`,
-        params: [displayName, key, avatarId, memberId],
+        params: [displayName, nameKey(displayName), avatarId, memberId],
       },
     ],
   });

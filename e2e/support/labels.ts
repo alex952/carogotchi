@@ -164,4 +164,46 @@ export const LABELS = {
     family_admin: 'Administrador de Familia',
     clan_admin: 'Administrador del Clan',
   },
+
+  // Story 1.3. «rulings 1.3» are the rulings of its build; PROVISIONAL marks the words that neither
+  // they nor EXPERIENCE.md give, fixed in CONTRACTS-1.3.md so that both tracks agree.
+
+  /** Information Architecture, surface «Mi Familia»: the button of «Yo» and the title. */
+  myFamily: 'Mi Familia',
+  /** PROVISIONAL: the button that opens the form of a new Member, its fields and its button. */
+  addMember: 'Añadir miembro',
+  memberNameField: 'Nombre',
+  memberAvatar: 'Elige su dibujo',
+  add: 'Añadir',
+  /** PROVISIONAL: opens the name field of a Member (`memberNameField`), saved with `save`. */
+  renameMember: 'Renombrar',
+  /** Key Flows, UX-4 step 2. */
+  resetPin: 'Restablecer PIN',
+  /** rulings 1.3, D7. The button of the dialog; the other one is `no`. */
+  resetPinQuestion: (name: string) => `¿Restablecer el PIN de ${name}? Tendrá que elegir otro.`,
+  reset: 'Restablecer',
+  /** Component Patterns, «Restablecer PIN de un administrador»; E01-REQ-138. */
+  resetByClanAdmin: 'Lo restablece quien lleva el clan',
+  /** rulings 1.3, D7: the button of a Member and that of its dialog have the same text. */
+  retire: 'Retirar',
+  retireQuestion: (name: string) => `¿Retirar a ${name}? Ya no podrá entrar.`,
+  /** Component Patterns, «Tras retirar a un Miembro»; E01-REQ-70 and E01-REQ-114. */
+  changeCodeQuestion: '¿Cambiar también el código?',
+  annulAndIssue: 'Anular y emitir otro',
+  notNow: 'Ahora no',
+  tellClanAdmin: 'Avisa a quien lleva el clan',
+  /** Component Patterns, «Miembros retirados». ASSUMED to be a button of Clan (administración). */
+  retiredMembers: 'Miembros retirados',
+  codeUnchanged: 'Código sin cambiar',
+  reactivate: 'Reactivar',
+  /** rulings 1.3, D7 and, for who was a family admin, D1. */
+  reactivateQuestion: (name: string) => `¿Reactivar a ${name}? Volverá a su familia.`,
+  backAsAdmin: 'Volverá como administrador de su familia.',
+  /** Component Patterns, «Miembros retirados»: only when reactivating. Adding says `familyFull`. */
+  noRoomToReactivate: 'No caben más en la familia',
+  nameTakenPickAnother: 'Ese nombre ya está. Pon otro.',
+  /** Fix phase of story 1.3: on the Member whom nobody can name yet. */
+  mustEnterFirst: 'Primero tiene que entrar y elegir su PIN.',
+  /** Fix phase of story 1.3: on the Family of whoever was reactivated, while it has no code. */
+  needsCode: 'No tiene código. Emite uno para que pueda entrar.',
 } as const;

@@ -216,6 +216,53 @@ const CALLS: Call[] = [
     body: exampleBody('/api/members/:id/role'),
     anonymous: [401, 'unauthenticated'],
   },
+  {
+    method: 'POST',
+    path: '/api/families/:id/members',
+    action: 'familyMembers.add',
+    caller: 'session',
+    body: exampleBody('/api/families/:id/members'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/members/:id/rename',
+    action: 'member.rename',
+    caller: 'session',
+    body: exampleBody('/api/members/:id/rename'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/members/:id/reset-pin',
+    action: 'member.resetPin',
+    caller: 'session',
+    body: exampleBody('/api/members/:id/reset-pin'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/members/:id/retire',
+    action: 'member.retire',
+    caller: 'session',
+    body: exampleBody('/api/members/:id/retire'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'GET',
+    path: '/api/members/retired',
+    action: 'retiredMembers.list',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/members/:id/reactivate',
+    action: 'member.reactivate',
+    caller: 'session',
+    body: exampleBody('/api/members/:id/reactivate'),
+    anonymous: [401, 'unauthenticated'],
+  },
 ];
 
 const POSTS = CALLS.filter((c) => c.method === 'POST');
