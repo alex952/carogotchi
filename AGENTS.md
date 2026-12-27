@@ -6,7 +6,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 
 ## Policy
 
-- Work in one git worktree per task under `.claude/worktrees/`, never in the main checkout.
+- Work in one worktree per task, never in the main checkout. Create it with the Orca CLI (skill `orca-cli`), from the main checkout: `orca worktree create --name <task> --base-branch origin/main --branch <branch> --parent-worktree active --json`. Orca places it under `~/orca/workspaces/caromagotchi/<task>` and tracks it as a workspace; remove it with `orca worktree rm`. Base it on `origin/main`: the local `main` of the main checkout may be behind. Use plain `git worktree add` only when Orca is not running.
 - Planning documents are the source of truth. Never edit them to fit an implementation: escalate the mismatch.
 - Product documents and UI text are in Spanish. Code identifiers and comments are in English with UK spelling.
 - In prose, use no em dashes and no Oxford commas.
