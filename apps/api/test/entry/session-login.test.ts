@@ -28,6 +28,7 @@ import {
   snapshotExceptPassRenewal,
   update,
 } from '../support/inspect';
+import { INVENTED_FAMILY_NAMES } from '../support/invented-names';
 import { seedMember } from '../support/seed';
 import { hookedStore } from '../support/store-hooks';
 import {
@@ -68,7 +69,7 @@ describe('POST /api/session/login', () => {
       displayName: 'Bruno',
       avatarId: 'avatar-1',
       role: 'member',
-      family: { id: world.familyA.id, name: 'Caro Uno' },
+      family: { id: world.familyA.id, name: INVENTED_FAMILY_NAMES[0] },
       clanName: world.clan.name,
       mustChoosePin: false,
     });

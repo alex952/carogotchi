@@ -19,6 +19,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { unstable_startWorker as startWorker } from 'wrangler';
+import { INVENTED_CLAN_NAME, INVENTED_FAMILY_NAMES } from '../support/invented-names';
 import { parseJsonc, ROOT, read } from '../support/repo';
 import { TEST_SECRETS } from '../support/secrets';
 
@@ -127,7 +128,12 @@ describe('against a local D1', () => {
     await withWorker(async (post) => {
       const started = await post(
         '/api/operator/bootstrap',
-        { familyName: 'Caro Uno', adminDisplayName: 'Alba', adminAvatarId: 'avatar-1' },
+        {
+          clanName: INVENTED_CLAN_NAME,
+          familyName: INVENTED_FAMILY_NAMES[0],
+          adminDisplayName: 'Alba',
+          adminAvatarId: 'avatar-1',
+        },
         { authorization: `Bearer ${TEST_SECRETS.OPERATOR_TOKEN}` },
       );
       expect(started.status).toBe(201);
