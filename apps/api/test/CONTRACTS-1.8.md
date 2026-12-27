@@ -45,10 +45,10 @@ Both normalise first: NFC, trimmed, repeated U+0020 as one, `’` as `'`. The le
 
 Clan «Los Olivos», Families «Olivo Uno» and «Olivo Dos».
 
-- API tests: `INVENTED_CLAN_NAME` and `INVENTED_FAMILY_NAMES` from `apps/api/scripts/invented-names.ts`.
+- API tests: `INVENTED_CLAN_NAME` and `INVENTED_FAMILY_NAMES` from `apps/api/test/support/invented-names.ts`, which re-exports those of `apps/api/scripts/invented-names.ts`.
 - Browser tests: the same two constants from `e2e/support/invented-names.ts`.
 
-The existing tests and helpers still use the earlier names. Replacing them in `apps/api/test/**` and `e2e/**` belongs to the test track.
+The test track replaced the earlier names in `apps/api/test/**` and `e2e/**`. The unit tests under `apps/api/src` belong to the implementation track.
 
 `pnpm seed:invented` inserts invented Families of its own beside the one of the bootstrap. Its output is not part of this story's contract: read the names from what it prints and stores.
 
@@ -67,7 +67,7 @@ A test cannot know every real family name, so it can check this much:
 - Excluded: historical documents (`apps/api/test/CONTRACTS-*.md`, this one included) and the file of the scan itself. `_bmad-output/` and `docs/` are outside those folders.
 - **Flagged:** that no source file (`apps/*/src`, `packages/*/src`, `apps/api/scripts`, unit tests apart) holds any Clan name of its own is best shown by behaviour: two different names given at bootstrap come back unchanged in `Me`. The rest is a review of the diff.
 
-`apps/api/test/platform/config-and-ports.test.ts` uses an example domain with the earlier name, which the scan finds.
+The scan is `apps/api/test/node/no-built-in-names.test.ts`. It reads the files that `git ls-files` lists under the three folders, their paths included.
 
 ## Pinned here
 
@@ -77,3 +77,4 @@ Each is **flagged**: the planning documents do not say it in these words.
 - The schema is checked before the command, so a second bootstrap without a valid `clanName` answers `validation_failed`, not `state_changed`.
 - `familyName` of 24 characters is accepted from the contracts commit, so the case «a name of 13 characters» of `entry/operator-bootstrap.test.ts` now sends 25.
 - `clanName` was added to the `toEqual` of `Me` in `entry/operator-bootstrap.test.ts`, `entry/me.test.ts` and `entry/session-login.test.ts`.
+- A refused `clanName` answers with `details.fields` equal to `['clanName']` when every other field is valid.
