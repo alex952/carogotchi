@@ -11,7 +11,7 @@ import { changePin, createProfile, expectCode, expectStoredPin } from '../suppor
 import { testEnv } from '../support/env';
 import { fillFamily, membersOf, retirementsOf, sessionsOf, signInAs } from '../support/families';
 import { rowById, snapshot, update } from '../support/inspect';
-import { ADMINISTRATORS, actingAs, addMember, onStore } from '../support/members';
+import { ADMINISTRATORS, actingAs, addMember, onStore, savingProfile } from '../support/members';
 import { securityEvents } from '../support/pin-session';
 import { reactivatedPin, reactivateMember, retired, retireMember } from '../support/retirement';
 import { seedMember } from '../support/seed';
@@ -345,29 +345,37 @@ describe('one after the other at one instant', () => {
 });
 
 describe('a Member who keeps changing', () => {
-  it.each(ABOUT)(
-    'E01-REQ-69, E01-REQ-71: %s gives up with conflict after three attempts, without changes',
-    async (name, command) => {
-      const { world, phone } = await actingAs('admin');
-      const id = name === 'member.retire' ? world.kid.id : world.retired.id;
-      const status = (await rowById('members', id))?.status;
-      const { store, guardedBatches } = hookedStore({
-        before: async () => {
-          const row = await rowById('members', id);
-          await update('members', id, { version: Number(row?.version) + 1 });
-        },
-        once: false,
-      });
+  it('E01-REQ-71: a reactivation gives up with conflict after three attempts, without changes', async () => {
+    const { world, phone } = await actingAs('admin');
+    const { store, guardedBatches } = hookedStore({
+      before: async () => {
+        const row = await rowById('members', world.retired.id);
+        await update('members', world.retired.id, { version: Number(row?.version) + 1 });
+      },
+      once: false,
+    });
 
-      await expectCode(
-        await command(onStore(phone, { store }), world.kid.id, world.retired.id),
-        409,
-        'conflict',
-      );
+    await expectCode(
+      await reactivateMember(onStore(phone, { store }), world.retired.id),
+      409,
+      'conflict',
+    );
 
-      expect(guardedBatches()).toBe(3);
-      expect((await rowById('members', id))?.status).toBe(status);
-      expect(await types()).toEqual([]);
-    },
-  );
+    expect(guardedBatches()).toBe(3);
+    expect((await rowById('members', world.retired.id))?.status).toBe('retired');
+    expect(await types()).toEqual([]);
+  });
+
+  it('E01-REQ-69: cannot stop their retirement by saving their profile between every attempt', async () => {
+    const { world, admin } = await atEntry();
+    const own = await phoneOf(admin, world.kid, world.codeA.id);
+    const { store } = hookedStore({ before: savingProfile(own.phone), once: false });
+
+    await retired(onStore(admin, { store }), world.kid.id);
+
+    expect((await rowById('members', world.kid.id))?.status).toBe('retired');
+    expect(await openPeriods(world.kid.id)).toHaveLength(1);
+    expect(await sessionsOf(world.kid.id)).toEqual([]);
+    expect(await types()).toEqual(['member_retired']);
+  });
 });

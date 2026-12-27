@@ -6,11 +6,12 @@ import {
   type Role,
 } from '@caromagotchi/contracts/clan';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useId, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { NameForm } from '../../app/name-form';
+import { Notice } from '../../app/notice';
 import { ProfileForm } from '../../app/profile-form';
 import { listFamilyMembers } from '../admin-clan/admin-clan-api';
 import { useListing } from '../admin-clan/use-listing';
@@ -49,11 +50,13 @@ export function FamilyMembers({
   onRetired,
   aside,
 }: FamilyMembersProps) {
-  const { round, refuse } = administration;
+  const { round, refuse, keepInView } = administration;
   const { items, read, status } = useListing(() => listFamilyMembers(familyId), refuse);
 
   // Not when the functions change, which is on every render.
   useEffect(read, [familyId, round]);
+  // A new name can change the place of its Member.
+  useLayoutEffect(keepInView, [items]);
 
   return (
     <>
@@ -86,6 +89,7 @@ function AddMember({
   return (
     <>
       <Button
+        focusHome
         expanded={open}
         onClick={() => {
           setOpen(!open);
@@ -132,6 +136,9 @@ function AddMember({
   );
 }
 
+/** The place of the messages about the role of a Member. */
+export const roleOf = (memberId: string) => `role ${memberId}`;
+
 interface MemberItemProps extends FamilyMembersProps {
   readonly member: AdminMember;
 }
@@ -142,6 +149,7 @@ function MemberItem({ me, member, familyId, administration, onRetired, aside }: 
   const id = useId();
   const isOwn = member.id === me.id;
   const name = <bdi>{member.displayName}</bdi>;
+  const role = roleOf(member.id);
   return (
     <li class="stack">
       <div class="row">
@@ -167,6 +175,9 @@ function MemberItem({ me, member, familyId, administration, onRetired, aside }: 
         </div>
         {!isOwn && aside?.(member, id)}
       </div>
+      <Notice compact reveal={administration.mustSee(role) && 'message'}>
+        {administration.messageAt(role)}
+      </Notice>
       {open &&
         (me.role === 'clan_admin' || member.role === 'member' ? (
           <MemberActions
@@ -208,7 +219,7 @@ function MemberActions({
         await renameMember(member.id, { displayName });
         if (signal.aborted) return;
         setRenaming(false);
-        succeed();
+        succeed('done', describedBy);
         refresh();
       },
       familyId,

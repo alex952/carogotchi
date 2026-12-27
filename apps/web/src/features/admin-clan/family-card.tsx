@@ -1,9 +1,9 @@
 import type { Me } from '@caromagotchi/contracts/auth';
 import type { AdminFamily, AdminMember } from '@caromagotchi/contracts/clan';
-import { useId, useState } from 'preact/hooks';
+import { useId, useRef, useState } from 'preact/hooks';
 import { Button } from '../../app/button';
-import { Notice } from '../../app/notice';
-import { FamilyMembers, type FamilyMembersProps } from '../admin-family/family-members';
+import { Notice, WarningCard } from '../../app/notice';
+import { FamilyMembers } from '../admin-family/family-members';
 import type { Administration } from '../admin-family/use-administration';
 
 interface FamilyCardProps {
@@ -14,7 +14,10 @@ interface FamilyCardProps {
   readonly onIssue: () => void;
   readonly onAnnul: () => void;
   readonly onCloseSessions: () => void;
-  readonly onRetired: FamilyMembersProps['onRetired'];
+  /** Somebody who was reactivated cannot enter until the Family has a code. */
+  readonly needsCode: boolean;
+  /** `focusName` leaves the focus on the name of the Family. */
+  readonly onRetired: (signal: AbortSignal, focusName: () => void) => Promise<void>;
   readonly onRole: (member: AdminMember) => void;
 }
 
@@ -22,6 +25,7 @@ export function FamilyCard({
   me,
   family,
   administration,
+  needsCode,
   onIssue,
   onAnnul,
   onCloseSessions,
@@ -30,10 +34,14 @@ export function FamilyCard({
 }: FamilyCardProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
-  const { busy, messageAt, retryAt, mustSee } = administration;
+  const { busy, covered, keepInView, messageAt, retryAt, mustSee } = administration;
+  const name = useRef<HTMLHeadingElement>(null);
+  const focusName = () => name.current?.querySelector('button')?.focus({ preventScroll: true });
+  const message = messageAt(family.id);
+  const toReveal = mustSee(family.id) ? 'message' : needsCode && !covered && 'code';
   return (
     <li class="card stack">
-      <h2 id={id}>
+      <h2 ref={name} id={id}>
         <Button variant="fold" focusHome expanded={open} onClick={() => setOpen(!open)}>
           <span class="title">{family.name}</span>
           <span aria-hidden="true">{open ? '▲' : '▼'}</span>
@@ -57,14 +65,19 @@ export function FamilyCard({
           Cerrar sesiones
         </Button>
       </div>
-      <Notice reveal={mustSee(family.id) && 'message'}>{messageAt(family.id)}</Notice>
+      <Notice reveal={toReveal} onRevealed={keepInView}>
+        {message ??
+          (needsCode && (
+            <WarningCard>No tiene código. Emite uno para que pueda entrar.</WarningCard>
+          ))}
+      </Notice>
       {retryAt(family.id)}
       {open && (
         <FamilyMembers
           me={me}
           familyId={family.id}
           administration={administration}
-          onRetired={onRetired}
+          onRetired={(signal) => onRetired(signal, focusName)}
           aside={(member, describedBy) => (
             <Button disabled={busy} describedBy={describedBy} onClick={() => onRole(member)}>
               {member.role === 'member' ? 'Hacer administrador' : 'Quitar administrador'}

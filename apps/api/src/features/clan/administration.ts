@@ -9,6 +9,7 @@ import type {
   CreateFamilyResponse,
   FamilyMembersResponse,
   IssueFamilyCodeResponse,
+  PinTemporaryDetails,
   ReactivateMemberRequest,
   RenameClanRequest,
   RenameClanResponse,
@@ -211,7 +212,10 @@ export async function closeFamilySessions(
   ]);
 }
 
-/** Their sessions end with their role: they write their PIN again. */
+/**
+ * Their sessions end with their role: they write their PIN again. Nobody becomes family admin with a
+ * temporary PIN, because whoever handed it out could enter as them.
+ */
 export async function setMemberRole(
   services: Services,
   administrator: Administrator,
@@ -220,6 +224,9 @@ export async function setMemberRole(
 ): Promise<AdminMember> {
   if (member.role === role) throw new ApiError('state_changed');
   const row = await readJudged(services.store, member);
+  if (role === 'family_admin' && row.pin_temporary === 1) {
+    throw new ApiError('state_changed', { reason: 'pin_temporary' } satisfies PinTemporaryDetails);
+  }
   await administer(
     services,
     administrator,
@@ -300,7 +307,7 @@ export async function resetMemberPin(
     administrator,
     { type: 'member_pin_reset', memberId: member.id, familyId: member.familyId },
     replacePin(member.id, credential),
-    unchanged('members', member),
+    sameRole(member),
   );
   return { temporaryPin: pin };
 }
@@ -333,7 +340,7 @@ export async function retireMember(
       },
       closeSessionsOf(member.id),
     ],
-    unchanged('members', member),
+    sameRole(member),
   );
 }
 
@@ -431,9 +438,13 @@ export async function reactivateMember(
 }
 
 /** What the answer says of the Member, as `authorise` judged them. */
-async function readJudged(store: Store, { id, version }: Judged): Promise<MemberRow> {
-  const [row] = await store.query<MemberRow>(
-    'SELECT id, display_name, avatar_id, role FROM members WHERE id = ? AND version = ?',
+async function readJudged(
+  store: Store,
+  { id, version }: Judged,
+): Promise<MemberRow & { readonly pin_temporary: number }> {
+  const [row] = await store.query<MemberRow & { pin_temporary: number }>(
+    `SELECT id, display_name, avatar_id, role, pin_temporary FROM members
+     WHERE id = ? AND version = ?`,
     [id, version],
   );
   if (!row) throw new RetryableStoreError('The Member changed after it was judged');
@@ -466,6 +477,16 @@ async function administer(
     ],
   });
 }
+
+/**
+ * For what must not depend on anything else about the Member: they change their own version when
+ * they save their profile, and could stop their retirement or their reset that way.
+ */
+const sameRole = ({ id, role }: JudgedMember): Guard => ({
+  name: 'memberActive',
+  memberId: id,
+  role,
+});
 
 const unchanged = (table: VersionedTable, { id, version }: Judged): Guard => ({
   name: 'versionIs',

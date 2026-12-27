@@ -37,7 +37,14 @@ import {
   redeemCode,
   typePin,
 } from '../support/entry';
-import { enter, expectUncut, headingOne, notice, sidewaysScroll } from '../support/families';
+import {
+  enter,
+  expectFitsInside,
+  expectUncut,
+  headingOne,
+  notice,
+  sidewaysScroll,
+} from '../support/families';
 import { LABELS } from '../support/labels';
 import {
   expectNoPin,
@@ -70,6 +77,9 @@ const OTHER_TUTOR = 'Gael';
 const KID = 'Pia';
 const SECOND_KID = 'Hugo';
 const RENAMED = 'Piluca';
+/** One word each, as long and as wide as a name can be. */
+const LONG_FAMILY = { name: `${'W'.repeat(23)}M`, code: '2424MMMM24' };
+const WIDEST_WORD = `${'W'.repeat(11)}M`;
 /** Of the clan admin's own Family. */
 const RELATIVE = 'Nerea';
 
@@ -81,6 +91,7 @@ let clanName: string;
 
 const cleanUp = () => {
   removeFamily(FAMILY.name);
+  removeFamily(LONG_FAMILY.name);
   removeProfiles([RELATIVE]);
 };
 
@@ -296,6 +307,47 @@ test.describe('a family admin retires', () => {
   });
 });
 
+test.describe('where the focus goes when a Member leaves the list', () => {
+  test('E01-REQ-96: to the next one or, after the last, to the one before', async ({ page }) => {
+    addMembers(FAMILY.name, ['Queta', 'Rufo'], PIN);
+    await atMyFamily(page);
+
+    await retire(page, KID);
+    await expect(memberItem(page, KID)).toHaveCount(0);
+    await expect(button(memberItem(page, 'Queta'), 'Queta')).toBeFocused();
+
+    await retire(page, 'Rufo');
+    await expect(memberItem(page, 'Rufo')).toHaveCount(0);
+    await expect(button(memberItem(page, 'Queta'), 'Queta')).toBeFocused();
+  });
+
+  test('E01-REQ-96, E01-REQ-109: among the retired, to the next one and then to «Miembros retirados»', async ({
+    page,
+  }) => {
+    retireOn(FAMILY.name, SECOND_KID, december(3));
+    retireOn(FAMILY.name, KID, december(5));
+    retireOn(FAMILY.name, OTHER_TUTOR, december(7));
+    await atRetired(page);
+    await askReactivate(page, KID);
+    reactivateProfile(KID);
+
+    await dialogButton(page, LABELS.reactivate).click();
+
+    await expect(retiredItem(page, KID)).toHaveCount(0);
+    await expect(button(retiredItem(page, SECOND_KID), LABELS.reactivate)).toBeFocused();
+
+    await reactivate(page, SECOND_KID);
+    await shownPin(page, SECOND_KID);
+    await backButton(page).click();
+    await expect(button(retiredItem(page, OTHER_TUTOR), LABELS.reactivate)).toBeFocused();
+
+    await reactivate(page, OTHER_TUTOR);
+    await shownPin(page, OTHER_TUTOR);
+    await page.goBack();
+    await expect(retiredToggle(page)).toBeFocused();
+  });
+});
+
 test.describe('the clan admin retires', () => {
   async function retireKid(page: Page) {
     await atClan(page);
@@ -331,6 +383,40 @@ test.describe('the clan admin retires', () => {
     await expect(heading(phone, LABELS.chooseProfile)).toBeVisible();
     await expect(profile(phone, KID)).toHaveCount(0);
     await context.close();
+  });
+
+  const familyName = (page: Page) => button(page, FAMILY.name);
+
+  for (const [how, leave] of [
+    ['«Ahora no»', (page: Page) => dialogButton(page, LABELS.notNow).click()],
+    ['Esc', (page: Page) => page.keyboard.press('Escape')],
+    ['the back of the browser', (page: Page) => page.goBack()],
+  ] as const) {
+    test(`E01-REQ-96, E01-REQ-70: after ${how}, the focus is on the name of the Family`, async ({
+      page,
+    }) => {
+      await retireKid(page);
+      await expectCodeQuestion(page);
+
+      await leave(page);
+
+      await expect(dialog(page)).toHaveCount(0);
+      await expectGone(page);
+      await expect(familyName(page)).toBeFocused();
+    });
+  }
+
+  test('E01-REQ-96, E01-REQ-70: after the new code, the focus is on the name of the Family', async ({
+    page,
+  }) => {
+    await retireKid(page);
+    await dialogButton(page, LABELS.annulAndIssue).click();
+    await shownCode(page);
+
+    await backButton(page).click();
+
+    await expect(headingOne(page, clanName)).toBeVisible();
+    await expect(familyName(page)).toBeFocused();
   });
 
   test('E01-REQ-70: «Ahora no» keeps the code', async ({ page }) => {
@@ -405,6 +491,7 @@ test.describe('the clan admin retires', () => {
     await expect(page.getByText(LABELS.actionFailed)).toBeVisible();
     const family = await findFamily(page, FAMILY.name);
     await expect(button(family, LABELS.issueCode)).toBeVisible();
+    await expect(familyName(page)).toBeFocused();
     expect(codes()).toMatchObject({ active: 0, annulled: 1 });
   });
 });
@@ -536,6 +623,38 @@ test.describe('reactivating', () => {
     expect(memberRow(OTHER_TUTOR)).toMatchObject({ status: 'active', role: 'family_admin' });
   });
 
+  test('E01-REQ-71, E01-REQ-42: into a Family without a code, says that it needs one', async ({
+    page,
+  }) => {
+    retireProfile(KID);
+    annulFamilyCode(FAMILY.name);
+    await atRetired(page);
+
+    await reactivate(page, KID);
+
+    await shownPin(page, KID);
+    await expect(page.getByText(LABELS.needsCode)).toBeHidden();
+    await backButton(page).click();
+    const family = await findFamily(page, FAMILY.name);
+    await expect(notice(family, LABELS.needsCode)).toBeInViewport({ ratio: 1 });
+    await button(family, LABELS.issueCode).click();
+    await shownCode(page);
+    await backButton(page).click();
+    await expect(page.getByText(LABELS.needsCode)).toHaveCount(0);
+  });
+
+  test('E01-REQ-71: into a Family with a code, says nothing about it', async ({ page }) => {
+    retireProfile(KID);
+    await atRetired(page);
+    await reactivate(page, KID);
+    await shownPin(page, KID);
+
+    await backButton(page).click();
+
+    await expect(retiredItem(page, KID)).toHaveCount(0);
+    await expect(page.getByText(LABELS.needsCode)).toHaveCount(0);
+  });
+
   test('E01-REQ-140: «No», Esc and Enter send nothing', async ({ page }) => {
     retireProfile(KID);
     await atRetired(page);
@@ -642,6 +761,27 @@ test.describe('how the retirement screens behave', () => {
     await shownPin(page, KID);
     await fits();
   });
+
+  for (const width of [320, 360]) {
+    test(`E01-REQ-96, E01-REQ-167: at ${width} px with text at 200 %, names that are one long word break`, async ({
+      page,
+    }) => {
+      addFamily(LONG_FAMILY.name, LONG_FAMILY.code);
+      addMembers(LONG_FAMILY.name, [WIDEST_WORD], PIN);
+      retireProfile(WIDEST_WORD);
+      await page.setViewportSize({ width, height: 640 });
+      await doubleTextSize(page);
+      await atRetired(page);
+      const item = retiredItem(page, WIDEST_WORD);
+      await expectUncut(item.getByText(WIDEST_WORD, { exact: true }));
+      await expectUncut(item.getByText(LONG_FAMILY.name, { exact: true }));
+
+      await askReactivate(page, WIDEST_WORD);
+
+      await expectFitsInside(dialog(page));
+      expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
+    });
+  }
 
   test('E01-REQ-103: a list answered `forbidden` says «Aquí no se puede pasar»', async ({
     page,

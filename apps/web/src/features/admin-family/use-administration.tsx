@@ -27,7 +27,7 @@ export interface AdministrationProps {
 
 type Command = (signal: AbortSignal) => Promise<unknown>;
 
-type Result = 'done' | 'retired' | 'taken' | 'invalid' | 'full';
+type Result = 'done' | 'retired' | 'taken' | 'invalid' | 'full' | 'failed' | 'must_enter';
 
 /** What the refusals of a name or of a place say, where it is not the usual. */
 interface Refusals {
@@ -54,6 +54,11 @@ interface Question {
   readonly onYes: () => void;
 }
 
+interface AdministrationOptions extends AdministrationProps {
+  /** Reads what only whoever administers this screen can read. */
+  readonly readAgain: () => Promise<unknown>;
+}
+
 export type Administration = ReturnType<typeof useAdministration>;
 
 /**
@@ -67,7 +72,8 @@ export function useAdministration({
   onForbidden,
   onClosed,
   onLockedOut,
-}: AdministrationProps) {
+  readAgain,
+}: AdministrationOptions) {
   /** Another value reads the lists again. */
   const [round, setRound] = useState(0);
   const refresh = () => setRound((count) => count + 1);
@@ -76,6 +82,8 @@ export function useAdministration({
   /** Where the message goes when its place is no longer on the screen. */
   const home = useRef<string | undefined>(undefined);
   const [result, setResult] = useState<Result>();
+  /** The id of the element that the message must not take out of view. */
+  const kept = useRef<string | undefined>(undefined);
   const [question, setQuestion] = useState<Question>();
   const [cover, setCover] = useState<Cover>();
 
@@ -99,8 +107,11 @@ export function useAdministration({
     const target = opener.current;
     opener.current = null;
     if (!(target instanceof HTMLElement)) return;
-    if (target.isConnected) target.focus();
-    else behind.current?.querySelector('main')?.focus();
+    if (target.isConnected && target !== document.body) return target.focus();
+    // After `useKeptFocus`, which knows better where to go when the control is gone.
+    queueMicrotask(() => {
+      if (document.activeElement === document.body) behind.current?.querySelector('main')?.focus();
+    });
   }, [hidden]);
   const show = (next: Cover) => {
     opener.current = document.activeElement;
@@ -117,24 +128,42 @@ export function useAdministration({
   const refuse = (error: unknown) =>
     isApiError(error, 'forbidden') ? onForbidden() : onClosed(error);
 
+  /** What was asked for can never be done. It is not worth another try. */
+  const fail = () => {
+    refresh();
+    setPlace(home.current);
+    setResult('failed');
+  };
+
+  /** Only what the command was about may be out of reach, and not the screen. */
+  const checkAccess = async (signal: AbortSignal) => {
+    try {
+      await readAgain();
+    } catch (error) {
+      if (signal.aborted) return;
+      if (isApiError(error, 'unauthenticated', 'forbidden')) return refuse(error);
+    }
+    if (!signal.aborted) fail();
+  };
+
   const attempt = async (command: Command, signal: AbortSignal) => {
     try {
       await command(signal);
     } catch (error) {
       if (signal.aborted) return;
-      if (isApiError(error, 'unauthenticated', 'forbidden')) return refuse(error);
+      if (isApiError(error, 'unauthenticated')) return onClosed(error);
+      if (isApiError(error, 'forbidden')) return checkAccess(signal);
+      if (isApiError(error, 'not_found')) return fail();
       if (isApiError(error, 'pin_required')) {
         return show({ name: 'pin', onConfirmed: () => send(command) });
       }
       if (isApiError(error, 'validation_failed')) return setResult('invalid');
       // Somebody was faster, perhaps this person with a request whose answer was lost.
-      if (isApiError(error, 'state_changed', 'name_taken', 'family_full', 'not_found')) refresh();
+      if (isApiError(error, 'state_changed', 'name_taken', 'family_full')) refresh();
       if (isApiError(error, 'name_taken')) return setResult('taken');
       if (isApiError(error, 'family_full')) return setResult('full');
-      // The list that is read again may no longer have what the message is about.
-      if (isApiError(error, 'state_changed', 'not_found')) setPlace(home.current);
       // It already is as it was asked to be.
-      if (isApiError(error, 'state_changed')) return setResult('done');
+      if (isApiError(error, 'state_changed')) return succeed();
       throw error;
     }
   };
@@ -144,6 +173,7 @@ export function useAdministration({
   /** `lasting` is where the message goes once `at` is gone, such as a form that closes. */
   const act = (at: string, command: Command, lasting = at) => {
     home.current = lasting;
+    kept.current = undefined;
     setPlace(at);
     setResult(undefined);
     send(command);
@@ -154,10 +184,25 @@ export function useAdministration({
     action.dismiss();
   };
 
-  /** The action is done. `retired` also says what a family admin has to do next. */
-  const succeed = (how: 'done' | 'retired' = 'done') => {
+  /**
+   * The action is done. `retired` also says what a family admin has to do next. `keep` is the id of
+   * an element that stays in view.
+   */
+  const succeed = (how: 'done' | 'retired' = 'done', keep?: string) => {
+    kept.current = keep;
     setPlace(home.current);
     setResult(how);
+  };
+
+  /** Says at `here` that the Member has to enter and choose a PIN before. */
+  const sendToEnter = (here: string) => {
+    setPlace(here);
+    setResult('must_enter');
+  };
+
+  const keepInView = () => {
+    const element = kept.current && document.getElementById(kept.current);
+    if (element) element.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   };
 
   /** Acts only after a «yes». */
@@ -190,6 +235,10 @@ export function useAdministration({
         return <ErrorCard>Ese nombre no vale</ErrorCard>;
       case 'full':
         return <WarningCard>{full}</WarningCard>;
+      case 'failed':
+        return <FailureToast />;
+      case 'must_enter':
+        return <WarningCard>Primero tiene que entrar y elegir su PIN.</WarningCard>;
     }
   };
 
@@ -199,7 +248,7 @@ export function useAdministration({
     (action.failed || action.slow) && <RetryButton onRetry={() => action.retry()} />;
 
   /** The message of `here` is one to see before going on. */
-  const mustSee = (here: string) => here === place && (!!result || action.failed);
+  const mustSee = (here: string) => here === place && !hidden && (!!result || action.failed);
 
   /** The name that was sent from `here` is what its message is about. */
   const isNameRefused = (here: string) =>
@@ -248,6 +297,10 @@ export function useAdministration({
     act,
     ask,
     succeed,
+    sendToEnter,
+    keepInView,
+    /** Something takes the place of the screen. */
+    covered: hidden,
     forget,
     refuse,
     askForPin,

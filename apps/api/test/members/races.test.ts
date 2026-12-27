@@ -23,6 +23,7 @@ import {
   onStore,
   renameMember,
   resetPin,
+  savingProfile,
   temporaryPinOf,
 } from '../support/members';
 import { expectIncorrect, securityEvents } from '../support/pin-session';
@@ -326,28 +327,36 @@ describe.each(ADMINISTRATORS)('the command of the %s while it is in flight', (wh
 });
 
 describe('a Member who keeps changing', () => {
-  it.each(ON_A_MEMBER)(
-    'E01-REQ-64, E01-REQ-65: %s gives up with conflict after three attempts, without changes',
-    async (_name, command) => {
-      const { world, phone } = await actingAs('tutor');
-      const { store, guardedBatches } = hookedStore({
-        before: async () => {
-          const row = await rowById('members', world.kid.id);
-          await update('members', world.kid.id, { version: Number(row?.version) + 1 });
-        },
-        once: false,
-      });
+  it('E01-REQ-64: a rename gives up with conflict after three attempts, without changes', async () => {
+    const { world, phone } = await actingAs('tutor');
+    const { store, guardedBatches } = hookedStore({
+      before: async () => {
+        const row = await rowById('members', world.kid.id);
+        await update('members', world.kid.id, { version: Number(row?.version) + 1 });
+      },
+      once: false,
+    });
 
-      await expectCode(await command(onStore(phone, { store }), world.kid.id), 409, 'conflict');
+    await expectCode(await renameMember(onStore(phone, { store }), world.kid.id), 409, 'conflict');
 
-      expect(guardedBatches()).toBe(3);
-      expect(await rowById('members', world.kid.id)).toMatchObject({
-        display_name: 'Bruno',
-        pin_hmac: world.kid.pin_hmac,
-      });
-      expect(await types()).toEqual([]);
-    },
-  );
+    expect(guardedBatches()).toBe(3);
+    expect((await rowById('members', world.kid.id))?.display_name).toBe('Bruno');
+    expect(await types()).toEqual([]);
+  });
+
+  it('E01-REQ-65: cannot stop a reset by saving their profile between every attempt', async () => {
+    const { world, admin } = await raced();
+    const own = await phoneOf(admin, world.kid, world.codeA.id);
+    const { store } = hookedStore({ before: savingProfile(own.phone), once: false });
+
+    const temporaryPin = await temporaryPinOf(
+      await resetPin(onStore(admin, { store }), world.kid.id),
+    );
+
+    await expectStoredPin(world.kid.id, temporaryPin);
+    expect(await sessionsOf(world.kid.id)).toEqual([]);
+    expect(await types()).toEqual(['member_pin_reset']);
+  });
 
   it('E01-REQ-63: an addition to a Family that only changes its version still adds once', async () => {
     const { world, phone } = await actingAs('tutor');

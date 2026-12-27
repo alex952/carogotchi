@@ -57,3 +57,13 @@ export const ON_A_MEMBER = [
   ['member.rename', (phone: Browser, id: string) => renameMember(phone, id)],
   ['member.resetPin', (phone: Browser, id: string) => resetPin(phone, id)],
 ] as const;
+
+/** Saves their own profile each time that it is called, always with a change. */
+export function savingProfile(own: Browser) {
+  let saves = 0;
+  return async () => {
+    saves += 1;
+    const response = await own.post('/api/me/profile', { avatarId: `avatar-${(saves % 8) + 1}` });
+    if (response.status !== 200) throw new Error(`save answered ${await response.text()}`);
+  };
+}

@@ -1,10 +1,11 @@
 import type { Me } from '@caromagotchi/contracts/auth';
 import { type AdminFamily, type AdminMember, groupNameSchema } from '@caromagotchi/contracts/clan';
 import { useEffect, useState } from 'preact/hooks';
-import { isApiError } from '../../app/api-client';
+import { isApiError, isPinTemporary } from '../../app/api-client';
 import { BackRow, Button } from '../../app/button';
 import { NameForm } from '../../app/name-form';
 import { Screen } from '../../app/screen';
+import { roleOf } from '../admin-family/family-members';
 import { type AdministrationProps, useAdministration } from '../admin-family/use-administration';
 import {
   annulFamilyCode,
@@ -35,9 +36,11 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
   const [renaming, setRenaming] = useState(false);
   const [creating, setCreating] = useState(false);
   const [showingRetired, setShowingRetired] = useState(false);
-  const administration = useAdministration(props);
+  /** The Families of those who came back here. Only one without a code has something to say. */
+  const [reactivatedIn, setReactivatedIn] = useState<readonly string[]>([]);
+  const administration = useAdministration({ ...props, readAgain: listFamilies });
   const { round, refresh, refuse, busy, held, act, ask, succeed, forget, reveal } = administration;
-  const { frame, messageAt, retryAt, isNameRefused } = administration;
+  const { frame, sendToEnter, messageAt, retryAt, isNameRefused } = administration;
 
   const listing = useListing(listFamilies, refuse);
   // Not when the functions change, which is on every render.
@@ -132,13 +135,15 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
       showCode(name, familyCode);
     });
 
-  const askAboutCode = async (listed: AdminFamily, signal: AbortSignal) => {
+  const askAboutCode = async (listed: AdminFamily, signal: AbortSignal, focusName: () => void) => {
     // The code may have been annulled since the list was read. Without an answer, that one stands.
     const families = await listFamilies().catch(() => []);
     if (signal.aborted) return;
     const family = families.find(({ id }) => id === listed.id) ?? listed;
     // Without an active code, whoever was retired has no way in.
     if (family.hasActiveCode) {
+      // What comes next is about the Family, and the card of the Member goes away.
+      focusName();
       ask(
         {
           text: '¿Cambiar también el código?',
@@ -156,7 +161,12 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
   const changeRole = (family: AdminFamily, member: AdminMember) => {
     const change = (role: 'member' | 'family_admin') =>
       act(family.id, async () => {
-        await setMemberRole(member.id, { role });
+        try {
+          await setMemberRole(member.id, { role });
+        } catch (error) {
+          if (!isPinTemporary(error)) throw error;
+          return sendToEnter(roleOf(member.id));
+        }
         finish();
       });
     if (member.role === 'member') return change('family_admin');
@@ -203,6 +213,7 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
         </>
       )}
       <Button
+        focusHome
         expanded={creating}
         onClick={() => {
           setCreating(!creating);
@@ -227,6 +238,7 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
         </>
       )}
       <Button
+        focusHome
         expanded={showingRetired}
         onClick={() => {
           setShowingRetired(!showingRetired);
@@ -236,7 +248,11 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
         Miembros retirados
       </Button>
       {showingRetired && (
-        <RetiredMembers administration={administration} onLeft={() => setShowingRetired(false)} />
+        <RetiredMembers
+          administration={administration}
+          onLeft={() => setShowingRetired(false)}
+          onReactivated={(familyId) => setReactivatedIn((before) => [...before, familyId])}
+        />
       )}
       {listing.status}
       <ul class="list">
@@ -250,7 +266,8 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
             onIssue={() => (family.hasActiveCode ? askToReplace(family) : issue(family))}
             onAnnul={() => askToAnnul(family)}
             onCloseSessions={() => askToCloseSessions(family)}
-            onRetired={(signal) => askAboutCode(family, signal)}
+            needsCode={!family.hasActiveCode && reactivatedIn.includes(family.id)}
+            onRetired={(signal, focusName) => askAboutCode(family, signal, focusName)}
             onRole={(member) => changeRole(family, member)}
           />
         ))}
