@@ -20,6 +20,7 @@ Contrato de comportamiento compartido por las épicas. Lo visual está en [DESIG
 - Social asíncrono. El único texto entre Miembros son los nombres (INV-4).
 - Sin sonido ni vibración en el MVP. [ASSUMPTION: A-UX-3]
 - Posterior, solo con hueco reservado: instalación (E09: iconos, safe areas y pantalla completa) y presencia en directo (E10: esquina libre en cada avatar).
+- **E09 – instalación:** el juego se puede poner en la pantalla de inicio. Es opcional y discreto: una fila en «Yo» y, una sola vez por dispositivo, una tarjeta en Casa. Instalado se abre sin barras del navegador, con [icono propio](./DESIGN.md#instalación-e09) y respetando las safe areas. Jugar sigue pidiendo conexión (INV-10): sin ella solo se abre el armazón. No hay avisos push (D-E09-06).
 
 ## Information Architecture
 
@@ -42,10 +43,10 @@ flowchart TD
 
 | Superficie | Se llega desde | Contiene | Épica |
 |---|---|---|---|
-| Código de Familia | Primer uso, o código anulado | Un campo y «Entrar» | E01 |
+| Código de Familia | Primer uso, o código anulado | Un campo y «Entrar». **E09:** en la aplicación instalada y sin pase de dispositivo, debajo del campo, «¿No tienes el código? Pídelo a quien lleva el clan» | E01 |
 | Elegir perfil | Código válido; arranque en dispositivo conocido | Avatares y nombres de la Familia, «Soy nuevo» y «Otra familia» | E01 |
 | PIN | Perfil elegido; sesión caducada | Teclado propio de 4 dígitos | E01 |
-| **Casa** (pestaña 1, inicio) | PIN correcto | Tira de Mis Carogotchis, pantalla de la mascota, 4 medidores, 5 teclas. En E02: cabecera con el avatar «Yo» y el nombre del Carogotchi (tocarlo abre «Cambiar nombre»), sin tira y sin barra de pestañas | E02, E03 |
+| **Casa** (pestaña 1, inicio) | PIN correcto | Tira de Mis Carogotchis, pantalla de la mascota, 4 medidores, 5 teclas. En E02: cabecera con el avatar «Yo» y el nombre del Carogotchi (tocarlo abre «Cambiar nombre»), sin tira y sin barra de pestañas. E09: una sola vez, debajo de las teclas, la tarjeta «Pon el juego en tu pantalla» | E02, E03 |
 | Mis Carogotchis | Tira de Casa; «Todos» abre un sheet | Tira: los Carogotchis en casa (3 como mucho, Huevos incluidos), con miniatura e insignia; elegir cambia la mascota de Casa. Sheet: «En casa (2 de 3)», «Descansando» y «Huevos esperando», con «A descansar», «A casa» y «Traer a casa» | E05 |
 | **Mochila** (2) | Pestaña. Al comer, jugar o curar en Casa se abre la [hoja de cuidado](#component-patterns) con los Objetos útiles; regalar llega con E06 | «Yo», título «Mochila» y rejilla de Objetos con cantidad; tocar uno abre su ficha con «Usar». Vacía, «¡Juega y gana cosas!» y «Ir a Casa» | E04 |
 | **Clan** (3) | Pestaña | Franja «Necesitan ayuda», luego Familias → Miembros → sus Carogotchis | E06 |
@@ -53,7 +54,7 @@ flowchart TD
 | **Muro** (4) | Pestaña | Segmentos «Familia», «Clan» y «Ranking» | E08 |
 | **Carodex** (5) | Pestaña | Segmentos «Mío» y «Familia». «Mío»: «3 de 8», racha y 8 fichas; «Familia»: contador de la Familia y las 8 fichas con avatares. Tocar una descubierta abre la ficha de especie | E05 |
 | Mientras no estabas | Tras entrar, si hay novedades | Resumen de lo ocurrido | E06–E08 |
-| Yo | Avatar de la cabecera | Nombre y avatar (con «Guardar»), «Cambiar PIN», «Menos movimiento», «Administrar el clan» (solo Administrador del Clan) y «Salir» | E01 |
+| Yo | Avatar de la cabecera | Nombre y avatar (con «Guardar»), «Cambiar PIN», «Menos movimiento», «Administrar el clan» (solo Administrador del Clan) y «Salir». **E09:** antes de «Salir», «Poner en la pantalla de inicio», solo si se puede instalar; en iPhone y iPad abre la hoja «Ponlo en tu pantalla» | E01 |
 | Mi Familia | Yo, solo Administrador de Familia | Miembros: añadir, renombrar (también sus Carogotchis), restablecer PIN, retirar. Sin acciones de código. Desde E02, la ficha de un Miembro lista «Sus Carogotchis» | E01, E02 Desde E05, «Sus Carogotchis» enseña a los administradores solo los de casa |
 | Clan (administración) | Yo, solo Administrador del Clan | Nombre del Clan (cambiar), Familias (crear), códigos (emitir o sustituir, anular), cerrar las sesiones de una Familia, designar administradores, Miembros retirados (reactivar, historia 1.3). Desde E02, «Sus Carogotchis» al desplegar un Miembro y el botón «Cómo va el clan» | E01, E02 |
 | Cómo va el clan | Clan (administración), solo Administrador del Clan | Semana cerrada, «Anterior» y «Siguiente», dos cifras del clan y sus avisos | E02 |
@@ -69,6 +70,8 @@ flowchart TD
 - **Profundidad:** máximo tres niveles bajo una pestaña y un sheet o diálogo abierto a la vez. «Atrás» (botón visible y gesto del navegador) deshace un nivel y cierra primero el sheet.
 - **Puntos de ruptura:** < 600 px, una columna. 600–1023 px, consola centrada y un panel lateral (Mis Carogotchis y últimas entradas del Muro). ≥ 1024 px, dos paneles (izquierda Mis Carogotchis y Mochila; derecha Muro). Los paneles duplican accesos; nunca son el único camino. La barra de pestañas permanece en la consola. En móvil apaisado, pantalla a la izquierda y teclas a la derecha.
 - **Pasos de la entrada:** cada paso es una entrada del historial del navegador, sin datos (ni nombre, ni código ni PIN): atrás y adelante mueven un nivel. La elección obligada de un PIN no se puede saltar. Desde Casa, o tras recargar la página, atrás sale de la aplicación. Cada paso se abre arriba del todo, también al llegar con atrás o adelante, y abrir una pantalla no la desplaza hasta el elemento que recibe el foco; si la pantalla trae un mensaje, se ve el mensaje ([State Patterns](#state-patterns)).
+
+**E09:** «entrada-pin» no dibuja la línea de ayuda del código: manda este documento.
 
 Mockups: [entrada y PIN](./mockups/entrada-pin.html), [Casa](./mockups/casa.html), [Visita](./mockups/visita.html), [Carodex](./mockups/carodex.html), [Muro](./mockups/muro.html). Son ilustrativos: las especificaciones mandan.
 
@@ -137,6 +140,11 @@ Tú, frases de 6 palabras como máximo, cálido y sin culpa. Sin género del jug
 | Línea de racha | Solo en «Mío», bajo el contador: «Días seguidos: {n}» y «Huevo nuevo a los {n}». El siguiente número es 3 hasta el primer Huevo por racha, que se gana una sola vez; después 7, 14, 21… Una racha cortada se ve como «Días seguidos: 0», sin más: nunca en rojo, sin aviso, sin lo que había antes y sin cuenta atrás |
 | Ficha de especie | Sheet titulado con el nombre de la Especie y «Cerrar»: huevo, cría y adulto, cada uno con «Huevo», «Cría» y «Adulto», la rareza y «Tienes {n}», que cuenta los nacidos de esa Especie, en casa o descansando. En «Familia» añade «Quién la tiene», con avatar y nombre de cada uno; si yo no la tengo, en lugar de «Tienes {n}» se lee «Aún no la has descubierto» |
 | «¡Nueva especie!» | Si la eclosión es de una Especie que no tenía, tras «Listo» y la animación se ve a pantalla completa «¡Nueva especie!», la cría, su nombre de Especie, la rareza, «Ver en el Carodex» y «¡Vale!». «Ver en el Carodex» abre «Mío» con esa ficha a la vista; «¡Vale!» y «Atrás» van a Casa. El `toast` «¡Hola, {nombre}!» y los de Objetos salen después |
+| Poner en la pantalla de inicio (E09) | Fila de «Yo», antes de «Salir». En Android y ordenador: el texto «Poner en la pantalla de inicio» y el botón «Instalar», que abre el diálogo del navegador; queda hundido hasta que la persona responde. En iPhone y iPad la fila entera es el botón «Poner en la pantalla de inicio» y abre la hoja de pasos. No se pinta si el navegador no admite instalar o el juego ya está instalado, salvo en Safari de iOS, donde no se puede saber y la fila sigue. No habla con el servidor: funciona también sin conexión y no se registra nada |
+| Hoja «Ponlo en tu pantalla» (E09) | Solo iPhone y iPad. Lista ordenada: «1. Toca Compartir (si no lo ves, toca antes “…”)», con el icono [`install-share`](./DESIGN.md#instalación-e09); «2. Elige “Añadir a pantalla de inicio”», con `install-add`; y «3. Toca “Añadir”». Debajo, «Mejor en tu propio móvil o tableta» y «Entendido». «Entendido», Esc y «Atrás» la cierran sin hacer nada más; no dice que ya esté instalado, porque la web no lo sabe |
+| Tarjeta para instalar (E09) | En Casa, debajo de las teclas y nunca encima de ellas: «Pon el juego en tu pantalla», «Ver cómo» y «Ahora no». Sale cuando el juego se ha abierto en dos días distintos en este dispositivo, se puede instalar y la tarjeta no se ha visto. «Ver cómo» hace lo mismo que «Yo» (diálogo del navegador o hoja de pasos); «Ahora no» la quita. No vuelve tras «Ver cómo», «Ahora no» o salir de Casa con la tarjeta a la vista; cerrar o recargar no cuenta como salir. Los días y la marca viven solo en el dispositivo |
+| Después de instalar (E09) | Con la señal del navegador de que ya está instalado, `toast` «¡Listo! Ya está en tu pantalla», en la pantalla que esté a la vista (Yo o Casa), y desaparecen la fila y la tarjeta. En iPhone y iPad no hay señal ni `toast`: el icono aparece en la pantalla de inicio y, al abrirlo, se entra otra vez con el Código de Familia, el perfil y el PIN |
+| Actualización al volver (E09) | Sin aviso, botón ni número de versión. La web busca una versión nueva cada vez que la página vuelve a verse y se recarga sola la siguiente vez que vuelve a verse estando en Casa, sin ninguna acción ni entrada con PIN en curso. Nunca a mitad de un comando |
 
 ### Animaciones de la mascota (E03)
 
@@ -259,6 +267,17 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 | Sesión caducada | Cualquiera | Vuelve a PIN del mismo perfil; si el servidor dice que caducó (`details.reason` `expired`), con la línea «Ha pasado mucho tiempo. Escribe tu PIN otra vez» encima del teclado, y si se cerró por otro motivo, sin ella. La línea va en la misma tarjeta que los demás avisos, con el signo «!», y se escribe en una región viva que ya estaba en la página, para que se anuncie. Solo se ve si la sesión caducada es la del perfil al que la web devuelve: si otra pestaña del mismo navegador ha entrado, salido o probado un PIN mientras tanto, no se muestra ninguna línea hasta que esta pestaña vuelva a entrar o se recargue (las pestañas se avisan en memoria; no se guarda nada). Sigue mientras se escribe el PIN, también encima de «Un momento…», y se va con la primera respuesta; cualquier otro mensaje de PIN la sustituye, «No ha podido ser» incluido. No aparece tras recargar la página, al elegir un perfil a mano, al volver con adelante del navegador ni con una sesión cerrada; al entrar, a la pantalla de origen. El perfil se recuerda solo en memoria: tras recargar la página se llega a «Elegir perfil». Una pantalla abierta lo nota cuando vuelve a verse o vuelve la conexión, con una comprobación que no renueva la sesión. Una ventana que recupera el foco, o a la que otra avisa de un cambio, comprueba de quién es la sesión y, si es de otro perfil, pasa a mostrar ese (UXQ-37). El quinto PIN erróneo del teclado de administración es la excepción: lleva a «Elegir perfil» ([Component Patterns](#component-patterns), «Administración»). Caduca a los 90 días sin uso (365 como máximo) o, en un dispositivo compartido, a los 30 minutos sin uso ([AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) |
 | Miembro retirado | Todas | Él y sus Carogotchis desaparecen de perfiles, listas, Visitas, Carodex de Familia y ranking. Sus entradas del Muro siguen, sin abrir la Visita ni ofrecer «Responder». En su dispositivo, la sesión se cierra y vuelve a Elegir perfil, donde ya no está |
 | Sin permiso | Rutas de administración o datos ajenos | «Aquí no se puede pasar» y botón «Casa» (INV-1, INV-7, INV-11). Las pantallas no tienen dirección: se ve cuando el servidor responde `forbidden` a una pantalla de administración (UXQ-33) |
+| Instalación no disponible (E09) | Yo y Casa | El navegador no admite instalar: ni fila ni tarjeta, sin hueco ni explicación |
+| Instalación disponible (E09) | Yo y Casa | Android y ordenador: fila con «Instalar»; la tarjeta, si toca ([Component Patterns](#component-patterns), «Tarjeta para instalar») |
+| Instrucciones en iPhone y iPad (E09) | Yo y Casa | La fila y «Ver cómo» abren la hoja «Ponlo en tu pantalla». En Safari la fila sigue aunque el juego ya esté instalado |
+| Juego instalado (E09) | Yo y Casa | Abierto desde el icono, o recién aceptado el diálogo: ni fila ni tarjeta |
+| Diálogo de instalar en curso (E09) | Yo y Casa | «Instalar» queda hundido y sin segundo envío hasta que la persona responde. Desde «Ver cómo», la tarjeta se quita al tocarlo |
+| Diálogo cerrado sin instalar (E09) | Yo y Casa | Sin mensaje ni insistencia: desaparecen la fila y la tarjeta hasta que el navegador vuelva a ofrecer instalar |
+| El diálogo de instalar no se abre (E09) | Yo y Casa | `toast` «No ha podido ser»; la fila y la tarjeta desaparecen hasta que el navegador vuelva a ofrecerlo. Sin «Reintentar», porque esa oferta ya no sirve |
+| Abrir sin red tras haber abierto con red (E09) | Arranque | El armazón: la pantalla de [Carga inicial](#state-patterns) con la banda «No hay conexión», «No ha podido ser» y «Reintentar»; además reintenta sola y, al volver la red, sigue a la entrada o a Casa. No se ve ningún dato del juego guardado (INV-10) |
+| Primera apertura sin red (E09) | Arranque | La página del navegador: todavía no hay armazón en el dispositivo. Vale también para la primera apertura de la aplicación recién instalada en iOS y si el sistema ha borrado la caché. Se acepta |
+| Versión nueva (E09) | Casa | Recarga sola al volver a la aplicación, como una apertura más y sin aviso. Fuera de Casa, o con una acción o un PIN en curso, espera a la vuelta siguiente |
+| Aplicación instalada sin pase (E09) | Código de Familia | Debajo del campo y antes de «Entrar», «¿No tienes el código? Pídelo a quien lleva el clan», también junto a un error del código. En iOS es siempre la primera apertura. En el navegador la línea no se ve |
 | Foco | Todas | `focus-ring` visible siempre que se navega con teclado |
 | Acción destructiva | Anular código, retirar Miembro, restablecer PIN; además, sustituir un código, cerrar sesiones y quitar un administrador | Diálogo con la consecuencia; botón seguro enfocado por defecto. La consecuencia cabe en una frase salvo en «Anular» y en la Familia propia ([Component Patterns](#component-patterns), «Confirmaciones de administración»). **Corrección: antes solo se listaban las tres primeras y «en una frase». Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-32).** |
 
@@ -308,6 +327,11 @@ Objetivo: WCAG 2.2 AA en texto, controles y foco.
 - **E05 – foco:** orden en Casa: «Yo», nombre, miniaturas, «Todos» y lo de E02. El sheet «Todos» se abre con el foco en «Cerrar» y al cerrar vuelve a «Todos». El diálogo de descanso se abre en «No», que vuelve a su «A descansar». Tras descansar, el foco va al «A casa» de esa fila; tras volver, a su «A descansar»; tras traer un Huevo, a su fila en «En casa». La ficha de especie se abre en «Cerrar» y al cerrar vuelve a su ficha. «¡Huevo nuevo!» y «¡Nueva especie!» se abren con el foco en su botón principal y el título se anuncia; al cerrarlas, el foco va a la mascota de Casa o, desde «Ver en el Carodex», a su ficha. Esc hace lo mismo que «Atrás». Los `toast` de resultados y rechazos se anuncian en la región `aria-live` educada.
 - **E05 – movimiento reducido:** «¡Huevo nuevo!» enseña el huevo quieto (primer fotograma de `wobble`) y «¡Nueva especie!» la cría quieta (primero de `idle`). Las dos pantallas, el sheet y el diálogo aparecen sin transición y la ficha que se descubre no se anima.
 - **E05 – 320 px y texto al 200 %:** el Carodex va en 2 columnas de fichas con `min-height` de 176 px, que crecen con el texto; si una columna bajaría de `9rem`, pasa a 1 (con el texto al 200 % en un móvil). Los nombres no se recortan. La tira se desplaza por dentro, con «Todos» siempre a la vista, y la página no tiene scroll horizontal. En las filas del sheet, el botón pasa debajo del nombre si no cabe. En la ficha de especie, los tres dibujos bajan a ×2 si a ×3 no caben. Objetivos táctiles de 48 px como mínimo.
+- **E09 – nombres y semántica:** «Instalar» se llama «Instalar» y lleva como descripción «Poner en la pantalla de inicio»; en iPhone y iPad el botón se llama «Poner en la pantalla de inicio». La hoja es un diálogo llamado «Ponlo en tu pantalla» y los pasos son una lista ordenada (`ol`): cada paso tiene texto completo y los iconos van a su lado, ocultos al lector. La tarjeta es una región con el encabezado «Pon el juego en tu pantalla» y los botones «Ver cómo» y «Ahora no». La línea del código es la descripción del campo. El `toast` se anuncia en la región `aria-live` educada; la tarjeta no roba el foco ni se anuncia sola.
+- **E09 – foco y teclado:** en Casa, los botones de la tarjeta van detrás de las teclas y antes de la barra de pestañas. La hoja se abre con el foco en «Entendido», sin desplazarse; el foco no sale de ella y Esc la cierra. Al cerrarla, el foco vuelve a la fila de «Yo» o, desde la tarjeta, a «Yo» de la cabecera. «Ahora no» también lleva el foco a «Yo». Si la fila desaparece tras el diálogo del navegador, el foco va al control anterior de «Yo», nunca a «Salir». Todo se activa con Intro o Espacio y los objetivos miden 48 px como mínimo.
+- **E09 – movimiento reducido:** la hoja, la tarjeta y el `toast` aparecen y desaparecen sin transición; el huevo de la carga se ve quieto.
+- **E09 – safe areas:** la barra de pestañas y el teclado de PIN suman la zona segura inferior; la cabecera, la superior; la banda «No hay conexión» queda debajo de la zona segura superior; y los lados suman las suyas. Ningún control queda bajo la muesca ni bajo el indicador de inicio.
+- **E09 – 320 px y texto al 200 %:** el botón «Instalar» pasa debajo de su texto si no cabe; los botones de la tarjeta se apilan a todo el ancho; la hoja se desplaza por dentro y cada paso parte en líneas junto a su icono. La línea del código parte en líneas sin recortarse. Sin scroll horizontal.
 
 ## Key Flows
 
@@ -378,6 +402,8 @@ Fallo: sin conexión, las teclas quedan desactivadas bajo la banda «No hay cone
 ## Responsive & Platform
 
 Definido en [Information Architecture](#information-architecture). Navegadores móviles actuales (Android e iOS) y de escritorio. La orientación no se bloquea.
+
+**E09:** instalado, el juego se abre en modo `standalone`, sin barras del navegador, así que todo nivel conserva su «Atrás» o su «Cerrar» a la vista. En iOS la aplicación instalada guarda sus datos aparte de Safari, y por eso pide entrar otra vez; en Android y ordenador comparte sesión y pase con el navegador.
 
 ## Open Questions
 
@@ -500,6 +526,20 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 | UXQ-85 | ¿Qué dibujo lleva una ficha y su silueta? | La cría; el adulto solo se ve en la ficha de especie | Responsable de producto |
 | UXQ-86 | ¿Los grupos vacíos del sheet se esconden y la tira sale con un solo Carogotchi? | Sí a las dos | Responsable de producto |
 
+**Épica E09.** UXQ-87 a UXQ-95 son decisiones de diseño de la épica: «Decidido por el orquestador; pendiente de revisión del responsable de producto».
+
+| ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
+|---|---|---|---|
+| UXQ-87 | ¿Dónde se ofrece instalar? (D-E09-01) | Fila en «Yo» y, una sola vez por dispositivo, tarjeta en Casa el segundo día distinto; sin avisos repetidos | Responsable de producto |
+| UXQ-88 | ¿Dónde va la tarjeta y a dónde va el foco al quitarla? | Debajo de las teclas, para que ninguna se mueva; el foco, a «Yo». En pantallas bajas hay que desplazar para verla | Responsable de producto |
+| UXQ-89 | ¿Se aprueban los tres pasos de iOS y la hoja con un solo botón? | [Component Patterns](#component-patterns), «Hoja «Ponlo en tu pantalla»»; se cierra con «Entendido», sin «Cerrar». El texto se comprueba en un iPhone real | Responsable de producto |
+| UXQ-90 | ¿Cómo llega una versión nueva? (D-E09-04) | Actualización silenciosa al volver: recarga sola en Casa sin nada en curso, sin aviso ni botón | Responsable de producto |
+| UXQ-91 | ¿Se mide quién instala? (D-E09-08) | No: no se registra nada; el efecto se lee en OKR-2 | Responsable de producto |
+| UXQ-92 | ¿Qué se dice sobre las tabletas compartidas? (R-E09-03) | «Mejor en tu propio móvil o tableta» bajo los pasos de iOS y, en los pasos humanos, no instalar en tabletas compartidas | Responsable de producto |
+| UXQ-93 | ¿Qué pasa si el diálogo se cierra sin instalar o no se abre? | La fila y la tarjeta desaparecen hasta una oferta nueva del navegador; sin mensaje al cerrarlo y «No ha podido ser» si no se abre | Responsable de producto |
+| UXQ-94 | ¿Quién ve la línea de ayuda del código? | La aplicación instalada sin pase, en cualquier sistema | Responsable de producto |
+| UXQ-95 | ¿Se aprueba el icono? (D-E09-07) | Huevo crema liso con musgo en la base, en un nido, sobre `coral` ([DESIGN.md](./DESIGN.md#instalación-e09)) | Responsable de producto |
+
 ## Assumptions
 
 Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera confirmación.
@@ -521,3 +561,5 @@ Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera conf
 - **A-UX-15 – Tamaño de la Mochila:** con 9 Objetos no hace falta buscar, filtrar ni paginar.
 - **A-UX-16 – Tamaño de las listas:** con 3 en casa y el ritmo previsto de Huevos, el sheet «Todos» no necesita buscar, filtrar ni paginar; una Familia cabe entera en los avatares de una ficha.
 - **A-UX-17 – Insignia de descanso:** reutilizar `badge-sleep` no confunde, porque quien descansa está en su propio grupo, con la palabra «Descansando».
+- **A-UX-18 – Tarjeta para instalar:** cerrar o recargar la aplicación con la tarjeta a la vista no cuenta como salir de Casa.
+- **A-UX-19 – Navegadores con instalación:** solo Safari de iOS y los basados en Chromium ofrecen la entrada. Un navegador embebido en otra aplicación no se distingue de forma fiable.
