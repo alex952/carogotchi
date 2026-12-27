@@ -1,0 +1,220 @@
+/**
+ * The rules written again, as naively as the documents state them, to check the optimised ones.
+ * `advance` applies the rule of one minute once per minute. Keep it naive.
+ */
+import type {
+  AdvanceResult,
+  CareAction,
+  CareRefusal,
+  CareResult,
+  CareRules,
+  CareState,
+  SpeciesRules,
+  StatName,
+  Transition,
+} from '../../src/care';
+import { MINUTE } from './fixtures';
+
+export const STAT_NAMES: readonly StatName[] = ['food', 'hygiene', 'happiness', 'energy'];
+export const ACTIONS: readonly CareAction[] = [
+  'warm',
+  'feed',
+  'clean',
+  'play',
+  'sleep',
+  'wake',
+  'heal',
+];
+
+const lowStats = (state: CareState, care: CareRules): StatName[] =>
+  STAT_NAMES.filter((name) => state[name] <= care.low);
+
+const clip = (value: number, care: CareRules): number => Math.min(care.statMax, Math.max(0, value));
+
+/** One minute, on the state itself: rates and clipping, waking, wellbeing, growth. */
+function oneMinute(
+  state: CareState,
+  t: number,
+  species: SpeciesRules,
+  care: CareRules,
+  transitions: Transition[],
+): void {
+  if (state.stage === 'egg') return;
+  const rates = species.stages[state.stage];
+
+  // 1. Rates, then clipping.
+  if (state.asleep) {
+    state.food = clip(state.food - rates.asleep.food, care);
+    state.hygiene = clip(state.hygiene - rates.asleep.hygiene, care);
+    state.happiness = clip(state.happiness - rates.asleep.happiness, care);
+    state.energy = clip(state.energy + rates.asleep.energyGain, care);
+  } else {
+    for (const name of STAT_NAMES) state[name] = clip(state[name] - rates.awake[name], care);
+  }
+
+  // 2. Waking.
+  if (state.asleep && state.energy === care.statMax) state.asleep = false;
+
+  // 3. Wellbeing.
+  if (state.wellbeing !== 'sick') {
+    const low = lowStats(state, care);
+    if (low.length === 0) {
+      state.wellbeing = 'well';
+      state.sadSince = null;
+    } else if (state.wellbeing === 'well') {
+      state.wellbeing = 'sad';
+      state.sadSince = t;
+      transitions.push({ type: 'carogotchi.became_sad', occurredAt: t, stats: low });
+    } else if (t - (state.sadSince as number) >= care.sickAfterSadMinutes * MINUTE) {
+      state.wellbeing = 'sick';
+      state.sadSince = null;
+      transitions.push({ type: 'carogotchi.became_sick', occurredAt: t });
+    }
+  }
+
+  // 4. Growth.
+  if (state.stage === 'baby' && state.wellbeing === 'well') state.growthMinutes += 1;
+}
+
+export const wholeMinutes = (state: CareState, now: number): number =>
+  Math.max(0, Math.floor((now - state.lastUpdatedAt) / MINUTE));
+
+export function referenceAdvance(
+  initial: CareState,
+  now: number,
+  species: SpeciesRules,
+  care: CareRules,
+): AdvanceResult {
+  const state = { ...initial };
+  const transitions: Transition[] = [];
+  const minutes = wholeMinutes(initial, now);
+  for (let k = 1; k <= minutes; k += 1) {
+    oneMinute(state, initial.lastUpdatedAt + k * MINUTE, species, care, transitions);
+  }
+  state.lastUpdatedAt = initial.lastUpdatedAt + minutes * MINUTE;
+  return {
+    state,
+    transitions,
+    hatchReady: state.stage === 'egg' && state.warmth >= species.egg.warmthToHatch,
+    evolveReady:
+      state.stage === 'baby' && state.growthMinutes >= species.stages.baby.minutesWellToEvolve,
+  };
+}
+
+/**
+ * The minutes (counted from `lastUpdatedAt`) in which something changes course: a stat crosses
+ * `low` or reaches an end of the scale, it wakes, its wellbeing changes or it is ready to evolve.
+ */
+export function thresholdMinutes(
+  initial: CareState,
+  minutes: number,
+  species: SpeciesRules,
+  care: CareRules,
+): number[] {
+  const state = { ...initial };
+  const found: number[] = [];
+  for (let k = 1; k <= minutes; k += 1) {
+    const before = { ...state };
+    oneMinute(state, initial.lastUpdatedAt + k * MINUTE, species, care, []);
+    const crossed = STAT_NAMES.some(
+      (name) =>
+        before[name] <= care.low !== state[name] <= care.low ||
+        (before[name] !== state[name] && (state[name] === 0 || state[name] === care.statMax)),
+    );
+    const ripe = species.stages.baby.minutesWellToEvolve;
+    if (
+      crossed ||
+      before.asleep !== state.asleep ||
+      before.wellbeing !== state.wellbeing ||
+      (before.growthMinutes < ripe && state.growthMinutes >= ripe)
+    ) {
+      found.push(k);
+    }
+  }
+  return found;
+}
+
+/** The first reason that applies, in the order of the documents, or `ok`. */
+export function referenceAnswer(
+  state: CareState,
+  action: CareAction,
+  now: number,
+  species: SpeciesRules,
+  care: CareRules,
+): 'ok' | CareRefusal {
+  /** A meter that is not full: one segment or more is missing (5760 or less with the content). */
+  const full = (value: number): boolean => value > care.statMax - care.segment;
+
+  if (action === 'warm') {
+    if (state.stage !== 'egg') return 'not_egg';
+    if (state.warmth >= species.egg.warmthToHatch) return 'not_needed';
+    const interval = species.egg.warmIntervalMinutes * MINUTE;
+    if (interval > 0 && state.lastWarmedAt !== null && now - state.lastWarmedAt < interval) {
+      return 'cooling';
+    }
+    return 'ok';
+  }
+  if (state.stage === 'egg') return 'egg';
+  if (action === 'wake') return state.asleep ? 'ok' : 'awake';
+  if (action === 'heal') return state.wellbeing === 'sick' ? 'ok' : 'not_sick';
+  if (state.asleep) return 'asleep';
+  if (action === 'feed') return full(state.food) ? 'not_needed' : 'ok';
+  if (action === 'clean') return full(state.hygiene) ? 'not_needed' : 'ok';
+  if (action === 'sleep') return full(state.energy) ? 'not_needed' : 'ok';
+  if (state.wellbeing === 'sick') return 'sick';
+  if (full(state.happiness)) return 'not_needed';
+  return state.energy - care.actions.play.energyCost > care.low ? 'ok' : 'too_tired';
+}
+
+/** `applyCare` as the table of actions states it. */
+export function referenceApply(
+  initial: CareState,
+  action: CareAction,
+  now: number,
+  species: SpeciesRules,
+  care: CareRules,
+): CareResult {
+  const answer = referenceAnswer(initial, action, now, species, care);
+  if (answer !== 'ok') return { ok: false, reason: answer };
+
+  const state = { ...initial };
+  const transitions: Transition[] = [];
+  const { actions } = care;
+  if (action === 'warm') {
+    state.warmth += 1;
+    state.lastWarmedAt = now;
+    return { ok: true, state, transitions };
+  }
+  if (action === 'feed') state.food = clip(state.food + actions.feed.food, care);
+  if (action === 'clean') state.hygiene = clip(state.hygiene + actions.clean.hygiene, care);
+  if (action === 'play') {
+    state.happiness = clip(state.happiness + actions.play.happiness, care);
+    state.energy = clip(state.energy - actions.play.energyCost, care);
+  }
+  if (action === 'sleep') state.asleep = true;
+  if (action === 'wake') state.asleep = false;
+  if (action === 'heal') {
+    for (const name of STAT_NAMES) {
+      state[name] = clip(Math.max(state[name], actions.heal.floor), care);
+    }
+    state.wellbeing = 'well';
+    state.sadSince = null;
+    const occurredAt = Math.max(now, state.lastUpdatedAt);
+    transitions.push({ type: 'carogotchi.recovered', occurredAt, by: 'owner' });
+  } else if (state.wellbeing !== 'sick') {
+    const low = lowStats(state, care);
+    if (low.length === 0) {
+      state.wellbeing = 'well';
+      state.sadSince = null;
+    } else if (state.wellbeing === 'well') {
+      state.wellbeing = 'sad';
+      state.sadSince = state.lastUpdatedAt;
+      transitions.push({
+        type: 'carogotchi.became_sad',
+        occurredAt: state.lastUpdatedAt,
+        stats: low,
+      });
+    }
+  }
+  return { ok: true, state, transitions };
+}
