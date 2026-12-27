@@ -17,7 +17,11 @@ Written from the requirements, without reading the implementation.
   Its slice A (entry and «Yo») has its steps in `support/entry-and-me.ts`, and its browser tests are
   in `e2e/specs/families.spec.ts`, with their steps in `e2e/support/families.ts`. They create the
   Family «Olivo Tres» in the local database and remove it afterwards.
-  `families/unimplemented-routes.test.ts` lists the routes of slice B, which have no logic yet.
+  Its slice B (administration) is in `families/admin-*.test.ts`, with their steps in
+  `support/admin.ts`, and in `e2e/specs/clan-admin.spec.ts`, with `e2e/support/clan-admin.ts`. Those
+  browser tests create «Olivo Cuatro», «Olivo Cinco» and one Family of 24 letters, rename the Clan
+  and undo it all afterwards. `families/unimplemented-routes.test.ts` checks that no route is left
+  without logic.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
@@ -142,13 +146,20 @@ Written from the requirements, without reading the implementation.
 | E01-REQ-58, 59 | A screen reader announces the avatar chooser, the switch and the new messages          | Only roles, names, states and focus are tested                                  |
 | E01-REQ-58     | The new screens look like `DESIGN.md`                                                  | Only fonts, wrapping, figures, the disabled style and messages in view are read |
 
-## Deferred – story 1.2, after slice A
+## Not automatable locally – story 1.2, slice B
 
-| Requirement or behaviour                                                                  | Where   | Reason                                         |
-| ----------------------------------------------------------------------------------------- | ------- | ---------------------------------------------- |
-| E01-REQ-15, 37, 42 to 46, 53, 101, 102, 103, 133, 146, 168                                | Slice B | Administration                                 |
-| E01-REQ-75 and 146, `family_code_issued` of a rescue with a code (`security-log.test.ts`) | Slice B | The record of administration is of E01-REQ-146 |
-| E01-REQ-164, 167, the names of the Clan and of a Family on a screen                       | Slice B | No screen of slice A shows them                |
-| E01-REQ-24 and 93 on the administration routes and those with `{id}`                      | Slice B | They have no logic yet                         |
-| «Mi Familia», retiring and resetting a Member (E01-REQ-29, 65, 100)                       | 1.3     | Not built in story 1.2                         |
-| Cleanup of expired sessions (E01-REQ-80)                                                  | 1.6     | Same as before                                 |
+| Requirement    | What a person or a deployed environment must check                             | Reason                                              |
+| -------------- | ------------------------------------------------------------------------------ | --------------------------------------------------- |
+| E01-REQ-42     | «Copiar» puts the code on the clipboard of a real phone, Safari included       | Only Chromium with the permission granted is tested |
+| E01-REQ-43, 44 | Two real phones: the old one stays after «Emitir otro» and goes after «Anular» | Browser contexts stand in for phones                |
+| E01-REQ-44, 53 | Commands at the same instant on a deployed D1                                  | Local D1 is one process                             |
+| E01-REQ-146    | Workers Logs of `preview` hold no code or name                                 | Only the console of the local Worker is read        |
+| E01-REQ-101    | A screen reader announces the dialog and its sentence                          | Only the role, the text and the focus are tested    |
+
+## Deferred – story 1.2
+
+| Requirement or behaviour                                                     | Where | Reason                      |
+| ---------------------------------------------------------------------------- | ----- | --------------------------- |
+| «Mi Familia», retiring, resetting and reactivating a Member (E01-REQ-29, 65) | 1.3   | Not built in story 1.2      |
+| Events of the commands on Members (E01-REQ-147)                              | 1.3   | Their commands do not exist |
+| Cleanup of expired sessions (E01-REQ-80)                                     | 1.6   | Same as before              |

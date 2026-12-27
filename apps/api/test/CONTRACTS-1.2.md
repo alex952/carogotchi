@@ -232,3 +232,45 @@ They pass at the contracts commit. The test track changes them:
 | README of this folder, «Deferred to a later story»                            | The rows that say 1.2                   |
 
 Already changed in the contracts commit: `entry/all-routes.test.ts` has the 13 routes, and `entry-notices/expired-session.test.ts` and `pin-session/session-lifetime.test.ts` send `exampleBody(path)`, because the schema comes before the session.
+
+## Slice B – administration
+
+Where this section differs from the sections above, it holds: the rulings of the build settled after them what «Texts that are missing» and «Other open questions» leave open about Clan (administración), its confirmations included. The strings are in `LABELS` (`e2e/support/labels.ts`), after «Story 1.2, administration».
+
+### What each test defends
+
+| Requirement           | API tests (`families/`)                                                          | Browser tests (`e2e/specs/clan-admin.spec.ts`)                             |
+| --------------------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| E01-REQ-15, 45        | `admin-authorisation` (every role and Family), `admin-members`                   | A member and a family admin have no way in; a command answered `forbidden` |
+| E01-REQ-24            | `admin-authorisation` (temporary PIN)                                            | –                                                                          |
+| E01-REQ-37            | `admin-members` (sessions deleted), `admin-races` (actor guard)                  | The session of the named Member closes                                     |
+| E01-REQ-42            | `admin-families` (create, HMAC only, first code), `admin-races` (same name)      | Code once and «Copiar», name taken                                         |
+| E01-REQ-43            | `admin-families` (replace, passes stay), `admin-races`                           | «Emitir otro» asks and keeps the devices                                   |
+| E01-REQ-44            | `admin-families` (annul, passes), `admin-races` (redeem, enter, create)          | Devices go back to the code screen                                         |
+| E01-REQ-46            | `admin-families` (close sessions)                                                | «Cerrar sesiones» asks, Members go to the PIN                              |
+| E01-REQ-53            | `admin-members`, `admin-authorisation`, `admin-races`                            | Name and dismiss, role told by more than colour                            |
+| E01-REQ-62, 102       | `admin-authorisation` (10 minutes, then `me.verifyPin`)                          | Prompt, right and wrong PIN, «Atrás», fifth failure                        |
+| E01-REQ-93            | `admin-authorisation`, `unimplemented-routes`, `entry/all-routes`                | –                                                                          |
+| E01-REQ-101           | –                                                                                | «Anular» dialog with the safe button focused                               |
+| E01-REQ-103           | –                                                                                | «Aquí no se puede pasar», history left by the clan admin                   |
+| E01-REQ-104, 159, 160 | –                                                                                | Reduced motion and offline on the new screens                              |
+| E01-REQ-132           | `admin-families` (history inherited after annulling)                             | –                                                                          |
+| E01-REQ-133           | `admin-families` (list without codes, 100 at most)                               | «Código activo», no code after leaving                                     |
+| E01-REQ-146           | `admin-record` (each event, atomic, rescue, console), `pin-session/security-log` | –                                                                          |
+| E01-REQ-164, 167      | `admin-clan-name`                                                                | Stored name as heading, long names at 320 px                               |
+| E01-REQ-166, 168      | `admin-clan-name`, `admin-families`                                              | Rename, invalid name                                                       |
+
+The rescue with `issueFamilyCode` records `clan_admin_pin_reset` and `family_code_issued`, both without a pass: `pin-session/security-log.test.ts` changed for it.
+
+### Assumed by the browser tests
+
+No document draws Clan (administración). `e2e/support/clan-admin.ts` expects the name and the controls of a Family in one list item, section or screen of their own, and the name and the role button of a Member likewise; what is not on screen is opened by tapping the name. A dialog has exactly two buttons. «Hecho» follows «Anular», «Cerrar sesiones», «Hacer administrador» and «Quitar administrador».
+
+### Open in slice B
+
+- **Fifth wrong PIN on the prompt to administer.** The rulings say «Elegir perfil»; the screens table above and «Sesión caducada» of `EXPERIENCE.md` give the PIN of the same profile. The test accepts both.
+- **Confirmations.** `EXPERIENCE.md`, «Acción destructiva», names only annulling among the actions of this story. The tests follow the rulings: also «Emitir otro», «Cerrar sesiones» and «Quitar administrador».
+- How each role is said. The test only asks that the two read differently.
+- Whether the clan admin's own row offers a role button (the server answers `forbidden`). Not asserted.
+- Where «Atrás» leads from the code shown once. Only that the code is gone.
+- What a screen says on `state_changed` (a code already annulled, a role already changed) or `conflict`, and what it shows when the answer to «Crear» or «Emitir» is lost. Not tested.
