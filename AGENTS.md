@@ -32,7 +32,8 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 ## Running and verifying
 
 - Node 24 (`.node-version`) and the pnpm version pinned in `package.json`.
-- Gates, as in CI: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm e2e` (dev server) and `pnpm e2e:preview` (built output).
+- Gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm e2e` (dev server) and `pnpm e2e:preview` (built output).
+- Pull-request CI runs `lint`, `typecheck` and `test` in one job and `pnpm e2e:ci` (the browser tests tagged `@ci`, against the built output) in three shards, each from its own empty database, so no spec file may rely on what another left behind. The full suite (`pnpm e2e` and `pnpm e2e:preview`) is a local gate of the loop; running the CI workflow by hand with `full` runs it against the built output. When to tag a test: `apps/api/test/README.md`.
 - `pnpm test` runs only the Vitest suites in `apps/api` and `packages/contracts`; it does not include Playwright.
 - `pnpm typecheck` first regenerates `apps/api/worker-configuration.d.ts` (ignored by git) from `apps/api/wrangler.jsonc`.
 - `pnpm dev` applies local D1 migrations and serves page and API on `http://localhost:5173`.

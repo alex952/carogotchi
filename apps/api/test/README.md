@@ -40,6 +40,27 @@ Written from the requirements, without reading the implementation.
 - `pin-session/rate-limit.test.ts` drives the real Worker and the local simulation of the limiter
   binding, to check which address it counts by.
 
+## Which browser tests run in pull-request CI
+
+Pull-request CI runs `pnpm e2e:ci`: the tests tagged `@ci`, against the built output, on the
+`mobile` project (the platform smoke spec on both), in three shards. The full suite (`pnpm e2e` and
+`pnpm e2e:preview`) is a local gate of the loop, and a run of the CI workflow by hand with `full`
+runs it against the built output. Each shard starts from an empty database, so no spec file may rely
+on what another left behind.
+
+Tag a new test `{ tag: '@ci' }` when it is one of these:
+
+- The one end-to-end happy path of a user journey (entry, «Soy nuevo», «Yo», «Salir», «Otra
+  familia», each action of clan administration).
+- A security or access regression: wrong PIN and lockout, expired session, a refused screen or
+  command, history that reopens a step, a code that no longer works, a code or PIN left in the URL
+  or in storage.
+- A check of the platform, which only the built output can give.
+
+Leave untagged: variants of validation and of wording, layout at 320 px or with text at 200 %,
+reduced motion, focus details, cases with two tabs or windows and the offline band. Keep the subset
+at about 40 to 60 tests.
+
 ## Not automatable locally – story 1.1
 
 | Requirement     | What a person or a deployed environment must check            | Reason                                                                       |
