@@ -1,6 +1,6 @@
 import type { RateLimitedDetails, UnauthenticatedDetails } from '@caromagotchi/contracts/auth';
 import { commandIdSchema } from '@caromagotchi/contracts/carogotchi';
-import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
+import type { ErrorCode, ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import type { Context } from 'hono';
 import { type ZodError, type ZodType, z } from 'zod';
 import {
@@ -54,6 +54,8 @@ export interface Call<Input> {
    * changing something else meanwhile, such as retiring a Member.
    */
   readonly lastAttempt: boolean;
+  /** Puts in the log of the request what went wrong in a command that goes on without it. */
+  readonly logFailure: (code: ErrorCode) => void;
   /** Only in an `idempotent` route: what `receiptStatement` needs. */
   readonly receipt?: ReceiptKey;
 }
@@ -120,6 +122,8 @@ export async function runRoute(
   const renewOnce = once((access: Access) => renewAccess(store, access, now));
   const reserveOnce = once(async (call: Call<unknown>) => route.reserve?.(call));
 
+  const logFailure = (code: ErrorCode) => context.set('errorCode', code);
+
   /** Resolves, authorises and runs as one unit, so no attempt commits on a stale permission. */
   const attempt = async (lastAttempt: boolean) => {
     // An operator is only an operator: the cookies of that browser do not count.
@@ -132,7 +136,18 @@ export async function runRoute(
     }
     // Only what a person does keeps a session alive (AD-14).
     if (request.headers.get('X-Refresh') !== 'auto') await renewOnce(access);
-    const call = { input, actor, resource, tokens, now, seed, store, peppered, lastAttempt };
+    const call = {
+      input,
+      actor,
+      resource,
+      tokens,
+      now,
+      seed,
+      store,
+      peppered,
+      lastAttempt,
+      logFailure,
+    };
     if (!route.idempotent) return route.handler({ ...call, reserved: await reserveOnce(call) });
 
     const receipt = receiptOf(actor, input, requestHash);

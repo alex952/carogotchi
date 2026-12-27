@@ -46,6 +46,7 @@ To the batch of story 1.3 it adds, for **every** Carogotchi of the Member, witho
 - A Carogotchi whose `last_updated_at` is later than `retired_at`, because a care won the race, keeps its state.
 - Name, stage, `warmth`, `last_warmed_at`, `hatched_at`, `evolved_at`, grants, receipts and `daily_usage` are not touched. It is not a command of the day of anybody.
 - **The last attempt (PINNED, D-E02-27).** If the first two attempts collide, the third sends the batch of story 1.3 and nothing of the Carogotchis. Otherwise a Member could stop their retirement by caring between attempts. What was left unsaved is settled when they come back. So the answer is `conflict` only in the cases in which story 1.3 already gave it.
+- **A Carogotchi that cannot be read or advanced**, such as one of a species that the content does not know, does not stop the retirement either: it sends the batch of story 1.3 and nothing of any Carogotchi. The log of that request has `status` 200 and `code` `internal`, and nothing else about it. An error of the store that can be repeated still repeats the attempt, and one of the batch itself is still an error. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ## `member.reactivate`
 
@@ -57,6 +58,7 @@ To the batch of story 1.3 it adds, for **every** Carogotchi of the Member, witho
 | Statement | `rebase(advance(state, retired_at), Δ)`: `last_updated_at`, `sad_since` and `last_warmed_at` move by `Δ`; `version + 1`, also with `Δ` = 0 |
 | Facts     | None if the retirement saved it. If not, its pending changes, at their exact minute and never after `retired_at`; `recorded_at` = `now`    |
 
+- If one of them still cannot be read or advanced, the answer is `internal` and nothing changes: the Member stays retired, with their Carogotchis as they were, until it can be. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - A Member retired before this story, whose Carogotchis were never saved, comes back in the same way (PINNED, D-E02-28). That is why no migration is needed.
 - `created_at`, `hatched_at` and `evolved_at` do not move: they are history. Neither do the facts already saved.
 - The order of the refusals is that of story 1.3: `state_changed`, `family_full`, `name_taken`. A refused reactivation leaves the Carogotchis as they were, `version` included.
@@ -122,19 +124,19 @@ No screen and no text changes (PINNED, D-E02-29): `retireQuestion` and `reactiva
 
 `api/` is `apps/api/test/care-retirement/`; `web` is `e2e/specs/care-retirement.spec.ts`.
 
-| E02-REQ | Tests                                                                                                                           |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 112     | `api/retire`; `api/return` (first step of example F); `api/races` (profile saves); `api/refusals-and-logs` (no names)           |
-| 113     | `api/retire` (50 and more); `api/races` (a command wins, two of the same, an old version); `api/return` (one instant)           |
-| 114     | `api/while-retired` (time passes); `api/races` (adoption, read); `api/refusals-and-logs` (refusals); web (card)                 |
-| 115     | `api/while-retired` (the two seams, «Miembros retirados», their own list); web (card)                                           |
-| 116     | `api/while-retired` (each role, stale PIN, back again); `api/races` (rename of an administrator, read); web (open Casa)         |
-| 117     | `api/while-retired` (the retired Member, repeated `commandId`); `api/races` (the retirement wins, whoever acts is gone)         |
-| 118     | `api/return` (example F, both variants, Δ 0, twice, retired before); `api/races` (adoption); `api/refusals-and-logs`; web `@ci` |
-| 119     | `api/return` (like one that never left, facts, retired before); `api/races` (settled on return, read); web `@ci`, web (egg)     |
-| 120     | `api/return` (ready); web (egg)                                                                                                 |
-| 121     | `api/races` (a care and a command of each kind in both orders, at once, before every attempt)                                   |
-| 122     | `api/return` («example F through the routes»); `api/races` («before every one»)                                                 |
+| E02-REQ | Tests                                                                                                                                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 112     | `api/retire`; `api/unsettled` (cannot be read or advanced); `api/return` (first step of example F); `api/races` (profile saves); `api/refusals-and-logs` (no names)             |
+| 113     | `api/retire` (50 and more); `api/races` (a command wins, two of the same, an old version); `api/return` (one instant)                                                           |
+| 114     | `api/while-retired` (time passes); `api/races` (adoption, read); `api/refusals-and-logs` (refusals); web (card)                                                                 |
+| 115     | `api/while-retired` (the two seams, «Miembros retirados», their own list); web (card)                                                                                           |
+| 116     | `api/while-retired` (each role, stale PIN, back again); `api/races` (rename of an administrator, read); web (open Casa)                                                         |
+| 117     | `api/while-retired` (the retired Member, repeated `commandId`); `api/races` (the retirement wins, whoever acts is gone)                                                         |
+| 118     | `api/return` (example F, both variants, Δ 0, twice, retired before); `api/unsettled` (settled later, or `internal`); `api/races` (adoption); `api/refusals-and-logs`; web `@ci` |
+| 119     | `api/return` (like one that never left, facts, retired before); `api/races` (settled on return, read); web `@ci`, web (egg)                                                     |
+| 120     | `api/return` (ready); web (egg)                                                                                                                                                 |
+| 121     | `api/races` (a care and a command of each kind in both orders, at once, before every attempt)                                                                                   |
+| 122     | `api/return` («example F through the routes»); `api/races` («before every one»)                                                                                                 |
 
 `listCarogotchisForMetrics`, the exception of E02-REQ-115, is tested with story 2.6.
 

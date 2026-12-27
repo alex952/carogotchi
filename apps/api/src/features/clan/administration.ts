@@ -323,22 +323,41 @@ export async function resetMemberPin(
   return { temporaryPin: pin };
 }
 
+interface RetirementServices extends Services {
+  readonly lastAttempt: boolean;
+  readonly logFailure: (code: 'internal') => void;
+}
+
+/**
+ * What saves the Carogotchis with the retirement, or nothing: they never stop it, and reactivating
+ * settles what was not saved. The last attempt leaves them out, because a Member could otherwise
+ * stop it by caring between attempts. So does one that cannot read or advance them.
+ */
+async function freeze(
+  { store, now, lastAttempt, logFailure }: RetirementServices,
+  { id, familyId }: JudgedMember,
+): Promise<Batch | undefined> {
+  if (lastAttempt) return;
+  try {
+    return await retirementStatements(store, { memberId: id, familyId }, now);
+  } catch (error) {
+    if (error instanceof RetryableStoreError) throw error;
+    logFailure('internal');
+  }
+}
+
 /**
  * Reversible: the row stays with its name, avatar and role, and so do the passes of the Family. What
  * another epic freezes with the Member goes in this same batch (AD-20).
- *
- * The last attempt leaves the Carogotchis out: a Member could otherwise stop their retirement by
- * caring between attempts. Reactivating settles what was not saved.
  */
 export async function retireMember(
-  services: Services & { readonly lastAttempt: boolean },
+  services: RetirementServices,
   administrator: Administrator,
   member: JudgedMember,
 ): Promise<void> {
   if (member.status === 'retired') throw new ApiError('state_changed');
-  const { store, now, lastAttempt } = services;
-  const owner = { memberId: member.id, familyId: member.familyId };
-  const frozen = lastAttempt ? undefined : await retirementStatements(store, owner, now);
+  const { now } = services;
+  const frozen = await freeze(services, member);
   await administerBatch(services, administrator, about('member_retired', member), {
     guards: [sameRole(member), ...(frozen?.guards ?? [])],
     statements: [

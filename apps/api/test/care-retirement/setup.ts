@@ -98,9 +98,17 @@ export const everything = async () => ({
   events: await rows('security_events'),
 });
 
-/** The same phone, whose command finds that `before` has happened after its read. */
-export function overtaken(phone: Browser, before: () => Promise<unknown>, once = true) {
-  const hooked = hookedStore({ before, once });
+/**
+ * The same phone, whose command finds that `before` has happened after its read. `read` runs after
+ * the first one of Carogotchis, which fails if it throws.
+ */
+export function overtaken(
+  phone: Browser,
+  before: () => Promise<unknown>,
+  once = true,
+  read?: () => Promise<unknown>,
+) {
+  const hooked = hookedStore({ before, once, read });
   const clock = phone.app.clock;
   return { ...hooked, phone: sameBrowser(phone, { store: hooked.store, clock }) };
 }
