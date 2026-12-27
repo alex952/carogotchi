@@ -240,6 +240,67 @@ describe('a care before the attempts of the retirement', () => {
   });
 });
 
+/**
+ * The third attempt leaves the `version` of every Carogotchi alone, so only the guard on the owner
+ * stops a command that had read one before.
+ */
+describe('a retirement that wins in its last attempt', () => {
+  async function world() {
+    const context = await setUp();
+    const spare = await seedReadyEgg(context.world.kid.id, { warmth: 0 });
+    const own = await context.phoneOf('kid');
+
+    /** The first two attempts collide with a care of another Carogotchi of the kid. */
+    async function retireInTheThird() {
+      let cares = 0;
+      const slow = overtaken(
+        await context.phoneOf('admin'),
+        async () => {
+          if (cares === 2) return;
+          cares += 1;
+          await success(await takeCare(own, spare.id, 'warm'));
+        },
+        false,
+      );
+      await success(await retireMember(slow.phone, context.world.kid.id));
+      expect(slow.guardedBatches()).toBe(3);
+      return everything();
+    }
+
+    return { ...context, retireInTheThird };
+  }
+
+  it.each(WINNERS)('E02-REQ-114, E02-REQ-117: over $what: unauthenticated', async (command) => {
+    const { world: people, phoneOf, retireInTheThird } = await world();
+    const pet = await command.seed(people.kid.id);
+    let before: unknown;
+    const slow = overtaken(await phoneOf('kid'), async () => {
+      before = await retireInTheThird();
+    });
+
+    await expectEnvelope(await command.send(slow.phone, pet.id), 401, 'unauthenticated');
+
+    expect(before).toBeDefined();
+    expect(await everything()).toEqual(before);
+    expect(await stored(pet.id)).toEqual(pet);
+  });
+
+  it('E02-REQ-116, E02-REQ-117: over the rename of an administrator: not_found', async () => {
+    const { world: people, phoneOf, retireInTheThird } = await world();
+    const pet = await seedBaby(people.kid.id);
+    let before: unknown;
+    const slow = overtaken(await phoneOf('tutor'), async () => {
+      before = await retireInTheThird();
+    });
+
+    await expectEnvelope(await renamePet(slow.phone, pet.id), 404, 'not_found');
+
+    expect(before).toBeDefined();
+    expect(await everything()).toEqual(before);
+    expect(await stored(pet.id)).toEqual(pet);
+  });
+});
+
 describe('the retirement and the rename of an administrator', () => {
   it.each(['tutor', 'admin'] as const)(
     'E02-REQ-116, E02-REQ-117: it wins over that of the %s: not_found and no event',
