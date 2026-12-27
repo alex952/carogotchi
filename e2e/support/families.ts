@@ -35,11 +35,20 @@ export const isChosen = (option: Locator) =>
       element.getAttribute('aria-pressed') === 'true',
   );
 
-/** What a control looks like, leaving every colour out. */
+/**
+ * A message of a screen: its whole text, after the icon that DESIGN.md asks of every notice
+ * («El color nunca es la única señal»), which is hidden from assistive technology.
+ */
+export const notice = (page: Page, text: string) =>
+  page.getByText(new RegExp(`^(?:[✕!✓] )?${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+
+/** What a control looks like with everything in its label, leaving every colour out. */
 export const shapeOf = (control: Locator) =>
   control.evaluate((element) => {
     (document.activeElement as HTMLElement | null)?.blur();
-    const parts = [element, element.closest('label'), element.nextElementSibling];
+    const label = element.closest('label');
+    const parts = [element, label, ...(label?.querySelectorAll('*') ?? [])];
+    parts.push(element.nextElementSibling);
     return parts
       .filter((part): part is Element => !!part)
       .map((part) => {
@@ -49,6 +58,7 @@ export const shapeOf = (control: Locator) =>
           return [drawn.content, drawn.width, drawn.transform, drawn.borderTopWidth].join(' ');
         });
         return [
+          style.display,
           style.borderTopStyle,
           style.borderTopWidth,
           style.outlineStyle,
@@ -138,6 +148,10 @@ export async function expectUncut(text: Locator) {
 }
 
 export const scrollTop = (page: Page) => page.evaluate(() => window.scrollY);
+
+/** How much wider than its window the page is, at the width that the test chose. */
+export const sidewaysScroll = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 export const scrollDown = (page: Page) =>
   page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

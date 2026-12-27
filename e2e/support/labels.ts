@@ -113,6 +113,8 @@ export const LABELS = {
   yourName: 'Tu nombre',
   /** rulings 1.2: the avatar chooser of «Soy nuevo». */
   chooseAvatar: 'Elige tu dibujo',
+  /** rulings 1.2, «Corrections after slice A»: what a screen reader says. Provisional. */
+  avatar: (number: number) => `Dibujo ${number}`,
   /** rulings 1.2. */
   goOn: 'Seguir',
   invalidName: 'Ese nombre no vale',
