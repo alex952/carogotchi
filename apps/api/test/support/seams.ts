@@ -36,7 +36,13 @@ export type { Route } from '../../src/http/pipeline';
 export type { RateLimiter } from '../../src/http/platform-ports';
 export { loadAppConfig } from '../../src/platform/cloudflare/app-config';
 export { runWithRetry } from '../../src/store/commit-batch';
-export type { ConfirmedFact, NewFact, Statement, Store } from '../../src/store/store';
+export {
+  type ConfirmedFact,
+  type NewFact,
+  RetryableStoreError,
+  type Statement,
+  type Store,
+} from '../../src/store/store';
 export type { Action, Actor, Guard };
 export { createD1Store };
 
