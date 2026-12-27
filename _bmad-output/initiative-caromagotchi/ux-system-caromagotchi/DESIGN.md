@@ -90,6 +90,7 @@ components:
   sheet: { backgroundColor: '{colors.paper}', textColor: '{colors.ink}', borderColor: '{colors.ink}', borderWidth: '{spacing.border-frame}' }
   pin-key: { backgroundColor: '{colors.cream}', textColor: '{colors.ink}', height: '{spacing.touch-action}', typography: '{typography.number}' }
   toast: { backgroundColor: '{colors.ink}', textColor: '{colors.cream}' }
+  presence-dot: { backgroundColor: '{colors.leaf}', borderColor: '{colors.ink}', borderWidth: '{spacing.border-thin}', size: 12px }
   focus-ring: { color: '{colors.sea}', colorOnCoral: '{colors.ink}', colorOnDark: '{colors.sun}', width: '{spacing.border-frame}' }
 ---
 
@@ -227,6 +228,10 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | `rank-bar` (E08) | Barra de 16 px de alto, borde `ink` de 2 px, fondo `cream` y relleno `forest` desde la izquierda según la puntuación; sin marcas ni cifra |
 | Tarjeta del ranking (E08) | `card` con la posición, el nombre y `rank-bar`; la propia, fondo `sun` y «tu familia» |
 | «Mientras no estabas» (E08) | Pantalla completa sobre `paper`, sin carcasa ni `tab-bar`: huevo, Cita y resumen ([disposición](#muro-regreso-y-ranking-e08)) |
+| `presence-dot` (E10) | Punto de presencia: cuadrado de 12×12 px (mapa de 6×6 a ×2), `leaf` con borde `ink`, en la esquina inferior derecha del avatar. Quieto, sin cifra ni estado apagado ([Juntos en directo](#juntos-en-directo-e10)) |
+| Interruptores de presencia (E10) | El mismo interruptor de «Menos movimiento»: casilla cuadrada de 28 px con borde `ink` de 2 px y `rounded.sm`, `sun` con «✓» al encenderse, frase a la derecha y fila de 48 px como mínimo. La explicación, debajo, en `body` `ink`. En «Yo», la línea de la Familia en `body` `ink`, sin casilla. «Apagar presencia» es `button-secondary` |
+| Banda de invitación (E10) | `card` sobre la barra de pestañas con la frase y dos botones ([anatomía](#juntos-en-directo-e10)) |
+| «Cita en directo» y la espera (E10) | `button-secondary` de 64 px como mínimo con `date` a ×2 y su `limit-counter`, como «Cita». La espera: «Esperando a {nombre}…» en `body` y «Cancelar» `button-secondary`. Disposición exacta, aplazado a la historia 10.4 |
 
 ### Sprites de Carogotchi
 
@@ -2435,6 +2440,38 @@ KGBGGBGGBGGBGBGK
 ....KKCCCCKK....
 ......KKKK......
 ```
+
+### Juntos en directo (E10)
+
+Posterior al MVP. No hay colores nuevos ni mockup con estados en directo. El comportamiento está en [EXPERIENCE.md](./EXPERIENCE.md#component-patterns).
+
+#### Punto de presencia
+
+Mapa original de 6×6 con la [leyenda única](#fuente-en-texto-y-leyenda), a ×2 como los iconos (12×12 px). Ocupa la esquina inferior derecha que cada avatar tiene reservada, al ras de su borde exterior y por encima de él, sin cambiar su tamaño ni mover nada. Es decorativo como dibujo; su texto para el lector es «conectado».
+
+**`presence-dot`**
+
+```text
+KKKKKK
+KLLLLK
+KLLLLK
+KLLLLK
+KLLLLK
+KKKKKK
+```
+
+`leaf` contra `ink` da 6.69, por encima del 3:1 de un indicador; el borde `ink` separa el punto de cualquier dibujo o fondo. Se distingue de `badge` por tamaño, sitio y por no llevar icono.
+
+#### Banda de invitación
+
+`card` (`cream`, borde `ink` de 2 px, `rounded.sm`, `shadow-sm`) con relleno `spacing.3`, margen `spacing.3` y el ancho de la consola como máximo, apoyada sobre la `tab-bar`. No usa tokens nuevos.
+
+| Parte | Contenido |
+|---|---|
+| Arriba | Icono `date` a ×2 y, a su derecha, «{nombre} te invita a una cita» en `body` e `ink`, que parte en líneas |
+| Abajo | «¡Vamos!» (`button-primary`) y «Ahora no» (`button-secondary`) en dos columnas separadas `spacing.2`, o apilados si no caben; 48 px como mínimo |
+
+Como el `toast`, no tapa las teclas: si no cabe entre ellas y la barra, va sobre la pantalla de la mascota. Flota sin empujar el contenido, sin atenuar lo de detrás y sin barra de tiempo ni cifra. Si coincide con un `toast`, el `toast` va encima de la banda. Es una `card` aparte, así que «¡Vamos!» es su única acción primaria.
 
 ## Do's and Don'ts
 
