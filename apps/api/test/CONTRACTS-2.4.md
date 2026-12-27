@@ -33,6 +33,8 @@ API tests go in `apps/api/test/growth-names/`, which Vitest already includes, an
 
 `evolve` has a receipt and `rename` has none. Requests are strict.
 
+`rename` sends in `memberId` the profile that the screen shows, as `adopt` does: whoever acts, and not the owner. If the session is of another by then, it answers `forbidden` and saves nothing, not even the event: two tabs of one browser share the session. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
 ### Who may
 
 | Action                   | Member                     | Family admin                                                 | Clan admin | Recent PIN               |
@@ -41,7 +43,7 @@ API tests go in `apps/api/test/growth-names/`, which Vitest already includes, an
 | `carogotchi.rename`      | Their own                  | Their own and those of their Family, administrators included | Any        | Only for that of another |
 | `memberCarogotchis.list` | Those of any active Member | The same                                                     | The same   | No                       |
 
-The order of the refusals is session, temporary PIN (`forbidden`), existence (`not_found`), owner or reach (`forbidden`) and recent PIN (`pin_required`). An unknown or malformed id and that of a retired Member, or of their Carogotchi, are `not_found` for everybody, also for who could never rename it. An administrator needs no recent PIN for their own Carogotchi.
+The order of the refusals is session, temporary PIN (`forbidden`), existence (`not_found`), owner or reach (`forbidden`), recent PIN (`pin_required`) and, for `rename`, the `memberId` of the screen (`forbidden`), before the stage and the name are looked at. An unknown or malformed id and that of a retired Member, or of their Carogotchi, are `not_found` for everybody, also for who could never rename it. An administrator needs no recent PIN for their own Carogotchi.
 
 ### `evolve`
 
@@ -123,6 +125,8 @@ Names and texts are those of `LABELS`.
 - It is read when the card opens: `loading`, and `actionFailed` with `retry`. If the Member has been retired meanwhile, the list of Members is read again.
 - Saving asks for the PIN if it is not recent (`confirmPin`) and then saves by itself. Going back from the PIN returns to the sheet with what was written, and saves nothing.
 - `not_found` or `forbidden` about that Carogotchi, still being an administrator: `actionFailed` without `retry`, and the lists are read again, as in story 1.3.
+
+- When the `memberId` is not that of the session, Casa finds out again whose session it is, and the administration screens do what they do with any `forbidden` about a Carogotchi.
 
 ## Browser tests
 

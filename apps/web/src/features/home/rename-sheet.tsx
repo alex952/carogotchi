@@ -21,6 +21,8 @@ export interface RenameRefusal {
 }
 
 interface RenameSheetProps {
+  /** The profile that the screen shows: the owner, or whoever administers them. */
+  readonly memberId: string;
   /** Not an egg. */
   readonly pet: CarogotchiView;
   /** Something takes the place of the screen: the sheet hides and keeps what was written. */
@@ -37,6 +39,7 @@ interface RenameSheetProps {
 
 /** «Cambiar nombre», for the owner and for whoever administers them. */
 export function RenameSheet({
+  memberId,
   pet,
   covered = false,
   onHold,
@@ -81,7 +84,7 @@ export function RenameSheet({
     action.run(async (signal) => {
       setRefusal(undefined);
       try {
-        const saved = await renameCarogotchi(pet.id, { name }, signal);
+        const saved = await renameCarogotchi(pet.id, { memberId, name }, signal);
         if (!signal.aborted) setAnswer(saved);
       } catch (error) {
         if (signal.aborted) return;

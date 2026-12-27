@@ -68,12 +68,14 @@ describe('growing and renaming', () => {
     expect(evolveRequestSchema.safeParse({ ...request, stage: 'adult' }).success).toBe(false);
   });
 
-  it('E02-REQ-99: renaming takes a name of 1 to 12 characters and nothing else', () => {
-    expect(renameCarogotchiRequestSchema.parse({ name: '  Musgo ' })).toEqual({ name: 'Musgo' });
+  it('E02-REQ-99, INV-10: renaming takes a name of 1 to 12 characters, the profile on the screen and nothing else', () => {
+    const request = { memberId: EGG.ownerId, name: 'Musgo' };
+    expect(renameCarogotchiRequestSchema.parse({ ...request, name: '  Musgo ' })).toEqual(request);
     for (const name of ['', '   ', 'a'.repeat(13), null]) {
-      expect(renameCarogotchiRequestSchema.safeParse({ name }).success).toBe(false);
+      expect(renameCarogotchiRequestSchema.safeParse({ ...request, name }).success).toBe(false);
     }
-    const more = { name: 'Musgo', version: 2 };
+    expect(renameCarogotchiRequestSchema.safeParse({ name: 'Musgo' }).success).toBe(false);
+    const more = { ...request, version: 2 };
     expect(renameCarogotchiRequestSchema.safeParse(more).success).toBe(false);
   });
 });

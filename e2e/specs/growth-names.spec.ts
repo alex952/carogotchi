@@ -38,7 +38,9 @@ import {
   button,
   chooseTwice,
   doubleTextSize,
+  profile,
   reachPinPad,
+  signOut,
   tabTo,
   typePin,
 } from '../support/entry';
@@ -61,6 +63,7 @@ import {
   growthDelay,
   headerName,
   KID,
+  memberId,
   NEIGHBOUR_KID,
   NEWCOMER,
   NEXT_DOOR,
@@ -760,10 +763,65 @@ test.describe('who may, from a browser', () => {
     await enterFamily(page, TUTOR);
     const theirs = storedPet(NEIGHBOUR_KID);
 
-    const answer = await post(page, `/api/carogotchis/${theirs?.id}/rename`, { name: 'Ajeno' });
+    const answer = await post(page, `/api/carogotchis/${theirs?.id}/rename`, {
+      memberId: memberId(TUTOR),
+      name: 'Ajeno',
+    });
 
     expect(answer).toEqual({ status: 403, code: 'forbidden' });
     expect(storedPet(NEIGHBOUR_KID)).toEqual(theirs);
+  });
+});
+
+/** Two tabs of a shared tablet have one session: that of whoever entered last. */
+test.describe('a tab left open on another profile', () => {
+  /** In another tab, whoever is in `page` leaves and `name` enters. */
+  async function entersInAnotherTab(page: Page, name: string) {
+    // Without this answer the tab cannot learn from «Yo» that the session is now of another.
+    await page.route('**/api/me', (route) => route.abort());
+    const other = await page.context().newPage();
+    await other.goto('/');
+    await expect(home(other)).toBeVisible();
+    await signOut(other);
+    await profile(other, name).click();
+    await typePin(other, PIN);
+    await expect(home(other)).toBeVisible();
+  }
+
+  test('INV-10: the Casa of the owner does not rename as an administrator', async ({ page }) => {
+    await atHomeWith(page, { growthMinutes: 0 });
+    // Only the answer to the rename can tell that the session is of another.
+    await page.route('**/api/carogotchis', (route) => route.abort());
+    await entersInAnotherTab(page, TUTOR);
+    await headerName(page).click();
+    await sheetName(page).fill('Musgo');
+    const answered = page.waitForResponse(`**${RENAME}`);
+
+    await saveButton(page).click();
+
+    expect((await answered).status()).toBe(403);
+    await expect(headerName(page)).toHaveCount(0);
+    await expect(sheet(page)).toHaveCount(0);
+    expect(storedPet(KID)).toMatchObject({ name: PET, version: 1 });
+  });
+
+  test('INV-10: «Mi Familia» of an administrator does not rename as another one', async ({
+    page,
+  }) => {
+    kidsPets();
+    await atMyFamily(page);
+    const card = await openCard(page, KID);
+    await expect(petRow(card, PET)).toHaveCount(1);
+    await entersInAnotherTab(page, SECOND_TUTOR);
+    const answered = page.waitForResponse(`**${RENAME}`);
+
+    await renameButtons(petRow(card, PET)).click();
+    await sheetName(page).fill('Musgo');
+    await saveButton(page).click();
+
+    expect((await answered).status()).toBe(403);
+    await expect(said(page, LABELS.actionFailed)).toBeVisible();
+    expect(storedPet(KID)).toMatchObject({ name: PET, version: 1 });
   });
 });
 

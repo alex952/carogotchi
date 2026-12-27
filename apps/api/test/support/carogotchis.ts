@@ -154,7 +154,16 @@ export const hatch = (
 ) => browser.post(`/api/carogotchis/${id}/hatch`, { commandId, name });
 export const evolve = (browser: Browser, id: string, commandId = newCommandId()) =>
   browser.post(`/api/carogotchis/${id}/evolve`, { commandId });
-export const renamePet = (browser: Browser, id: string, name: unknown = 'Musgo') =>
-  browser.post(`/api/carogotchis/${id}/rename`, { name });
+/** As the screen of the Member of the session, unless `memberId` says whose screen it is. */
+export const renamePet = async (
+  browser: Browser,
+  id: string,
+  name: unknown = 'Musgo',
+  memberId?: string,
+) =>
+  browser.post(`/api/carogotchis/${id}/rename`, {
+    memberId: memberId ?? (await memberIn(browser)),
+    name,
+  });
 export const listPetsOf = (browser: Browser, memberId: string) =>
   browser.get(`/api/members/${memberId}/carogotchis`);
