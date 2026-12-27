@@ -387,7 +387,7 @@ main:focus {
   display: block;
 }
 
-/* `sheet` of DESIGN.md. Nothing behind it is dimmed: there are no partial transparencies. */
+/* Nothing behind it is dimmed: there are no partial transparencies. */
 .dialog {
   width: min(calc(100% - 1.5rem), 22rem);
   margin: auto;
@@ -407,14 +407,70 @@ main:focus {
   margin-top: 1rem;
 }
 
-/* `sheet`: its title and «Cerrar». */
-.dialog > .row:first-child {
-  justify-content: space-between;
-  margin: 0 0 0.75rem;
+/* `sheet` of DESIGN.md: it comes up from the bottom, and only what is between its title and its
+   button scrolls. Its sides are in px: with large text the room is for the name. */
+.sheet {
+  width: 100%;
+  max-width: var(--screen-max);
+  max-height: 80dvh;
+  margin-bottom: 0;
+  padding: 12px max(12px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  border-bottom: 0;
+  border-radius: 8px 8px 0 0;
 }
 
-.dialog .field {
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet > .row {
+  flex: none;
+  justify-content: space-between;
+  margin: 0 0 12px;
+}
+
+.sheet > form {
+  min-height: 0;
+}
+
+/* Its padding is the room of the focus ring and of the shadow of a button, which it would cut. */
+.sheet .name-form-body {
+  min-height: 96px;
+  margin: -6px;
+  padding: 6px;
+  overflow-y: auto;
+}
+
+.sheet .button[type="submit"] {
+  flex: none;
+}
+
+/* With text at 200 % the title grows only as far as it fits in a line, and the name, as twelve
+   letters of the usual widths do. */
+.sheet .title {
+  font-size: min(1.625rem, 10vw);
+  line-height: min(2rem, 12vw);
+}
+
+.sheet .field {
   min-height: var(--touch-min);
+  padding-inline: 8px;
+  border-width: 2px;
+  font-size: min(1.5rem, 11vw);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.less-motion) .sheet[open] {
+    animation: come-up 200ms steps(4);
+  }
+}
+
+@keyframes come-up {
+  from {
+    transform: translateY(100%);
+  }
 }
 
 .card {

@@ -46,11 +46,11 @@ import {
 } from '../support/entry';
 import { expectDisabledStyle, expectOfflineBand } from '../support/entry-notices';
 import {
+  expectFocusOn,
   expectStill,
   expectUncut,
   headingOne,
   meButton,
-  expectFocusOn,
   sidewaysScroll,
 } from '../support/families';
 import {
@@ -86,6 +86,7 @@ import {
 } from '../support/growth-names';
 import { LABELS } from '../support/labels';
 import { memberItem, openCard, openMyFamily } from '../support/members';
+import { expectInSight } from '../support/pin-session';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -491,6 +492,102 @@ test.describe('«Cambiar nombre» in Casa', () => {
   });
 });
 
+test.describe('the sheet of «Cambiar nombre»', () => {
+  /** Twelve characters of the usual widths. */
+  const TWELVE = 'Brote Grande';
+
+  for (const [how, width, height, doubled] of [
+    ['at 360 × 740', 360, 740, false],
+    ['at 320 px with text at 200 %', 320, 640, true],
+    ['on a wide window', 1280, 800, false],
+  ] as const) {
+    test(`E02-REQ-107: ${how}, it is at the bottom, 80 % high at most, with «Guardar» in sight`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      if (doubled) await doubleTextSize(page);
+      ready({ name: TWELVE, growthMinutes: 0 });
+      await enterFamily(page, KID);
+
+      await headerName(page, TWELVE).click();
+
+      const place = () =>
+        sheet(page).evaluate((element) => {
+          const { left, right, top, bottom } = element.getBoundingClientRect();
+          const { borderTopLeftRadius, borderBottomLeftRadius } = getComputedStyle(element);
+          return {
+            left,
+            right: window.innerWidth - right,
+            bottom: Math.round(window.innerHeight - bottom),
+            low: (bottom - top) / window.innerHeight <= 0.801,
+            corners: [borderTopLeftRadius, borderBottomLeftRadius],
+          };
+        });
+      const side = Math.max(0, (width - 420) / 2);
+      await expect
+        .poll(place)
+        .toEqual({ left: side, right: side, bottom: 0, low: true, corners: ['8px', '0px'] });
+      await expectInSight(saveButton(page));
+      await expectInSight(closeButton(page));
+      const field = await sheetName(page).evaluate((element: HTMLInputElement) => ({
+        spare: element.clientWidth - element.scrollWidth,
+        share: element.offsetWidth / (element.closest('dialog')?.clientWidth ?? 0),
+        height: element.offsetHeight,
+      }));
+      expect(field.spare, 'the twelve characters fit').toBeGreaterThanOrEqual(0);
+      expect(field.share).toBeGreaterThan(0.9);
+      expect(field.height).toBeGreaterThanOrEqual(48);
+
+      await sheetName(page).fill('Brote!');
+      await saveButton(page).click();
+      await expectInSight(said(page, LABELS.invalidName));
+      await expectInSight(saveButton(page));
+      await page.route(`**${RENAME}`, (route) => route.abort());
+      await sheetName(page).fill('Musgo');
+      await saveButton(page).click();
+      await expectInSight(said(page, LABELS.actionFailed));
+      await retry(page).scrollIntoViewIfNeeded();
+      await expectInSight(retry(page));
+      await expectInSight(saveButton(page));
+      await expect.poll(place).toMatchObject({ bottom: 0, low: true });
+    });
+  }
+
+  for (const [how, reducedMotion, moves] of [
+    ['with motion it comes up', 'no-preference', true],
+    ['with less motion it is there at once', 'reduce', false],
+  ] as const) {
+    test(`E02-REQ-107: ${how}`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      await atHomeWith(page, { growthMinutes: 0 });
+
+      await headerName(page).click();
+
+      await expect(sheet(page)).toBeVisible();
+      const animation = await sheet(page).evaluate(
+        (element) => getComputedStyle(element).animationName,
+      );
+      expect(animation !== 'none').toBe(moves);
+      if (!moves) await expectStill(page);
+    });
+  }
+
+  test('E02-REQ-107: «Reintentar» leaves the focus on what the sheet says', async ({ page }) => {
+    await atHomeWith(page, { growthMinutes: 0 });
+    await headerName(page).click();
+    await page.route(`**${RENAME}`, (route) => route.abort());
+    await sheetName(page).fill('Musgo');
+    await saveButton(page).click();
+    await expect(retry(page)).toBeVisible();
+
+    await retry(page).focus();
+    await page.keyboard.press('Enter');
+
+    await expect(retry(page)).toBeVisible();
+    await expectFocusOn(page, LABELS.actionFailed);
+  });
+});
+
 /** «Sus Carogotchis» of the kid: a baby `Brote` and an egg that is newer. */
 const kidsPets = () => {
   ready({ growthMinutes: 0 });
@@ -742,6 +839,28 @@ test.describe('«Sus Carogotchis»', () => {
     await expect(petRow(card, PET)).toHaveCount(1);
   });
 
+  for (const [how, member] of [
+    ['with a list', KID],
+    ['without any', NEWCOMER],
+  ] as const) {
+    test(`E02-REQ-108: ${how}, after «Reintentar» the focus is on «Sus Carogotchis»`, async ({
+      page,
+    }) => {
+      kidsPets();
+      await atMyFamily(page);
+      await page.route(`**${PETS}`, (route) => route.abort(), { times: 1 });
+      const card = await openCard(page, member);
+      const again = button(card, LABELS.retry);
+      await expect(again).toBeVisible();
+
+      await again.focus();
+      await page.keyboard.press('Enter');
+
+      await expect(card.getByText(member === KID ? PET : LABELS.noPetYet)).toBeVisible();
+      await expectFocusOn(page, LABELS.theirPets);
+    });
+  }
+
   test('E02-REQ-104, E02-REQ-108: retired meanwhile, the list of Members is read again', async ({
     page,
   }) => {
@@ -874,25 +993,3 @@ test.describe('320 px and text at 200 %', () => {
     });
   }
 });
-  for (const [how, member] of [
-    ['with a list', KID],
-    ['without any', NEWCOMER],
-  ] as const) {
-    test(`E02-REQ-108: ${how}, after «Reintentar» the focus is on «Sus Carogotchis»`, async ({
-      page,
-    }) => {
-      kidsPets();
-      await atMyFamily(page);
-      await page.route(`**${PETS}`, (route) => route.abort(), { times: 1 });
-      const card = await openCard(page, member);
-      const again = button(card, LABELS.retry);
-      await expect(again).toBeVisible();
-
-      await again.focus();
-      await page.keyboard.press('Enter');
-
-      await expect(card.getByText(member === KID ? PET : LABELS.noPetYet)).toBeVisible();
-      await expectFocusOn(page, LABELS.theirPets);
-    });
-  }
-
