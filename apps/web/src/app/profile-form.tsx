@@ -10,6 +10,7 @@ export type ProfileDraft = Omit<CreateProfileRequest, 'pin'>;
 
 interface ProfileFormProps {
   readonly initial: ProfileDraft;
+  readonly nameLabel: string;
   readonly avatarLabel: string;
   readonly submitLabel: string;
   readonly disabled?: boolean;
@@ -23,13 +24,20 @@ interface ProfileFormProps {
   readonly onSubmit: (draft: ProfileDraft) => void;
 }
 
-export function ProfileForm({ initial, avatarLabel, onEdit, onSubmit, ...form }: ProfileFormProps) {
+export function ProfileForm({
+  initial,
+  nameLabel,
+  avatarLabel,
+  onEdit,
+  onSubmit,
+  ...form
+}: ProfileFormProps) {
   const [avatarId, setAvatarId] = useState<AvatarId>(initial.avatarId);
   const group = useId();
   return (
     <NameForm
       {...form}
-      label="Tu nombre"
+      label={nameLabel}
       schema={displayNameSchema}
       initial={initial.displayName}
       onEdit={onEdit}

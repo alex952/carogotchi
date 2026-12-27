@@ -60,7 +60,7 @@ type Step =
     }
   /** Clan (administración), from `me`. */
   | { readonly name: 'admin-clan'; readonly me: Me }
-  /** «Mi Familia», from `me`. Contract step of story 1.3: nothing leads to it yet. */
+  /** «Mi Familia», from `me`. */
   | { readonly name: 'admin-family'; readonly me: Me }
   /** «Aquí no se puede pasar», in the place of the step that the server refused. */
   | { readonly name: 'forbidden'; readonly me: Me };
@@ -419,6 +419,7 @@ export function Entry() {
           onUpdated={update}
           onChangePin={() => push({ name: 'change-pin', me: step.me })}
           onAdminClan={() => push({ name: 'admin-clan', me: step.me })}
+          onAdminFamily={() => push({ name: 'admin-family', me: step.me })}
           onLeft={toProfiles}
           onSomebodyElse={startAgain}
           onClosed={closed}

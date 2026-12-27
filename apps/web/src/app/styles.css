@@ -69,8 +69,13 @@ body {
   min-width: 0;
 }
 
+/* Clear of the shadow of the button. */
+.member > .button + p {
+  margin-top: 8px;
+}
+
 /* To be read aloud and copied by hand: never in the pixel font, never in two lines. */
-.family-code {
+.seen-once {
   font: 700 1.5rem / 2rem var(--font-text);
   font-size: min(1.5rem, 9vw);
   text-align: center;

@@ -1,27 +1,20 @@
-import type { Me } from '@caromagotchi/contracts/auth';
 import { BackRow } from '../../app/button';
+import { Notice } from '../../app/notice';
 import { Screen } from '../../app/screen';
+import { FamilyMembers } from './family-members';
+import { type AdministrationProps, useAdministration } from './use-administration';
 
-interface AdminFamilyScreenProps {
-  readonly me: Me;
-  /** Whether leaving has to wait for an answer. */
-  readonly onHold: (held: boolean) => void;
-  /** What back closes before it leaves the screen, while there is something. */
-  readonly onCover: (close: (() => void) | undefined) => void;
-  readonly onBack: () => void;
-  /** The server answered `forbidden`: this person does not administer the Family. */
-  readonly onForbidden: () => void;
-  /** The session is over. */
-  readonly onClosed: (error: unknown) => void;
-  /** The fifth wrong PIN in a row closed the session. */
-  readonly onLockedOut: () => void;
-}
-
-/** Placeholder of the contracts of story 1.3. */
-export function AdminFamilyScreen({ onBack }: AdminFamilyScreenProps) {
-  return (
-    <Screen title="Mi Familia" before={<BackRow onClick={onBack} />}>
-      {null}
-    </Screen>
+/** «Mi Familia», for a family admin. */
+export function AdminFamilyScreen(props: AdministrationProps) {
+  const { me, onBack } = props;
+  const administration = useAdministration(props);
+  const { held, frame, messageAt, retryAt, mustSee } = administration;
+  const here = me.family.id;
+  return frame(
+    <Screen title="Mi Familia" before={<BackRow disabled={held} onClick={onBack} />}>
+      <Notice reveal={mustSee(here) && 'message'}>{messageAt(here)}</Notice>
+      {retryAt(here)}
+      <FamilyMembers me={me} familyId={here} administration={administration} />
+    </Screen>,
   );
 }

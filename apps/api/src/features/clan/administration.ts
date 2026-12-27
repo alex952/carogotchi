@@ -1,5 +1,7 @@
-/** What the clan admin does with the Clan, its Families and their codes, and who administers. */
+/** What administrators do with the Clan, its Families, their codes and their Members. */
 import type {
+  AddMemberRequest,
+  AddMemberResponse,
   AdminFamiliesResponse,
   AdminMember,
   AvatarId,
@@ -9,8 +11,10 @@ import type {
   IssueFamilyCodeResponse,
   RenameClanRequest,
   RenameClanResponse,
+  RenameMemberRequest,
   Role,
   SetRoleRequest,
+  TemporaryPinResponse,
 } from '@caromagotchi/contracts/clan';
 import {
   type Guard,
@@ -20,10 +24,18 @@ import {
   type VersionedTable,
 } from '../../store/store';
 import { ApiError } from '../api-error';
-import { hashToken, newFamilyCode } from './crypto';
+import { drawTemporaryPin, hashToken, newFamilyCode } from './crypto';
 import { annulFamilyPasses } from './device-pass';
-import { MAX_ACTIVE_MEMBERS, type Services } from './entry';
+import type { Services } from './entry';
 import { formatFamilyCode, insertFamilyCode, replaceFamilyCode, touchFamily } from './family-code';
+import {
+  closeSessionsOf,
+  insertMember,
+  MAX_ACTIVE_MEMBERS,
+  replacePin,
+  requireFreeName,
+  requirePlace,
+} from './members';
 import { nameKey } from './names';
 import { recordSecurityEvent, type SecurityEvent } from './security-log';
 
@@ -202,12 +214,7 @@ export async function setMemberRole(
   { role }: SetRoleRequest,
 ): Promise<AdminMember> {
   if (member.role === role) throw new ApiError('state_changed');
-  const [row] = await services.store.query<MemberRow>(
-    'SELECT id, display_name, avatar_id, role FROM members WHERE id = ? AND version = ?',
-    [member.id, member.version],
-  );
-  if (!row) throw new RetryableStoreError('The Member changed after it was judged');
-
+  const row = await readJudged(services.store, member);
   await administer(
     services,
     administrator,
@@ -217,11 +224,90 @@ export async function setMemberRole(
         sql: 'UPDATE members SET role = ?, version = version + 1 WHERE id = ?',
         params: [role, member.id],
       },
-      { sql: 'DELETE FROM sessions WHERE member_id = ?', params: [member.id] },
+      closeSessionsOf(member.id),
     ],
     unchanged('members', member),
   );
   return toAdminMember({ ...row, role });
+}
+
+/** They enter with a PIN that only the answer tells, and then choose their own. */
+export async function addMember(
+  services: Services,
+  administrator: Administrator,
+  { id: familyId }: Judged,
+  { displayName, avatarId }: AddMemberRequest,
+): Promise<AddMemberResponse> {
+  await requirePlace(services.store, familyId, displayName);
+  const id = crypto.randomUUID();
+  const role = 'member';
+  const { pin, ...credential } = await drawTemporaryPin(services.peppered, id);
+  await administer(
+    services,
+    administrator,
+    { type: 'member_added', memberId: id, familyId },
+    [
+      insertMember(
+        { id, familyId, displayName, avatarId, role, credential, pinTemporary: true },
+        services.now,
+      ),
+      // The anchor of the places of the Family (E01-REQ-131).
+      touchFamily(familyId),
+    ],
+    { name: 'activeMembersBelow', familyId, max: MAX_ACTIVE_MEMBERS },
+  );
+  return { member: { id, displayName, avatarId, role }, temporaryPin: pin };
+}
+
+export async function renameMember(
+  services: Services,
+  administrator: Administrator,
+  member: JudgedMember,
+  { displayName }: RenameMemberRequest,
+): Promise<AdminMember> {
+  const row = await readJudged(services.store, member);
+  await requireFreeName(services.store, member, displayName);
+  await administer(
+    services,
+    administrator,
+    { type: 'member_renamed', memberId: member.id, familyId: member.familyId },
+    [
+      {
+        sql: `UPDATE members SET display_name = ?, display_name_key = ?, version = version + 1
+              WHERE id = ?`,
+        params: [displayName, nameKey(displayName), member.id],
+      },
+    ],
+    unchanged('members', member),
+  );
+  return toAdminMember({ ...row, display_name: displayName });
+}
+
+/** For a forgotten PIN and for a blocked profile. */
+export async function resetMemberPin(
+  services: Services,
+  administrator: Administrator,
+  member: JudgedMember,
+): Promise<TemporaryPinResponse> {
+  const { pin, ...credential } = await drawTemporaryPin(services.peppered, member.id);
+  await administer(
+    services,
+    administrator,
+    { type: 'member_pin_reset', memberId: member.id, familyId: member.familyId },
+    replacePin(member.id, credential),
+    unchanged('members', member),
+  );
+  return { temporaryPin: pin };
+}
+
+/** What the answer says of the Member, as `authorise` judged them. */
+async function readJudged(store: Store, { id, version }: Judged): Promise<MemberRow> {
+  const [row] = await store.query<MemberRow>(
+    'SELECT id, display_name, avatar_id, role FROM members WHERE id = ? AND version = ?',
+    [id, version],
+  );
+  if (!row) throw new RetryableStoreError('The Member changed after it was judged');
+  return row;
 }
 
 /**

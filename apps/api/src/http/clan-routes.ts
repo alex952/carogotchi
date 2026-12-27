@@ -19,6 +19,7 @@ import {
   setRoleRequestSchema,
 } from '@caromagotchi/contracts/clan';
 import {
+  addMember,
   annulFamilyCode,
   closeFamilySessions,
   createFamily,
@@ -28,6 +29,8 @@ import {
   listFamilies,
   listFamilyMembers,
   renameClan,
+  renameMember,
+  resetMemberPin,
   setMemberRole,
 } from '../features/clan/administration';
 import {
@@ -270,7 +273,10 @@ export const clanRoutes: readonly Route[] = [
     action: 'familyMembers.add',
     schema: addMemberRequestSchema,
     loadResource: loadFamily,
-    handler: notImplemented,
+    handler: async (call) => ({
+      status: 201,
+      body: await addMember(call, memberOf(call.actor), familyOf(call.resource), call.input),
+    }),
   }),
   route({
     method: 'POST',
@@ -278,7 +284,9 @@ export const clanRoutes: readonly Route[] = [
     action: 'member.rename',
     schema: renameMemberRequestSchema,
     loadResource: loadActiveMember,
-    handler: notImplemented,
+    handler: async (call) => ({
+      body: await renameMember(call, memberOf(call.actor), targetOf(call.resource), call.input),
+    }),
   }),
   route({
     method: 'POST',
@@ -286,7 +294,9 @@ export const clanRoutes: readonly Route[] = [
     action: 'member.resetPin',
     schema: emptySchema,
     loadResource: loadActiveMember,
-    handler: notImplemented,
+    handler: async (call) => ({
+      body: await resetMemberPin(call, memberOf(call.actor), targetOf(call.resource)),
+    }),
   }),
   route({
     method: 'POST',

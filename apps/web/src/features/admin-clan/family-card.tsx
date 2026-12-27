@@ -1,46 +1,34 @@
-import type { AdminFamily, AdminMember, Role } from '@caromagotchi/contracts/clan';
-import type { ComponentChildren } from 'preact';
-import { useEffect, useId, useState } from 'preact/hooks';
-import { Avatar } from '../../app/avatar';
+import type { Me } from '@caromagotchi/contracts/auth';
+import type { AdminFamily, AdminMember } from '@caromagotchi/contracts/clan';
+import { useId, useState } from 'preact/hooks';
 import { Button } from '../../app/button';
-import { listFamilyMembers } from './admin-clan-api';
-import { useListing } from './use-listing';
-
-/** The names of the product documents («Shared nouns and seams» of the PRD). */
-const ROLE_NAMES: Record<Role, string> = {
-  member: 'Miembro',
-  family_admin: 'Administrador de Familia',
-  clan_admin: 'Administrador del Clan',
-};
+import { Notice } from '../../app/notice';
+import { FamilyMembers } from '../admin-family/family-members';
+import type { Administration } from '../admin-family/use-administration';
 
 interface FamilyCardProps {
+  readonly me: Me;
   readonly family: AdminFamily;
-  /** Another value reads the Members again. */
-  readonly round: number;
-  readonly busy: boolean;
-  /** About the last action on this Family. */
-  readonly message: ComponentChildren;
+  /** Messages about this Family go to the place with its id. */
+  readonly administration: Administration;
   readonly onIssue: () => void;
   readonly onAnnul: () => void;
   readonly onCloseSessions: () => void;
   readonly onRole: (member: AdminMember) => void;
-  /** The Members cannot be read, for a reason that is not of this card. */
-  readonly onRefused: (error: unknown) => void;
 }
 
 export function FamilyCard({
+  me,
   family,
-  round,
-  busy,
-  message,
+  administration,
   onIssue,
   onAnnul,
   onCloseSessions,
   onRole,
-  onRefused,
 }: FamilyCardProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
+  const { busy, messageAt, retryAt, mustSee } = administration;
   return (
     <li class="card stack">
       <h2 id={id}>
@@ -67,56 +55,20 @@ export function FamilyCard({
           Cerrar sesiones
         </Button>
       </div>
-      {message}
+      <Notice reveal={mustSee(family.id) && 'message'}>{messageAt(family.id)}</Notice>
+      {retryAt(family.id)}
       {open && (
-        <MemberList
+        <FamilyMembers
+          me={me}
           familyId={family.id}
-          round={round}
-          busy={busy}
-          onRole={onRole}
-          onRefused={onRefused}
+          administration={administration}
+          aside={(member, describedBy) => (
+            <Button disabled={busy} describedBy={describedBy} onClick={() => onRole(member)}>
+              {member.role === 'member' ? 'Hacer administrador' : 'Quitar administrador'}
+            </Button>
+          )}
         />
       )}
     </li>
-  );
-}
-
-interface MemberListProps extends Pick<FamilyCardProps, 'round' | 'busy' | 'onRole' | 'onRefused'> {
-  readonly familyId: string;
-}
-
-function MemberList({ familyId, round, busy, onRole, onRefused }: MemberListProps) {
-  const { items: members, read, status } = useListing(() => listFamilyMembers(familyId), onRefused);
-  const id = useId();
-
-  // Not when the functions change, which is on every render.
-  useEffect(read, [familyId, round]);
-
-  return (
-    <>
-      {status}
-      <ul class="list">
-        {members?.map((member) => (
-          <li key={member.id} class="row">
-            <Avatar id={member.avatarId} />
-            <div id={`${id}-${member.id}`} class="member">
-              <p class="title">
-                <bdi>{member.displayName}</bdi>
-              </p>
-              <p>{ROLE_NAMES[member.role]}</p>
-            </div>
-            {member.role !== 'clan_admin' && (
-              <Button
-                disabled={busy}
-                describedBy={`${id}-${member.id}`}
-                onClick={() => onRole(member)}
-              >
-                {member.role === 'member' ? 'Hacer administrador' : 'Quitar administrador'}
-              </Button>
-            )}
-          </li>
-        ))}
-      </ul>
-    </>
   );
 }
