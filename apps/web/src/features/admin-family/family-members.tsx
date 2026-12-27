@@ -14,6 +14,7 @@ import { Button } from '../../app/button';
 import { NameForm } from '../../app/name-form';
 import { Notice } from '../../app/notice';
 import { ProfileForm } from '../../app/profile-form';
+import { FOCUS_HOME } from '../../app/use-kept-focus';
 import { listFamilyMembers } from '../admin-clan/admin-clan-api';
 import { useListing } from '../admin-clan/use-listing';
 import { listCarogotchisOf } from '../home/home-api';
@@ -245,7 +246,9 @@ function TheirPets({ member, familyId, heading: Heading, administration, onGone 
 
   return (
     <div class="card stack pets">
-      <Heading class="title">Sus Carogotchis</Heading>
+      <Heading class="title" tabIndex={-1} {...FOCUS_HOME}>
+        Sus Carogotchis
+      </Heading>
       <Notice compact reveal={mustSee(here) && 'message'} onRevealed={keepInView}>
         {messageAt(here)}
       </Notice>

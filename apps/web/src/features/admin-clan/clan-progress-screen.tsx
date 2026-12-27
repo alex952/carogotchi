@@ -5,6 +5,7 @@ import { BackRow, Button } from '../../app/button';
 import { FailureToast, Notice, RetryButton, WarningCard } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
+import { FOCUS_HOME } from '../../app/use-kept-focus';
 import { readMetrics } from './admin-clan-api';
 
 interface ClanProgressScreenProps {
@@ -45,7 +46,7 @@ export function ClanProgressScreen({ onBack, onForbidden, onClosed }: ClanProgre
   return (
     <Screen title="Cómo va el clan" before={<BackRow onClick={onBack} />}>
       {/* Always on the page, so that a screen reader says each new week. */}
-      <div role="status">
+      <div role="status" tabIndex={-1} {...FOCUS_HOME}>
         {closed && <h2 class="title">Semana {closed.week}</h2>}
         {shown && !closed && <p>Aún no hay semanas cerradas</p>}
       </div>

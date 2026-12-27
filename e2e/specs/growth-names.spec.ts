@@ -50,6 +50,7 @@ import {
   expectUncut,
   headingOne,
   meButton,
+  expectFocusOn,
   sidewaysScroll,
 } from '../support/families';
 import {
@@ -873,3 +874,25 @@ test.describe('320 px and text at 200 %', () => {
     });
   }
 });
+  for (const [how, member] of [
+    ['with a list', KID],
+    ['without any', NEWCOMER],
+  ] as const) {
+    test(`E02-REQ-108: ${how}, after «Reintentar» the focus is on «Sus Carogotchis»`, async ({
+      page,
+    }) => {
+      kidsPets();
+      await atMyFamily(page);
+      await page.route(`**${PETS}`, (route) => route.abort(), { times: 1 });
+      const card = await openCard(page, member);
+      const again = button(card, LABELS.retry);
+      await expect(again).toBeVisible();
+
+      await again.focus();
+      await page.keyboard.press('Enter');
+
+      await expect(card.getByText(member === KID ? PET : LABELS.noPetYet)).toBeVisible();
+      await expectFocusOn(page, LABELS.theirPets);
+    });
+  }
+
