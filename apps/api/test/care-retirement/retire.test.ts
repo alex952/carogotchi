@@ -1,5 +1,7 @@
 /** What the batch of `member.retire` saves of the Carogotchis. */
+
 import { beforeEach, describe, expect, it } from 'vitest';
+import { stored } from '../support/adoption';
 import { factLines, idsOf, NEGLECT } from '../support/care';
 import { facts, seedBaby, seedCarogotchi, seedReadyEgg } from '../support/carogotchis';
 import { TEST_NOW } from '../support/clock';
@@ -7,7 +9,7 @@ import { resetDatabase } from '../support/database';
 import { rows } from '../support/inspect';
 import { retireMember } from '../support/retirement';
 import { clanDay } from '../support/seams';
-import { MINUTE, setUp, stats, stored } from './setup';
+import { MINUTE, setUp, stats } from './setup';
 
 beforeEach(resetDatabase);
 

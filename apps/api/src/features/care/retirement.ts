@@ -4,8 +4,14 @@
  */
 import { type CareState, rebase, type Transition } from '@caromagotchi/rules/care';
 import type { Batch, Store } from '../../store/store';
-import { advanceTo, type Carogotchi, listAllCarogotchis, updateCarogotchi } from './carogotchis';
-import { type Owner, transitionFact } from './transition-facts';
+import {
+  advanceTo,
+  type Carogotchi,
+  listAllCarogotchis,
+  updateCarogotchi,
+  versionOf,
+} from './carogotchis';
+import { type Owner, transitionFacts } from './transition-facts';
 
 type CareBatch = Required<Batch>;
 
@@ -53,17 +59,12 @@ function savingAll(
 ): CareBatch {
   const changed = carogotchis.map((before) => ({ before, ...change(before) }));
   return {
-    guards: changed.map(({ before: { id, version } }) => ({
-      name: 'versionIs',
-      table: 'carogotchis',
-      id,
-      version,
-    })),
+    guards: changed.map(({ before }) => versionOf(before)),
     statements: changed.map(({ before, state }) =>
       updateCarogotchi({ ...before, state, version: before.version + 1 }),
     ),
     facts: changed.flatMap(({ before, transitions }) =>
-      transitions.map((transition) => transitionFact(transition, before, owner, recordedAt)),
+      transitionFacts(transitions, before, owner, recordedAt),
     ),
   };
 }

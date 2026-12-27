@@ -1,7 +1,7 @@
 /** The limit of the day of who acts, and what the requests of story 2.4 leave in the log. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { withoutSecurityRecord } from '../support/admin';
-import { expectStateChanged, success, usageOf } from '../support/adoption';
+import { everything, expectStateChanged, success, usageOf } from '../support/adoption';
 import {
   DAILY_MAX,
   evolve,
@@ -18,7 +18,7 @@ import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
 import { seedRoles } from '../support/families';
 import { LOG_KEYS } from '../support/seams';
-import { everything, phoneFor, type Roles } from './setup';
+import { phoneFor, type Roles } from './setup';
 
 let world: Roles;
 

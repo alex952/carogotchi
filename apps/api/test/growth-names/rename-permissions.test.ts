@@ -1,13 +1,15 @@
 /** Who may rename whose Carogotchi, and in which order a request is refused (story 2.4). */
+
 import { beforeEach, describe, expect, it } from 'vitest';
 import { answerOf } from '../support/admin';
+import { everything } from '../support/adoption';
 import { newBrowser } from '../support/browser';
 import { renamePet, seedBaby, seedCarogotchi } from '../support/carogotchis';
 import { resetDatabase } from '../support/database';
 import { seedRoles, signInAs } from '../support/families';
 import { seedMember } from '../support/seed';
 import { AN_UNKNOWN_ID } from '../support/world';
-import { everything, phoneFor, type Roles, type Who } from './setup';
+import { phoneFor, type Roles, type Who } from './setup';
 
 let world: Roles;
 

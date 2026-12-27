@@ -1,6 +1,8 @@
 /** A refused reactivation leaves the Carogotchis as they were, and no name leaves the tables. */
+
 import { temporaryPinResponseSchema } from '@caromagotchi/contracts/clan';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stored } from '../support/adoption';
 import { facts, seedBaby } from '../support/carogotchis';
 import { TEST_NOW } from '../support/clock';
 import { captureConsole } from '../support/console';
@@ -12,7 +14,7 @@ import { reactivateMember, retireMember } from '../support/retirement';
 import { LOG_KEYS } from '../support/seams';
 import { seedMember } from '../support/seed';
 import { expectOk } from '../support/world';
-import { AWAY, MINUTE, setUp, stored } from './setup';
+import { AWAY, MINUTE, setUp } from './setup';
 
 beforeEach(resetDatabase);
 afterEach(() => vi.restoreAllMocks());

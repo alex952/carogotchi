@@ -66,12 +66,10 @@ export function sicknessFigures(
   week: Week,
 ): MetricsWeek['counters']['okr2LongSick'] {
   const retirementsOf = new Map(active.map(({ id, retirements }) => [id, retirements]));
-  const changesOf = new Map<string, HealthChange[]>();
-  for (const change of new Map(changes.map((one) => [one.id, one])).values()) {
-    const before = changesOf.get(change.carogotchiId);
-    if (before) before.push(change);
-    else changesOf.set(change.carogotchiId, [change]);
-  }
+  const changesOf = Map.groupBy(
+    new Map(changes.map((one) => [one.id, one])).values(),
+    ({ carogotchiId }) => carogotchiId,
+  );
   const count = carogotchis.filter(({ id, ownerId }) =>
     hasLongSickness(changesOf.get(id) ?? [], retirementsOf.get(ownerId) ?? [], week),
   ).length;

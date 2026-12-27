@@ -10,7 +10,15 @@ export interface Owner {
   readonly familyId: string;
 }
 
-export function transitionFact(
+/** One for each of them, in their order. */
+export const transitionFacts = (
+  transitions: readonly Transition[],
+  carogotchi: Carogotchi,
+  owner: Owner,
+  now: number,
+): NewFact[] => transitions.map((transition) => transitionFact(transition, carogotchi, owner, now));
+
+function transitionFact(
   transition: Transition,
   { id: carogotchiId }: Carogotchi,
   owner: Owner,

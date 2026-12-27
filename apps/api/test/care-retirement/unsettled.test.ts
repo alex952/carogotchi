@@ -1,6 +1,8 @@
 /** A Carogotchi that cannot be read or advanced never keeps its owner from being retired. */
+
 import { temporaryPinResponseSchema } from '@caromagotchi/contracts/clan';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { everything, stored } from '../support/adoption';
 import { facts, seedBaby } from '../support/carogotchis';
 import { TEST_NOW } from '../support/clock';
 import { captureConsole } from '../support/console';
@@ -11,7 +13,7 @@ import { rowById, rows, update } from '../support/inspect';
 import { reactivateMember, retireMember } from '../support/retirement';
 import { LOG_KEYS, RetryableStoreError } from '../support/seams';
 import { expectOk } from '../support/world';
-import { AWAY, everything, MINUTE, overtaken, setUp, stored } from './setup';
+import { AWAY, MINUTE, overtaken, setUp } from './setup';
 
 beforeEach(resetDatabase);
 afterEach(() => vi.restoreAllMocks());

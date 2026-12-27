@@ -10,7 +10,7 @@ import type { AppOptions } from './app';
 import { type Browser, newBrowser } from './browser';
 import { facts, listMine } from './carogotchis';
 import { expectEnvelope } from './envelope';
-import { rows } from './inspect';
+import { rowById, rows } from './inspect';
 import { expectOk, seedWorld, withSession } from './world';
 
 /** A new world and a phone on which the kid of the first Family is signed in. */
@@ -54,6 +54,19 @@ export async function gameRows() {
     receipts: await rows('command_receipts'),
     usage: await rows('daily_usage'),
   };
+}
+
+/** The same and the security record: all that a command of the game may write. */
+export const everything = async () => ({
+  ...(await gameRows()),
+  events: await rows('security_events'),
+});
+
+/** The row of a Carogotchi. */
+export async function stored(id: string) {
+  const row = await rowById('carogotchis', id);
+  if (!row) throw new Error('the Carogotchi is gone');
+  return row;
 }
 
 export const usageOf = async (memberId: string) =>
