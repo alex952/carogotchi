@@ -83,7 +83,9 @@ function Figures({ okr1, okr2, counters }: MetricsWeek) {
           </span>
         </p>
         <p class="figure">
-          <span>Cuidan 3 días o más:</span>{' '}
+          <span>
+            Cuidan <b>3</b> días o más:
+          </span>{' '}
           <span class="figure-count">
             {okr2.constantMembers} de {okr2.members}
           </span>

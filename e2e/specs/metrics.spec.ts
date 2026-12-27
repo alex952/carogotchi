@@ -53,7 +53,7 @@ import {
   top,
   weekHeading,
 } from '../support/metrics';
-import { comeBackToTheApp, expectInSight, expectLegibleFigures } from '../support/pin-session';
+import { comeBackToTheApp, expectInSight, expectNumericFigures } from '../support/pin-session';
 import { retiredToggle } from '../support/retirement';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
@@ -198,7 +198,8 @@ test('E02-REQ-132: one card with the two figures, large and legible, and no date
     await expect(shown).toHaveCSS('font-size', '24px');
   }
   await expect(families).toHaveCSS('font-size', '16px');
-  await expectLegibleFigures(page);
+  // Also the «3» of the label, and that of the title in the face for figures.
+  await expectNumericFigures(page);
   for (const warning of WARNINGS) await expect(page.getByText(warning)).toHaveCount(0);
   const shown = await page.locator('body').innerText();
   expect(shown).not.toMatch(/%|2001|enero/);

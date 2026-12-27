@@ -12,6 +12,7 @@ import {
   seedFact,
   startOf,
 } from '../support/metrics';
+import { seedMember } from '../support/seed';
 
 beforeEach(resetDatabase);
 
@@ -52,6 +53,15 @@ describe.each(AROUND)('week %i, at or beside a clock change', (week) => {
       okr2: { constantMembers: 1, members: 3 },
     });
     expect(new Date(`${found.firstDay}T00:00:00Z`).getUTCDay(), 'a Monday').toBe(1);
+  });
+
+  it('E02-REQ-123, E02-REQ-125: has the Members created up to its last instant', async () => {
+    const world = await clanOf(1);
+    const family = world.families[0]?.id as string;
+    await seedMember(family, { name: 'Vera', createdAt: endOf(week) - 1 });
+    await seedMember(family, { name: 'Lalo', createdAt: endOf(week) });
+
+    expect((await readWeek(world, week)).okr2.members).toBe(2);
   });
 
   it('E02-REQ-123, E02-REQ-124: closes at the first instant of the next Monday and not before', async () => {
