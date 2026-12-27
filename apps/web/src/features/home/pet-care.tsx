@@ -1,4 +1,5 @@
 import type { CareAction, CarogotchiView } from '@caromagotchi/contracts/carogotchi';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { Button } from '../../app/button';
 import { PixelArt } from '../../app/pixel-art';
@@ -53,10 +54,12 @@ interface PetCareProps {
   /** A meter has been touched. */
   readonly onMeter: () => void;
   readonly onKey: (action: CareAction) => void;
+  /** Between the meters and the keys. */
+  readonly children?: ComponentChildren;
 }
 
 /** The four meters and the five care keys. */
-export function PetCare({ pet, needed, sending, onMeter, onKey }: PetCareProps) {
+export function PetCare({ pet, needed, sending, onMeter, onKey, children }: PetCareProps) {
   /** The key that a meter points at. A new object each touch, so that the time starts again. */
   const [pointed, setPointed] = useState<{ readonly action: CareAction }>();
   useEffect(() => {
@@ -118,6 +121,7 @@ export function PetCare({ pet, needed, sending, onMeter, onKey }: PetCareProps) 
           );
         })}
       </div>
+      {children}
       <div class="keys keys-care">
         {keys.map((action) => {
           const isNeeded = needed.includes(action);

@@ -230,6 +230,20 @@ main:focus {
   min-width: 0;
 }
 
+/* The name of the Carogotchi in the header: it moves to its own line before a word breaks. */
+.button-name {
+  flex: 1 1 6rem;
+  justify-content: flex-start;
+  min-width: auto;
+  max-width: 100%;
+  padding-inline: 8px;
+  text-align: start;
+}
+
+.button-name > .title {
+  min-width: 0;
+}
+
 .button-key {
   font: var(--type-number);
 }
@@ -393,6 +407,16 @@ main:focus {
   margin-top: 1rem;
 }
 
+/* `sheet`: its title and «Cerrar». */
+.dialog > .row:first-child {
+  justify-content: space-between;
+  margin: 0 0 0.75rem;
+}
+
+.dialog .field {
+  min-height: var(--touch-min);
+}
+
 .card {
   padding: 0.5rem 0.75rem;
   border: 2px solid var(--ink);
@@ -454,9 +478,19 @@ html:has(.band) {
 }
 
 /* Out of the flow, so that it leaves no gap either. */
-.notice-compact:empty {
+.notice-compact:empty,
+.pets > :empty {
   position: absolute;
   min-height: 0;
+}
+
+/* «Sus Carogotchis». With large text its heading grows only as far as its longest word fits. */
+.pets {
+  padding-inline: 8px;
+}
+
+.pets .title {
+  font-size: min(1.625rem, 14vw);
 }
 
 .notice:has(~ .pin-dock) {
