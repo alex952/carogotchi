@@ -24,6 +24,8 @@ import { useListing } from './use-listing';
 interface AdminClanScreenProps extends AdministrationProps {
   /** The Clan has another name: every screen of the session shows the new one. */
   readonly onUpdated: (me: Me) => void;
+  /** To «Cómo va el clan». */
+  readonly onProgress: () => void;
 }
 
 const OWN_CODE_ANNULLED = 'Es tu familia. Saca un código nuevo antes de salir.';
@@ -32,7 +34,7 @@ const OWN_CODE_REPLACED =
 const OWN_SESSIONS = 'Es tu familia. Tú también saldrás.';
 
 export function AdminClanScreen(props: AdminClanScreenProps) {
-  const { me, onBack, onUpdated } = props;
+  const { me, onBack, onUpdated, onProgress } = props;
   const [renaming, setRenaming] = useState(false);
   const [creating, setCreating] = useState(false);
   const [showingRetired, setShowingRetired] = useState(false);
@@ -254,6 +256,9 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
           onReactivated={(familyId) => setReactivatedIn((before) => [...before, familyId])}
         />
       )}
+      <Button disabled={held} onClick={onProgress}>
+        Cómo va el clan
+      </Button>
       {listing.status}
       <ul class="list">
         {!listing.items && !listing.failed && <li class="skeleton" aria-hidden="true" />}
