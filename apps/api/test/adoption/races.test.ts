@@ -30,6 +30,7 @@ import { testEnv } from '../support/env';
 import { expectEnvelope } from '../support/envelope';
 import { signInAs } from '../support/families';
 import { rowById, rows, update } from '../support/inspect';
+import { retiredByAdmin } from '../support/retirement';
 import { hookedStore } from '../support/store-hooks';
 
 beforeEach(resetDatabase);
@@ -378,17 +379,11 @@ describe('against administration and retirement', () => {
   it.each(['adopt', 'warm', 'hatch'] as const)(
     'E02-REQ-47: «%s» against the retirement of its owner saves nothing',
     async (name) => {
-      const { during, kid: member } = await kid();
+      const { during, world, kid: member } = await kid();
       const send = await prepare(name, member.id);
       let before: unknown;
       const slow = during(async () => {
-        await update('members', member.id, {
-          status: 'retired',
-          pin_salt: null,
-          pin_hmac: null,
-          version: member.version + 1,
-        });
-        await testEnv.DB.prepare('DELETE FROM sessions WHERE member_id = ?').bind(member.id).run();
+        await retiredByAdmin(world, member.id);
         before = await gameRows();
       });
 

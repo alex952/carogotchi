@@ -19,6 +19,7 @@ import {
 import { TEST_NOW } from '../../../test/support/clock';
 import { resetDatabase } from '../../../test/support/database';
 import { rows, snapshotExceptRenewal } from '../../../test/support/inspect';
+import { retiredByAdmin } from '../../../test/support/retirement';
 import { hookedStore } from '../../../test/support/store-hooks';
 import { signedIn } from '../../../test/support/world';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
@@ -260,16 +261,7 @@ describe('two commands of their own', () => {
     const { world, phone } = await signedIn();
     const pet = await readyFor(name, world.kid.id);
     const pets = await rows('carogotchis');
-    const { store } = hookedStore({
-      before: () =>
-        env.DB.batch([
-          env.DB.prepare('DELETE FROM sessions'),
-          env.DB.prepare(
-            `UPDATE members SET status = 'retired', pin_salt = NULL, pin_hmac = NULL,
-               version = version + 1 WHERE id = ?`,
-          ).bind(world.kid.id),
-        ]),
-    });
+    const { store } = hookedStore({ before: () => retiredByAdmin(world, world.kid.id) });
 
     const response = await send(phoneOn(phone, { store }), pet.id);
 

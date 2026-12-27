@@ -26,7 +26,7 @@ The contract commit has the migrations, the schemas, the policy, the store (guar
 
 New API tests go in `apps/api/test/adoption/`, which Vitest already includes, and the browser tests in `e2e/specs/adoption.spec.ts`. `resetDatabase`, `removeFamily` and `removeProfiles` already empty the new tables. They are the only ones that take the triggers of `activity` away, and they put them back in the same command.
 
-`seedCarogotchi` writes no grant: with `canAdopt` in play, add `seedAdoptionGrant`. `member_retirements` (migration 0004, of E01 story 1.3) is only emptied here; its seeds come with that story.
+`seedCarogotchi` writes no grant: with `canAdopt` in play, add `seedAdoptionGrant`. To retire an owner, `retiredByAdmin(world, memberId)` from `../support/retirement` sends the real command of E01 story 1.3.
 
 ## Routes
 
@@ -98,7 +98,7 @@ With `hookedStore`, and the real store for two requests at once:
 | 1                 | Another `warm`                                   | Both count, two facts; with one segment left, the loser reads `not_needed`                                                  |
 | 2                 | The same `commandId`, delivered twice            | One effect and two equal answers, for `adopt`, `warm` and `hatch`, also if the twin is saved after the look for the receipt |
 | 4                 | Another adoption with its own `commandId`        | One egg, one grant, two facts; the loser reads `already_adopted`                                                            |
-| 5                 | The owner is retired                             | `unauthenticated` and nothing saved. Until 1.3 is here, by SQL: status, PIN and sessions                                    |
+| 5                 | The owner is retired                             | `unauthenticated` and nothing saved, against the real `member.retire`                                                       |
 | 6, 14             | Another `hatch`, or a `warm` before a `hatch`    | `not_egg` for the second birth; the `hatch` that follows a `warm` is applied                                                |
 | 12                | A fact with an id already taken                  | `conflict` after 3 attempts and nothing saved                                                                               |
 | 16                | A command of an administrator on the same Member | Both are applied                                                                                                            |
