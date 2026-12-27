@@ -19,11 +19,9 @@ import {
   evolve as evolveBaby,
   hatch as hatchEgg,
   newEgg,
-  type Transition,
-  transitionId,
 } from '@caromagotchi/rules/care';
 import { type ReceiptKey, receiptStatement } from '../../store/receipts';
-import { type Batch, type NewFact, RetryableStoreError, type Store } from '../../store/store';
+import { type Batch, RetryableStoreError, type Store } from '../../store/store';
 import { newFact } from '../activity/facts';
 import { ApiError } from '../api-error';
 import type { AccessTokens } from '../clan/access';
@@ -36,23 +34,18 @@ import {
   type Carogotchi,
   findCarogotchi,
   insertCarogotchi,
-  listCarogotchis,
+  listVisibleCarogotchis,
   renameStatement,
   updateCarogotchi,
   viewForOwner,
   viewOf,
 } from './carogotchis';
+import { type Owner, transitionFact } from './transition-facts';
 
 interface Services {
   readonly store: Store;
   readonly now: number;
   readonly receipt?: ReceiptKey;
-}
-
-/** The Member whose Carogotchi it is: except for `rename`, always the one who acts. */
-export interface Owner {
-  readonly memberId: string;
-  readonly familyId: string;
 }
 
 /** The Carogotchi that `authorise` judged. */
@@ -64,7 +57,7 @@ export interface JudgedCarogotchi {
 export async function listMine({ store, now }: Services, memberId: string): Promise<MyCarogotchis> {
   const [adopted, carogotchis] = await Promise.all([
     hasAdopted(store, memberId),
-    listCarogotchis(store, memberId),
+    listVisibleCarogotchis(store, memberId),
   ]);
   return {
     serverNow: now,
@@ -309,31 +302,3 @@ const factsOf = ({ id, state }: Carogotchi, owner: Owner, now: number) => ({
   occurredAt: Math.max(now, state.lastUpdatedAt),
   recordedAt: now,
 });
-
-function transitionFact(
-  transition: Transition,
-  { id: carogotchiId }: Carogotchi,
-  owner: Owner,
-  now: number,
-): NewFact {
-  const common = {
-    id: transitionId(carogotchiId, transition),
-    carogotchiId,
-    owner,
-    occurredAt: transition.occurredAt,
-    recordedAt: now,
-  };
-  switch (transition.type) {
-    case 'carogotchi.became_sad':
-      return newFact({ ...common, type: transition.type, payload: { stats: transition.stats } });
-    case 'carogotchi.became_sick':
-      return newFact({ ...common, type: transition.type, payload: {} });
-    case 'carogotchi.recovered':
-      return newFact({
-        ...common,
-        type: transition.type,
-        actor: owner,
-        payload: { by: transition.by },
-      });
-  }
-}
