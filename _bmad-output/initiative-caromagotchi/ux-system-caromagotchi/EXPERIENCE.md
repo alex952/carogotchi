@@ -20,6 +20,7 @@ Contrato de comportamiento compartido por las épicas. Lo visual está en [DESIG
 - Social asíncrono. El único texto entre Miembros son los nombres (INV-4).
 - Sin sonido ni vibración en el MVP. [ASSUMPTION: A-UX-3]
 - Posterior, solo con hueco reservado: instalación (E09: iconos, safe areas y pantalla completa) y presencia en directo (E10: esquina libre en cada avatar).
+- **E09 – instalación:** el juego se puede poner en la pantalla de inicio. Es opcional y discreto: una fila en «Yo» y, una sola vez por dispositivo, una tarjeta en Casa. Instalado se abre sin barras del navegador, con [icono propio](./DESIGN.md#instalación-e09) y respetando las safe areas. Jugar sigue pidiendo conexión (INV-10): sin ella solo se abre el armazón. No hay avisos push (D-E09-06).
 
 ## Information Architecture
 
@@ -33,6 +34,7 @@ flowchart TD
   H[Casa] --- M[Mochila] --- CL[Clan] --- MU[Muro] --- CD[Carodex]
   H --> MC[Mis Carogotchis]
   CL --> F[Familia] --> MI[Miembro] --> V[Visita]
+  CL -- Necesitan ayuda --> V
   MU --> V
   CD --> E[Ficha de especie]
   H --> Y[Yo] --> AD[Mi Familia / Clan, según rol]
@@ -42,18 +44,18 @@ flowchart TD
 
 | Superficie | Se llega desde | Contiene | Épica |
 |---|---|---|---|
-| Código de Familia | Primer uso, o código anulado | Un campo y «Entrar» | E01 |
+| Código de Familia | Primer uso, o código anulado | Un campo y «Entrar». **E09:** en la aplicación instalada y sin pase de dispositivo, debajo del campo, «¿No tienes el código? Pídelo a quien lleva el clan» | E01 |
 | Elegir perfil | Código válido; arranque en dispositivo conocido | Avatares y nombres de la Familia, «Soy nuevo» y «Otra familia» | E01 |
 | PIN | Perfil elegido; sesión caducada | Teclado propio de 4 dígitos | E01 |
-| **Casa** (pestaña 1, inicio) | PIN correcto | Tira de Mis Carogotchis, pantalla de la mascota, 4 medidores, 5 teclas. En E02: cabecera con el avatar «Yo» y el nombre del Carogotchi (tocarlo abre «Cambiar nombre»), sin tira y sin barra de pestañas | E02, E03 |
+| **Casa** (pestaña 1, inicio) | PIN correcto | Tira de Mis Carogotchis, pantalla de la mascota, 4 medidores, 5 teclas. En E02: cabecera con el avatar «Yo» y el nombre del Carogotchi (tocarlo abre «Cambiar nombre»), sin tira y sin barra de pestañas. E09: una sola vez, debajo de las teclas, la tarjeta «Pon el juego en tu pantalla» | E02, E03 |
 | Mis Carogotchis | Tira de Casa; «Todos» abre un sheet | Tira: los Carogotchis en casa (3 como mucho, Huevos incluidos), con miniatura e insignia; elegir cambia la mascota de Casa. Sheet: «En casa (2 de 3)», «Descansando» y «Huevos esperando», con «A descansar», «A casa» y «Traer a casa» | E05 |
-| **Mochila** (2) | Pestaña. Al comer, jugar o curar en Casa se abre la [hoja de cuidado](#component-patterns) con los Objetos útiles; regalar llega con E06 | «Yo», título «Mochila» y rejilla de Objetos con cantidad; tocar uno abre su ficha con «Usar». Vacía, «¡Juega y gana cosas!» y «Ir a Casa» | E04 |
-| **Clan** (3) | Pestaña | Franja «Necesitan ayuda», luego Familias → Miembros → sus Carogotchis | E06 |
-| Visita | Clan, Muro, ranking o resumen | Mascota ajena y sus Interacciones | E06, E07 |
+| **Mochila** (2) | Pestaña. Al comer, jugar o curar en Casa se abre la [hoja de cuidado](#component-patterns) con los Objetos útiles; regalar llega con E06 **E06:** la ficha gana «Regalar», que lleva a la Visita y no regala desde aquí | «Yo», título «Mochila» y rejilla de Objetos con cantidad; tocar uno abre su ficha con «Usar». Vacía, «¡Juega y gana cosas!» y «Ir a Casa» | E04 |
+| **Clan** (3) | Pestaña | Franja «Necesitan ayuda», luego Familias → Miembros → sus Carogotchis **E06:** es la tercera pestaña. Título con el nombre guardado del Clan y «Yo» en la cabecera. La Familia propia va primera y desplegada. Un Carogotchi ajeno abre la Visita y uno propio lleva a Casa ([Component Patterns](#component-patterns), «Clan») | E06 |
+| Visita | Clan, Muro, ranking o resumen. **E06:** solo desde Clan, en «Necesitan ayuda» o en las listas de Familias; los demás accesos llegan con E08 | Mascota ajena y sus Interacciones. **E06:** «Atrás», dueño, pantalla de la mascota, «Ayudar», «Regalo» y «Emote», sin teclas de cuidado y con la barra de pestañas | E06, E07 |
 | **Muro** (4) | Pestaña | Segmentos «Familia», «Clan» y «Ranking» | E08 |
 | **Carodex** (5) | Pestaña | Segmentos «Mío» y «Familia». «Mío»: «3 de 8», racha y 8 fichas; «Familia»: contador de la Familia y las 8 fichas con avatares. Tocar una descubierta abre la ficha de especie | E05 |
 | Mientras no estabas | Tras entrar, si hay novedades | Resumen de lo ocurrido | E06–E08 |
-| Yo | Avatar de la cabecera | Nombre y avatar (con «Guardar»), «Cambiar PIN», «Menos movimiento», «Administrar el clan» (solo Administrador del Clan) y «Salir» | E01 |
+| Yo | Avatar de la cabecera | Nombre y avatar (con «Guardar»), «Cambiar PIN», «Menos movimiento», «Administrar el clan» (solo Administrador del Clan) y «Salir». **E09:** antes de «Salir», «Poner en la pantalla de inicio», solo si se puede instalar; en iPhone y iPad abre la hoja «Ponlo en tu pantalla» | E01 |
 | Mi Familia | Yo, solo Administrador de Familia | Miembros: añadir, renombrar (también sus Carogotchis), restablecer PIN, retirar. Sin acciones de código. Desde E02, la ficha de un Miembro lista «Sus Carogotchis» | E01, E02 Desde E05, «Sus Carogotchis» enseña a los administradores solo los de casa |
 | Clan (administración) | Yo, solo Administrador del Clan | Nombre del Clan (cambiar), Familias (crear), códigos (emitir o sustituir, anular), cerrar las sesiones de una Familia, designar administradores, Miembros retirados (reactivar, historia 1.3). Desde E02, «Sus Carogotchis» al desplegar un Miembro y el botón «Cómo va el clan» | E01, E02 |
 | Cómo va el clan | Clan (administración), solo Administrador del Clan | Semana cerrada, «Anterior» y «Siguiente», dos cifras del clan y sus avisos | E02 |
@@ -67,10 +69,18 @@ flowchart TD
 - **E02 – cabecera de Casa:** a la izquierda el botón del avatar, llamado «Yo»; a su lado el nombre del Carogotchi, que es un botón. Con un Huevo se lee «Huevo» y, sin Carogotchi, el nombre del Miembro; ninguno de los dos se puede tocar. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-55 y UXQ-58).**
 - **Nombre del Clan:** donde una pantalla con sesión nombra al Clan (los títulos de «Clan», de Clan (administración) y del Muro del Clan) usa el nombre guardado, dado al arrancar el juego y que el Administrador del Clan puede cambiar; la aplicación no lleva ninguno propio. Las etiquetas «Clan» de pestaña y segmento y frases como «quien lleva el clan» no cambian. Los nombres de Clan y de Familia admiten hasta 24 caracteres y pasan a dos líneas si no caben, sin recortarse.
 - **Profundidad:** máximo tres niveles bajo una pestaña y un sheet o diálogo abierto a la vez. «Atrás» (botón visible y gesto del navegador) deshace un nivel y cierra primero el sheet.
+- **E06 – Clan y Visita:** «Clan» ocupa el tercer sitio de la barra: «Casa», «Mochila» y «Clan». Si E05 está construida, «Carodex» va al final. La Visita es un nivel bajo «Clan»; desplegar una Familia o un Miembro no es un nivel. «Atrás» vuelve a la lista como estaba, con lo desplegado y la posición.
 - **Puntos de ruptura:** < 600 px, una columna. 600–1023 px, consola centrada y un panel lateral (Mis Carogotchis y últimas entradas del Muro). ≥ 1024 px, dos paneles (izquierda Mis Carogotchis y Mochila; derecha Muro). Los paneles duplican accesos; nunca son el único camino. La barra de pestañas permanece en la consola. En móvil apaisado, pantalla a la izquierda y teclas a la derecha.
 - **Pasos de la entrada:** cada paso es una entrada del historial del navegador, sin datos (ni nombre, ni código ni PIN): atrás y adelante mueven un nivel. La elección obligada de un PIN no se puede saltar. Desde Casa, o tras recargar la página, atrás sale de la aplicación. Cada paso se abre arriba del todo, también al llegar con atrás o adelante, y abrir una pantalla no la desplaza hasta el elemento que recibe el foco; si la pantalla trae un mensaje, se ve el mensaje ([State Patterns](#state-patterns)).
 
+**E09:** «entrada-pin» no dibuja la línea de ayuda del código: manda este documento.
+
 Mockups: [entrada y PIN](./mockups/entrada-pin.html), [Casa](./mockups/casa.html), [Visita](./mockups/visita.html), [Carodex](./mockups/carodex.html), [Muro](./mockups/muro.html). Son ilustrativos: las especificaciones mandan.
+**E06:** el mockup «visita» dibuja cuadritos en cada botón de Ayuda: manda una sola fila «Ayudas de hoy» (D-E06-09).
+
+**E06:** el mockup pinta límites 3/3/3/1/1/3: mandan Ayuda 3 compartidas, Regalo 1 y Emote 5.
+
+**E06:** la tarjeta «Amistad» y el botón «Cita» del mockup son de E07; E06 no los dibuja.
 
 ## Voice and Tone
 
@@ -100,19 +110,19 @@ Tú, frases de 6 palabras como máximo, cálido y sin culpa. Sin género del jug
 | Cambiar nombre | Sheet «Cambiar nombre»: campo «Nombre» con el actual escrito, «Guardar» y «Cerrar». Al confirmar el servidor, se cierra y se lee «Guardado». Un nombre que no vale: «Ese nombre no vale», con el sheet abierto. Si falla: «No ha podido ser» y «Reintentar». Un Huevo no tiene nombre ni ofrece cambiarlo |
 | Sus Carogotchis | En la ficha de un Miembro (Mi Familia) y al desplegarlo (Clan (administración)): una fila por Carogotchi con su dibujo, su nombre o «Huevo» y «Cambiar nombre» salvo en el huevo. Sin ninguno: «Aún sin Carogotchi». Abre el mismo sheet. Cambiar uno ajeno pide el PIN reciente como en «Administración» («Escribe tu PIN para seguir») y después se guarda. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-55).** **E03:** el dibujo es el primer fotograma de `idle` (o del huevo) de su Especie a ×2 **E05:** un administrador solo ve los que el Miembro tiene en casa |
 | Cómo va el clan | Botón en Clan (administración). Título «Cómo va el clan», la semana («Semana 3») con «Anterior» y «Siguiente» y una tarjeta: «Familias activas: 3 de 4» y «Cuidan 3 días o más: 12 de 30». Se abre en la última semana cerrada; en la primera y en la última, el botón que no lleva a nada queda desactivado. Avisos, solo cuando toca: «Ojo: una sola persona mueve a muchas familias» y «Ojo: muchos llevan días malitos». Sin porcentajes ni nombres. Cargando, «Un momento…»; si falla, «No ha podido ser» y «Reintentar». **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-54).** |
-| Refresco | Casa vuelve a leer al recuperar el foco y cada 60 s mientras la pestaña está visible. Ese refresco nunca renueva la sesión. Una respuesta más antigua que lo que se ve (menor `version` o, con la misma, menor `serverNow`) se descarta. No mueve el foco ni muestra carga. Si falla por falta de red, sale la banda «No hay conexión» |
+| Refresco | Casa vuelve a leer al recuperar el foco y cada 60 s mientras la pestaña está visible. Ese refresco nunca renueva la sesión. Una respuesta más antigua que lo que se ve (menor `version` o, con la misma, menor `serverNow`) se descarta. No mueve el foco ni muestra carga. Si falla por falta de red, sale la banda «No hay conexión» **E06:** Clan y Visita hacen lo mismo, con `X-Refresh: auto`. Una lista de Clan más antigua que la que se ve (menor `serverNow`) se descarta; la Visita sigue la regla de Casa |
 | Lo que la web nunca hace | No predice medidores, estados ni disponibilidad; no muestra temporizadores, cuentas atrás ni «faltan X»; no anima ni celebra nada antes de que el servidor lo confirme |
 | Mis Carogotchis | Tira horizontal; la seleccionada con borde doble. Insignia de estado en cada una. El orden es estable: no se reordena por urgencia **E05:** va en Casa entre la cabecera y la escena, desde el primer Carogotchi, con solo los de casa (orden de llegada) y «Todos» al final, siempre a la vista. Miniatura ×2 ([anatomía](./DESIGN.md#components)), insignia y nombre o «Huevo». Sin elección hecha se muestra el primero; la elección se guarda en memoria y sobrevive al cambio de pestaña. Si el elegido pasa a descansar desde este dispositivo, Casa muestra el primero de casa. La web no tiene pantalla «Todos descansan»: siempre queda alguno en casa |
-| Mochila | Rejilla de iconos con cantidad. Tocar: «Usar» o «Regalar». Lo usado o regalado desaparece **E04:** un Objeto por casilla, solo los que tienen 1 o más, en el orden que da el servidor; cada uno es un botón con icono, nombre y [cantidad](./DESIGN.md#components). Tocarlo abre su ficha. Cada uso resta 1 y, a 0, la casilla desaparece. «Regalar» no se muestra hasta E06. Al abrir la pestaña se apaga el punto de regalo |
-| Ficha de un Objeto | Sheet titulado con el nombre del Objeto y «Cerrar»: su dibujo, «Tienes 3», para qué sirve ([Efecto de los Objetos](#efecto-de-los-objetos-e04)) y «Usar». Antes de preguntar, «Usar» comprueba en este orden: sin Carogotchi o con Huevo, «Todavía no puede usarlo»; acción no disponible, el motivo de «Teclas de cuidado». En los dos casos no se envía ni se gasta nada y la ficha sigue abierta |
+| Mochila | Rejilla de iconos con cantidad. Tocar: «Usar» o «Regalar». Lo usado o regalado desaparece **E04:** un Objeto por casilla, solo los que tienen 1 o más, en el orden que da el servidor; cada uno es un botón con icono, nombre y [cantidad](./DESIGN.md#components). Tocarlo abre su ficha. Cada uso resta 1 y, a 0, la casilla desaparece. «Regalar» no se muestra hasta E06. Al abrir la pestaña se apaga el punto de regalo **E06:** la ficha gana «Regalar» («Regalar un Objeto desde la Mochila») |
+| Ficha de un Objeto | Sheet titulado con el nombre del Objeto y «Cerrar»: su dibujo, «Tienes 3», para qué sirve ([Efecto de los Objetos](#efecto-de-los-objetos-e04)) y «Usar». Antes de preguntar, «Usar» comprueba en este orden: sin Carogotchi o con Huevo, «Todavía no puede usarlo»; acción no disponible, el motivo de «Teclas de cuidado». En los dos casos no se envía ni se gasta nada y la ficha sigue abierta **E06:** debajo de «Usar», «Regalar» (`button-secondary`) |
 | Usar desde la Mochila | Con la acción disponible, «Usar» sustituye la ficha por un diálogo con la pregunta de [la tabla](#efecto-de-los-objetos-e04), «Usar» y «No», este enfocado. «No», Esc y «Atrás» vuelven a la ficha. «Usar» queda hundido y «No» desactivado hasta la respuesta. Se aplica al Carogotchi mostrado en Casa. Al confirmar el servidor, se cierra, se sigue en la Mochila y un `toast` dice el resultado: «Ha comido», «Ha jugado» o «¡Ya está bien!» (D-E04-06) |
 | Hoja de cuidado | Al tocar «Comer», «Jugar» o «Curar» con la acción disponible y algún Objeto de ese tipo. Títulos: «¿Qué le das?», «¿Con qué jugáis?» y «¿Con qué lo curas?». Primera opción, siempre, la gratis: «Comida de casa», «Jugar sin nada» o «Cuidados de casa». Debajo, cada Objeto del tipo con su cantidad. Tocar una opción la envía y cierra la hoja, sin otra pregunta; la animación es la de la acción y empieza al confirmar el servidor. «Cerrar», Esc y «Atrás» no hacen nada más. Sin Objetos del tipo, o si la lista aún no se ha podido leer, la tecla actúa directamente como en E02. Con la acción no disponible no se abre: la tecla dice su motivo |
 | Ganar un Objeto | Solo tras confirmarlo el servidor: `toast` «¡Has ganado {Objeto con artículo}!», por ejemplo «¡Has ganado una pelota!». Con dos, dos `toast` seguidos, uno detrás de otro y sin solaparse, 3 s cada uno. Van después del resultado de la acción y, al nacer o crecer, después de su pantalla o saludo. La pestaña Mochila muestra el punto de regalo hasta que se abre; si ya está abierta, no se enciende y la lista se vuelve a leer. El punto vive en memoria del dispositivo (D-E04-07) |
-| Interacciones (Visita) | Ayuda (Dar comida, Limpiar, Animar), Regalo, Cita y Emote. Cada botón muestra los usos restantes como cuadritos; agotado, sigue visible con una luna y «Mañana» (INV-8). No existen teclas que cambien nada más (INV-7) |
-| Regalo | Elegir Objeto, confirmar. La comida y la medicina se aplican al Carogotchi visitado; los juguetes van a la Mochila de su dueño. La medicina solo se ofrece si está enfermo. [ASSUMPTION: A-UX-5] |
-| Cita | Elegir un Carogotchi propio (no huevo), confirmar, y ver a los dos en la misma pantalla con los corazones subiendo. Se resuelve al momento |
-| Emotes | Sheet con 6 iconos fijos: Hola, Corazón, ¡Ánimo!, Risa, ¡Bien! y Te echo de menos. Sin campo de texto. [ASSUMPTION: A-UX-6] |
-| Clan | «Necesitan ayuda» lista enfermos y tristes, primero enfermos. Cada Familia se despliega a sus Miembros y cada Miembro a sus Carogotchis. La propia Familia va primera |
+| Interacciones (Visita) | Ayuda (Dar comida, Limpiar, Animar), Regalo, Cita y Emote. Cada botón muestra los usos restantes como cuadritos; agotado, sigue visible con una luna y «Mañana» (INV-8). No existen teclas que cambien nada más (INV-7) **E06:** no hay «Cita» (E07). Las tres Ayudas comparten la fila «Ayudas de hoy»; «Regalo» y «Emote» llevan cada uno la suya, con el [contador de límite](./DESIGN.md#components) (cuadritos llenos = usos que quedan). Agotado, el botón se ve no disponible pero tocable, con la luna y «Mañana», y al tocarlo dice «Vuelve mañana»; la luna manda sobre cualquier otro motivo. Las visitas se anotan sin decir nada, también por encima de su tope; si anotarla falla, tampoco se dice nada |
+| Regalo | Elegir Objeto, confirmar. La comida y la medicina se aplican al Carogotchi visitado; los juguetes van a la Mochila de su dueño. La medicina solo se puede regalar a un enfermo: si no lo está, se ve desactivada y explica «Está sano». [ASSUMPTION: A-UX-5] **E06:** flujo en «Hoja «Elige un regalo»» y «Confirmar el Regalo». No hay Regalo a un Huevo. La comida necesita sitio en el medidor de Comida también estando malito. Un Regalo no se devuelve |
+| Cita | Elegir un Carogotchi propio (no huevo), confirmar, y ver a los dos en la misma pantalla con los corazones subiendo. Se resuelve al momento **E07:** E06 no dibuja este botón |
+| Emotes | Sheet con 6 iconos fijos: Hola, Corazón, ¡Ánimo!, Risa, ¡Bien! y Te echo de menos. Sin campo de texto. [ASSUMPTION: A-UX-6] **E06:** hoja «Envía un emote», seis botones con [icono](./DESIGN.md#visitar-y-ayudar-e06) y nombre. Un toque envía y cierra, sin pregunta; confirmado, `toast` «Emote enviado». No cambia nada del Carogotchi. Vale para Huevos y dormidos |
+| Clan | «Necesitan ayuda» lista enfermos y tristes, primero enfermos. Cada Familia se despliega a sus Miembros y cada Miembro a sus Carogotchis. La propia Familia va primera **E06:** «Franja «Necesitan ayuda»» y «Listas de Familias» |
 | Muro | Entradas: avatar, icono del hecho, sprite, frase corta y «Hoy», «Ayer» o día. Hechos: visita, Ayuda, Regalo, Cita, Emote, eclosión, evolución, huevo nuevo y ha enfermado. Tocar abre la Visita. Carga de 20 en 20 con «Ver más» |
 | Ranking | Todas las Familias con posición, nombre y barra; la propia resaltada. Sin rojos ni flechas de bajada. La fórmula es de E08 (OQ-10) |
 | Carodex | Descubierta: sprite, nombre, rareza. Por descubrir: silueta `ink` y «?»; las de amistad muestran corazones enlazados y «Nace de una amistad». En «Familia», avatares de quienes la tienen **E05:** se abre en «Mío». 8 [fichas](./DESIGN.md#components) en el orden del contenido, en los dos segmentos. «Mío»: «{n} de 8» y la línea de racha. «Familia»: el contador de la Familia, sin racha, y en cada ficha los avatares de los Miembros activos de mi Familia que la tienen, por nombre; una Especie que nadie tiene se ve por descubrir. No hay Carodex de otra Familia. Una Especie se descubre al nacer, no al recibir el huevo. Rareza en palabra: «Común», «Rara», «Muy rara» y «De amistad»; las de amistad por descubrir añaden «Nace de una amistad». Tocar una por descubrir no abre nada: `toast` «Aún no la has descubierto». El mockup no muestra la racha: manda este documento |
@@ -137,6 +147,20 @@ Tú, frases de 6 palabras como máximo, cálido y sin culpa. Sin género del jug
 | Línea de racha | Solo en «Mío», bajo el contador: «Días seguidos: {n}» y «Huevo nuevo a los {n}». El siguiente número es 3 hasta el primer Huevo por racha, que se gana una sola vez; después 7, 14, 21… Una racha cortada se ve como «Días seguidos: 0», sin más: nunca en rojo, sin aviso, sin lo que había antes y sin cuenta atrás |
 | Ficha de especie | Sheet titulado con el nombre de la Especie y «Cerrar»: huevo, cría y adulto, cada uno con «Huevo», «Cría» y «Adulto», la rareza y «Tienes {n}», que cuenta los nacidos de esa Especie, en casa o descansando. En «Familia» añade «Quién la tiene», con avatar y nombre de cada uno; si yo no la tengo, en lugar de «Tienes {n}» se lee «Aún no la has descubierto» |
 | «¡Nueva especie!» | Si la eclosión es de una Especie que no tenía, tras «Listo» y la animación se ve a pantalla completa «¡Nueva especie!», la cría, su nombre de Especie, la rareza, «Ver en el Carodex» y «¡Vale!». «Ver en el Carodex» abre «Mío» con esa ficha a la vista; «¡Vale!» y «Atrás» van a Casa. El `toast` «¡Hola, {nombre}!» y los de Objetos salen después |
+| Poner en la pantalla de inicio (E09) | Fila de «Yo», antes de «Salir». En Android y ordenador: el texto «Poner en la pantalla de inicio» y el botón «Instalar», que abre el diálogo del navegador; queda hundido hasta que la persona responde. En iPhone y iPad la fila entera es el botón «Poner en la pantalla de inicio» y abre la hoja de pasos. No se pinta si el navegador no admite instalar o el juego ya está instalado, salvo en Safari de iOS, donde no se puede saber y la fila sigue. No habla con el servidor: funciona también sin conexión y no se registra nada |
+| Hoja «Ponlo en tu pantalla» (E09) | Solo iPhone y iPad. Lista ordenada: «1. Toca Compartir (si no lo ves, toca antes “…”)», con el icono [`install-share`](./DESIGN.md#instalación-e09); «2. Elige “Añadir a pantalla de inicio”», con `install-add`; y «3. Toca “Añadir”». Debajo, «Mejor en tu propio móvil o tableta» y «Entendido». «Entendido», Esc y «Atrás» la cierran sin hacer nada más; no dice que ya esté instalado, porque la web no lo sabe |
+| Tarjeta para instalar (E09) | En Casa, debajo de las teclas y nunca encima de ellas: «Pon el juego en tu pantalla», «Ver cómo» y «Ahora no». Sale cuando el juego se ha abierto en dos días distintos en este dispositivo, se puede instalar y la tarjeta no se ha visto. «Ver cómo» hace lo mismo que «Yo» (diálogo del navegador o hoja de pasos); «Ahora no» la quita. No vuelve tras «Ver cómo», «Ahora no» o salir de Casa con la tarjeta a la vista; cerrar o recargar no cuenta como salir. Los días y la marca viven solo en el dispositivo |
+| Después de instalar (E09) | Con la señal del navegador de que ya está instalado, `toast` «¡Listo! Ya está en tu pantalla», en la pantalla que esté a la vista (Yo o Casa), y desaparecen la fila y la tarjeta. En iPhone y iPad no hay señal ni `toast`: el icono aparece en la pantalla de inicio y, al abrirlo, se entra otra vez con el Código de Familia, el perfil y el PIN |
+| Actualización al volver (E09) | Sin aviso, botón ni número de versión. La web busca una versión nueva cada vez que la página vuelve a verse y se recarga sola la siguiente vez que vuelve a verse estando en Casa, sin ninguna acción ni entrada con PIN en curso. Nunca a mitad de un comando |
+| Franja «Necesitan ayuda» (E06) | Encabezado «Necesitan ayuda» y una lista de 20 como mucho, en el orden del servidor: primero los enfermos y, en cada grupo, por nombre del Carogotchi. Solo Carogotchis de otros Miembros, de cualquier Familia. Cada [tarjeta](./DESIGN.md#components) es un botón: miniatura ×2 con la insignia de enfermo o de triste (aunque esté dormido), nombre y «de {dueño}». Tocarla abre la Visita. Vacía, «¡Todos están bien!» sin botón |
+| Listas de Familias (E06) | Debajo de la franja, encabezado «Familias»: la propia primero y desplegada; las demás por nombre y plegadas. Tocar una Familia enseña sus Miembros (avatar y nombre), por nombre; tocar un Miembro, sus Carogotchis de casa. Los Miembros empiezan plegados. Lo desplegado se guarda en memoria. Cada Carogotchi: miniatura ×2, insignia y nombre o «Huevo». Ajeno: abre la Visita. Propio: va a Casa con él elegido. Una Familia sin mascotas enseña sus avatares y «Aún sin Carogotchi»; un Miembro sin ninguno, en una Familia que sí tiene, lo mismo al desplegarlo |
+| Cabecera y escena de la Visita (E06) | «Atrás», avatar del dueño, nombre del Carogotchi (o «Huevo») en `title` y «de {dueño} – {Familia}». Debajo, `pet-screen` con la escena de su estado, como en Casa, dentro de la carcasa. Sin medidores ni teclas de cuidado (INV-7). Tocar la mascota hace lo mismo que en Casa: no llama al servidor ni cambia nada |
+| Sección «Ayudar» (E06) | Encabezado «Ayudar», fila «Ayudas de hoy» con 3 cuadritos y los botones «Dar comida», «Limpiar» y «Animar». Un toque envía, sin pregunta. La disponibilidad la da el servidor: la que no se puede se ve desactivada pero tocable, no envía nada y dice su motivo («No tiene hambre», «Ya está limpio», «Ya está contento» o «Está dormido»). A un enfermo despierto se le puede ayudar aunque el medidor esté lleno. Un familiar no duerme, despierta ni cura. En un Huevo no hay sección |
+| Resultado de una Ayuda (E06) | Solo tras confirmar el servidor, con la animación de [E03](#animaciones-de-la-mascota-e03): «Dar comida», `eat` y `crumbs`, «{nombre} ha comido»; «Limpiar», `happy` y `bubbles`, «{nombre} está más limpio»; «Animar», `happy` y `sparkle`, «{nombre} se anima». Si esa Ayuda cura, `happy` y `bandage` y solo «¡{nombre} ya está bien!». Bajan los cuadritos |
+| Fila «Regalo» y «Emote» (E06) | Dos botones, cada uno con sus cuadritos: 1 en «Regalo» y 5 en «Emote». En un Huevo solo está «Emote». «Regalo» abre «Elige un regalo» también con un dormido |
+| Hoja «Elige un regalo» (E06) | `sheet` con título y «Cerrar». Una fila por Objeto de la Mochila de quien visita, con icono, nombre y cantidad, en el orden de la Mochila. Los que no se pueden regalar ahora siguen a la vista, desactivados pero tocables, con su motivo escrito debajo y también en `toast`: comida, «Está dormido» o, si Comida tiene 5 segmentos (también estando malito), «No tiene hambre»; medicina, si no está malito, «Está sano». Los juguetes siempre se pueden. Sin Objetos, «No tienes nada que regalar» |
+| Confirmar el Regalo (E06) | Elegir un Objeto abre un diálogo sobre la hoja con la pregunta «¿Regalar {la baya} a {nombre}?», según [la tabla](#regalar-un-objeto-e06), «Regalar» y «No», este enfocado. «No», Esc y «Atrás» vuelven a la hoja. «Regalar» queda hundido y «No» desactivado hasta la respuesta. Confirmado, se cierran los dos, `toast` «Regalo enviado» y animación: comida, `eat` y `crumbs`; medicina, `happy` y `bandage` y un segundo `toast`, «¡{nombre} ya está bien!»; juguete, la capa [`gift`](./DESIGN.md#capas-de-efecto) 2 s, sin cambiar al Carogotchi |
+| Regalar un Objeto desde la Mochila (E06) | «Regalar» en la ficha no envía ni gasta nada: en la misma hoja, debajo, aparecen «Visita a alguien para regalar» y el botón «Ir al Clan», que cierra la hoja y abre la pestaña Clan |
 
 ### Animaciones de la mascota (E03)
 
@@ -177,6 +201,22 @@ La ficha dice para qué sirve con el icono del medidor, su nombre y «+n», el v
 
 El artículo sale del nombre con artículo del Objeto: «una» pasa a «la» y «un» a «el».
 
+### Regalar un Objeto (E06)
+
+| Objeto | A quién se le puede regalar | Pregunta |
+|---|---|---|
+| Baya | Cría o adulto despierto, con sitio en Comida | «¿Regalar la baya a {nombre}?» |
+| Galleta | Cría o adulto despierto, con sitio en Comida | «¿Regalar la galleta a {nombre}?» |
+| Sopa | Cría o adulto despierto, con sitio en Comida | «¿Regalar la sopa a {nombre}?» |
+| Pelota | Cría o adulto | «¿Regalar la pelota a {nombre}?» |
+| Peonza | Cría o adulto | «¿Regalar la peonza a {nombre}?» |
+| Cometa | Cría o adulto | «¿Regalar la cometa a {nombre}?» |
+| Tirita | Cría o adulto enfermo | «¿Regalar la tirita a {nombre}?» |
+| Jarabe | Cría o adulto enfermo | «¿Regalar el jarabe a {nombre}?» |
+| Infusión | Cría o adulto enfermo | «¿Regalar la infusión a {nombre}?» |
+
+La comida y la medicina se aplican al momento; los juguetes van a la Mochila de su dueño.
+
 ### Mientras no estabas
 
 El social es asíncrono, así que el regreso es un momento propio.
@@ -208,7 +248,7 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 | Acción no disponible | Teclas | Desactivada pero tocable; `toast` con el motivo ([Component Patterns](#component-patterns), «Teclas de cuidado»). No envía nada |
 | Acción en curso | Teclas y botones | Hundida, sin segundo envío, hasta la respuesta |
 | Otro dispositivo actuó antes (`state_changed`) | Casa | La web vuelve a leer y dice una frase según `details.reason`: el motivo de la tecla si es uno de «Teclas de cuidado»; `awake`, «Ya está despierto»; `not_egg`, «¡Ya ha nacido!»; `not_baby`, «¡Ya ha crecido!»; `egg` o `not_ready`, «Ha cambiado. Mira otra vez». **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-51).** |
-| `conflict` | Casa | «No ha podido ser» y «Reintentar», que repite el mismo comando (mismo `commandId`). Igual si se pierde la respuesta |
+| `conflict` | Casa | «No ha podido ser» y «Reintentar», que repite el mismo comando (mismo `commandId`). Igual si se pierde la respuesta **E06:** en la Visita, igual para Ayuda, Regalo y Emote |
 | Adopción ya hecha en otro dispositivo | Casa | `already_adopted`: se lee el Huevo y se muestra, con «Ya tienes tu huevo» |
 | Tope del día (`daily_limit_reached`) | Casa y Cambiar nombre | `toast` «Por hoy ya está. Vuelve mañana»; las teclas se quedan como están y no se guarda nada. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-61).** |
 | Métricas sin semanas cerradas | Cómo va el clan | «Aún no hay semanas cerradas», sin «Anterior» ni «Siguiente» |
@@ -237,12 +277,26 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 | Huevo que aún espera calor | Casa | «Calor» no disponible; al tocarla, «Ya está calentito». El medidor conserva sus segmentos; sin hora ni cuenta atrás |
 | Traer o descansar en curso | Sheet «Todos», diálogo y premio | El botón queda hundido y los demás desactivados hasta la respuesta; a los 10 s, o si falla (red o `conflict`), «No ha podido ser» y «Reintentar», que repite el mismo comando |
 | Especie sin hoja o sin E03 | Carodex, tira, sheet y premio | Se pinta con la hoja de reserva `unknown` o el [arte provisional](./DESIGN.md#arte-provisional-de-e02); nombre, rareza y botones, igual |
-| Nadie necesita ayuda | Clan | «¡Todos están bien!» |
-| Familia sin mascotas | Clan | Avatares y «Aún sin Carogotchi» |
+| Nadie necesita ayuda | Clan | «¡Todos están bien!» **E06:** en la franja, debajo de su encabezado; las listas de Familias siguen |
+| Familia sin mascotas | Clan | Avatares y «Aún sin Carogotchi» **E06:** al desplegarla; los avatares no abren nada |
 | Sin conexión | Todas | Banda «No hay conexión» con el icono de píxel de señal tachada ([provisional](./DESIGN.md)), para que se entienda sin leer; acciones desactivadas con el estilo desactivado de [DESIGN.md](./DESIGN.md#components), sin atenuar la pantalla; reintento automático. La banda no desplaza el teclado de PIN: la pantalla ocupa el alto que queda y el teclado va fijo abajo (salvo en una ventana de menos de 480 px de alto, ver [Teclado de PIN](#component-patterns)) |
 | Error al actuar | Teclas, Interacciones | La tecla se levanta, `toast` «No ha podido ser» y «Reintentar». Nunca se finge el éxito |
-| El estado cambió | Cualquiera | Si otro actuó antes (Objeto ya usado, ya curado): refrescar y explicar en una frase («¡Ya está curado!») |
-| Límite agotado | Visita | Ver [Interacciones](#component-patterns) |
+| El estado cambió | Cualquiera | Si otro actuó antes (Objeto ya usado, ya curado): refrescar y explicar en una frase («¡Ya está curado!») **E06:** si la Visita mostraba enfermo y llega `state_changed`, se vuelve a leer y, si ya está sano, se cierra lo abierto y se dice «¡Ya está curado!» |
+| Límite agotado | Visita | Ver [Interacciones](#component-patterns). **E06:** el detalle está en las tres filas siguientes. Si el servidor responde `daily_limit_reached` (se gastó en otro dispositivo), `toast` «Vuelve mañana», se cierran hoja y diálogo, no se gasta nada y la Visita se vuelve a leer |
+| Ayudas agotadas (E06) | Visita | Los 3 cuadritos vacíos y los tres botones a la vista con la luna y «Mañana»; al tocarlos, «Vuelve mañana» |
+| Regalo agotado (E06) | Visita | «Regalo» con la luna y «Mañana»; al tocarlo, «Vuelve mañana», sin abrir la hoja |
+| Emotes agotados (E06) | Visita | «Emote» con la luna y «Mañana»; al tocarlo, «Vuelve mañana», sin abrir la hoja |
+| Visita de un Huevo (E06) | Visita | «Huevo», «de {dueño} – {Familia}», su escena y solo «Emote»: ni «Ayudar» ni «Regalo». Si el servidor responde `egg`, «Es un huevo» y se vuelve a leer |
+| Carogotchi dormido (E06) | Visita | Escena de noche. Las Ayudas y la comida dicen «Está dormido»; juguetes, medicina (si está malito) y Emotes se pueden |
+| Ayuda rechazada (E06) | Visita | `state_changed`: `not_needed`, «No tiene hambre», «Ya está limpio» o «Ya está contento» según el botón; `asleep`, «Está dormido»; `egg`, «Es un huevo». No gasta nada; se vuelve a leer |
+| Regalo rechazado (E06) | Visita | `state_changed`: `not_needed`, «No tiene hambre»; `asleep`, «Está dormido»; `egg`, «Es un huevo»; `not_sick`, «Está sano» (o «¡Ya está curado!» si la pantalla lo mostraba enfermo). No gasta nada; se cierran hoja y diálogo y se vuelve a leer |
+| Sin Objetos para regalar (E06) | Hoja «Elige un regalo» | «No tienes nada que regalar» y «Cerrar» |
+| Objeto ya gastado al regalar (`no_item`, E06) | Visita | `toast` «Ya no te queda»; se cierran hoja y diálogo y la Mochila se vuelve a leer |
+| Cargando la Mochila para regalar (E06) | Hoja «Elige un regalo» | Cajas `mist` con la forma de las filas y «Un momento…»; a los 10 s, o si falla, «No ha podido ser» y «Reintentar», sin el texto de sin Objetos |
+| Ya no se ve (`not_found`, E06) | Visita | El dueño ya no está o el Carogotchi descansa: se cierra lo abierto, se vuelve a Clan, se lee de nuevo y `toast` «Ya no está». Vale al leer, al refrescar y al actuar |
+| Cargando Clan o Visita (E06) | Clan y Visita | La primera vez, cajas `mist` con la forma de las tarjetas (o de la cabecera, la escena y los botones) y «Un momento…» para el lector; a los 10 s, «Reintentar». Con datos ya leídos, se ven mientras se refresca |
+| Clan o Visita no cargan (E06) | Clan y Visita | Sin datos previos, «No ha podido ser» y «Reintentar», sin listas vacías ni «¡Todos están bien!»; en la Visita, con «Atrás». Con datos previos, se quedan. Sin red, además, la banda «No hay conexión» y las Interacciones desactivadas |
+| Interacción en curso o sin respuesta (E06) | Visita | El botón queda hundido y las demás Interacciones no envían; a los 10 s, o si falla, «No ha podido ser» y «Reintentar», que repite el mismo comando (mismo `commandId`): nunca gasta dos veces |
 | Código no válido | Entrada | Icono «✕» y «Ese código no vale. Pide otro.» (`family_code_invalid`). No distingue inexistente de anulado (INV-2) |
 | PIN erróneo | PIN | Los cuadrados se vacían, icono «✕» y «Prueba otra vez». Desde el tercer fallo seguido, si faltan 2 intentos o 1 para una espera, el mensaje es «Prueba otra vez. Te quedan 2 intentos» o «Prueba otra vez. Te queda 1 intento», según `details.attemptsLeft` de la respuesta; la web no los cuenta. Sin ese dato, solo «Prueba otra vez» ([AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo)) |
 | PIN demasiado fácil (`pin_too_weak`) | Elegir o cambiar PIN | Al escribirlo la primera vez: los cuadrados se vacían, icono «!» y «Muy fácil. Elige otro.», y se sigue en el primer paso, sin pedir repetirlo. La web lo decide con la misma regla que el servidor; si es el servidor quien responde `pin_too_weak`, se ve lo mismo y vuelve al primer paso. No cuenta como PIN erróneo |
@@ -259,6 +313,17 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 | Sesión caducada | Cualquiera | Vuelve a PIN del mismo perfil; si el servidor dice que caducó (`details.reason` `expired`), con la línea «Ha pasado mucho tiempo. Escribe tu PIN otra vez» encima del teclado, y si se cerró por otro motivo, sin ella. La línea va en la misma tarjeta que los demás avisos, con el signo «!», y se escribe en una región viva que ya estaba en la página, para que se anuncie. Solo se ve si la sesión caducada es la del perfil al que la web devuelve: si otra pestaña del mismo navegador ha entrado, salido o probado un PIN mientras tanto, no se muestra ninguna línea hasta que esta pestaña vuelva a entrar o se recargue (las pestañas se avisan en memoria; no se guarda nada). Sigue mientras se escribe el PIN, también encima de «Un momento…», y se va con la primera respuesta; cualquier otro mensaje de PIN la sustituye, «No ha podido ser» incluido. No aparece tras recargar la página, al elegir un perfil a mano, al volver con adelante del navegador ni con una sesión cerrada; al entrar, a la pantalla de origen. El perfil se recuerda solo en memoria: tras recargar la página se llega a «Elegir perfil». Una pantalla abierta lo nota cuando vuelve a verse o vuelve la conexión, con una comprobación que no renueva la sesión. Una ventana que recupera el foco, o a la que otra avisa de un cambio, comprueba de quién es la sesión y, si es de otro perfil, pasa a mostrar ese (UXQ-37). El quinto PIN erróneo del teclado de administración es la excepción: lleva a «Elegir perfil» ([Component Patterns](#component-patterns), «Administración»). Caduca a los 90 días sin uso (365 como máximo) o, en un dispositivo compartido, a los 30 minutos sin uso ([AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) |
 | Miembro retirado | Todas | Él y sus Carogotchis desaparecen de perfiles, listas, Visitas, Carodex de Familia y ranking. Sus entradas del Muro siguen, sin abrir la Visita ni ofrecer «Responder». En su dispositivo, la sesión se cierra y vuelve a Elegir perfil, donde ya no está |
 | Sin permiso | Rutas de administración o datos ajenos | «Aquí no se puede pasar» y botón «Casa» (INV-1, INV-7, INV-11). Las pantallas no tienen dirección: se ve cuando el servidor responde `forbidden` a una pantalla de administración (UXQ-33) |
+| Instalación no disponible (E09) | Yo y Casa | El navegador no admite instalar: ni fila ni tarjeta, sin hueco ni explicación |
+| Instalación disponible (E09) | Yo y Casa | Android y ordenador: fila con «Instalar»; la tarjeta, si toca ([Component Patterns](#component-patterns), «Tarjeta para instalar») |
+| Instrucciones en iPhone y iPad (E09) | Yo y Casa | La fila y «Ver cómo» abren la hoja «Ponlo en tu pantalla». En Safari la fila sigue aunque el juego ya esté instalado |
+| Juego instalado (E09) | Yo y Casa | Abierto desde el icono, o recién aceptado el diálogo: ni fila ni tarjeta |
+| Diálogo de instalar en curso (E09) | Yo y Casa | «Instalar» queda hundido y sin segundo envío hasta que la persona responde. Desde «Ver cómo», la tarjeta se quita al tocarlo |
+| Diálogo cerrado sin instalar (E09) | Yo y Casa | Sin mensaje ni insistencia: desaparecen la fila y la tarjeta hasta que el navegador vuelva a ofrecer instalar |
+| El diálogo de instalar no se abre (E09) | Yo y Casa | `toast` «No ha podido ser»; la fila y la tarjeta desaparecen hasta que el navegador vuelva a ofrecerlo. Sin «Reintentar», porque esa oferta ya no sirve |
+| Abrir sin red tras haber abierto con red (E09) | Arranque | El armazón: la pantalla de [Carga inicial](#state-patterns) con la banda «No hay conexión», «No ha podido ser» y «Reintentar»; además reintenta sola y, al volver la red, sigue a la entrada o a Casa. No se ve ningún dato del juego guardado (INV-10) |
+| Primera apertura sin red (E09) | Arranque | La página del navegador: todavía no hay armazón en el dispositivo. Vale también para la primera apertura de la aplicación recién instalada en iOS y si el sistema ha borrado la caché. Se acepta |
+| Versión nueva (E09) | Casa | Recarga sola al volver a la aplicación, como una apertura más y sin aviso. Fuera de Casa, o con una acción o un PIN en curso, espera a la vuelta siguiente |
+| Aplicación instalada sin pase (E09) | Código de Familia | Debajo del campo y antes de «Entrar», «¿No tienes el código? Pídelo a quien lleva el clan», también junto a un error del código. En iOS es siempre la primera apertura. En el navegador la línea no se ve |
 | Foco | Todas | `focus-ring` visible siempre que se navega con teclado |
 | Acción destructiva | Anular código, retirar Miembro, restablecer PIN; además, sustituir un código, cerrar sesiones y quitar un administrador | Diálogo con la consecuencia; botón seguro enfocado por defecto. La consecuencia cabe en una frase salvo en «Anular» y en la Familia propia ([Component Patterns](#component-patterns), «Confirmaciones de administración»). **Corrección: antes solo se listaban las tres primeras y «en una frase». Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-32).** |
 
@@ -271,6 +336,7 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 - **Movimiento en E02:** una animación de cuidado dura 2 s como máximo y empieza solo cuando el servidor confirma. La eclosión son 4 fotogramas de 300 ms, una sola vez; la evolución, igual ([Arte provisional](./DESIGN.md#arte-provisional-de-e02)). La tecla que hace falta parpadea dos veces y queda marcada. Nada parpadea más de 3 veces por segundo. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-60).**
 - **Movimiento en E03** (sustituye los fotogramas provisionales de E02): tiempos de las hojas de [DESIGN.md](./DESIGN.md#sprites-de-carogotchi) y duraciones de [Animaciones de la mascota](#animaciones-de-la-mascota-e03); ninguna acción pasa de 2 s ni empieza antes de que el servidor confirme. Nada parpadea más de 3 veces por segundo: las capas cambian como mucho cada 200 ms (2,5 veces por segundo), `happy` a 150 ms mueve la mascota sin encenderla ni apagarla y la evolución no tiene destellos.
 - **E05:** mandar a descansar pregunta, porque dice una consecuencia; volver a casa, traer un Huevo y «Luego» no preguntan. Las pantallas «¡Huevo nuevo!» y «¡Nueva especie!» no se cierran solas. Cambiar de segmento en el Carodex conserva la posición de cada lista.
+- **E06:** ayudar y enviar un Emote son un toque, sin pregunta; regalar pregunta, porque gasta un Objeto y no hay vuelta atrás. No hay texto libre ni respuesta que escribir. Los cuadritos no son botones.
 - **Prohibido:** temporizadores en pantalla, mensajes de culpa, rachas rotas en rojo, contadores de no leídos en números grandes (solo un punto con forma de regalo), chat y compras.
 
 ## Accessibility Floor
@@ -308,6 +374,18 @@ Objetivo: WCAG 2.2 AA en texto, controles y foco.
 - **E05 – foco:** orden en Casa: «Yo», nombre, miniaturas, «Todos» y lo de E02. El sheet «Todos» se abre con el foco en «Cerrar» y al cerrar vuelve a «Todos». El diálogo de descanso se abre en «No», que vuelve a su «A descansar». Tras descansar, el foco va al «A casa» de esa fila; tras volver, a su «A descansar»; tras traer un Huevo, a su fila en «En casa». La ficha de especie se abre en «Cerrar» y al cerrar vuelve a su ficha. «¡Huevo nuevo!» y «¡Nueva especie!» se abren con el foco en su botón principal y el título se anuncia; al cerrarlas, el foco va a la mascota de Casa o, desde «Ver en el Carodex», a su ficha. Esc hace lo mismo que «Atrás». Los `toast` de resultados y rechazos se anuncian en la región `aria-live` educada.
 - **E05 – movimiento reducido:** «¡Huevo nuevo!» enseña el huevo quieto (primer fotograma de `wobble`) y «¡Nueva especie!» la cría quieta (primero de `idle`). Las dos pantallas, el sheet y el diálogo aparecen sin transición y la ficha que se descubre no se anima.
 - **E05 – 320 px y texto al 200 %:** el Carodex va en 2 columnas de fichas con `min-height` de 176 px, que crecen con el texto; si una columna bajaría de `9rem`, pasa a 1 (con el texto al 200 % en un móvil). Los nombres no se recortan. La tira se desplaza por dentro, con «Todos» siempre a la vista, y la página no tiene scroll horizontal. En las filas del sheet, el botón pasa debajo del nombre si no cabe. En la ficha de especie, los tres dibujos bajan a ×2 si a ×3 no caben. Objetivos táctiles de 48 px como mínimo.
+- **E09 – nombres y semántica:** «Instalar» se llama «Instalar» y lleva como descripción «Poner en la pantalla de inicio»; en iPhone y iPad el botón se llama «Poner en la pantalla de inicio». La hoja es un diálogo llamado «Ponlo en tu pantalla» y los pasos son una lista ordenada (`ol`): cada paso tiene texto completo y los iconos van a su lado, ocultos al lector. La tarjeta es una región con el encabezado «Pon el juego en tu pantalla» y los botones «Ver cómo» y «Ahora no». La línea del código es la descripción del campo. El `toast` se anuncia en la región `aria-live` educada; la tarjeta no roba el foco ni se anuncia sola.
+- **E09 – foco y teclado:** en Casa, los botones de la tarjeta van detrás de las teclas y antes de la barra de pestañas. La hoja se abre con el foco en «Entendido», sin desplazarse; el foco no sale de ella y Esc la cierra. Al cerrarla, el foco vuelve a la fila de «Yo» o, desde la tarjeta, a «Yo» de la cabecera. «Ahora no» también lleva el foco a «Yo». Si la fila desaparece tras el diálogo del navegador, el foco va al control anterior de «Yo», nunca a «Salir». Todo se activa con Intro o Espacio y los objetivos miden 48 px como mínimo.
+- **E09 – movimiento reducido:** la hoja, la tarjeta y el `toast` aparecen y desaparecen sin transición; el huevo de la carga se ve quieto.
+- **E09 – safe areas:** la barra de pestañas y el teclado de PIN suman la zona segura inferior; la cabecera, la superior; la banda «No hay conexión» queda debajo de la zona segura superior; y los lados suman las suyas. Ningún control queda bajo la muesca ni bajo el indicador de inicio.
+- **E09 – 320 px y texto al 200 %:** el botón «Instalar» pasa debajo de su texto si no cabe; los botones de la tarjeta se apilan a todo el ancho; la hoja se desplaza por dentro y cada paso parte en líneas junto a su icono. La línea del código parte en líneas sin recortarse. Sin scroll horizontal.
+- **E06 – nombres y listas:** «Necesitan ayuda» y «Familias» son encabezados con su lista. Cada tarjeta de la franja es un botón llamado «{nombre}, de {dueño}, está malito» (o «está triste»). Familias y Miembros son botones con `aria-expanded`, llamados como se leen, y lo que despliegan es una lista. Cada Carogotchi es un botón llamado como el texto alternativo de la mascota («Musgo, cría, está triste»). Miniaturas, avatares, insignias e iconos quedan ocultos al lector.
+- **E06 – Visita:** la pantalla es una imagen con texto alternativo vivo, «{nombre}, cría de {dueño}, está malito» (estados: «está bien», «está triste», «está malito» o «está dormido») o «Huevo de {dueño}». Los botones se llaman «Ayudar: dar comida, quedan 2 hoy», «Ayudar: limpiar, quedan 2 hoy», «Ayudar: animar, quedan 2 hoy», «Regalo, queda 1 hoy» y «Emote, quedan 5 hoy»; con un solo uso, «queda 1»; agotados, «Ayudar: dar comida, vuelve mañana», «Regalo: vuelve mañana» y «Emote: vuelve mañana». La fila de cuadritos de la Ayuda se oye como texto, «Ayudas de hoy: quedan 2 de 3»; los de «Regalo» y «Emote» van ocultos, porque el nombre del botón ya lo dice. El no disponible lleva `aria-disabled="true"`, sigue en el orden del foco y anuncia su motivo. Llenos y vacíos se distinguen por el relleno, no solo por el color.
+- **E06 – hojas y diálogo:** «Elige un regalo» y «Envía un emote» son diálogos con ese nombre; dentro, una lista. Cada regalo se llama «Baya, tienes 3» y, desactivado, «Baya, tienes 3. No tiene hambre». Cada Emote se llama como se lee. La pregunta del Regalo es el nombre del diálogo de confirmación.
+- **E06 – foco y teclado:** orden en Clan: «Yo», franja, Familias y barra de pestañas. La Visita se abre con el foco en «Atrás»; orden: «Atrás», mascota, «Dar comida», «Limpiar», «Animar», «Regalo», «Emote» y barra. «Atrás» devuelve el foco a la tarjeta que la abrió; tras «Ya no está», al título de Clan. «Elige un regalo» se abre en el primer Objeto que se puede regalar, o en «Cerrar»; el diálogo, en «No», que vuelve a su Objeto. «Envía un emote» se abre en «Hola». El foco no sale de la hoja ni del diálogo; Esc cierra lo de encima. Al cerrar o enviar, vuelve a «Regalo» o «Emote». Tras «Regalar» en la Mochila, el foco va a «Ir al Clan». Un refresco no mueve el foco. Todo se activa con Intro o Espacio.
+- **E06 – avisos y objetivos:** resultados, motivos y «Ya no está» se anuncian en la región `aria-live` educada, también con una hoja abierta. Los tres botones de Ayuda miden 64 px de alto como mínimo y el resto, 48 px.
+- **E06 – movimiento reducido:** no se anima nada: el resultado es el primer fotograma de su capa (`crumbs`, `bubbles`, `sparkle`, `bandage` o `gift`) durante 2 s y el `toast`. Hojas, diálogo y listas se abren sin transición.
+- **E06 – 320 px y texto al 200 %:** las Ayudas van en 3 columnas y, si una etiqueta no cabe en dos líneas, en 1; «Regalo» y «Emote», en 2 o en 1. Los Emotes van en 3 columnas, en 2 con el texto al 200 %. «de {dueño} – {Familia}» parte en líneas sin recortarse. Las hojas se desplazan por dentro. Sin scroll horizontal; la página sí en vertical.
 
 ## Key Flows
 
@@ -342,16 +420,16 @@ Fallo: la acción no llega al servidor; la tecla se levanta y ofrece «Reintenta
 
 Sara, prima de Leo y de otra Familia. Leo está de campamento.
 
-1. Sara abre Muro → «Clan» y ve «Musgo ha enfermado» (también en Clan → «Necesitan ayuda»).
-2. Toca la entrada: se abre la Visita con Musgo bajo la manta.
-3. Toca «Ayudar»: dar comida, limpiar. Los cuadritos de uso bajan.
-4. Toca «Regalo», elige una medicina de su Mochila y confirma.
-5. Si agota el Límite, los botones muestran la luna y «Mañana»; vuelve otro día.
-6. Musgo se recupera. Sara toca «Cita», elige a Chispa y ven subir los corazones.
+1. Sara abre Clan y ve a Musgo en «Necesitan ayuda». Con E08, también «Musgo ha enfermado» en Muro → «Clan».
+2. Toca la tarjeta: se abre la Visita con Musgo bajo la manta y «de Leo – Olivo Uno».
+3. Toca «Dar comida» y «Limpiar»: «Musgo ha comido», «Musgo está más limpio» y «Ayudas de hoy» baja de 3 a 1.
+4. Toca «Regalo», elige la tirita de su Mochila y toca «Regalar». La medicina se aplica al momento: «Regalo enviado» y «¡Musgo ya está bien!».
+5. Sin medicina, la tercera Ayuda, «Animar», también lo cura: tres Ayudas estando malito, suyas o de varias personas, en uno o varios días. Con las Ayudas agotadas, los botones muestran la luna y «Mañana».
+6. Con Musgo ya bien, Sara (E07) toca «Cita», elige a Chispa y ven subir los corazones.
 7. Tras más Citas, el medidor de Amistad se llena: huevo de amistad para Sara.
 8. **Clímax:** Leo vuelve, entra y la pantalla «Mientras no estabas» le muestra el huevo de amistad y «Sara te ha ayudado», sin que haya tenido que estar conectado.
 
-Fallos: otro familiar la cura antes («¡Ya está curado!»); Sara sin medicina (la Ayuda básica sigue disponible).
+Fallos: otro familiar lo cura antes («¡Ya está curado!»); Sara sin medicina (la Ayuda básica sigue disponible); Leo ya no está o Musgo se ha ido a descansar («Ya no está», vuelta a Clan).
 
 ### UX-4 – Un PIN olvidado
 
@@ -379,14 +457,16 @@ Fallo: sin conexión, las teclas quedan desactivadas bajo la banda «No hay cone
 
 Definido en [Information Architecture](#information-architecture). Navegadores móviles actuales (Android e iOS) y de escritorio. La orientación no se bloquea.
 
+**E09:** instalado, el juego se abre en modo `standalone`, sin barras del navegador, así que todo nivel conserva su «Atrás» o su «Cerrar» a la vista. En iOS la aplicación instalada guarda sus datos aparte de Safari, y por eso pide entrar otra vez; en Android y ordenador comparte sesión y pase con el navegador.
+
 ## Open Questions
 
 | ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
 |---|---|---|---|
 | UXQ-1 | Catálogo y autoría del arte (OQ-2) | **Cerrada (2026-12-27):** arte en mapas de texto dentro del repositorio, con aprobación de una persona (D-E03-01), y 8 especies con los nombres de [DESIGN.md](./DESIGN.md#catálogo-de-lanzamiento) (D-E03-02). Decidido por el orquestador; pendiente de revisión del responsable de producto | E03 |
 | UXQ-2 | ¿Qué cuidados admite un Huevo y cómo se ve su avance? (OQ-5) | **Cerrada (2026-12-27):** medidor de calor; teclas según reglas, que en E02 son una sola, «Calor», 5 toques sin espera. Decidido por el orquestador; pendiente de revisión del responsable de producto | E02 |
-| UXQ-3 | ¿La medicina regalada cura sola o hace falta más? ¿La comida regalada se aplica o se guarda? (OQ-6) | Se aplica al momento | E06 |
-| UXQ-4 | Límites diarios, y si Ayudar cuenta como uno o por acción (OQ-8) | Cuadritos; mockups con 3 ilustrativos | E06 |
+| UXQ-3 | ¿La medicina regalada cura sola o hace falta más? ¿La comida regalada se aplica o se guarda? (OQ-6) | **Cerrada (2026-12-27):** la medicina cura al momento y la comida se aplica al Carogotchi; los juguetes van a la Mochila. Sin medicina, curan 3 Ayudas recibidas estando enfermo (D-E06-02 y D-E06-04). Decidido por el orquestador; pendiente de revisión del responsable de producto | E06 |
+| UXQ-4 | Límites diarios, y si Ayudar cuenta como uno o por acción (OQ-8) | **Cerrada (2026-12-27):** por Miembro y Día del Clan, Ayuda 3 compartidas entre las tres acciones, Regalo 1 y Emote 5; la Cita, 1, en E07 (D-E06-01). Decidido por el orquestador; pendiente de revisión del responsable de producto | E06 |
 | UXQ-5 | Longitud del PIN, intentos y duración de sesión (OQ-4) | **Cerrada:** 4 dígitos, bloqueo progresivo y sesión según el dispositivo ([AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo), [AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) | Cerrada por la arquitectura |
 | UXQ-6 | ¿Qué se ve de un Miembro retirado? (OQ-3) | **Cerrada:** nada. Él y sus Carogotchis desaparecen de las listas; las entradas pasadas del Muro se quedan. Solo el Administrador del Clan lo ve, en Miembros retirados, y puede reactivarlo ([AD-20](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-20--retirada-reversible-y-congelación)) | Cerrada por el product owner |
 | UXQ-7 | Tope de Carogotchis por Miembro (OQ-7) | **Cerrada (2026-12-27):** sin tope total; 3 en casa, Huevos incluidos, y el resto descansa (D-E05-01). Decidido por el orquestador; pendiente de revisión del responsable de producto | E05 |
@@ -500,6 +580,36 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 | UXQ-85 | ¿Qué dibujo lleva una ficha y su silueta? | La cría; el adulto solo se ve en la ficha de especie | Responsable de producto |
 | UXQ-86 | ¿Los grupos vacíos del sheet se esconden y la tira sale con un solo Carogotchi? | Sí a las dos | Responsable de producto |
 
+**Épica E09.** UXQ-87 a UXQ-95 son decisiones de diseño de la épica: «Decidido por el orquestador; pendiente de revisión del responsable de producto».
+
+| ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
+|---|---|---|---|
+| UXQ-87 | ¿Dónde se ofrece instalar? (D-E09-01) | Fila en «Yo» y, una sola vez por dispositivo, tarjeta en Casa el segundo día distinto; sin avisos repetidos | Responsable de producto |
+| UXQ-88 | ¿Dónde va la tarjeta y a dónde va el foco al quitarla? | Debajo de las teclas, para que ninguna se mueva; el foco, a «Yo». En pantallas bajas hay que desplazar para verla | Responsable de producto |
+| UXQ-89 | ¿Se aprueban los tres pasos de iOS y la hoja con un solo botón? | [Component Patterns](#component-patterns), «Hoja «Ponlo en tu pantalla»»; se cierra con «Entendido», sin «Cerrar». El texto se comprueba en un iPhone real | Responsable de producto |
+| UXQ-90 | ¿Cómo llega una versión nueva? (D-E09-04) | Actualización silenciosa al volver: recarga sola en Casa sin nada en curso, sin aviso ni botón | Responsable de producto |
+| UXQ-91 | ¿Se mide quién instala? (D-E09-08) | No: no se registra nada; el efecto se lee en OKR-2 | Responsable de producto |
+| UXQ-92 | ¿Qué se dice sobre las tabletas compartidas? (R-E09-03) | «Mejor en tu propio móvil o tableta» bajo los pasos de iOS y, en los pasos humanos, no instalar en tabletas compartidas | Responsable de producto |
+| UXQ-93 | ¿Qué pasa si el diálogo se cierra sin instalar o no se abre? | La fila y la tarjeta desaparecen hasta una oferta nueva del navegador; sin mensaje al cerrarlo y «No ha podido ser» si no se abre | Responsable de producto |
+| UXQ-94 | ¿Quién ve la línea de ayuda del código? | La aplicación instalada sin pase, en cualquier sistema | Responsable de producto |
+| UXQ-95 | ¿Se aprueba el icono? (D-E09-07) | Huevo crema liso con musgo en la base, en un nido, sobre `coral` ([DESIGN.md](./DESIGN.md#instalación-e09)) | Responsable de producto |
+
+**Épica E06.** UXQ-96 a UXQ-106 son decisiones de diseño de la épica: «Decidido por el orquestador; pendiente de revisión del responsable de producto».
+
+| ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
+|---|---|---|---|
+| UXQ-96 | ¿Cómo se ven los usos de Ayuda? (D-E06-09) | Una fila «Ayudas de hoy» compartida; «Regalo» y «Emote», con la suya. Cuadritos llenos = quedan | Responsable de producto |
+| UXQ-97 | ¿Se aprueban los textos de resultado y de rechazo? | [Component Patterns](#component-patterns) y [State Patterns](#state-patterns); «¡Ya está curado!», «Ya no está» y «Vuelve mañana» | Responsable de producto |
+| UXQ-98 | ¿Qué hace «Regalar» en la Mochila? | Muestra en la ficha «Visita a alguien para regalar» y «Ir al Clan»; no regala desde ahí | Responsable de producto |
+| UXQ-99 | ¿Qué se ve al visitar un Huevo? | Solo «Emote» | Responsable de producto |
+| UXQ-100 | ¿Se dice algo al anotar una visita o al pasar su tope? | Nada: se anota en silencio | Responsable de producto |
+| UXQ-101 | ¿Cómo se despliega Clan? | La propia Familia desplegada, las demás y los Miembros plegados; lo desplegado vive en memoria. La franja enseña la insignia de enfermo o de triste aunque esté dormido | Responsable de producto |
+| UXQ-102 | ¿La Visita enseña los medidores? | No: el estado se ve por la escena y la insignia, y las Ayudas que no hacen falta dicen su motivo | Responsable de producto |
+| UXQ-103 | ¿Dónde van las Interacciones respecto a la carcasa? | Debajo de ella, sobre `paper`, para que no parezcan teclas de cuidado | Responsable de producto |
+| UXQ-104 | ¿Cómo se ve un Regalo confirmado? | «Regalo enviado»; si cura, además «¡{nombre} ya está bien!». El juguete enseña la capa `gift`; un Emote, solo «Emote enviado» | Responsable de producto |
+| UXQ-105 | ¿Se aprueban los textos de lector nuevos? | «Huevo de {dueño}», «Ayudas de hoy: quedan 2 de 3», «{nombre}, de {dueño}, está malito» y los nombres de botón de [Accessibility Floor](#accessibility-floor) | Responsable de producto |
+| UXQ-106 | ¿Se aprueban los dibujos de los seis Emotes y de la Visita? | Los mapas de [DESIGN.md](./DESIGN.md#visitar-y-ayudar-e06); «¡Ánimo!» es un brazo y «¡Bien!», una estrella | Responsable de producto |
+
 ## Assumptions
 
 Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera confirmación.
@@ -508,8 +618,8 @@ Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera conf
 - **A-UX-2 – Especies:** nombres, siluetas y reparto 3 comunes, 2 raras, 1 muy rara y 2 de amistad.
 - **A-UX-3 – Sin sonido** ni vibración en el MVP.
 - **A-UX-4 – Etiquetas:** «Comida», «Limpieza», «Alegría», «Energía», en 5 segmentos.
-- **A-UX-5 – Regalos:** comida y medicina se aplican al recibir; juguetes van a la Mochila.
-- **A-UX-6 – Emotes:** los seis listados.
+- **A-UX-5 – Regalos:** comida y medicina se aplican al recibir; juguetes van a la Mochila. **Cerrada (2026-12-27):** así (D-E06-04). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **A-UX-6 – Emotes:** los seis listados. **Cerrada (2026-12-27):** así (D-E06-05). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **A-UX-7 – PIN y dispositivo:** nombres de Miembro y de Carogotchi de hasta 12 caracteres, y de Clan y de Familia de hasta 24. El PIN de 4 dígitos queda decidido ([AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo)). El dispositivo no guarda el Código de Familia, sino un pase que caduca a los 180 días sin uso y se invalida si se anula el código. Al tocar «Otra familia», la sesión termina y el pase se marca como liberado, sin borrarlo; el siguiente pase canjeado en ese dispositivo hereda su historial de dispositivo compartido ([AD-12](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-12--código-de-familia-y-pase-de-dispositivo), [AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)).
 - **A-UX-8 – Visto:** «Mientras no estabas» guarda la marca de visto por Miembro en el servidor (afecta a la arquitectura).
 - **A-UX-9 – Muro:** incluye «ha enfermado», que E08 no lista pero UJ-3 necesita.
@@ -521,3 +631,7 @@ Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera conf
 - **A-UX-15 – Tamaño de la Mochila:** con 9 Objetos no hace falta buscar, filtrar ni paginar.
 - **A-UX-16 – Tamaño de las listas:** con 3 en casa y el ritmo previsto de Huevos, el sheet «Todos» no necesita buscar, filtrar ni paginar; una Familia cabe entera en los avatares de una ficha.
 - **A-UX-17 – Insignia de descanso:** reutilizar `badge-sleep` no confunde, porque quien descansa está en su propio grupo, con la palabra «Descansando».
+- **A-UX-18 – Tarjeta para instalar:** cerrar o recargar la aplicación con la tarjeta a la vista no cuenta como salir de Casa.
+- **A-UX-19 – Navegadores con instalación:** solo Safari de iOS y los basados en Chromium ofrecen la entrada. Un navegador embebido en otra aplicación no se distingue de forma fiable.
+- **A-UX-20 – Tamaño de las listas del Clan:** con las Familias y Miembros desplegables no hace falta buscar ni paginar.
+- **A-UX-21 – Emotes recibidos:** hasta E08 el dueño no ve quién le ha visitado, ayudado o enviado algo; ve el estado nuevo de su Carogotchi y el juguete en su Mochila, sin punto de regalo.

@@ -1,0 +1,33 @@
+# Historias de E09. Orden de construcción: el de las tablas. Sin contract.yaml: no hay rutas, tablas ni permisos nuevos.
+
+[[entry]]
+id = 1
+type = "story"
+title = "El juego se instala desde el navegador"
+description = "Cada Miembro pone Caromagotchi en su pantalla de inicio desde «Yo» o desde la tarjeta única de Casa, con nombre e icono propios. Una persona lo instala en un Android y en un iPhone reales."
+verify = "En `preview`, en un Android real, «Instalar» en «Yo» abre el diálogo del navegador y deja el icono «Caromagotchi»; en un iPhone, la fila enseña los tres pasos."
+covers = ["E09-REQ-01", "E09-REQ-02", "E09-REQ-03", "E09-REQ-04", "E09-REQ-05", "E09-REQ-06", "E09-REQ-07", "E09-REQ-08", "E09-REQ-09", "E09-REQ-10", "E09-REQ-11", "E09-REQ-12", "E09-REQ-13", "E09-REQ-14", "E09-REQ-15", "E09-REQ-16", "E09-REQ-17", "E09-REQ-18", "E09-REQ-19", "E09-REQ-20"]
+okrs = []
+invariants = ["INV-6"]
+context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md"]
+references = ["design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#components", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#information-architecture", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#accessibility-floor", "mockup – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-17, AD-18, AD-19, AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md (AD-80, AD-81, AD-84 y AD-85)"]
+after = ["1.6", "2.4", "3.1"]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "La aplicación instalada abre sola, se actualiza y avisa sin conexión"
+description = "La aplicación instalada abre el armazón aun sin red, se actualiza sola sin cachear `/api` y lleva a Casa a quien tiene sesión. Una persona comprueba la sesión en Android y en iOS tras instalar y tras un despliegue."
+verify = "Contra el build, con la red cortada una recarga muestra el armazón con «No hay conexión» y, tras usar `/api/me`, ninguna caché contiene una respuesta de `/api`."
+covers = ["E09-REQ-21", "E09-REQ-22", "E09-REQ-23", "E09-REQ-24", "E09-REQ-25", "E09-REQ-26", "E09-REQ-27", "E09-REQ-28", "E09-REQ-29", "E09-REQ-30", "E09-REQ-31", "E09-REQ-32", "E09-REQ-33", "E09-REQ-34", "E09-REQ-35", "E09-REQ-36", "E09-REQ-37", "E09-REQ-38", "E09-REQ-39", "E09-REQ-40", "E09-REQ-41", "E09-REQ-42", "E09-REQ-43", "E09-REQ-44", "E09-REQ-45"]
+okrs = ["OKR-2"]
+invariants = ["INV-1", "INV-6", "INV-10"]
+context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md"]
+references = ["design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#components", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#accessibility-floor", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#key-flows", "mockup – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-14, AD-18, AD-19, AD-21, AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md (AD-82 a AD-87)"]
+after = [1]
+hitl = true
+risk = "high"
+refine = true

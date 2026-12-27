@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.4
+version: 1.5.6
 category: delivery
 status: final
 created: "2026-12-26"
@@ -246,6 +246,8 @@ sequenceDiagram
 
 **Enmienda de E02** ([AD-41 y AD-42 de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#invariants-and-decisions)): la tubería comprueba el recibo en las rutas marcadas como idempotentes. El uso diario vive en la tabla `daily_usage`, con clave `(member_id, usage_type, clan_day)`: `usage_type` sustituye a `interaction_type`, porque la misma tabla sirve al tope diario de comandos de juego (400 por Miembro y Día del Clan; al superarlo, `daily_limit_reached`), que E02 añade para acotar las escrituras del plan gratuito. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E02-15).** E06 guarda en ella el Límite diario de cada tipo de Interacción.
 
+**Enmienda de E06** ([AD-94 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): Límites diarios por Miembro y Día del Clan: Ayuda 3 (compartidas entre dar comida, limpiar y animar), Regalo 1 y Emote 5; E07 añade Cita 1. Una Interacción rechazada no gasta el Límite ni el Objeto. El orden de las respuestas es el mismo en todos los comandos de juego: contenido no válido, sin unidades, motivo de juego y, al final, el límite. Las visitas se anotan una vez por visitante, Carogotchi y día, con un tope de 20 al día que no devuelve error. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E06-01 a D-E06-11).**
+
 ### AD-7 – Concesiones y Amistad con clave única
 
 - **Binds:** E02, E04, E05, E07
@@ -455,6 +457,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
   - El MVP usa un solo origen, rutas estables, archivos con hash y cookies persistentes. No registra un service worker. E09 podrá guardar en caché la aplicación, nunca las respuestas de `/api`.
   - **Costura solo para E09:** en iOS, la aplicación instalada guarda sus datos aparte de Safari y arranca sin sesión y sin pase de dispositivo. Su primera apertura pide Código de Familia, perfil y PIN. Quien ya no tenga el código se lo pide al Administrador del Clan, que puede emitir otro sin invalidar pases. E09 lo comprueba en un dispositivo real; ninguna épica del MVP hace nada por ello.
 
+**Enmienda de E09** ([AD-82 a AD-85 de `arch-epic-caromagotchi-instalable`](../tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md#invariants-and-decisions)): el service worker guarda solo el armazón (la lista de precarga y los archivos con hash); nunca intercepta ni guarda `/api/*` ni una petición que no sea `GET`, y nunca repite un `POST`. La web busca una versión nueva cada vez que vuelve a ser visible y se recarga sola al volver a Casa sin nada en curso, porque una aplicación instalada puede pasar semanas abierta y AD-19 solo garantiza un despliegue de compatibilidad. Un despliegue con `SW_DISABLED` retira el service worker de todos los dispositivos.
+
 ### AD-19 – Migraciones que solo añaden
 
 - **Binds:** all
@@ -585,7 +589,7 @@ Un corte puntual de Cloudflare no es motivo: migrar tarda más que casi cualquie
 | Límite por IP | Clave: IPv4 completa o prefijo IPv6 /64; 60 peticiones cada 60 s; si el limitador falla, `internal` 500 (AD-13) |
 | Seguridad web | CSP con `default-src 'self'`, sin scripts en línea ni terceros; fuentes autoalojadas; sin HTML inyectado |
 | Configuración | Secretos solo en el Worker; constantes de juego en `packages/content`; nada configurable en D1 durante el MVP |
-| Preferencias del dispositivo | «Menos movimiento» en `localStorage`; no llega al servidor |
+| Preferencias del dispositivo | «Menos movimiento» en `localStorage`; no llega al servidor. E09 añade dos claves que tampoco salen del dispositivo: `install.openDays` e `install.cardSeen` |
 
 `state_changed` indica que otro actuó antes («¡Ya está curado!»); la web refresca. `conflict` indica que se agotaron los reintentos; la web ofrece repetir con el mismo `commandId`.
 
@@ -810,7 +814,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Formato de hoja de sprites y de sus fuentes en texto | Definido en [DESIGN.md](../ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi) y en el diseño de E03 | E03 | `apps/web/src/scene/sprite.tsx`, `apps/web/src/scene/manifest.ts` (generado) y `apps/web/art/` |
 | Objetos, su efecto, sorteos y rutas de la Mochila | Definido en E04 | E04 | `packages/content/src/items-schema.ts`, `packages/contracts/src/items.ts` y `_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/contract.yaml` |
 | Concesiones (`grant_key`) | Definido aquí | E02; usan E04, E05 y E07 | `apps/api/src/features/grants/` |
-| Interacciones y Límites diarios | Reglas aquí; valores en E06 | E06 | `packages/contracts/src/interactions.ts` |
+| Interacciones, Límites diarios, Clan y Visita | Reglas aquí; valores y rutas en E06 | E06 | `packages/contracts/src/interactions.ts`, `packages/content/src/limits.json` y `_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml` |
 | Progresión de Amistad | Reglas aquí; valores en E07 | E07 | `packages/rules/src/friendship.ts` |
 | Muro y «Mientras no estabas» | Orden y cursor aquí; esquema en E08 | E08 | `packages/contracts/src/wall.ts` |
 
@@ -837,10 +841,10 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Tasas, umbrales, tiempos por etapa y cuidados de un Huevo (OQ-5) | E02 | Decidido en el refinamiento de E02 (D-E02-01 a D-E02-09 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Efecto de los Objetos y frecuencia con que se ganan | E04 | Decidido en el refinamiento de E04 (D-E04-01 a D-E04-10 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Número máximo de Carogotchis (OQ-7), rachas y rareza | E05 | Decidido en el refinamiento de E05 (D-E05-01 a D-E05-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
-| Efecto de la Ayuda y la medicina (OQ-6) y Límites diarios (OQ-8) | E06 | Inicio de E06 |
+| Efecto de la Ayuda y la medicina (OQ-6) y Límites diarios (OQ-8) | E06 | Decidido en el refinamiento de E06 (D-E06-01 a D-E06-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Inicio de E07 |
 | Fórmula del ranking (OQ-10) y archivo de Actividad | E08 | Inicio de E08 o D1 en 300 MB |
-| Caché de la aplicación, actualización e instalación | E09 | OKR-1 y OKR-2 leídos |
+| Caché de la aplicación, actualización e instalación | E09 | Decidido en el refinamiento de E09 (AD-80 a AD-87 de su diseño y D-E09-01 a D-E09-08 de su épica); se construye cuando el MVP esté en uso. Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Protocolo de avisos, presencia y cierre de conexiones al revocar una sesión | E10 | OKR-3 alcanza Good |
 | Notificaciones push | Posterior a E09 | El product owner las pide |
 | Construir la reserva en AWS | Product owner | Se cumple un motivo de AD-21 |

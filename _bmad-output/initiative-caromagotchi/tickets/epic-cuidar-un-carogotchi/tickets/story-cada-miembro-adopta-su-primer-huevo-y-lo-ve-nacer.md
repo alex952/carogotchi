@@ -105,3 +105,4 @@ Verify: En `preview`, en un móvil, un Miembro toca «Adoptar mi huevo», da «C
 - Choca en número de migración (0005 a 0007 detrás de `0004_member_retirements` de la 1.3; si otra fusiona antes, la segunda renumera), `policy.ts`, la tabla de rutas, `shell.tsx`, `styles.css` y `e2e/support/labels.ts`.
 - Pasos de persona: comprobar en un móvil sobre `preview` la adopción y el nacimiento.
 - Comprobación adicional (riesgo alto): revisión de seguridad del diff de la tubería de recibos y de los disparadores antes de fusionar.
+- Assumption: la prueba existente `apps/api/test/node/sql-and-migrations.test.ts` parte mal un disparador precedido de un salto de línea o un comentario (corta en su `;` interior); el paso 0 de esta historia ajusta ese separador en la pista de tests antes de añadir `0007_activity_append_only_sqlite.sql` (detalle en «Data schema and migrations» del arch-epic).
