@@ -1,0 +1,438 @@
+openapi: 3.1.0
+info:
+  title: Caromagotchi – API de E10
+  version: 1.0.0
+  description: >-
+    Contrato legible por máquina de arch-epic-juntos-en-directo.md. Borrador: el spike 10.1 puede
+    cambiarlo y los valores marcados «valor de trabajo» los confirma él. Las reglas que un esquema no
+    expresa están en el diseño. Todo POST exige Origin igual a PUBLIC_ORIGIN. Los componentes Error,
+    Id y CommandId se redefinen como en E01 y E02. Las rutas ampliadas (x-extends) describen solo la
+    ampliación. Los mensajes del WebSocket están en x-messages.
+x-status: draft
+x-updated: '2026-12-27'
+servers:
+  - url: /
+paths:
+  /api/live:
+    get:
+      operationId: live_connect
+      summary: Abrir el canal en directo (subida a WebSocket)
+      x-action: live.connect
+      x-story: '10.2'
+      x-caller: cualquier Miembro con sesión
+      x-idempotency: no aplica; cada llamada abre una conexión nueva
+      security:
+        - session: []
+      description: >-
+        No renueva la sesión. Comprueba Origin solo con Upgrade: websocket. Con LIVE_ENABLED apagado,
+        not_found, con o sin Upgrade. Los fallos son respuestas HTTP sin subir a WebSocket. Sin Upgrade
+        y encendido responde validation_failed, que la web usa como sonda.
+      parameters:
+        - name: Upgrade
+          in: header
+          required: false
+          schema: {type: string, enum: [websocket]}
+          example: websocket
+        - name: Origin
+          in: header
+          required: false
+          schema: {type: string}
+          example: http://localhost:5173
+      responses:
+        '101':
+          description: Canal abierto. El servidor envía hello. Sin cabeceras ni cookies propias.
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '403':
+          description: forbidden (PIN temporal u Origin distinto en la subida)
+          x-codes: [forbidden]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '404':
+          description: not_found (LIVE_ENABLED apagado)
+          x-codes: [not_found]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '422':
+          description: validation_failed (sin Upgrade)
+          x-codes: [validation_failed]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+  /api/families/{id}/presence:
+    get:
+      operationId: familyPresence_read
+      summary: Saber si el clan ve cuándo juega una Familia
+      x-action: familyPresence.read
+      x-story: '10.2'
+      x-caller: cualquier Miembro de esa Familia o clan_admin, sin PIN reciente
+      x-idempotency: lectura
+      x-malformed-id: not_found
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+          example: 3f8a1c52-9d4e-4b7a-8c21-6e0f5a9b2d13
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PresenceSetting'}
+              example: {enabled: false}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '403':
+          description: forbidden (otra Familia o PIN temporal)
+          x-codes: [forbidden]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+    post:
+      operationId: familyPresence_set
+      summary: Activar o apagar la presencia de una Familia
+      x-action: familyPresence.set
+      x-story: '10.2'
+      x-caller: >-
+        Con PIN reciente. enabled true, solo quien administra esa Familia; enabled false, también
+        clan_admin en cualquiera.
+      x-idempotency: sin commandId; repetir el mismo valor responde 200 sin escribir
+      x-malformed-id: not_found
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+          example: 3f8a1c52-9d4e-4b7a-8c21-6e0f5a9b2d13
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PresenceSetting'}
+            example: {enabled: true}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [enabled]
+                properties:
+                  enabled: {type: boolean}
+              example: {enabled: true}
+        '401':
+          description: unauthenticated
+          x-codes: [unauthenticated]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '403':
+          description: forbidden o pin_required
+          x-codes: [forbidden, pin_required]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '404':
+          description: not_found
+          x-codes: [not_found]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '409':
+          description: conflict
+          x-codes: [conflict]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '422':
+          description: validation_failed
+          x-codes: [validation_failed]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+        '500':
+          description: internal
+          x-codes: [internal]
+          content: {application/json: {schema: {$ref: '#/components/schemas/Error'}}}
+  /api/carogotchis/{id}/date:
+    post:
+      operationId: carogotchi_date
+      summary: Cita, ampliada con inviteId
+      x-extends: E07 carogotchi_date
+      x-action: carogotchi.date
+      x-story: '10.4'
+      x-caller: como en E07
+      x-idempotency: commandId, como en E07; inviteId entra en el hash del recibo
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {$ref: '#/components/schemas/Id'}
+          example: 7b2d9e41-05c3-4f6a-9a18-c4e7d1b30f52
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [commandId, withCarogotchiId]
+              properties:
+                commandId: {$ref: '#/components/schemas/CommandId'}
+                withCarogotchiId: {$ref: '#/components/schemas/Id'}
+                inviteId: {$ref: '#/components/schemas/Id'}
+            example:
+              commandId: 1c6e4a90-7b3f-4d25-b0e8-9f2a5c71d846
+              withCarogotchiId: a94f0c37-2e61-4b8d-87c5-1d3b6f20e9a4
+              inviteId: 5e1b8d02-c9a7-4f34-a6d1-0b7e2c95f318
+      responses:
+        '200':
+          description: Sin cambios respecto a E07; las respuestas de error tampoco cambian.
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: __Host-session}
+  schemas:
+    Id: {type: string, format: uuid}
+    CommandId: {type: string, format: uuid}
+    PresenceSetting:
+      type: object
+      additionalProperties: false
+      required: [enabled]
+      properties:
+        enabled: {type: boolean}
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, requestId]
+          properties:
+            code: {type: string}
+            requestId: {type: string}
+            details: {type: object}
+x-messages:
+  description: >-
+    JSON de texto por el WebSocket. Discriminador kind. Los mensajes del cliente son estrictos y de
+    1 KiB como mucho (valor de trabajo); uno inválido cierra el canal. Los del servidor toleran
+    claves nuevas. workerToRoom son las señales internas del Worker a la sala; no llegan a la web.
+  serverToClient:
+    hello:
+      x-story: '10.2'
+      schema:
+        type: object
+        required: [v, kind, you, online]
+        properties:
+          v: {const: 1}
+          kind: {const: hello}
+          you: {$ref: '#/components/schemas/Id'}
+          online: {type: array, items: {$ref: '#/components/schemas/Id'}}
+      example:
+        v: 1
+        kind: hello
+        you: 9c3a7e15-4b82-4d69-a0f7-52d8c1e6b34a
+        online: [9c3a7e15-4b82-4d69-a0f7-52d8c1e6b34a]
+    presence:
+      x-story: '10.2'
+      schema:
+        type: object
+        required: [v, kind, memberId, online]
+        properties:
+          v: {const: 1}
+          kind: {const: presence}
+          memberId: {$ref: '#/components/schemas/Id'}
+          online: {type: boolean}
+      example: {v: 1, kind: presence, memberId: 2d7f5b91-6a0c-4e38-bd24-8f1c9a5e7036, online: true}
+    notice:
+      x-story: '10.3'
+      schema:
+        type: object
+        required: [v, kind, seq, type, carogotchiIds, ownerId, actorId]
+        properties:
+          v: {const: 1}
+          kind: {const: notice}
+          seq: {type: integer, minimum: 1}
+          type: {type: string, description: Tipo de Actividad.}
+          carogotchiIds: {type: array, maxItems: 2, items: {$ref: '#/components/schemas/Id'}}
+          ownerId: {$ref: '#/components/schemas/Id'}
+          actorId:
+            type: [string, 'null']
+            format: uuid
+            description: >-
+              Nulo solo si el hecho no tiene autor; nunca se oculta. Quien no ve conectado al autor
+              no recibe el aviso, salvo autor y dueño.
+          inviteId: {$ref: '#/components/schemas/Id'}
+      example:
+        v: 1
+        kind: notice
+        seq: 412
+        type: interaction.date
+        carogotchiIds: [7b2d9e41-05c3-4f6a-9a18-c4e7d1b30f52, a94f0c37-2e61-4b8d-87c5-1d3b6f20e9a4]
+        ownerId: 2d7f5b91-6a0c-4e38-bd24-8f1c9a5e7036
+        actorId: 9c3a7e15-4b82-4d69-a0f7-52d8c1e6b34a
+        inviteId: 5e1b8d02-c9a7-4f34-a6d1-0b7e2c95f318
+    invite:
+      x-story: '10.4'
+      description: >-
+        Entrega a la persona invitada y acuse a quien invita (fromMemberId es el propio). El acuse
+        llega siempre, se entregue o no.
+      schema:
+        type: object
+        required: [v, kind, inviteId, fromMemberId, carogotchiId, withCarogotchiId, expiresAt]
+        properties:
+          v: {const: 1}
+          kind: {const: invite}
+          inviteId: {$ref: '#/components/schemas/Id'}
+          fromMemberId: {$ref: '#/components/schemas/Id'}
+          carogotchiId: {$ref: '#/components/schemas/Id'}
+          withCarogotchiId: {$ref: '#/components/schemas/Id'}
+          expiresAt: {type: integer, description: Milisegundos UTC.}
+      example:
+        v: 1
+        kind: invite
+        inviteId: 5e1b8d02-c9a7-4f34-a6d1-0b7e2c95f318
+        fromMemberId: 9c3a7e15-4b82-4d69-a0f7-52d8c1e6b34a
+        carogotchiId: 7b2d9e41-05c3-4f6a-9a18-c4e7d1b30f52
+        withCarogotchiId: a94f0c37-2e61-4b8d-87c5-1d3b6f20e9a4
+        expiresAt: 1798372860000
+    inviteResult:
+      x-story: '10.4'
+      schema:
+        type: object
+        required: [v, kind, inviteId, accepted]
+        properties:
+          v: {const: 1}
+          kind: {const: inviteResult}
+          inviteId: {$ref: '#/components/schemas/Id'}
+          accepted:
+            type: boolean
+            description: >-
+              Sin motivo. Para quien invitó, todo resultado negativo llega a los 60 s.
+      example: {v: 1, kind: inviteResult, inviteId: 5e1b8d02-c9a7-4f34-a6d1-0b7e2c95f318, accepted: true}
+    bye:
+      x-story: '10.2'
+      schema:
+        type: object
+        required: [v, kind, reason]
+        properties:
+          v: {const: 1}
+          kind: {const: bye}
+          reason: {type: string, enum: [session, refresh, 'off']}
+      example: {v: 1, kind: bye, reason: refresh}
+  clientToServer:
+    invite:
+      x-story: '10.4'
+      schema:
+        type: object
+        additionalProperties: false
+        required: [v, kind, toMemberId, carogotchiId, withCarogotchiId]
+        properties:
+          v: {const: 1}
+          kind: {const: invite}
+          toMemberId: {$ref: '#/components/schemas/Id'}
+          carogotchiId: {$ref: '#/components/schemas/Id'}
+          withCarogotchiId: {$ref: '#/components/schemas/Id'}
+      example:
+        v: 1
+        kind: invite
+        toMemberId: 2d7f5b91-6a0c-4e38-bd24-8f1c9a5e7036
+        carogotchiId: 7b2d9e41-05c3-4f6a-9a18-c4e7d1b30f52
+        withCarogotchiId: a94f0c37-2e61-4b8d-87c5-1d3b6f20e9a4
+    inviteAnswer:
+      x-story: '10.4'
+      schema:
+        type: object
+        additionalProperties: false
+        required: [v, kind, inviteId, accepted]
+        properties:
+          v: {const: 1}
+          kind: {const: inviteAnswer}
+          inviteId: {$ref: '#/components/schemas/Id'}
+          accepted: {type: boolean}
+      example: {v: 1, kind: inviteAnswer, inviteId: 5e1b8d02-c9a7-4f34-a6d1-0b7e2c95f318, accepted: false}
+    inviteCancel:
+      x-story: '10.4'
+      schema:
+        type: object
+        additionalProperties: false
+        required: [v, kind, inviteId]
+        properties:
+          v: {const: 1}
+          kind: {const: inviteCancel}
+          inviteId: {$ref: '#/components/schemas/Id'}
+      example: {v: 1, kind: inviteCancel, inviteId: 5e1b8d02-c9a7-4f34-a6d1-0b7e2c95f318}
+    visible:
+      x-story: '10.2'
+      schema:
+        type: object
+        additionalProperties: false
+        required: [v, kind, visible]
+        properties:
+          v: {const: 1}
+          kind: {const: visible}
+          visible:
+            type: boolean
+            description: >-
+              Como mucho un cambio cada 10 s. El interruptor del dispositivo se guarda por Miembro en
+              localStorage (live.hidden.{memberId}) y no se persiste en el servidor.
+      example: {v: 1, kind: visible, visible: true}
+    ping:
+      x-story: '10.2'
+      schema:
+        type: object
+        additionalProperties: false
+        required: [v, kind]
+        properties:
+          v: {const: 1}
+          kind: {const: ping}
+      example: {v: 1, kind: ping}
+  workerToRoom:
+    closeSessions:
+      x-story: '10.2'
+      schema:
+        type: object
+        required: [kind, sessionIds]
+        properties:
+          kind: {const: closeSessions}
+          sessionIds: {type: array, items: {$ref: '#/components/schemas/Id'}}
+      example: {kind: closeSessions, sessionIds: [5e1b8d02-c9a7-4f34-a6d1-0b7e2c95f318]}
+    closeMember:
+      x-story: '10.2'
+      schema:
+        type: object
+        required: [kind, memberId]
+        properties:
+          kind: {const: closeMember}
+          memberId: {$ref: '#/components/schemas/Id'}
+          exceptSessionId: {$ref: '#/components/schemas/Id'}
+      example: {kind: closeMember, memberId: 2d7f5b91-6a0c-4e38-bd24-8f1c9a5e7036}
+    presenceChanged:
+      x-story: '10.2'
+      description: La sala ignora una version menor que la última vista de esa Familia.
+      schema:
+        type: object
+        required: [kind, familyId, enabled, version]
+        properties:
+          kind: {const: presenceChanged}
+          familyId: {$ref: '#/components/schemas/Id'}
+          enabled: {type: boolean}
+          version: {type: integer, minimum: 1}
+      example: {kind: presenceChanged, familyId: 3f8a1c52-9d4e-4b7a-8c21-6e0f5a9b2d13, enabled: false, version: 8}
+    shutdown:
+      x-story: '10.2'
+      description: Con LIVE_ENABLED apagado. La sala cierra todas las conexiones con bye off.
+      schema:
+        type: object
+        required: [kind]
+        properties:
+          kind: {const: shutdown}
+      example: {kind: shutdown}
+x-activity: []

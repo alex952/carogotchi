@@ -191,6 +191,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@caromagotchi/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@caromagotchi/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -263,12 +266,37 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/content:
+    dependencies:
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2))
+
   packages/contracts:
     dependencies:
       zod:
         specifier: 4.6.7
         version: 4.6.7
     devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2))
+
+  packages/rules:
+    devDependencies:
+      '@caromagotchi/content':
+        specifier: workspace:*
+        version: link:../content
       typescript:
         specifier: 7.1.2
         version: 7.1.2

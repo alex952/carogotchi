@@ -1,10 +1,10 @@
 ---
 title: "Caromagotchi"
 template: prd
-version: 1.7.3
+version: 1.7.9
 status: final
 created: "2026-12-26"
-updated: "2026-12-26"
+updated: "2026-12-27"
 sources:
   - "Brief del product owner, entregado en la sesión del 2026-12-26 (no existe como archivo)"
 ---
@@ -399,16 +399,16 @@ OQ-3, OQ-4, OQ-11 y OQ-12 están cerradas: no queda ninguna pregunta pendiente p
 
 | ID | Decisión o pregunta | Quién la cierra | Cuándo |
 |---|---|---|---|
-| OQ-1 | **Tamaño del primer lanzamiento:** ¿puede abrirse el juego antes de terminar las ocho épicas? Candidatas a esperar: el ranking de E08, los niveles de rareza de E05 y parte de las animaciones de E03 | Product owner | Antes de E03 |
-| OQ-2 | **Autoría del arte:** quién crea los sprites y cuántas Especies hay al lanzar | Product owner | Antes de E03 |
+| OQ-1 | **Tamaño del primer lanzamiento:** ¿puede abrirse el juego antes de terminar las ocho épicas? Candidatas a esperar: el ranking de E08, los niveles de rareza de E05 y parte de las animaciones de E03. **Decidida al refinar; decidido por el orquestador; pendiente de revisión del responsable de producto:** el alcance no se recorta, pero lo que podría esperar queda en historias propias y últimas de su épica (las Especies que no son Musguín en E03 y el ranking en E08), para poder dejarlas fuera sin replanificar | Product owner | Decidida, pendiente de revisión |
+| OQ-2 | **Autoría del arte:** quién crea los sprites y cuántas Especies hay al lanzar. **Decidida al refinar E03; decidido por el orquestador; pendiente de revisión del responsable de producto:** el arte se escribe en el repositorio como mapas de píxeles en texto y lo dibujan los agentes; una persona aprueba el aspecto y la originalidad; 8 Especies al lanzar ([decisiones de E03](../tickets/epic-escena-pixel-art/epic-escena-pixel-art.md#decisiones-del-orquestador-pendientes-de-revisión)) | Product owner | Decidida, pendiente de revisión |
 | OQ-3 | **Miembro retirado:** qué ocurre con sus Carogotchis, Amistades y Actividad. **Cerrada:** sus Carogotchis se ocultan a todos y quedan congelados (sin decaimiento ni interacciones); se conservan sus Amistades y su Actividad pasada; solo el Administrador del Clan puede reactivar al Miembro, con lo que recupera sus Carogotchis, sus Amistades, su rol y su Familia tal como estaban al retirarlo, pero vuelve con un PIN temporal y no con el anterior ([AD-20](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-20--retirada-reversible-y-congelación)) | Product owner | Cerrada |
 | OQ-4 | **Protección del PIN.** **Cerrada:** 4 dígitos, bloqueo progresivo y sesión de 90 días sin uso en un dispositivo personal o de 30 minutos en uno compartido ([AD-13](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo) y [AD-14](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)) | Arquitectura | Cerrada |
-| OQ-5 | **Ritmo de juego:** velocidad del decaimiento, tiempo por etapa y cuidados que necesita un Huevo | E02 | Inicio de E02 |
-| OQ-6 | **Recuperación con ayuda ajena:** cuánta Ayuda hace falta y si un familiar puede usar «curar» o solo regalar medicina | E06, sobre las reglas de E02 | Inicio de E06 |
-| OQ-7 | **Número de Carogotchis por Miembro:** si hay máximo y si todos decaen a la vez | E05 | Inicio de E05 |
-| OQ-8 | **Valores de los Límites diarios** por tipo de Interacción | E06 | Inicio de E06 |
-| OQ-9 | **Umbral de Amistad** que concede un huevo de amistad y cada cuánto se repite | E07 | Inicio de E07 |
-| OQ-10 | **Fórmula del ranking** para que una Familia pequeña pueda ganar | E08 | Inicio de E08 |
+| OQ-5 | **Ritmo de juego:** velocidad del decaimiento, tiempo por etapa y cuidados que necesita un Huevo. **Decidida al refinar E02; decidido por el orquestador; pendiente de revisión del responsable de producto:** una cría aguanta un día sin visitas, se pone triste a las 32 h y enferma a las 56 h de abandono; el Huevo nace con 5 toques de «Calor»; la cría se hace adulta tras 3 días estando bien ([decisiones D-E02-01 a D-E02-16](../tickets/epic-cuidar-un-carogotchi/epic-cuidar-un-carogotchi.md#decisiones-del-orquestador-pendientes-de-revisión)) | E02 | Decidida, pendiente de revisión |
+| OQ-6 | **Recuperación con ayuda ajena:** cuánta Ayuda hace falta y si un familiar puede usar «curar» o solo regalar medicina. **Decidida al refinar E06; decidido por el orquestador; pendiente de revisión del responsable de producto:** un familiar no usa «Curar»; un enfermo se recupera con 3 Ayudas recibidas estando enfermo (de una o de varias personas) o con una medicina regalada, que se aplica al momento ([decisiones de E06](../tickets/epic-visitar-y-ayudar/epic-visitar-y-ayudar.md#decisiones-del-orquestador-pendientes-de-revisión)) | E06, sobre las reglas de E02 | Decidida, pendiente de revisión |
+| OQ-7 | **Número de Carogotchis por Miembro:** si hay máximo y si todos decaen a la vez. **Decidida al refinar E05; decidido por el orquestador; pendiente de revisión del responsable de producto:** sin máximo total; como mucho 3 «en casa», que son los que decaen y se cuidan; los adultos que no caben descansan congelados y nadie los visita ([decisiones de E05](../tickets/epic-coleccion-y-carodex/epic-coleccion-y-carodex.md#decisiones-del-orquestador-pendientes-de-revisión)) | E05 | Decidida, pendiente de revisión |
+| OQ-8 | **Valores de los Límites diarios** por tipo de Interacción. **Decidida al refinar E06 y E07; decidido por el orquestador; pendiente de revisión del responsable de producto:** Ayuda 3, Regalo 1, Emote 5 y Cita 1, por Miembro y Día del Clan | E06 | Decidida, pendiente de revisión |
+| OQ-9 | **Umbral de Amistad** que concede un huevo de amistad y cada cuánto se repite. **Decidida al refinar E07; decidido por el orquestador; pendiente de revisión del responsable de producto, con el aviso de que es la apuesta menos segura (R-E07-01):** 20 puntos (5 corazones) para el primer huevo y otro cada 30 puntos más; una Cita da 2 puntos, o 1 si el visitado no está bien ([decisiones de E07](../tickets/epic-amistad-entre-carogotchis/epic-amistad-entre-carogotchis.md#decisiones-del-orquestador-pendientes-de-revisión)) | E07 | Decidida, pendiente de revisión |
+| OQ-10 | **Fórmula del ranking** para que una Familia pequeña pueda ganar. **Decidida al refinar E08; decidido por el orquestador; pendiente de revisión del responsable de producto:** porcentaje semanal de «días jugados» por Miembro activo (un día por cada Miembro y Día del Clan en que cuidó o interactuó, entre Miembros activos por días transcurridos); gana la Familia donde más gente juega cada día, sea del tamaño que sea ([decisiones de E08](../tickets/epic-vida-del-clan/epic-vida-del-clan.md#decisiones-del-orquestador-pendientes-de-revisión)) | E08 | Decidida, pendiente de revisión |
 | OQ-11 | **Alojamiento y tecnología.** **Cerrada:** un Worker de Cloudflare con D1 en el plan gratuito ([AD-1](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-1--un-worker-de-cloudflare-con-d1)) | Arquitectura | Cerrada |
 | OQ-12 | **Códigos de Familia:** quién puede emitirlos, sustituirlos y anularlos. **Cerrada:** solo el Administrador del Clan emite, sustituye y anula los Códigos de Familia ([AD-12](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-12--código-de-familia-y-pase-de-dispositivo)) | Product owner | Cerrada |
 

@@ -162,3 +162,14 @@ Los pasos 1 a 3 van en este orden y en la misma terminal; el push vacía la D1 d
 | 7. Leer `security_events` y Workers Logs: ni nombres ni PIN | `pnpm --filter @caromagotchi/api exec wrangler d1 execute DB --env preview --remote --command "SELECT * FROM security_events ORDER BY occurred_at"` y el panel de Cloudflare | E01-REQ-147 en real | pendiente |
 | 8. Revisar las decisiones UXQ-144 a UXQ-154 | `_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md`, «Open Questions» | Cerrar las decisiones provisionales | pendiente |
 | 9. Revisar las enmiendas de arquitectura de la historia y la nueva historia 1.9 | «Enmiendas de la historia 1.3» de `arch-epic-entrar-en-el-clan.md` y `story-las-peticiones-repetidas-no-cuentan-dos-veces.md` | Aprobar la 1.9 antes de construirla | pendiente |
+
+## Historia 2.1 – Las reglas del cuidado dan siempre el mismo resultado
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/tickets/story-las-reglas-del-cuidado-dan-siempre-el-mismo-resultado-result.md`.
+
+La historia no añade pantallas ni rutas, así que no tiene paso en un móvil. E02-REQ-27 (una pull request que rompe una prueba de `rules` no se despliega) solo se verifica con una ejecución real de la CI, cuando la rama esté en GitHub.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Revisar las decisiones D-E02-17 a D-E02-26 y los puntos abiertos de la historia. D-E02-21 (`evolve` con cualquier bienestar) se revisa antes de la historia 2.4 | `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/epic-cuidar-un-carogotchi.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |
+| 2. Con la rama en GitHub, romper una prueba de `packages/rules` en la pull request y confirmar que `preview` no se despliega. Después deshacer el cambio | La pull request y GitHub Actions | E02-REQ-27 en real | pendiente |
