@@ -1,5 +1,6 @@
 /** An administrator adds a Member (E01-REQ-63). */
 import { meSchema } from '@caromagotchi/contracts/auth';
+import { emptySchema } from '@caromagotchi/contracts/clan';
 import { isWeakPin } from '@caromagotchi/contracts/pin';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { answerOf } from '../support/admin';
@@ -8,7 +9,7 @@ import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { expectCode, expectInvalid, expectStoredPin } from '../support/entry-and-me';
 import { fillFamily, membersOf, sessionsOf } from '../support/families';
-import { everyStoredValue, rowById, snapshotExceptRenewal } from '../support/inspect';
+import { everyStoredValue, rowById, snapshotExceptRenewal, update } from '../support/inspect';
 import { ADMINISTRATORS, actingAs, added, addMember, NEW_MEMBER } from '../support/members';
 import { seedMember } from '../support/seed';
 import { expectOk, login, pinOtherThan, withPass } from '../support/world';
@@ -83,8 +84,8 @@ describe('POST /api/families/{id}/members', () => {
 
     expect(me).toMatchObject({ id: member.id, mustChoosePin: true, role: 'member' });
     const chosen = pinOtherThan(temporaryPin);
-    const choose = await child.post('/api/me/pin/choose', { newPin: chosen });
-    expect((await expectOk(choose, meSchema)).mustChoosePin).toBe(false);
+    await expectOk(await child.post('/api/me/pin/choose', { newPin: chosen }), emptySchema);
+    expect((await expectOk(await child.get('/api/me'), meSchema)).mustChoosePin).toBe(false);
     await expectStoredPin(member.id, chosen);
   });
 
@@ -210,16 +211,19 @@ describe('places and names', () => {
 });
 
 describe('the temporary PIN', () => {
-  it('E01-REQ-63: of an addition is never weak', async () => {
+  it('E01-REQ-63: of an addition is never weak', { timeout: 60_000 }, async () => {
     const { world, phone } = await actingAs('admin');
     const pins: string[] = [];
 
-    for (let number = 0; number < 9; number += 1) {
-      const body = { displayName: `Peque ${number}`, avatarId: 'avatar-4' };
-      pins.push((await added(await addMember(phone, world.familyA.id, body))).temporaryPin);
+    // With 300 draws, a generator that lets weak PINs through shows one almost surely.
+    for (let number = 0; number < 300; number += 1) {
+      const { member, temporaryPin } = await added(await addMember(phone, world.familyA.id));
+      pins.push(temporaryPin);
+      // Leaves the place and the name for the next one.
+      await update('members', member.id, { status: 'retired', pin_hmac: null, pin_salt: null });
     }
 
     expect(pins.filter(isWeakPin)).toEqual([]);
-    expect(new Set(pins).size, 'it is drawn at random').toBeGreaterThan(1);
+    expect(new Set(pins).size, 'it is drawn at random').toBeGreaterThan(200);
   });
 });

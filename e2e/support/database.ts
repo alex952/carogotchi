@@ -107,6 +107,17 @@ export function blockProfile(displayName: string): void {
   localSql(`UPDATE members SET pin_failed_count = 10 WHERE display_name = '${displayName}'`);
 }
 
+/** As if somebody had retired them a moment ago. Of one Member only. */
+export function retireProfile(displayName: string): void {
+  const who = `display_name = '${displayName}'`;
+  localSql(
+    'INSERT INTO member_retirements (id, member_id, retired_at, version) ' +
+      `SELECT '${crypto.randomUUID()}', id, ${Date.now()}, 1 FROM members WHERE ${who}; ` +
+      "UPDATE members SET status = 'retired', pin_salt = NULL, pin_hmac = NULL, " +
+      `version = version + 1 WHERE ${who}`,
+  );
+}
+
 /** Removes an invented Family with all that hangs from it. Never the Family of the clan admin. */
 export function removeFamily(name: string): void {
   const family =
