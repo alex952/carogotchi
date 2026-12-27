@@ -2,9 +2,9 @@
 
 Cola única de los pasos que solo puede hacer una persona, según la sección «Pasos humanos» de `docs/process/epic-loop.md`.
 
-**Historias `built` sin verificar en un móvil real: 3 (la 1.7, la 1.8 y la 1.2). El tope es 2.** La 1.7 pasó el 2026-12-27 una comprobación automática en `preview` y la 1.8 una comprobación por la API. El product owner autorizó al loop a seguir por encima del tope mientras está ausente; las comprobaciones en móvil quedan en esta lista. Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo.
+**Historias `built` sin verificar en un móvil real: 4 (la 1.7, la 1.8, la 1.2 y la 1.3). El tope es 2.** La 1.7 pasó el 2026-12-27 una comprobación automática en `preview` y la 1.8 una comprobación por la API. El product owner autorizó al loop a seguir por encima del tope mientras está ausente; las comprobaciones en móvil quedan en esta lista. Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo.
 
-**Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6) y a poder restablecer PIN (historia 1.3).
+**Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6).
 
 Una historia está `built` cuando pasa la fase 6 del loop y `done` cuando además sus pasos humanos están hechos. Al llegar al tope, el loop se detiene y pide al product owner que complete esta lista antes de empezar otra historia.
 
@@ -144,6 +144,26 @@ Comprobación automática en `preview` del 2026-12-27, con un navegador en modo 
 | 9. Revisar los textos y las confirmaciones decididos por el orquestador (UXQ-28 a UXQ-37) | `EXPERIENCE.md` | Cerrar las decisiones provisionales | pendiente |
 | 10. Acusar recibo de las preguntas abiertas de la historia (UXQ-38 a UXQ-49) y responderlas o aplazarlas | `EXPERIENCE.md` | El siguiente lote de producto, UX y arquitectura | pendiente |
 | 11. Antes de la historia 1.6, decidir dónde se guarda la copia semanal: el repositorio es público | `arch-spine-caromagotchi.md`, «Copias y recuperación» | La copia de `production` | pendiente |
+
+## Historia 1.3 – El Administrador de Familia gestiona a los suyos
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-el-administrador-de-familia-gestiona-a-los-suyos-result.md`.
+
+Los pasos 1 a 3 van en este orden y en la misma terminal; el push vacía la D1 de `preview`. En los móviles se usan solo datos inventados.
+
+Comprobación automática en `preview` del 2026-12-27, con un navegador en modo móvil (Chromium y WebKit, 360×740 con táctil) sobre el commit `b42144c`: añadir un Miembro y entrar con su PIN temporal, el rechazo de nombrar administrador a quien aún no ha elegido PIN, «Mi Familia», renombrar, restablecer el PIN, retirar con la sesión abierta, la lista de retirados, reactivar, «Anular y emitir otro», los rechazos por permisos y el aviso de PIN caducado tras diez minutos. Todo pasó. No hay cabecera HSTS; el token de operador se borró y sus rutas responden 404. No sustituye a los pasos en móviles reales, Safari y lector de pantalla de esta tabla, ni a la lectura de `security_events` y de Workers Logs. El product owner autorizó el 2026-12-27 fusionar la pull request #4 cuando pasaran la CI y esta comprobación.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Hacer el push y esperar a que termine el job `preview` | GitHub Actions | El despliegue de la historia | pendiente |
+| 2. Arrancar de nuevo el Clan: pasos 1 a 3 de la historia 1.5 | Sección de la historia 1.5 | Los pasos 4 a 7 | pendiente |
+| 3. Borrar el secreto de operador | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview`, y comprobar el 404 como en el paso 6 de la historia 1.5 | Cerrar las rutas de operador | pendiente |
+| 4. Con dos móviles reales, uno con Safari: como Administrador de Familia, añadir un niño y entrar con su PIN temporal en el otro móvil; restablecer su PIN y entrar otra vez; retirarlo con su sesión abierta y ver que el móvil vuelve a «Elegir perfil»; reactivarlo como Administrador del Clan y entrar | La URL de `preview` | E01-REQ-63, 65, 71, 106 y 137 en real | pendiente |
+| 5. Como Administrador del Clan: retirar a un Miembro, tocar «Anular y emitir otro» y comprobar que el móvil antiguo necesita el código nuevo | La URL de `preview` | E01-REQ-70 en real | pendiente |
+| 6. Con un lector de pantalla: la ficha de un Miembro, los diálogos, el PIN temporal y «Miembros retirados» | La URL de `preview` | La accesibilidad de la historia | pendiente |
+| 7. Leer `security_events` y Workers Logs: ni nombres ni PIN | `pnpm --filter @caromagotchi/api exec wrangler d1 execute DB --env preview --remote --command "SELECT * FROM security_events ORDER BY occurred_at"` y el panel de Cloudflare | E01-REQ-147 en real | pendiente |
+| 8. Revisar las decisiones UXQ-144 a UXQ-154 | `_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md`, «Open Questions» | Cerrar las decisiones provisionales | pendiente |
+| 9. Revisar las enmiendas de arquitectura de la historia y la nueva historia 1.9 | «Enmiendas de la historia 1.3» de `arch-epic-entrar-en-el-clan.md` y `story-las-peticiones-repetidas-no-cuentan-dos-veces.md` | Aprobar la 1.9 antes de construirla | pendiente |
 
 ## Historia 2.1 – Las reglas del cuidado dan siempre el mismo resultado
 

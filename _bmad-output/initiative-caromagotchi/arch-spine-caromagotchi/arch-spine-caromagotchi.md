@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.7
+version: 1.5.9
 category: delivery
 status: final
 created: "2026-12-26"
@@ -286,6 +286,8 @@ sequenceDiagram
 | `visit.made`, `interaction.help`, `interaction.gift`, `interaction.emote` | E06 | OKR-1, OKR-3 |
 | `interaction.date`, `friendship.level_up` | E07 | OKR-3 |
 
+**Enmienda de E08** ([AD-110 a AD-116 de `arch-epic-vida-del-clan`](../tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md#invariants-and-decisions)): el Muro y «Mientras no estabas» envían a la web solo el Día del Clan de cada hecho, nunca su hora, y el cursor del Muro es el id de la última entrada. La marca de «visto» es una fila por Miembro que nunca retrocede. El ranking semanal es el porcentaje de días jugados por Miembro activo (D-E08-06), se lee con un índice propio por autor y día, no se sondea y su puntuación viaja redondeada a múltiplos de 5. No se construye archivo de Actividad en el MVP. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E08-01 a D-E08-08).**
+
 | Consulta en `metrics` | Regla de cálculo |
 |---|---|
 | `okr1ActiveFamilies` | Familias con `care.performed` o `interaction.*` en la semana, entre las Familias con Miembros activos |
@@ -460,6 +462,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
   - **Costura solo para E09:** en iOS, la aplicación instalada guarda sus datos aparte de Safari y arranca sin sesión y sin pase de dispositivo. Su primera apertura pide Código de Familia, perfil y PIN. Quien ya no tenga el código se lo pide al Administrador del Clan, que puede emitir otro sin invalidar pases. E09 lo comprueba en un dispositivo real; ninguna épica del MVP hace nada por ello.
 
 **Enmienda de E09** ([AD-82 a AD-85 de `arch-epic-caromagotchi-instalable`](../tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md#invariants-and-decisions)): el service worker guarda solo el armazón (la lista de precarga y los archivos con hash); nunca intercepta ni guarda `/api/*` ni una petición que no sea `GET`, y nunca repite un `POST`. La web busca una versión nueva cada vez que vuelve a ser visible y se recarga sola al volver a Casa sin nada en curso, porque una aplicación instalada puede pasar semanas abierta y AD-19 solo garantiza un despliegue de compatibilidad. Un despliegue con `SW_DISABLED` retira el service worker de todos los dispositivos.
+
+**Enmienda de E10, en borrador** ([AD-120 a AD-129 de `arch-epic-juntos-en-directo`](../tickets/epic-juntos-en-directo/arch-epic-juntos-en-directo/arch-epic-juntos-en-directo.md#invariants-and-decisions)): el diseño de E10 está decidido solo a nivel de decisión y lo confirma o corrige su spike 10.1. Lo que ya fija: una sala por clan que solo difunde, conexión por una ruta con política, avisos con ids y sin nombres ni estadísticas publicados después de confirmar el lote, cierre de la conexión al revocar una sesión y renovación cada 30 minutos, y presencia que nunca se guarda ni se registra. La presencia de una Familia está apagada hasta que su Administrador la enciende, y quien no se ve como conectado no provoca avisos a los demás. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E10-01 a D-E10-07; riesgo R-E10-01, datos de menores).**
 
 ### AD-19 – Migraciones que solo añaden
 
@@ -818,7 +822,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Concesiones (`grant_key`) | Definido aquí | E02; usan E04, E05 y E07 | `apps/api/src/features/grants/` |
 | Interacciones, Límites diarios, Clan y Visita | Reglas aquí; valores y rutas en E06 | E06 | `packages/contracts/src/interactions.ts`, `packages/content/src/limits.json` y `_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml` |
 | Progresión de Amistad, Cita y huevos de amistad | Reglas aquí; valores y ruta en E07 | E07 | `packages/rules/src/friendship.ts`, `packages/content/src/friendship.json` y `_bmad-output/initiative-caromagotchi/tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/contract.yaml` |
-| Muro y «Mientras no estabas» | Orden y cursor aquí; esquema en E08 | E08 | `packages/contracts/src/wall.ts` |
+| Muro, «Mientras no estabas» y ranking | Orden y cursor aquí; esquema y rutas en E08 | E08 | `packages/contracts/src/wall.ts` y `_bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/contract.yaml` |
 
 ## Capability map
 
@@ -845,9 +849,9 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Número máximo de Carogotchis (OQ-7), rachas y rareza | E05 | Decidido en el refinamiento de E05 (D-E05-01 a D-E05-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Efecto de la Ayuda y la medicina (OQ-6) y Límites diarios (OQ-8) | E06 | Decidido en el refinamiento de E06 (D-E06-01 a D-E06-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Decidido en el refinamiento de E07 (D-E07-01 a D-E07-10 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
-| Fórmula del ranking (OQ-10) y archivo de Actividad | E08 | Inicio de E08 o D1 en 300 MB |
+| Fórmula del ranking (OQ-10) y archivo de Actividad | E08 | Fórmula decidida en el refinamiento de E08 (D-E08-06 y D-E08-07); el archivo no se construye en el MVP y se revisa cuando D1 llegue a 300 MB (D-E08-08). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Caché de la aplicación, actualización e instalación | E09 | Decidido en el refinamiento de E09 (AD-80 a AD-87 de su diseño y D-E09-01 a D-E09-08 de su épica); se construye cuando el MVP esté en uso. Decidido por el orquestador; pendiente de revisión del responsable de producto |
-| Protocolo de avisos, presencia y cierre de conexiones al revocar una sesión | E10 | OKR-3 alcanza Good |
+| Protocolo de avisos, presencia y cierre de conexiones al revocar una sesión | E10 | Decidido a nivel de decisión en el refinamiento de E10; las medidas del plan gratuito y los valores de trabajo los fija su spike 10.1, que empieza cuando OKR-3 alcanza Good y el clan lo pide |
 | Notificaciones push | Posterior a E09 | El product owner las pide |
 | Construir la reserva en AWS | Product owner | Se cumple un motivo de AD-21 |
 

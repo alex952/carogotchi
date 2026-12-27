@@ -109,8 +109,42 @@ export function closeClanAdminSessions(): void {
 
 /** As if the clan admin had written the PIN 11 minutes ago: administering asks for it again. */
 export function makeClanAdminPinStale(): void {
+  makePinsStale(CLAN_ADMIN);
+}
+
+/** As `makeClanAdminPinStale`, for another profile such as a family admin. Of one Member only. */
+export function makePinStale(displayName: string): void {
+  makePinsStale(`SELECT id FROM members WHERE display_name = '${displayName}'`);
+}
+
+function makePinsStale(members: string): void {
   const then = Date.now() - 11 * 60_000;
-  localSql(`UPDATE sessions SET pin_verified_at = ${then} WHERE member_id IN (${CLAN_ADMIN})`);
+  localSql(`UPDATE sessions SET pin_verified_at = ${then} WHERE member_id IN (${members})`);
+}
+
+/** The name of the Family of the clan admin, which another run or a person may have chosen. */
+export const clanAdminFamily = () =>
+  String(
+    localRow(
+      'SELECT families.name FROM families JOIN members ON members.family_id = families.id ' +
+        "WHERE members.role = 'clan_admin'",
+    )?.name,
+  );
+
+/** Ten failures in a row: the profile is blocked until its PIN is reset. Of one Member only. */
+export function blockProfile(displayName: string): void {
+  localSql(`UPDATE members SET pin_failed_count = 10 WHERE display_name = '${displayName}'`);
+}
+
+/** As if somebody had retired them a moment ago. Of one Member only. */
+export function retireProfile(displayName: string): void {
+  const who = `display_name = '${displayName}'`;
+  localSql(
+    'INSERT INTO member_retirements (id, member_id, retired_at, version) ' +
+      `SELECT '${crypto.randomUUID()}', id, ${Date.now()}, 1 FROM members WHERE ${who}; ` +
+      "UPDATE members SET status = 'retired', pin_salt = NULL, pin_hmac = NULL, " +
+      `version = version + 1 WHERE ${who}`,
+  );
 }
 
 const APPEND_ONLY = readFileSync(
@@ -124,7 +158,7 @@ const APPEND_ONLY = readFileSync(
  * `members` is a query for their ids.
  */
 function forgetGame(members: string): string {
-  const own = ['command_receipts', 'daily_usage', 'grants', 'carogotchis', 'member_retirements'];
+  const own = ['command_receipts', 'daily_usage', 'grants', 'carogotchis'];
   return (
     'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
     `DELETE FROM activity WHERE owner_member_id IN (${members}) ` +
@@ -208,6 +242,7 @@ export function removeFamily(name: string): void {
       `DELETE FROM sessions WHERE ${either}; ` +
       `DELETE FROM device_passes WHERE family_id IN (${family}); ` +
       forgetGame(members) +
+      `DELETE FROM member_retirements WHERE member_id IN (${members}); ` +
       `DELETE FROM members WHERE family_id IN (${family}); ` +
       `DELETE FROM family_codes WHERE family_id IN (${family}); ` +
       `DELETE FROM families WHERE id IN (${family})`,
@@ -248,6 +283,7 @@ export function removeProfiles(displayNames: string[]): void {
     `DELETE FROM device_pass_members WHERE member_id IN (${ids}); ` +
       `DELETE FROM sessions WHERE member_id IN (${ids}); ` +
       forgetGame(ids) +
+      `DELETE FROM member_retirements WHERE member_id IN (${ids}); ` +
       `DELETE FROM members WHERE display_name IN (${names})`,
   );
 }

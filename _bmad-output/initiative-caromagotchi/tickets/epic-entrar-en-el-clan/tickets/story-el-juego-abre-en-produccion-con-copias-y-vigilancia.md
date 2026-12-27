@@ -7,7 +7,7 @@ covers: ["E01-REQ-76", "E01-REQ-77", "E01-REQ-78", "E01-REQ-79", "E01-REQ-80", "
 okrs: [OKR-5]
 invariants: [INV-6]
 context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml"]
-after: [3]
+after: [9]
 refined: true
 hitl: true
 risk: high
@@ -55,4 +55,7 @@ Verify: En producción, `/api/health` responde tras fusionar en `main`, una copi
 
 - Comprobación adicional (riesgo alto): restaurar una copia en D1 local, comparar filas por tabla y borrar los datos antes de abrir el juego.
 - Pasos de persona (`hitl`): D1 de `production` con jurisdicción `eu`, secretos de producción, clave `age` en el gestor de contraseñas, arranque del Clan, borrado de `OPERATOR_TOKEN`, ensayo de restauración y lectura de la factura.
+- Limpieza de recibos: el archivo SQL del flujo semanal debe borrar también los recibos de más de 7 días (`command_receipts`, tabla de E02, que guarda los nombres que los niños dan a sus Carogotchis), con la sentencia del diseño de E02: `DELETE FROM command_receipts WHERE created_at <= :now - 604800000;`. Una prueba debe comprobar que el archivo de limpieza real, el que ejecuta el flujo, la contiene. Si la tabla aún no existe al construir esta historia, la sentencia la añade la historia de E02 que la cree.
+- Open question (responsable de producto): ¿cómo se borran los datos de un niño si la familia lo pide? El registro de Actividad solo añade filas; guarda ids y no nombres, pero impide borrar la fila del Miembro. Propuesta a decidir: vaciar el nombre del Miembro y los de sus Carogotchis y purgar sus recibos. Las copias semanales conservan los datos anteriores hasta que caducan.
+- Open question (responsable de producto): el destino de la copia semanal sigue sin decidir porque el repositorio es público (paso 11 de la historia 1.2 en `docs/process/pasos-humanos.md`).
 - Parked: un dominio propio antes de abrir (columna de arquitectura, Open questions) lo decide el product owner; no cambia el código y cuenta para OKR-5.

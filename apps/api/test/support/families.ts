@@ -77,6 +77,8 @@ const rowsWith = async (table: string, column: string, id: string): Promise<Row[
 export const membersOf = (familyId: string) => rowsWith('members', 'family_id', familyId);
 export const codesOf = (familyId: string) => rowsWith('family_codes', 'family_id', familyId);
 export const passesOf = (familyId: string) => rowsWith('device_passes', 'family_id', familyId);
+export const retirementsOf = (memberId: string) =>
+  rowsWith('member_retirements', 'member_id', memberId);
 export const sessionsOf = (memberId: string) => rowsWith('sessions', 'member_id', memberId);
 /** The Members who entered with a pass: two or more in 30 days make its device shared. */
 export const historyOf = (passId: string) =>

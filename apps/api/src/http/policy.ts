@@ -1,6 +1,7 @@
 import type { Role } from '@caromagotchi/contracts/clan';
 import type { ErrorCode } from '@caromagotchi/contracts/errors';
 import type { DevicePass } from '../features/clan/access';
+import type { MemberStatus } from '../features/clan/resources';
 
 export type Actor =
   | { readonly kind: 'operator' }
@@ -36,6 +37,8 @@ export interface Resource {
   readonly carogotchiId?: string;
   /** Of the Member. */
   readonly role?: Role;
+  /** Of the Member. */
+  readonly status?: MemberStatus;
   /** Of the row, for the `versionIs` of the command: what was judged is what changes. */
   readonly version?: number;
 }
@@ -101,6 +104,18 @@ const notOneself: Check = (actor, { memberId }) =>
 const withinReach: Check = (actor, { familyId }) =>
   actor.role === 'clan_admin' || actor.familyId === familyId ? null : 'forbidden';
 
+/** A family admin manages the Members of their own Family who administer nothing. */
+const manageable: Check = (actor, resource) =>
+  notOneself(actor, resource) ??
+  withinReach(actor, resource) ??
+  (actor.role === 'clan_admin' || resource.role === 'member' ? null : 'forbidden');
+
+/** Only who could manage a retired Member may know that there is one (E01-REQ-110). */
+const retirable: Check = (actor, resource) => {
+  const denial = manageable(actor, resource);
+  return denial && resource.status === 'retired' ? 'not_found' : denial;
+};
+
 const recentPin: Check = ({ pinFresh }) => (pinFresh ? null : 'pin_required');
 
 /**
@@ -161,6 +176,13 @@ const rules = {
   'familySessions.close': administration(CLAN_ADMIN, familyExists, recentPin),
   'familyMembers.list': administration(ADMINS, familyExists, withinReach),
   'member.setRole': administration(CLAN_ADMIN, memberExists, notOneself, recentPin),
+  'familyMembers.add': administration(ADMINS, familyExists, withinReach, recentPin),
+  'member.rename': administration(ADMINS, memberExists, manageable, recentPin),
+  'member.resetPin': administration(ADMINS, memberExists, manageable, recentPin),
+  'member.retire': administration(ADMINS, memberExists, retirable, recentPin),
+  'retiredMembers.list': administration(CLAN_ADMIN, recentPin),
+  // Whether they are retired is for the command to say, once the PIN is recent.
+  'member.reactivate': administration(CLAN_ADMIN, memberExists, recentPin),
   'carogotchis.listMine': withSession,
   'carogotchi.adopt': withSession,
   'carogotchi.care': ownerOnly,

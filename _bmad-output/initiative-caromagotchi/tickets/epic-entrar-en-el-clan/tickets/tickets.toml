@@ -113,6 +113,22 @@ risk = "high"
 refine = true
 
 [[entry]]
+id = 9
+type = "story"
+title = "Las peticiones repetidas no cuentan dos veces"
+description = "Una petición que el navegador o la persona envía dos veces no gasta otro intento de PIN, no informa de un fallo tras un cambio correcto ni lleva a un perfil duplicado, y renovar la sesión escribe como mucho una vez por minuto."
+verify = "Repetir la misma petición de «Cambiar PIN» correcta responde éxito; repetir un PIN erróneo con el mismo id no suma otro fallo; dos peticiones seguidas de una sesión en el mismo minuto escriben la renovación una sola vez."
+covers = ["E01-REQ-169", "E01-REQ-170", "E01-REQ-171", "E01-REQ-172", "E01-REQ-173", "E01-REQ-174", "E01-REQ-175", "E01-REQ-176"]
+okrs = ["OKR-5"]
+invariants = ["INV-1", "INV-6", "INV-10"]
+context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml"]
+references = ["experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (secciones «AD-6 – Comandos idempotentes y límites dentro del lote», «AD-13 – PIN de 4 dígitos con bloqueo progresivo», «AD-14 – Sesiones opacas y dispositivo compartido»)"]
+after = [3]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
 id = 6
 type = "story"
 title = "El juego abre en producción con copias y vigilancia"
@@ -123,7 +139,7 @@ okrs = ["OKR-5"]
 invariants = ["INV-6"]
 context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml"]
 references = ["experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (secciones «AD-16 – Datos personales mínimos también en registros», Structural seed and operations; AD-19, AD-21)"]
-after = [3]
+after = [9]
 hitl = true
 risk = "high"
 refine = true

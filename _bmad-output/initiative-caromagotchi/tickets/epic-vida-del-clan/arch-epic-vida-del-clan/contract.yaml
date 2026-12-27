@@ -1,0 +1,797 @@
+openapi: 3.1.0
+info:
+  title: Caromagotchi – API de E08
+  version: 1.0.0
+  description: 'Contrato legible por máquina de arch-epic-vida-del-clan.md; las reglas que un esquema no expresa están allí.
+    El POST exige Origin igual a PUBLIC_ORIGIN; si falta o es otro, forbidden. Toda respuesta de /api lleva Cache-Control:
+    no-store. Una sesión con PIN temporal recibe forbidden en todas estas rutas. x-action es el nombre en http/policy.ts,
+    x-story la historia que crea la ruta y x-codes los códigos posibles por estado. Id, Instant, DisplayName, AvatarId, ErrorCode,
+    ValidationFailedDetails y Error son los mismos componentes de E01 y E02; ClanDay, SpeciesId, Stage, Wellbeing y Mini,
+    los de E02 y E06. Las peticiones rechazan claves desconocidas; las respuestas las toleran (AD-44).'
+x-status: final
+x-updated: '2026-12-27'
+servers:
+- url: /
+paths:
+  /api/wall:
+    get:
+      operationId: wall_read
+      summary: El Muro de la Familia o del Clan
+      description: 'occurred_at descendente y, a igualdad, id descendente. Une las transiciones became_sick pendientes. Ninguna
+        entrada lleva su hora. No escribe. La web refresca solo la primera página al recuperar el foco y cada 60 s con X-Refresh: auto.'
+      parameters:
+      - name: scope
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - family
+          - clan
+        example: clan
+      - name: cursor
+        in: query
+        required: false
+        description: 'El id de la última entrada servida (nextCursor). Un carogotchi.became_sick:{uuid}:{ms} se analiza; cualquier
+          otro se busca en activity. Si no existe, validation_failed con details.fields ["cursor"].'
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 100
+        example: carogotchi.became_sick:7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17:1799064000000
+      x-action: wall.read
+      x-story: '8.1'
+      x-caller: sesión
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Una página de 20 entradas.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WallResponse'
+              example:
+                serverNow: 1799067600000
+                today: '2027-01-04'
+                entries:
+                - id: f3000000-0000-4000-8000-000000000001
+                  type: interaction.help
+                  clanDay: '2027-01-04'
+                  actor:
+                    id: 9a2f6b10-1c3d-4e5f-8a7b-6c5d4e3f2a10
+                    displayName: Sara
+                    avatarId: avatar-2
+                  carogotchi:
+                    id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
+                    name: Musgo
+                    speciesId: musguin
+                    stage: baby
+                  other: null
+                  owner:
+                    id: 5c8e1d22-7b4a-4c9e-b1f3-2a6d8e0f4c33
+                    displayName: Leo
+                    avatarId: avatar-3
+                  detail:
+                    kind: feed
+                  visitable: true
+                - id: carogotchi.became_sick:7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17:1799064000000
+                  type: carogotchi.became_sick
+                  clanDay: '2027-01-04'
+                  actor: null
+                  carogotchi:
+                    id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
+                    name: Musgo
+                    speciesId: musguin
+                    stage: baby
+                  other: null
+                  owner:
+                    id: 5c8e1d22-7b4a-4c9e-b1f3-2a6d8e0f4c33
+                    displayName: Leo
+                    avatarId: avatar-3
+                  detail: {}
+                  visitable: true
+                nextCursor: carogotchi.became_sick:7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17:1799064000000
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-idempotency: 'Lectura: repetir no cambia nada.'
+  /api/while-away:
+    get:
+      operationId: whileAway_read
+      summary: Lo que pasó mientras no estaba
+      description: Hechos con seq mayor que la marca, 200 como máximo en orden de seq. No escribe.
+      x-action: whileAway.read
+      x-story: '8.2'
+      x-caller: sesión
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Resumen; con people y eggs vacíos la web no muestra la pantalla.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhileAwayResponse'
+              example:
+                serverNow: 1799064000000
+                today: '2027-01-04'
+                nextDayAt: 1799103600000
+                upToSeq: 50
+                eggs: []
+                people:
+                - member:
+                    id: 9a2f6b10-1c3d-4e5f-8a7b-6c5d4e3f2a10
+                    displayName: Sara
+                    avatarId: avatar-2
+                  counts:
+                    visit: 1
+                    help: 1
+                    gift: 0
+                    date: 0
+                    emote: 1
+                  clanDay: '2027-01-04'
+                  replyTo: c2a9e4d1-3b5f-4a7c-9e10-8d6f2b4a1c55
+                - member:
+                    id: 5c8e1d22-7b4a-4c9e-b1f3-2a6d8e0f4c33
+                    displayName: Leo
+                    avatarId: avatar-3
+                  counts:
+                    visit: 0
+                    help: 0
+                    gift: 1
+                    date: 0
+                    emote: 0
+                  clanDay: '2027-01-03'
+                  replyTo: null
+                more: false
+                dates: []
+                carogotchis:
+                - id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
+                  speciesId: musguin
+                  stage: baby
+                  name: Musgo
+                  wellbeing: well
+                  asleep: false
+                  version: 4
+                  gifted: true
+                emotesLeft: 5
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-idempotency: 'Lectura: repetir no cambia nada.'
+  /api/while-away/seen:
+    post:
+      operationId: whileAway_markSeen
+      summary: Marcar como visto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - upToSeq
+              properties:
+                upToSeq:
+                  type: integer
+                  minimum: 0
+                  description: El de GET /api/while-away; mayor que el último seq existente es validation_failed.
+            example:
+              upToSeq: 50
+      x-action: whileAway.markSeen
+      x-story: '8.2'
+      x-caller: sesión
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Hecho, también si la marca ya era mayor.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empty'
+              example: {}
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: conflict
+          x-codes:
+          - conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-idempotency: 'Natural, sin commandId ni recibo: la marca solo sube.'
+  /api/ranking:
+    get:
+      operationId: ranking_read
+      summary: El ranking amistoso de la semana
+      description: 'score es el porcentaje de días jugados redondeado al múltiplo de 5, con las mitades hacia arriba. Los empates
+        comparten posición (1, 1, 2) y van por nombre. Se lee al abrir el segmento y al recuperar el foco. No escribe.'
+      x-action: ranking.read
+      x-story: '8.3'
+      x-caller: sesión
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Familias con algún Miembro activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RankingResponse'
+              example:
+                serverNow: 1799236800000
+                week:
+                  firstDay: '2027-01-04'
+                  lastDay: '2027-01-10'
+                  daysElapsed: 3
+                families:
+                - id: 1a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d
+                  name: Olivo Tres
+                  own: false
+                  score: 100
+                  position: 1
+                - id: 2b3c4d5e-6f7a-4b2c-9d3e-4f5a6b7c8d9e
+                  name: Olivo Uno
+                  own: true
+                  score: 85
+                  position: 2
+                - id: 3c4d5e6f-7a8b-4c3d-8e4f-5a6b7c8d9e0f
+                  name: Olivo Dos
+                  own: false
+                  score: 65
+                  position: 3
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      x-idempotency: 'Lectura: repetir no cambia nada.'
+x-activity:
+  description: 'E08 no añade ningún tipo de Actividad ni rellena columnas: solo lee activity.'
+  added: {}
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-session
+  schemas:
+    Id:
+      type: string
+      format: uuid
+    Instant:
+      type: integer
+      format: int64
+      description: Milisegundos UTC.
+    DisplayName:
+      type: string
+      minLength: 1
+      maxLength: 12
+      description: 'El servidor normaliza antes de validar (AD-28): NFC, recorte, espacios seguidos en uno y apóstrofo tipográfico
+        en recto. Patrón en contracts: ^[\p{L}\p{N} ''-]+$ con la marca u. La longitud cuenta puntos de código. Se rechaza
+        todo nombre con un punto de código ignorable por defecto (Default_Ignorable_Code_Point, invisible, como U+3164).'
+    ClanDay:
+      type: string
+      format: date
+      description: Día del Clan, Europe/Madrid (AD-9).
+    SpeciesId:
+      type: string
+      description: Id estable de packages/content (AD-10).
+    Stage:
+      type: string
+      enum:
+      - egg
+      - baby
+      - adult
+    Wellbeing:
+      type: string
+      enum:
+      - well
+      - sad
+      - sick
+    AvatarId:
+      type: string
+      enum:
+      - avatar-1
+      - avatar-2
+      - avatar-3
+      - avatar-4
+      - avatar-5
+      - avatar-6
+      - avatar-7
+      - avatar-8
+    Mini:
+      type: object
+      required:
+      - id
+      - speciesId
+      - stage
+      - name
+      - wellbeing
+      - asleep
+      - version
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        speciesId:
+          $ref: '#/components/schemas/SpeciesId'
+        stage:
+          $ref: '#/components/schemas/Stage'
+        name:
+          oneOf:
+          - $ref: '#/components/schemas/DisplayName'
+          - type: 'null'
+          description: null solo en un Huevo.
+        wellbeing:
+          $ref: '#/components/schemas/Wellbeing'
+        asleep:
+          type: boolean
+        version:
+          type: integer
+          minimum: 1
+      description: 'Resumen de E06: sin estadísticas, actions ni dueño.'
+    ErrorCode:
+      type: string
+      enum:
+      - unauthenticated
+      - forbidden
+      - pin_required
+      - not_found
+      - validation_failed
+      - conflict
+      - daily_limit_reached
+      - state_changed
+      - pin_locked
+      - rate_limited
+      - internal
+      - pin_incorrect
+      - pin_too_weak
+      - family_full
+      - name_taken
+      - family_code_invalid
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - requestId
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            requestId:
+              type: string
+            details:
+              type: object
+              description: En E08, solo en validation_failed (ValidationFailedDetails).
+    ValidationFailedDetails:
+      type: object
+      required:
+      - fields
+      properties:
+        fields:
+          type: array
+          items:
+            type: string
+          description: Nombres de los campos no válidos, nunca sus valores; 10 como máximo. Vacío si el cuerpo no es un objeto
+            JSON o pasa de 4 KiB, que se rechaza con validation_failed.
+    GroupName:
+      type: string
+      minLength: 1
+      maxLength: 24
+      description: Nombre de Clan o de Familia (AD-28).
+    PersonRef:
+      type: object
+      required:
+      - id
+      - displayName
+      - avatarId
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        displayName:
+          $ref: '#/components/schemas/DisplayName'
+        avatarId:
+          $ref: '#/components/schemas/AvatarId'
+    CarogotchiRef:
+      type: object
+      required:
+      - id
+      - name
+      - speciesId
+      - stage
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          oneOf:
+          - $ref: '#/components/schemas/DisplayName'
+          - type: 'null'
+        speciesId:
+          $ref: '#/components/schemas/SpeciesId'
+        stage:
+          $ref: '#/components/schemas/Stage'
+    WallDetail:
+      type: object
+      required: []
+      properties:
+        kind:
+          type: string
+          description: 'Ayuda: feed, clean o cheer. La web tolera otros.'
+        emoteId:
+          type: string
+        itemId:
+          type: string
+        level:
+          type: integer
+          minimum: 0
+        origin:
+          type: string
+          description: normal o friendship.
+        speciesId:
+          $ref: '#/components/schemas/SpeciesId'
+    WallEntry:
+      type: object
+      required:
+      - id
+      - type
+      - clanDay
+      - actor
+      - carogotchi
+      - other
+      - owner
+      - detail
+      - visitable
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: UUID o id determinista de una transición.
+        type:
+          type: string
+          description: Hoy visit.made, interaction.help, interaction.gift, interaction.date, interaction.emote, carogotchi.hatched,
+            carogotchi.evolved, egg.granted o carogotchi.became_sick. La web ignora los que no conozca.
+        clanDay:
+          $ref: '#/components/schemas/ClanDay'
+        actor:
+          oneOf:
+          - $ref: '#/components/schemas/PersonRef'
+          - type: 'null'
+        carogotchi:
+          oneOf:
+          - $ref: '#/components/schemas/CarogotchiRef'
+          - type: 'null'
+        other:
+          oneOf:
+          - $ref: '#/components/schemas/CarogotchiRef'
+          - type: 'null'
+        owner:
+          oneOf:
+          - $ref: '#/components/schemas/PersonRef'
+          - type: 'null'
+        detail:
+          $ref: '#/components/schemas/WallDetail'
+        visitable:
+          type: boolean
+    WallResponse:
+      type: object
+      required:
+      - serverNow
+      - today
+      - entries
+      - nextCursor
+      properties:
+        serverNow:
+          $ref: '#/components/schemas/Instant'
+        today:
+          $ref: '#/components/schemas/ClanDay'
+        entries:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/WallEntry'
+        nextCursor:
+          oneOf:
+          - type: string
+            maxLength: 100
+            description: El id de la última entrada.
+          - type: 'null'
+    Counts:
+      type: object
+      required:
+      - visit
+      - help
+      - gift
+      - date
+      - emote
+      properties:
+        visit:
+          type: integer
+          minimum: 0
+        help:
+          type: integer
+          minimum: 0
+        gift:
+          type: integer
+          minimum: 0
+        date:
+          type: integer
+          minimum: 0
+        emote:
+          type: integer
+          minimum: 0
+    PersonRow:
+      type: object
+      required:
+      - member
+      - counts
+      - clanDay
+      - replyTo
+      properties:
+        member:
+          $ref: '#/components/schemas/PersonRef'
+        counts:
+          $ref: '#/components/schemas/Counts'
+        clanDay:
+          $ref: '#/components/schemas/ClanDay'
+        replyTo:
+          oneOf:
+          - $ref: '#/components/schemas/Id'
+          - type: 'null'
+    WaitingEgg:
+      type: object
+      required:
+      - grantId
+      - speciesId
+      - own
+      - other
+      properties:
+        grantId:
+          $ref: '#/components/schemas/Id'
+        speciesId:
+          $ref: '#/components/schemas/SpeciesId'
+        own:
+          oneOf:
+          - $ref: '#/components/schemas/Mini'
+          - type: 'null'
+        other:
+          oneOf:
+          - $ref: '#/components/schemas/Mini'
+          - type: 'null'
+    DateRow:
+      type: object
+      required:
+      - own
+      - other
+      - level
+      - clanDay
+      properties:
+        own:
+          $ref: '#/components/schemas/Mini'
+        other:
+          $ref: '#/components/schemas/Mini'
+        level:
+          type: integer
+          minimum: 0
+          maximum: 5
+        clanDay:
+          $ref: '#/components/schemas/ClanDay'
+    OwnMini:
+      allOf:
+      - $ref: '#/components/schemas/Mini'
+      - type: object
+        required:
+        - gifted
+        properties:
+          gifted:
+            type: boolean
+    WhileAwayResponse:
+      type: object
+      required:
+      - serverNow
+      - today
+      - nextDayAt
+      - upToSeq
+      - eggs
+      - people
+      - more
+      - dates
+      - carogotchis
+      - emotesLeft
+      properties:
+        serverNow:
+          $ref: '#/components/schemas/Instant'
+        today:
+          $ref: '#/components/schemas/ClanDay'
+        nextDayAt:
+          $ref: '#/components/schemas/Instant'
+          description: Inicio del siguiente Día del Clan.
+        upToSeq:
+          type: integer
+          minimum: 0
+        eggs:
+          type: array
+          items:
+            $ref: '#/components/schemas/WaitingEgg'
+        people:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/PersonRow'
+        more:
+          type: boolean
+        dates:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/DateRow'
+        carogotchis:
+          type: array
+          items:
+            $ref: '#/components/schemas/OwnMini'
+        emotesLeft:
+          type: integer
+          minimum: 0
+          maximum: 5
+    Empty:
+      type: object
+    Week:
+      type: object
+      required:
+      - firstDay
+      - lastDay
+      - daysElapsed
+      properties:
+        firstDay:
+          $ref: '#/components/schemas/ClanDay'
+        lastDay:
+          $ref: '#/components/schemas/ClanDay'
+        daysElapsed:
+          type: integer
+          minimum: 1
+          maximum: 7
+    RankingFamily:
+      type: object
+      required:
+      - id
+      - name
+      - own
+      - score
+      - position
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          $ref: '#/components/schemas/GroupName'
+        own:
+          type: boolean
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+          multipleOf: 5
+        position:
+          type: integer
+          minimum: 1
+    RankingResponse:
+      type: object
+      required:
+      - serverNow
+      - week
+      - families
+      properties:
+        serverNow:
+          $ref: '#/components/schemas/Instant'
+        week:
+          $ref: '#/components/schemas/Week'
+        families:
+          type: array
+          items:
+            $ref: '#/components/schemas/RankingFamily'
