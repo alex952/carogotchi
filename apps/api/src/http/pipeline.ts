@@ -1,7 +1,8 @@
 import type { RateLimitedDetails, UnauthenticatedDetails } from '@caromagotchi/contracts/auth';
+import { commandIdSchema } from '@caromagotchi/contracts/carogotchi';
 import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import type { Context } from 'hono';
-import type { ZodError, ZodType } from 'zod';
+import { type ZodError, type ZodType, z } from 'zod';
 import {
   type Access,
   type AccessTokens,
@@ -10,6 +11,7 @@ import {
 } from '../features/clan/access';
 import type { PepperedCrypto } from '../features/clan/crypto';
 import { runWithRetry } from '../store/commit-batch';
+import { hashRequest, type ReceiptKey, readReceipt } from '../store/receipts';
 import type { Store } from '../store/store';
 import type { HttpEnv } from './context';
 import { type CookieChanges, readTokens, writeCookies } from './cookies';
@@ -47,6 +49,8 @@ export interface Call<Input> {
   readonly seed: number;
   readonly store: Store;
   readonly peppered: PepperedCrypto;
+  /** Only in an `idempotent` route: what `receiptStatement` needs. */
+  readonly receipt?: ReceiptKey;
 }
 
 /** A handler describes its response. Cookies are written only once the command has committed. */
@@ -64,6 +68,11 @@ export interface Route<Input = unknown, Reserved = unknown> {
   readonly schema?: ZodType<Input>;
   /** Counts against the limit per IP address. */
   readonly rateLimited?: boolean;
+  /**
+   * The schema asks for a `commandId`, and the handler puts its `receiptStatement` in its batch. The
+   * same request then gets the same answer without running again (AD-41).
+   */
+  readonly idempotent?: boolean;
   /** Reads what `{id}` points to, on every attempt and before `authorise`. */
   loadResource?(store: Store, id: string): Promise<Resource>;
   /**
@@ -94,6 +103,10 @@ export async function runRoute(
   const now = ports.clock.now();
   const seed = ports.seed.next();
 
+  const requestHash = route.idempotent
+    ? await hashRequest(action, context.req.param('id') ?? '', input)
+    : '';
+
   const tokens = readTokens(context);
   const renewOnce = once((access: Access) => renewAccess(store, access, now));
   const reserveOnce = once(async (call: Call<unknown>) => route.reserve?.(call));
@@ -111,7 +124,20 @@ export async function runRoute(
     // Only what a person does keeps a session alive (AD-14).
     if (request.headers.get('X-Refresh') !== 'auto') await renewOnce(access);
     const call = { input, actor, resource, tokens, now, seed, store, peppered };
-    return route.handler({ ...call, reserved: await reserveOnce(call) });
+    if (!route.idempotent) return route.handler({ ...call, reserved: await reserveOnce(call) });
+
+    const receipt = receiptOf(actor, input, requestHash);
+    const answered = await replay(store, receipt);
+    if (answered) return answered;
+    try {
+      return await route.handler({ ...call, receipt, reserved: await reserveOnce(call) });
+    } catch (error) {
+      // The same request, delivered twice, may have been saved since the receipt was looked for. The
+      // refusal is then about what this very command did.
+      const saved = error instanceof ApiError && (await replay(store, receipt));
+      if (saved) return saved;
+      throw error;
+    }
   };
 
   const {
@@ -121,6 +147,27 @@ export async function runRoute(
   } = await (method === 'GET' ? attempt() : runWithRetry(attempt));
   writeCookies(context, cookies);
   return context.json(body, status);
+}
+
+const commandSchema = z.object({ commandId: commandIdSchema });
+
+function receiptOf(actor: Actor, input: unknown, requestHash: string): ReceiptKey {
+  // The policy has already refused whoever has no session; the check gives the compiler its proof.
+  if (actor.kind !== 'member') throw new ApiError('unauthenticated');
+  const { commandId } = commandSchema.parse(input);
+  return { memberId: actor.memberId, commandId, requestHash };
+}
+
+/** What the command answered the first time, if there was one. */
+async function replay(store: Store, key: ReceiptKey): Promise<RouteResult | undefined> {
+  const found = await readReceipt(store, key);
+  if (!found) return;
+  if (found.requestHash !== key.requestHash) {
+    throw new ApiError('validation_failed', {
+      fields: ['commandId'],
+    } satisfies ValidationFailedDetails);
+  }
+  return { status: found.status, body: found.body };
 }
 
 /** A missing configuration, a missing secret and a wrong one look like a route that is not there. */
