@@ -53,11 +53,20 @@ export function Button({
   );
 }
 
-export function BackButton({ onClick, disabled }: Pick<ButtonProps, 'onClick' | 'disabled'>) {
+interface BackRowProps extends Pick<ButtonProps, 'onClick' | 'disabled'> {
+  /** Beside «Atrás». */
+  readonly children?: ComponentChildren;
+}
+
+/** What a screen that can be left has above its title. */
+export function BackRow({ onClick, disabled, children }: BackRowProps) {
   return (
-    <Button worksOffline disabled={disabled} onClick={onClick}>
-      <Icon name="back" />
-      Atrás
-    </Button>
+    <div class="row">
+      <Button worksOffline disabled={disabled} onClick={onClick}>
+        <Icon name="back" />
+        Atrás
+      </Button>
+      {children}
+    </div>
   );
 }

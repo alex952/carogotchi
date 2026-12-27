@@ -57,8 +57,16 @@ export async function expectFocusInPad(page: Page) {
 }
 
 /** DESIGN.md, Typography: every figure on screen is in Atkinson Hyperlegible bold. */
-export async function expectLegibleFigures(page: Page) {
-  const wrong = await page.evaluate(() => {
+export const expectLegibleFigures = (page: Page) => expectFigures(page, false);
+
+/**
+ * The same, also inside a name or a title, whose font stack begins with the face that gives the
+ * display font its figures.
+ */
+export const expectNumericFigures = (page: Page) => expectFigures(page, true);
+
+async function expectFigures(page: Page, inDisplayFont: boolean) {
+  const wrong = await page.evaluate((displayFontToo) => {
     const found: string[] = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -70,12 +78,13 @@ export async function expectLegibleFigures(page: Page) {
       if (width <= 1 || height <= 1) continue;
       const { fontFamily, fontWeight, visibility } = getComputedStyle(element);
       if (visibility === 'hidden') continue;
+      if (displayFontToo && /^["']?Caromagotchi Digits/.test(fontFamily)) continue;
       if (!/^["']?Atkinson Hyperlegible/.test(fontFamily) || Number(fontWeight) < 700) {
         found.push(`«${text.trim()}» in ${fontFamily} ${fontWeight}`);
       }
     }
     return found;
-  });
+  }, inDisplayFont);
   expect(wrong).toEqual([]);
 }
 

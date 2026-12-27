@@ -4,6 +4,7 @@ import { operatorHeaders } from './app';
 import { type Browser, DEVICE, newBrowser, SESSION } from './browser';
 import { INVENTED_CLAN_NAME, INVENTED_FAMILY_NAMES } from './invented-names';
 import {
+  type SessionSeed,
   seedClan,
   seedDevicePass,
   seedFamily,
@@ -53,9 +54,10 @@ export async function withSession(
   browser: Browser,
   member: { id: string; family_id: string },
   familyCodeId: string,
+  seed?: SessionSeed,
 ) {
   const pass = await withPass(browser, member.family_id, familyCodeId);
-  const session = await seedSession(member.id, pass.id);
+  const session = await seedSession(member.id, pass.id, seed);
   browser.jar.set(SESSION, session.token);
   return { pass, session };
 }

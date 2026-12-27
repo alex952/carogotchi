@@ -76,6 +76,10 @@ const RETURNS: readonly Step['name'][] = ['me', 'admin-clan'];
 const stepOf = (me: Me): Step =>
   me.mustChoosePin ? { name: 'choose-pin', me, repeat: false } : { name: 'home', me };
 
+/** No answer, or one that settles nothing: the server may have done what it was asked for. */
+const isUnanswered = (error: unknown): boolean =>
+  !(error instanceof ApiError) || error.code === 'internal';
+
 /** Only the server knows whether the session cookie is worth anything, and then the pass. */
 async function findStart(): Promise<Step> {
   try {
@@ -244,7 +248,7 @@ export function Entry() {
     try {
       return await send();
     } catch (error) {
-      if (error instanceof ApiError && error.code !== 'internal') unsettled.current = before;
+      if (!isUnanswered(error)) unsettled.current = before;
       throw error;
     }
   };
@@ -255,9 +259,7 @@ export function Entry() {
     try {
       return await open(() => createProfile({ ...draft, pin }, signal));
     } catch (error) {
-      if (!(error instanceof ApiError) || error.code === 'internal') {
-        lostName.current = draft.displayName;
-      }
+      if (isUnanswered(error)) lostName.current = draft.displayName;
       throw error;
     }
   };

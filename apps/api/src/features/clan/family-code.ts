@@ -12,6 +12,12 @@ export function normaliseFamilyCode(text: string): string | null {
 /** The form in which a person sees it. */
 export const formatFamilyCode = (code: string): string => `${code.slice(0, 5)}-${code.slice(5)}`;
 
+/** What collides with any other command that depends on the state of the Family. */
+export const touchFamily = (familyId: string): Statement => ({
+  sql: 'UPDATE families SET version = version + 1 WHERE id = ?',
+  params: [familyId],
+});
+
 export function insertFamilyCode(familyId: string, codeHmac: string, now: number): Statement {
   return {
     sql: `INSERT INTO family_codes (id, family_id, code_hmac, status, created_at, version)
@@ -29,6 +35,6 @@ export function replaceFamilyCode(familyId: string, codeHmac: string, now: numbe
       params: [now, familyId],
     },
     insertFamilyCode(familyId, codeHmac, now),
-    { sql: 'UPDATE families SET version = version + 1 WHERE id = ?', params: [familyId] },
+    touchFamily(familyId),
   ];
 }

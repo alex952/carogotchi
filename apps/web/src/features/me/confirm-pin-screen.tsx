@@ -1,5 +1,4 @@
 import type { Me } from '@caromagotchi/contracts/auth';
-import { Avatar } from '../../app/avatar';
 import { PinEntry } from '../entry/pin-entry';
 import { verifyPin } from './me-api';
 
@@ -31,12 +30,7 @@ export function ConfirmPinScreen({
   return (
     <PinEntry
       title={title}
-      whose={
-        <>
-          <Avatar id={me.avatarId} />
-          <span class="title">{me.displayName}</span>
-        </>
-      }
+      whose={me}
       refused={wrong}
       send={(pin, signal) => verifyPin({ pin }, signal)}
       onHold={onHold}

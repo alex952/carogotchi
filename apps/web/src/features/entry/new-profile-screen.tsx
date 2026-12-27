@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { BackButton, Button } from '../../app/button';
+import { BackRow, Button } from '../../app/button';
 import { ErrorCard, WarningCard } from '../../app/notice';
 import { type ProfileDraft, ProfileForm } from '../../app/profile-form';
 import { Screen } from '../../app/screen';
@@ -35,14 +35,7 @@ export function NewProfileScreen({
   const settled = useSettled();
   const shown = edited ? undefined : refusal;
   return (
-    <Screen
-      title="Soy nuevo"
-      before={
-        <div class="row">
-          <BackButton onClick={onBack} />
-        </div>
-      }
-    >
+    <Screen title="Soy nuevo" before={<BackRow onClick={onBack} />}>
       <ProfileForm
         initial={draft}
         avatarLabel="Elige tu dibujo"

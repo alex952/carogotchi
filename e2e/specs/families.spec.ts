@@ -15,6 +15,7 @@ import {
 } from '../support/database';
 import {
   backButton,
+  button,
   chooseTwice,
   codeField,
   doubleTextSize,
@@ -35,11 +36,9 @@ import {
 } from '../support/entry-notices';
 import {
   avatarOptions,
-  button,
   enter,
   expectDisplayFont,
   expectFocusSomewhere,
-  expectNumericFigures,
   expectStill,
   expectUncut,
   FAMILY,
@@ -64,6 +63,7 @@ import { LABELS } from '../support/labels';
 import {
   comeBackToTheApp,
   expectInSight,
+  expectNumericFigures,
   expectPadDisabled,
   expectPadEnabled,
   NOBODY_YET,

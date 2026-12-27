@@ -1,18 +1,11 @@
 /** What the tests of story 1.2 share. Rows go straight into D1, never through its routes. */
 import { expect } from 'vitest';
-import { type Browser, SESSION } from './browser';
+import type { Browser } from './browser';
 import { TEST_NOW } from './clock';
 import { type Row, rows } from './inspect';
 import { MINUTE, securityEvents } from './pin-session';
-import {
-  type MemberSeed,
-  seedClan,
-  seedFamily,
-  seedFamilyCode,
-  seedMember,
-  seedSession,
-} from './seed';
-import { seedWorld, withPass } from './world';
+import { type MemberSeed, seedClan, seedFamily, seedFamilyCode, seedMember } from './seed';
+import { seedWorld, withSession } from './world';
 
 /** AD-12: active Members that fit in a Family. */
 export const MAX_ACTIVE_MEMBERS = 12;
@@ -74,11 +67,8 @@ export async function signInAs(
   familyCodeId: string,
   pin: 'recent' | 'stale' = 'recent',
 ) {
-  const pass = await withPass(browser, member.family_id, familyCodeId);
   const pinVerifiedAt = pin === 'recent' ? TEST_NOW : TEST_NOW - 10 * MINUTE - 1;
-  const session = await seedSession(member.id, pass.id, { pinVerifiedAt });
-  browser.jar.set(SESSION, session.token);
-  return { pass, session };
+  return withSession(browser, member, familyCodeId, { pinVerifiedAt });
 }
 
 const rowsWith = async (table: string, column: string, id: string): Promise<Row[]> =>

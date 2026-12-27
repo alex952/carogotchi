@@ -26,18 +26,16 @@ export const redeemCode = (request: RedeemRequest) =>
 /** «Otra familia». The browser keeps its pass, which no longer gives access to anything. */
 export const releaseDevicePass = () => changeSession(() => apiPost('/api/device-pass/release', {}));
 
-/** «Soy nuevo». It opens a session, like `login`. */
+/** For what opens a session: the answer says whose it is. */
+const openSession = (...request: Parameters<typeof apiPost>): Promise<Me> =>
+  changeSession(() => confirmSession(async () => meSchema.parse(await apiPost(...request))));
+
+/** «Soy nuevo». */
 export const createProfile = (request: CreateProfileRequest, signal: AbortSignal): Promise<Me> =>
-  changeSession(() =>
-    confirmSession(async () => meSchema.parse(await apiPost('/api/profiles', request, signal))),
-  );
+  openSession('/api/profiles', request, signal);
 
 export const login = (request: LoginRequest, signal: AbortSignal): Promise<Me> =>
-  changeSession(() =>
-    confirmSession(async () =>
-      meSchema.parse(await apiPost('/api/session/login', request, signal)),
-    ),
-  );
+  openSession('/api/session/login', request, signal);
 
 export const logout = () => changeSession(() => apiPost('/api/session/logout', {}));
 

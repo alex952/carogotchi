@@ -1,7 +1,7 @@
 import type { Me } from '@caromagotchi/contracts/auth';
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
-import { BackButton, Button } from '../../app/button';
+import { BackRow, Button } from '../../app/button';
 import { Icon } from '../../app/icon';
 import { prefersLessMotion, setLessMotion } from '../../app/less-motion';
 import { DoneCard, ErrorCard, FailureToast, RetryButton } from '../../app/notice';
@@ -94,14 +94,7 @@ export function MeScreen({
   };
 
   return (
-    <Screen
-      title="Yo"
-      before={
-        <div class="row">
-          <BackButton onClick={onBack} />
-        </div>
-      }
-    >
+    <Screen title="Yo" before={<BackRow onClick={onBack} />}>
       <ProfileForm
         initial={me}
         avatarLabel="Tu dibujo"

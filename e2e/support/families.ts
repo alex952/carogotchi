@@ -1,12 +1,11 @@
 /** Steps and checks of the browser tests of slice A of story 1.2. */
 import { expect, type Locator, type Page } from '@playwright/test';
-import { chooseTwice, codeField, heading, profile, redeemCode, typePin } from './entry';
+import { button, chooseTwice, codeField, heading, profile, redeemCode, typePin } from './entry';
 import { LABELS } from './labels';
 
 /** The Family that these tests create and remove, with its invented code. */
 export const FAMILY = { name: 'Olivo Tres', code: '3333TRES33' };
 
-export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 export const nameField = (page: Page) =>
   page.getByRole('textbox', { name: LABELS.yourName, exact: true });
 export const meButton = (page: Page) => button(page, LABELS.me);
@@ -183,28 +182,4 @@ export async function expectStill(page: Page) {
       return found;
     });
   expect(await moving()).toEqual([]);
-}
-
-/**
- * DESIGN.md, Typography: every figure is in Atkinson Hyperlegible, also inside a name or a title,
- * whose font stack begins with the face that gives the display font its figures.
- */
-export async function expectNumericFigures(page: Page) {
-  const wrong = await page.evaluate(() => {
-    const found: string[] = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const element = node.parentElement;
-      if (!element || !/\d/.test(node.textContent ?? '')) continue;
-      const { width, height } = element.getBoundingClientRect();
-      if (width <= 1 || height <= 1) continue;
-      const { fontFamily, fontWeight } = getComputedStyle(element);
-      const numeric = /^["']?Atkinson Hyperlegible/.test(fontFamily) && Number(fontWeight) >= 700;
-      if (!numeric && !/^["']?Caromagotchi Digits/.test(fontFamily)) {
-        found.push(`«${node.textContent?.trim()}» in ${fontFamily} ${fontWeight}`);
-      }
-    }
-    return found;
-  });
-  expect(wrong).toEqual([]);
 }

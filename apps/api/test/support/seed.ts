@@ -87,7 +87,7 @@ export async function seedDevicePass(
   return { ...row, token };
 }
 
-interface SessionSeed {
+export interface SessionSeed {
   createdAt?: number;
   lastUsedAt?: number;
   pinVerifiedAt?: number;

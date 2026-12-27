@@ -34,6 +34,7 @@ import {
 } from '../support/database';
 import {
   backButton,
+  button,
   chooseTwice,
   codeField,
   doubleTextSize,
@@ -50,11 +51,9 @@ import {
   expectOfflineBand,
 } from '../support/entry-notices';
 import {
-  button,
   enter,
   expectDisplayFont,
   expectFocusSomewhere,
-  expectNumericFigures,
   expectStill,
   expectUncut,
   headingOne,
@@ -63,7 +62,7 @@ import {
   sidewaysScroll,
 } from '../support/families';
 import { LABELS } from '../support/labels';
-import { comeBackToTheApp, watchAnswers } from '../support/pin-session';
+import { comeBackToTheApp, expectNumericFigures, watchAnswers } from '../support/pin-session';
 
 const PIN = '4071';
 const WRONG_PIN = '8305';
@@ -493,8 +492,8 @@ test.describe('what the questions say, and where the focus goes', () => {
     const own = await findFamily(page, ownFamily());
     const other = await findFamily(page, FAMILY.name);
     for (const [trigger, warning] of [
-      [LABELS.annulCode, LABELS.ownCodeWarning],
-      [LABELS.issueAnotherCode, LABELS.ownCodeWarning],
+      [LABELS.annulCode, LABELS.ownCodeAnnulledWarning],
+      [LABELS.issueAnotherCode, LABELS.ownCodeReplacedWarning],
       [LABELS.closeSessions, LABELS.ownSessionsWarning],
     ] as const) {
       await own.getByRole('button', { name: trigger, exact: true }).click();

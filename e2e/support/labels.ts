@@ -149,7 +149,9 @@ export const LABELS = {
     '¿Anular el código? Ya no servirá para entrar. Quien está dentro sigue hasta salir. ' +
     'Para echar a todos, usa «Cerrar sesiones».',
   /** Fix phase of story 1.2: added when the Family is that of the clan admin. */
-  ownCodeWarning: 'Es tu familia. Saca un código nuevo antes de salir.',
+  ownCodeAnnulledWarning: 'Es tu familia. Saca un código nuevo antes de salir.',
+  ownCodeReplacedWarning:
+    'Es tu familia. Apunta el código nuevo: lo necesitarás para volver a entrar.',
   ownSessionsWarning: 'Es tu familia. Tú también saldrás.',
   issueAnotherQuestion: '¿Emitir otro código? El anterior deja de valer.',
   closeSessionsQuestion: '¿Cerrar las sesiones de esta familia?',

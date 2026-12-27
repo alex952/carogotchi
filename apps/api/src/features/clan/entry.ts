@@ -11,7 +11,7 @@ import { ApiError } from '../api-error';
 import type { AccessTokens, DevicePass } from './access';
 import { hashToken, newPinSalt, newToken, type PepperedCrypto } from './crypto';
 import { inheritPassHistory, releasePass } from './device-pass';
-import { normaliseFamilyCode } from './family-code';
+import { normaliseFamilyCode, touchFamily } from './family-code';
 import { nameKey } from './names';
 import {
   BLOCKING_FAILURES,
@@ -255,7 +255,7 @@ export async function createProfile(
         params: [memberId, familyId, displayName, key, avatarId, salt, pinHmac, now],
       },
       // The anchor of the places of the Family (E01-REQ-131).
-      { sql: 'UPDATE families SET version = version + 1 WHERE id = ?', params: [familyId] },
+      touchFamily(familyId),
       ...session.statements,
       recordSecurityEvent(
         { type: 'member_joined', memberId, familyId, devicePassId: pass.id },
@@ -313,10 +313,7 @@ export async function logout(store: Store, tokens: AccessTokens): Promise<void> 
 }
 
 export async function readMe(store: Store, memberId: string): Promise<Me> {
-  const member = await readActiveMember(store, memberId);
-  // Retired after the session was read.
-  if (!member) throw new ApiError('unauthenticated');
-  return toMe(member);
+  return toMe(await readOneself(store, memberId));
 }
 
 export interface ActiveMember {
@@ -349,6 +346,13 @@ export async function readActiveMember(
      WHERE members.id = ? AND members.status = 'active'`,
     [id],
   );
+  return member;
+}
+
+/** Retired after the session was read: there is no session any more. */
+export async function readOneself(store: Store, memberId: string): Promise<ActiveMember> {
+  const member = await readActiveMember(store, memberId);
+  if (!member) throw new ApiError('unauthenticated');
   return member;
 }
 
