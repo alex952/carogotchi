@@ -136,3 +136,53 @@ No countdown, timer, percentage or text of blame anywhere.
 
 - A whole day without a visit on `preview`: a person compares the falls with example A (4320, 2880, 4320 and 2880).
 - That a child tells the states apart, and what a real screen reader says.
+
+## Requirement → test
+
+`api/` is `apps/api/test/care/`; `web` is `e2e/specs/care.spec.ts`. The reads are expected to fail until `listCarogotchisOf` and `readCarogotchi` are built, and the browser tests until the screens are.
+
+| E02-REQ    | Tests                                                                         |
+| ---------- | ----------------------------------------------------------------------------- |
+| 61, 62     | `api/actions` (effects, limits); web «the care of each day»                   |
+| 63, 68     | `api/actions` (effects, 2161 and 2160); web (play, tired)                     |
+| 64         | `api/actions` (sleep and wake); web («Arriba»)                                |
+| 65         | `api/actions` («heal»)                                                        |
+| 66, 67, 69 | `api/actions` (reasons and their order, limits)                               |
+| 70         | `api/actions` (wellbeing, care of a sick one)                                 |
+| 71         | `api/actions` («heal», no fact from sad to well), `api/time-and-facts` (56 h) |
+| 72         | `api/actions` (no items), `api/time-and-facts` (400th)                        |
+| 73         | `api/time-and-facts` (the fact of a care, none from `wake`)                   |
+| 74         | `api/time-and-facts` (56 h)                                                   |
+| 75         | `api/reads`                                                                   |
+| 76         | `api/races`                                                                   |
+| 77         | `api/actions` (only the intention travels)                                    |
+| 78         | `api/races` (three lost guards); web (retry)                                  |
+| 79         | `api/time-and-facts` (example A)                                              |
+| 80         | `api/races`                                                                   |
+| 81         | web `@ci` (two tests); `api/time-and-facts` (the Carogotchi of another)       |
+| 82         | web «the meters and the keys», 320 px; `adoption.spec.ts` journey             |
+| 83         | web (order, refusals, keyboard); `adoption.spec.ts` journey                   |
+| 84         | web (hop, «while a key waits for its answer»)                                 |
+| 85         | web (each text, and each `state_changed`)                                     |
+| 86         | web («Arriba», night)                                                         |
+| 87         | web «the scene»                                                               |
+| 88         | web «the key that is needed»                                                  |
+| 89         | web (names, announcements, focus)                                             |
+| 90, 91     | web «a second device»                                                         |
+| 92         | web (failure, lost answer, offline)                                           |
+| 93         | web (the 56 h journey)                                                        |
+| 138        | `api/time-and-facts` (limit), `api/races` (399 → 400 before the batch)        |
+| 139        | web «the daily limit»                                                         |
+
+## Assumed by the browser tests
+
+- A button that is marked, sunken or disabled carries the colours, the border and the shadow itself, not a child of it.
+- The drawing is the only `img` inside `.pet-screen`; the hop moves that element, so that its box goes up twice.
+- The 48 px at the top left of `.pet-screen`, inside its frame, hold nothing in `ink` but the badge.
+- The `brick` and the `forest` of a meter are painted inside the element of `role="meter"`. The «!» is a text of its own.
+- The loading screen has one `svg` with `rect`s: the egg.
+
+## Not automatable
+
+- The icon of the action beside the drawing, and that it stays still for 2 s with less motion: no document gives it a name.
+- That `heal` shows its icon, and that the meter buttons mark with one style or another: only that the key changes for a time.
