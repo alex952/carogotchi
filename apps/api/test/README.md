@@ -23,7 +23,11 @@ Written from the requirements, without reading the implementation.
   and undo it all afterwards. `families/unimplemented-routes.test.ts` checks which routes are left
   without logic.
 - `members/` is for the tests of story 1.3. Its contracts are in [CONTRACTS-1.3.md](./CONTRACTS-1.3.md).
-  Until its routes have their logic, `families/unimplemented-routes.test.ts` lists them as pending.
+  Its slice A (add, rename and reset the PIN) has its steps in `support/members.ts`, and its browser
+  tests are in `e2e/specs/members.spec.ts`, with `e2e/support/members.ts`. They create the Family
+  «Olivo Siete» and one family admin in the Family of the clan admin, and remove them afterwards.
+  Until the routes of slice B have their logic, `families/unimplemented-routes.test.ts` lists them as
+  pending.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
@@ -101,12 +105,11 @@ at about 40 to 60 tests.
 
 ## Deferred to a later story – story 1.4
 
-| Requirement or behaviour                                                  | Story | Reason                                                                                    |
-| ------------------------------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------- |
-| E01-REQ-29, 65, the reset by an administrator that lifts a member's block | 1.3   | No route resets a member yet; only the state it leaves and the operator rescue are tested |
-| E01-REQ-100, retiring a Member by command                                 | 1.3   | The retired state is seeded                                                               |
-| Events of the commands on Members (E01-REQ-147)                           | 1.3   | Their commands do not exist yet                                                           |
-| Cleanup of expired sessions and old security events                       | 1.6   | E01-REQ-80                                                                                |
+| Requirement or behaviour                            | Story | Reason                          |
+| --------------------------------------------------- | ----- | ------------------------------- |
+| E01-REQ-100, retiring a Member by command           | 1.3   | The retired state is seeded     |
+| Events of retiring and reactivating (E01-REQ-147)   | 1.3   | Their commands do not exist yet |
+| Cleanup of expired sessions and old security events | 1.6   | E01-REQ-80                      |
 
 ## Not automatable locally – story 1.4
 
@@ -133,10 +136,10 @@ at about 40 to 60 tests.
 
 ## Deferred to a later story – story 1.7
 
-| Requirement or behaviour                                       | Story | Reason                                   |
-| -------------------------------------------------------------- | ----- | ---------------------------------------- |
-| E01-REQ-161, sessions closed by retiring or resetting a Member | 1.3   | Those commands do not exist yet          |
-| E01-REQ-161, a session deleted by the weekly clean-up          | 1.6   | Only the deleted row it leaves is tested |
+| Requirement or behaviour                              | Story | Reason                                   |
+| ----------------------------------------------------- | ----- | ---------------------------------------- |
+| E01-REQ-161, sessions closed by retiring a Member     | 1.3   | Those commands do not exist yet          |
+| E01-REQ-161, a session deleted by the weekly clean-up | 1.6   | Only the deleted row it leaves is tested |
 
 ## Deferred to a later story – story 1.8
 
@@ -175,8 +178,19 @@ at about 40 to 60 tests.
 
 ## Deferred – story 1.2
 
-| Requirement or behaviour                                                     | Where | Reason                      |
-| ---------------------------------------------------------------------------- | ----- | --------------------------- |
-| «Mi Familia», retiring, resetting and reactivating a Member (E01-REQ-29, 65) | 1.3   | Not built in story 1.2      |
-| Events of the commands on Members (E01-REQ-147)                              | 1.3   | Their commands do not exist |
-| Cleanup of expired sessions (E01-REQ-80)                                     | 1.6   | Same as before              |
+| Requirement or behaviour                          | Where | Reason                      |
+| ------------------------------------------------- | ----- | --------------------------- |
+| Retiring and reactivating a Member by command     | 1.3   | Slice B of story 1.3        |
+| Events of retiring and reactivating (E01-REQ-147) | 1.3   | Their commands do not exist |
+| Cleanup of expired sessions (E01-REQ-80)          | 1.6   | Same as before              |
+
+## Not automatable locally – story 1.3, slice A
+
+| Requirement    | What a person or a deployed environment must check                                        | Reason                                            |
+| -------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| E01-REQ-63, 65 | On two real phones on `preview`: add a child, reset their PIN, and the child enters       | `__Host-` cookies do not work over plain http     |
+| E01-REQ-63     | Simultaneous additions for the last place on a deployed D1                                | Local D1 is one process                           |
+| E01-REQ-63, 65 | The temporary PIN is not kept by the real phone (app switcher, back-forward cache of iOS) | Only the page, history and storage of Chromium    |
+| E01-REQ-147    | Workers Logs of `preview` hold no name or PIN                                             | Only the console of the test Worker is read       |
+| E01-REQ-96     | A screen reader announces the card, the dialog, the messages and the four digits          | Only roles, names, states and focus are tested    |
+| E01-REQ-95     | The new screens look like `DESIGN.md`                                                     | Only the display font, the figures and the layout |

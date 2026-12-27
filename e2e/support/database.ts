@@ -93,6 +93,20 @@ export function makeClanAdminPinStale(): void {
   localSql(`UPDATE sessions SET pin_verified_at = ${then} WHERE member_id IN (${CLAN_ADMIN})`);
 }
 
+/** As `makeClanAdminPinStale`, for another profile such as a family admin. Of one Member only. */
+export function makePinStale(displayName: string): void {
+  const then = Date.now() - 11 * 60_000;
+  localSql(
+    `UPDATE sessions SET pin_verified_at = ${then} WHERE member_id IN ` +
+      `(SELECT id FROM members WHERE display_name = '${displayName}')`,
+  );
+}
+
+/** Ten failures in a row: the profile is blocked until its PIN is reset. Of one Member only. */
+export function blockProfile(displayName: string): void {
+  localSql(`UPDATE members SET pin_failed_count = 10 WHERE display_name = '${displayName}'`);
+}
+
 /** Removes an invented Family with all that hangs from it. Never the Family of the clan admin. */
 export function removeFamily(name: string): void {
   const family =
