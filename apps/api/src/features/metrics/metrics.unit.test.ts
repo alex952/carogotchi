@@ -54,10 +54,12 @@ it('E02-REQ-131: reads a week with 4 queries, each with its index', async () => 
     'member_retirements_member',
     'activity_day_type',
     'carogotchis_member',
-    'activity_carogotchi',
+    'activity_carogotchi_type',
   ]) {
     expect(plans.filter((plan) => plan.includes(`USING INDEX ${index} (`))).toHaveLength(1);
   }
+  // By type too: without it, each late week would walk the whole history of every Carogotchi.
+  expect(plans.at(-1)).toContain('(carogotchi_id=? AND type=? AND occurred_at<?)');
   expect(await snapshot()).toEqual(before);
 });
 
