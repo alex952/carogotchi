@@ -1,0 +1,17 @@
+{
+  "name": "@caromagotchi/rules",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@caromagotchi/content": "workspace:*",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}

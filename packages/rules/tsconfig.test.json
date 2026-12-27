@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  // Vitest names types of the DOM, which the rules themselves must compile without.
+  "compilerOptions": { "lib": ["es2024", "dom"] },
+  "include": ["src/**/*.unit.test.ts", "test"],
+  "exclude": []
+}
