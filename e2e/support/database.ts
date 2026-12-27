@@ -105,6 +105,7 @@ export function removeFamily(name: string): void {
     `DELETE FROM device_pass_members WHERE ${either}; ` +
       `DELETE FROM sessions WHERE ${either}; ` +
       `DELETE FROM device_passes WHERE family_id IN (${family}); ` +
+      `DELETE FROM member_retirements WHERE member_id IN (${members}); ` +
       `DELETE FROM members WHERE family_id IN (${family}); ` +
       `DELETE FROM family_codes WHERE family_id IN (${family}); ` +
       `DELETE FROM families WHERE id IN (${family})`,
@@ -144,6 +145,7 @@ export function removeProfiles(displayNames: string[]): void {
   localSql(
     `DELETE FROM device_pass_members WHERE member_id IN (${ids}); ` +
       `DELETE FROM sessions WHERE member_id IN (${ids}); ` +
+      `DELETE FROM member_retirements WHERE member_id IN (${ids}); ` +
       `DELETE FROM members WHERE display_name IN (${names})`,
   );
 }

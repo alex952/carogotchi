@@ -1,4 +1,7 @@
-/** No route of story 1.2 is left without logic: each one has its acceptance tests. */
+/**
+ * No route is left without logic, except those of story 1.3 while it is being built: the slice that
+ * gives one its logic takes it out of `PENDING`.
+ */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newBrowser } from '../support/browser';
 import { captureConsole } from '../support/console';
@@ -9,8 +12,19 @@ import { registeredRoutes } from '../support/seams';
 
 beforeEach(resetDatabase);
 
+const PENDING = [
+  // Slice A.
+  'POST /api/families/:id/members',
+  'POST /api/members/:id/rename',
+  'POST /api/members/:id/reset-pin',
+  // Slice B.
+  'POST /api/members/:id/retire',
+  'GET /api/members/retired',
+  'POST /api/members/:id/reactivate',
+];
+
 describe('the routes without logic', () => {
-  it('E01-REQ-93: are none', async () => {
+  it('E01-REQ-93: are the pending ones and no other', async () => {
     captureConsole();
     const unimplemented: string[] = [];
 
@@ -28,6 +42,6 @@ describe('the routes without logic', () => {
       if (response.status === 500) unimplemented.push(`${method} ${path}`);
     }
 
-    expect(unimplemented).toEqual([]);
+    expect(unimplemented.sort()).toEqual(PENDING.sort());
   });
 });

@@ -73,4 +73,43 @@ describe('the `{id}` of a route reaches the policy', () => {
     expect(await kid.call('POST', ROLE, world.other.id)).toBe('forbidden');
     expect(await kid.call('POST', ROLE, AN_UNKNOWN_ID)).toBe('forbidden');
   });
+
+  it.each(['rename', 'reset-pin'])('%s finds active Members only', async (command) => {
+    const path = `/api/members/:id/${command}`;
+    const { world, call } = await as('admin');
+    for (const id of [AN_UNKNOWN_ID, 'not-a-uuid', world.retired.id, world.familyA.id]) {
+      expect(await call('POST', path, id)).toBe('not_found');
+    }
+    expect(DENIALS).not.toContain(await call('POST', path, world.otherTutor.id));
+
+    const tutor = await as('tutor', 'recent', world);
+    expect(DENIALS).not.toContain(await tutor.call('POST', path, world.kid.id));
+    for (const id of [world.other.id, world.otherTutor.id, world.admin.id, world.tutor.id]) {
+      expect(await tutor.call('POST', path, id)).toBe('forbidden');
+    }
+    expect(await tutor.call('POST', path, world.retired.id)).toBe('not_found');
+  });
+
+  it('retiring reaches a retired Member only for whoever could manage them', async () => {
+    const path = '/api/members/:id/retire';
+    const { world, call } = await as('admin');
+    expect(await call('POST', path, AN_UNKNOWN_ID)).toBe('not_found');
+    expect(DENIALS).not.toContain(await call('POST', path, world.retired.id));
+
+    // `retired` is of the other Family.
+    const tutor = await as('tutor', 'recent', world);
+    expect(await tutor.call('POST', path, world.retired.id)).toBe('not_found');
+    expect(await tutor.call('POST', path, world.other.id)).toBe('forbidden');
+  });
+
+  it('reactivating reaches a retired Member, and only the clan admin reactivates', async () => {
+    const path = '/api/members/:id/reactivate';
+    const { world, call } = await as('admin');
+    expect(await call('POST', path, AN_UNKNOWN_ID)).toBe('not_found');
+    expect(DENIALS).not.toContain(await call('POST', path, world.retired.id));
+
+    const tutor = await as('tutor', 'recent', world);
+    expect(await tutor.call('POST', path, world.retired.id)).toBe('forbidden');
+    expect(await tutor.call('GET', '/api/members/retired', '')).toBe('forbidden');
+  });
 });

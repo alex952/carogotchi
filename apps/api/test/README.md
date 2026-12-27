@@ -20,8 +20,10 @@ Written from the requirements, without reading the implementation.
   Its slice B (administration) is in `families/admin-*.test.ts`, with their steps in
   `support/admin.ts`, and in `e2e/specs/clan-admin.spec.ts`, with `e2e/support/clan-admin.ts`. Those
   browser tests create «Olivo Cuatro», «Olivo Cinco» and one Family of 24 letters, rename the Clan
-  and undo it all afterwards. `families/unimplemented-routes.test.ts` checks that no route is left
+  and undo it all afterwards. `families/unimplemented-routes.test.ts` checks which routes are left
   without logic.
+- `members/` is for the tests of story 1.3. Its contracts are in [CONTRACTS-1.3.md](./CONTRACTS-1.3.md).
+  Until its routes have their logic, `families/unimplemented-routes.test.ts` lists them as pending.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.

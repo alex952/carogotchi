@@ -7,6 +7,7 @@ import { useOnline } from '../../app/use-online';
 import { useReturn } from '../../app/use-return';
 import { useSteps } from '../../app/use-steps';
 import { AdminClanScreen } from '../admin-clan/admin-clan-screen';
+import { AdminFamilyScreen } from '../admin-family/admin-family-screen';
 import { ConfirmPinScreen } from '../me/confirm-pin-screen';
 import { changePin } from '../me/me-api';
 import { MeScreen } from '../me/me-screen';
@@ -59,6 +60,8 @@ type Step =
     }
   /** Clan (administración), from `me`. */
   | { readonly name: 'admin-clan'; readonly me: Me }
+  /** «Mi Familia», from `me`. Contract step of story 1.3: nothing leads to it yet. */
+  | { readonly name: 'admin-family'; readonly me: Me }
   /** «Aquí no se puede pasar», in the place of the step that the server refused. */
   | { readonly name: 'forbidden'; readonly me: Me };
 
@@ -71,7 +74,7 @@ interface Search {
 const NEW_PROFILE: readonly Step['name'][] = ['new-profile', 'new-profile-pin'];
 
 /** Where a person returns after their session ended. From the PINs of «Cambiar PIN», to «Yo». */
-const RETURNS: readonly Step['name'][] = ['me', 'admin-clan'];
+const RETURNS: readonly Step['name'][] = ['me', 'admin-clan', 'admin-family'];
 
 const stepOf = (me: Me): Step =>
   me.mustChoosePin ? { name: 'choose-pin', me, repeat: false } : { name: 'home', me };
@@ -465,6 +468,18 @@ export function Entry() {
           onCover={cover}
           onBack={back}
           onUpdated={update}
+          onForbidden={() => replace({ name: 'forbidden', me: step.me })}
+          onClosed={closed}
+          onLockedOut={toProfiles}
+        />
+      );
+    case 'admin-family':
+      return (
+        <AdminFamilyScreen
+          me={step.me}
+          onHold={hold}
+          onCover={cover}
+          onBack={back}
           onForbidden={() => replace({ name: 'forbidden', me: step.me })}
           onClosed={closed}
           onLockedOut={toProfiles}

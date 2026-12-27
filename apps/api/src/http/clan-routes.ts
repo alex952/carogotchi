@@ -8,10 +8,13 @@ import {
   verifyPinRequestSchema,
 } from '@caromagotchi/contracts/auth';
 import {
+  addMemberRequestSchema,
   bootstrapRequestSchema,
   createFamilyRequestSchema,
   emptySchema,
+  reactivateMemberRequestSchema,
   renameClanRequestSchema,
+  renameMemberRequestSchema,
   resetClanAdminRequestSchema,
   setRoleRequestSchema,
 } from '@caromagotchi/contracts/clan';
@@ -46,13 +49,18 @@ import {
   updateProfile,
   verifyPin,
 } from '../features/clan/own-profile';
-import { loadActiveMember, loadFamily } from '../features/clan/resources';
+import { loadActiveMember, loadFamily, loadMember } from '../features/clan/resources';
 import { ApiError } from './errors';
 import type { Route } from './pipeline';
 import type { Actor, Resource } from './policy';
 
 /** Infers the input of the handler from the schema beside it; the table forgets both. */
 const route = <Input, Reserved>(definition: Route<Input, Reserved>): Route => definition;
+
+/** Contract step of story 1.3: a registered route answers `internal` until it has its logic. */
+const notImplemented = (): never => {
+  throw new ApiError('internal');
+};
 
 export const clanRoutes: readonly Route[] = [
   route({
@@ -255,6 +263,52 @@ export const clanRoutes: readonly Route[] = [
     handler: async (call) => ({
       body: await setMemberRole(call, memberOf(call.actor), targetOf(call.resource), call.input),
     }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/families/:id/members',
+    action: 'familyMembers.add',
+    schema: addMemberRequestSchema,
+    loadResource: loadFamily,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/members/:id/rename',
+    action: 'member.rename',
+    schema: renameMemberRequestSchema,
+    loadResource: loadActiveMember,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/members/:id/reset-pin',
+    action: 'member.resetPin',
+    schema: emptySchema,
+    loadResource: loadActiveMember,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/members/:id/retire',
+    action: 'member.retire',
+    schema: emptySchema,
+    loadResource: loadMember,
+    handler: notImplemented,
+  }),
+  route({
+    method: 'GET',
+    path: '/api/members/retired',
+    action: 'retiredMembers.list',
+    handler: notImplemented,
+  }),
+  route({
+    method: 'POST',
+    path: '/api/members/:id/reactivate',
+    action: 'member.reactivate',
+    schema: reactivateMemberRequestSchema,
+    loadResource: loadMember,
+    handler: notImplemented,
   }),
 ];
 
