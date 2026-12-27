@@ -42,6 +42,12 @@ export async function chooseTwice(page: Page, pin: string) {
   await typePin(page, pin);
 }
 
+/** «Salir» is on «Yo», which the avatar button of Casa opens (rulings 1.2). */
+export async function signOut(page: Page) {
+  await page.getByRole('button', { name: LABELS.me, exact: true }).click();
+  await page.getByRole('button', { name: LABELS.signOut, exact: true }).click();
+}
+
 /** Strong PINs under E01-REQ-25, different from those given. */
 export const pinOtherThan = (...taken: string[]) =>
   ['4071', '6284', '8305', '7392'].find((pin) => !taken.includes(pin)) as string;

@@ -120,8 +120,7 @@ const CALLS: Call[] = [
     action: 'devicePass.release',
     caller: 'anyone',
     body: exampleBody('/api/device-pass/release'),
-    // Contract step of story 1.2: `[200]` once the route has its logic.
-    anonymous: [500, 'internal'],
+    anonymous: [200],
   },
   {
     method: 'POST',

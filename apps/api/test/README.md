@@ -14,6 +14,10 @@ Written from the requirements, without reading the implementation.
   `node/no-built-in-names.test.ts` scans the tracked files for the names that used to be built in.
 - `families/` is for the tests of story 1.2. Its contracts are in [CONTRACTS-1.2.md](./CONTRACTS-1.2.md) and
   its helpers in `support/families.ts`. `support/examples.ts` has a valid body for every route.
+  Its slice A (entry and «Yo») has its steps in `support/entry-and-me.ts`, and its browser tests are
+  in `e2e/specs/families.spec.ts`, with their steps in `e2e/support/families.ts`. They create the
+  Family «Olivo Tres» in the local database and remove it afterwards.
+  `families/unimplemented-routes.test.ts` lists the routes of slice B, which have no logic yet.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
@@ -58,7 +62,6 @@ Written from the requirements, without reading the implementation.
 | Session expiry and `X-Refresh: auto` (E01-REQ-34, 54, 55, 85)                 | 1.4   | Same                                                                       |
 | The real limit per IP address; only the answer to a refusal is tested here    | 1.4   | E01-REQ-33, 124                                                            |
 | Security record of the operator rescue (E01-REQ-75)                           | 1.4   | Its table arrives with migration 0003                                      |
-| E01-REQ-132, the new pass inherits the shared-device history                  | 1.2   | Its table arrives with migration 0003                                      |
 
 ## Not automatable locally – story 1.5
 
@@ -76,14 +79,8 @@ Written from the requirements, without reading the implementation.
 | Requirement or behaviour                                                             | Story    | Reason                                                                                    |
 | ------------------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------- |
 | E01-REQ-29, 65, the reset by an administrator that lifts a member's block            | 1.3      | No route resets a member yet; only the state it leaves and the operator rescue are tested |
-| E01-REQ-25 and 97, weak PIN when creating a profile or changing the PIN              | 1.2      | Those routes do not exist yet                                                             |
 | E01-REQ-62, on real administration routes; E01-REQ-102, «Escribe tu PIN para seguir» | 1.2      | Only the test route with `families.create`                                                |
-| E01-REQ-60, the PIN asked inside a session                                           | 1.2      | `me.verifyPin` and `me.changePin` do not exist yet                                        |
-| E01-REQ-36, return to screens other than Casa and the choice of PIN                  | 1.2      | No other screen has a session                                                             |
-| E01-REQ-92, the profile creation that opens a session                                | 1.2      | Route does not exist yet                                                                  |
 | E01-REQ-100, retiring a Member by command                                            | 1.3      | The retired state is seeded                                                               |
-| E01-REQ-132, the new pass inherits the shared-device history                         | 1.2      | Ruling of story 1.4                                                                       |
-| E01-REQ-75, `family_code_issued` of a rescue with a code                             | 1.2      | Ruling of story 1.4: only the rescue is recorded now                                      |
 | Events of administration (E01-REQ-146, 147)                                          | 1.2, 1.3 | Their commands do not exist yet                                                           |
 | Cleanup of expired sessions and old security events                                  | 1.6      | E01-REQ-80                                                                                |
 
@@ -112,13 +109,10 @@ Written from the requirements, without reading the implementation.
 
 ## Deferred to a later story – story 1.7
 
-| Requirement or behaviour                                                       | Story    | Reason                                         |
-| ------------------------------------------------------------------------------ | -------- | ---------------------------------------------- |
-| E01-REQ-156, 157 on «Soy nuevo» and «Cambiar PIN»                              | 1.2      | Those screens do not exist yet                 |
-| E01-REQ-153, no `attemptsLeft` for a PIN written inside a session              | 1.2      | `me.verifyPin` and `me.changePin` do not exist |
-| E01-REQ-161, sessions closed by a role change, the Family or the fifth failure | 1.2, 1.3 | Only the deleted row they leave is tested      |
-| E01-REQ-161, a session deleted by the weekly clean-up                          | 1.6      | Only the deleted row it leaves is tested       |
-| E01-REQ-159, 160 on screens after Casa                                         | 1.2      | Those screens do not exist yet                 |
+| Requirement or behaviour                                                       | Story    | Reason                                    |
+| ------------------------------------------------------------------------------ | -------- | ----------------------------------------- |
+| E01-REQ-161, sessions closed by a role change, the Family or the fifth failure | 1.2, 1.3 | Only the deleted row they leave is tested |
+| E01-REQ-161, a session deleted by the weekly clean-up                          | 1.6      | Only the deleted row it leaves is tested  |
 
 ## Deferred to a later story – story 1.8
 
@@ -135,3 +129,26 @@ Written from the requirements, without reading the implementation.
 | ----------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | E01-REQ-165 | No other built-in name of a Clan or a Family is in the sources or the diff | A test only knows the earlier names; two different names answered unchanged cover the rest |
 | E01-REQ-165 | Seed data, tests and examples use invented names only                      | A test cannot tell an invented name from a real one                                        |
+
+## Not automatable locally – story 1.2, slice A
+
+| Requirement    | What a person or a deployed environment must check                                     | Reason                                                                          |
+| -------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| E01-REQ-47, 57 | «Soy nuevo» and «Otra familia» with two real phones, one of them on Safari (`preview`) | `__Host-` cookies do not work over plain http in WebKit                         |
+| E01-REQ-132    | A real shared device stays shared after «Otra familia» and the code again              | Time and cookies of a real browser over days                                    |
+| E01-REQ-51     | Simultaneous creations for the last place on a deployed D1                             | Local D1 is one process                                                         |
+| E01-REQ-61     | The preference is kept by a real phone browser and nowhere on the server               | Only `localStorage` and the absence of requests are tested                      |
+| E01-REQ-104    | Nothing moves on a real phone with the system setting                                  | Only running animations and transitions of the document are tested              |
+| E01-REQ-58, 59 | A screen reader announces the avatar chooser, the switch and the new messages          | Only roles, names, states and focus are tested                                  |
+| E01-REQ-58     | The new screens look like `DESIGN.md`                                                  | Only fonts, wrapping, figures, the disabled style and messages in view are read |
+
+## Deferred – story 1.2, after slice A
+
+| Requirement or behaviour                                                                  | Where   | Reason                                         |
+| ----------------------------------------------------------------------------------------- | ------- | ---------------------------------------------- |
+| E01-REQ-15, 37, 42 to 46, 53, 101, 102, 103, 133, 146, 168                                | Slice B | Administration                                 |
+| E01-REQ-75 and 146, `family_code_issued` of a rescue with a code (`security-log.test.ts`) | Slice B | The record of administration is of E01-REQ-146 |
+| E01-REQ-164, 167, the names of the Clan and of a Family on a screen                       | Slice B | No screen of slice A shows them                |
+| E01-REQ-24 and 93 on the administration routes and those with `{id}`                      | Slice B | They have no logic yet                         |
+| «Mi Familia», retiring and resetting a Member (E01-REQ-29, 65, 100)                       | 1.3     | Not built in story 1.2                         |
+| Cleanup of expired sessions (E01-REQ-80)                                                  | 1.6     | Same as before                                 |
