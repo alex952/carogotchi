@@ -57,15 +57,13 @@ Written from the requirements, without reading the implementation.
 
 ## Deferred to a later story – story 1.5
 
-| Requirement or behaviour                                                      | Story | Reason                                                                     |
-| ----------------------------------------------------------------------------- | ----- | -------------------------------------------------------------------------- |
-| E01-REQ-24, the rest of the API is `forbidden` while the PIN is temporary     | 1.2   | No other session route exists yet                                          |
-| E01-REQ-93, another Member and another Family against routes with `{id}`      | 1.2   | Those routes do not exist yet; add them to `CALLS` in `all-routes.test.ts` |
-| `pin_locked` of login, the waits and the block (E01-REQ-28 to 31, 84, 86, 87) | 1.4   | Design, «Límite entre 1.5 y 1.4»                                           |
-| `pin_too_weak` of choose PIN (E01-REQ-25)                                     | 1.4   | Same                                                                       |
-| Session expiry and `X-Refresh: auto` (E01-REQ-34, 54, 55, 85)                 | 1.4   | Same                                                                       |
-| The real limit per IP address; only the answer to a refusal is tested here    | 1.4   | E01-REQ-33, 124                                                            |
-| Security record of the operator rescue (E01-REQ-75)                           | 1.4   | Its table arrives with migration 0003                                      |
+| Requirement or behaviour                                                      | Story | Reason                                |
+| ----------------------------------------------------------------------------- | ----- | ------------------------------------- |
+| `pin_locked` of login, the waits and the block (E01-REQ-28 to 31, 84, 86, 87) | 1.4   | Design, «Límite entre 1.5 y 1.4»      |
+| `pin_too_weak` of choose PIN (E01-REQ-25)                                     | 1.4   | Same                                  |
+| Session expiry and `X-Refresh: auto` (E01-REQ-34, 54, 55, 85)                 | 1.4   | Same                                  |
+| The real limit per IP address; only the answer to a refusal is tested here    | 1.4   | E01-REQ-33, 124                       |
+| Security record of the operator rescue (E01-REQ-75)                           | 1.4   | Its table arrives with migration 0003 |
 
 ## Not automatable locally – story 1.5
 
@@ -80,13 +78,12 @@ Written from the requirements, without reading the implementation.
 
 ## Deferred to a later story – story 1.4
 
-| Requirement or behaviour                                                             | Story    | Reason                                                                                    |
-| ------------------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------- |
-| E01-REQ-29, 65, the reset by an administrator that lifts a member's block            | 1.3      | No route resets a member yet; only the state it leaves and the operator rescue are tested |
-| E01-REQ-62, on real administration routes; E01-REQ-102, «Escribe tu PIN para seguir» | 1.2      | Only the test route with `families.create`                                                |
-| E01-REQ-100, retiring a Member by command                                            | 1.3      | The retired state is seeded                                                               |
-| Events of administration (E01-REQ-146, 147)                                          | 1.2, 1.3 | Their commands do not exist yet                                                           |
-| Cleanup of expired sessions and old security events                                  | 1.6      | E01-REQ-80                                                                                |
+| Requirement or behaviour                                                  | Story | Reason                                                                                    |
+| ------------------------------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------- |
+| E01-REQ-29, 65, the reset by an administrator that lifts a member's block | 1.3   | No route resets a member yet; only the state it leaves and the operator rescue are tested |
+| E01-REQ-100, retiring a Member by command                                 | 1.3   | The retired state is seeded                                                               |
+| Events of the commands on Members (E01-REQ-147)                           | 1.3   | Their commands do not exist yet                                                           |
+| Cleanup of expired sessions and old security events                       | 1.6   | E01-REQ-80                                                                                |
 
 ## Not automatable locally – story 1.4
 
@@ -113,19 +110,16 @@ Written from the requirements, without reading the implementation.
 
 ## Deferred to a later story – story 1.7
 
-| Requirement or behaviour                                                       | Story    | Reason                                    |
-| ------------------------------------------------------------------------------ | -------- | ----------------------------------------- |
-| E01-REQ-161, sessions closed by a role change, the Family or the fifth failure | 1.2, 1.3 | Only the deleted row they leave is tested |
-| E01-REQ-161, a session deleted by the weekly clean-up                          | 1.6      | Only the deleted row it leaves is tested  |
+| Requirement or behaviour                                       | Story | Reason                                   |
+| -------------------------------------------------------------- | ----- | ---------------------------------------- |
+| E01-REQ-161, sessions closed by retiring or resetting a Member | 1.3   | Those commands do not exist yet          |
+| E01-REQ-161, a session deleted by the weekly clean-up          | 1.6   | Only the deleted row it leaves is tested |
 
 ## Deferred to a later story – story 1.8
 
-| Requirement or behaviour                                       | Story | Reason                                                      |
-| -------------------------------------------------------------- | ----- | ----------------------------------------------------------- |
-| E01-REQ-164, the name of the Clan on a screen                  | 1.2   | No screen built so far names the Clan; tested through `Me`  |
-| E01-REQ-167, a long name wraps onto a second line, not clipped | 1.2   | No screen built so far shows the name of a Clan or a Family |
-| E01-REQ-166, the name of a Carogotchi through a route          | E02   | No route takes one yet; only the shared schema is tested    |
-| E01-REQ-166, the other routes that take a Family or Clan name  | 1.2   | Only the bootstrap takes one today                          |
+| Requirement or behaviour                              | Story | Reason                                                   |
+| ----------------------------------------------------- | ----- | -------------------------------------------------------- |
+| E01-REQ-166, the name of a Carogotchi through a route | E02   | No route takes one yet; only the shared schema is tested |
 
 ## Not automatable locally – story 1.8
 

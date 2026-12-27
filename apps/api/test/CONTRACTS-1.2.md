@@ -3,9 +3,9 @@
 What the acceptance tests of story 1.2 can use without reading `src`. It adds to [CONTRACTS-1.5.md](./CONTRACTS-1.5.md), [CONTRACTS-1.4.md](./CONTRACTS-1.4.md), [CONTRACTS-1.7.md](./CONTRACTS-1.7.md) and [CONTRACTS-1.8.md](./CONTRACTS-1.8.md), which still hold except where the last section says so. The rules are in `arch-epic-entrar-en-el-clan.md` and the shapes in `contract.yaml`.
 
 - **PINNED**: not written in the design in so many words. This file fixes it so that both tracks agree.
-- **OPEN**: a question without an answer. Do not assert it either way.
+- **OPEN**: a question without an answer. Do not assert it either way. The product questions are listed in `EXPERIENCE.md`, «Open Questions», from UXQ-28.
 
-At the contracts commit the 13 routes are registered with their schema, their policy and what their `{id}` points to. Whoever the policy allows gets 500 `internal`; every refusal is already the final one. The web has no new screen: only its step names and its API client. There is no migration, because every column was already there.
+The 13 routes of the story have their logic and the web has its screens. There is no migration, because every column was already there.
 
 ## Where things are
 
@@ -91,7 +91,7 @@ Any `POST` can also answer `forbidden` (foreign `Origin`), `validation_failed`, 
 - Order of the conflicts: `family_full` before `name_taken`. **PINNED**: `pin_too_weak` comes before both.
 - `name_taken` compares normalised names in lower case: «Leo» and «LEO» collide, «Jose» and «José» do not. A retired Member leaves the name free. Writing one's own name again, also in other case, is not a collision.
 - **PINNED**: changing to the PIN that one already has is accepted. No document forbids it.
-- **OPEN**: whether names that look alike (U+0027 and U+02BC, Latin and Cyrillic) should collide. Today they do not (AD-28).
+- **OPEN** (UXQ-47): whether names that look alike (U+0027 and U+02BC, Latin and Cyrillic) should collide. Today they do not (AD-28).
 
 ## Permission matrix
 
@@ -187,55 +187,43 @@ A screen has one level 1 heading. As before, the steps are entries of the browse
 | Cambiar PIN           | «Cambiar PIN» in Yo                                                | «Escribe tu PIN», then «Elige un PIN nuevo» twice    |
 | Clan (administración) | A button of Yo, only for the clan admin                            | The stored name of the Clan, from `clanName` of `Me` |
 | PIN to administer     | An action that answered `pin_required`                             | «Escribe tu PIN para seguir»                         |
-| Sin permiso           | See OPEN below                                                     | «Aquí no se puede pasar», with a button to «Casa»    |
+| Sin permiso           | An administration screen answered `forbidden`                      | «Aquí no se puede pasar», with a button to «Casa»    |
 
-- **«Elegir perfil»** gains «Soy nuevo» and «Otra familia». **PINNED**: the second is there because the mockup has it there; `EXPERIENCE.md` gives no place. It goes to «Código de Familia», without a dialog.
+- **«Elegir perfil»** gains «Soy nuevo» and «Otra familia». **PINNED**: the second is there because the mockup has it there. It asks «¿Entrar con otra familia?», with «Sí» and «No», and «Sí» goes to «Código de Familia».
 - **Soy nuevo** ends in Casa, signed in. **PINNED**: the first writing of its PIN and of «Cambiar PIN» has «Atrás»; that of a temporary PIN still has not.
 - **Yo** has the avatar, the name, «Cambiar PIN», «Menos movimiento» and «Salir», which leaves the header of Casa. «Mi Familia» comes with story 1.3, whose folder it is: in this story a family admin sees nothing more than a member.
 - **Cambiar PIN.** **PINNED**: the current PIN is checked as soon as it is written, with `me.verifyPin`, so a wrong one says «Prueba otra vez» on «Escribe tu PIN», never with the attempts left. A weak or different new PIN does not ask for the current one again. It ends in Yo.
 - **PIN to administer.** The right PIN goes on with the action without another tap. A wrong one says «Prueba otra vez», without the attempts left. «Atrás», and the back of the browser, return to the screen without doing the action.
-- **The fifth wrong PIN** inside a session, a change of role and «cerrar sesiones» lead to «Escribe tu PIN» of the same profile, **without** «Ha pasado mucho tiempo».
+- **The fifth wrong PIN** of «Cambiar PIN», a change of role and «cerrar sesiones» lead to «Escribe tu PIN» of the same profile, **without** «Ha pasado mucho tiempo». The fifth on the prompt to administer leads to «Elegir perfil».
 - An expired session returns, after the PIN, to the screen where it was noticed (E01-REQ-36), not always to Casa.
 - **Codes.** A Family without an active code has «Emitir código»; with one, «Código activo», «Emitir otro» and «Anular». A new code is seen once with «Copiar» and «Solo se ve ahora»; when the screen is left or loaded again, only «Código activo».
-- **«Anular»** opens a dialog (`role="dialog"` or `alertdialog`) with one sentence and the safe button focused. Esc and the safe button close it without a request, and the focus goes back to «Anular».
+- **Confirmations.** «Anular», «Emitir otro», «Cerrar sesiones» and «Quitar administrador» open a dialog with the safe button, «No», focused. Esc and «No» close it without a request, and the focus goes back to the button that opened it. In the clan admin's own Family the first three add a sentence.
 - **«Menos movimiento»** sends no request and survives a reload. **PINNED**: it is in `localStorage` under `less-motion` with the value `true`, and it is a switch or a checkbox with that name. With it, or with `prefers-reduced-motion`, no element has a running animation or a transition.
 - Names of 24 characters without spaces go to more lines and are never cut, at 320 px with text at 200 % too. A name inside a sentence is isolated from its direction (`<bdi>` or `dir="auto"`).
 - The offline band, the disabled style, the focus ring, 48 px targets and the PIN pad that does not move are those of the earlier stories, on every new screen.
 
-The texts that `EXPERIENCE.md` fixes are in `LABELS` (`e2e/support/labels.ts`), after «Story 1.2».
+The texts are in `LABELS` (`e2e/support/labels.ts`), after «Story 1.2»: those of `EXPERIENCE.md` and those ruled during the build, which that document now records as pending review by the product owner. A screen reader calls the avatars «Dibujo 1» to «Dibujo 8».
 
-## Texts that are missing
+## Other rulings
 
-**OPEN**. No document gives these texts, so neither track may invent them. Until the product owner answers, find the control by its role and its place, or leave the test out.
+- **Without permission** (E01-REQ-103). The screens have no address. «Aquí no se puede pasar» appears when an administration screen is answered `forbidden`: give that answer with `page.route`. Do not go to an invented URL.
+- **A lost answer on «Soy nuevo»**: if the retry is answered `name_taken` or `family_full`, the screen says «Puede que ya estés. Busca tu nombre.», with a button to «Elegir perfil».
 
-- Soy nuevo: the label of the name, the name of the group of avatars and of each avatar, the button to go on; the messages for a name that is not valid, `name_taken` and `family_full`. «Ese nombre ya está. Pon otro.» and «No caben más en la familia» exist, but only for a reactivation.
-- Yo: the buttons to change and save the name and the avatar, their messages, and the name of the button to Clan (administración): the diagram says «Clan».
-- Clan (administración): change and save the name of the Clan; create a Family, with its field and `name_taken`; close the sessions of a Family; name and dismiss a family admin; how each role is said.
-- The sentence and both buttons of the dialog of «Anular».
-
-## Other open questions
-
-- **OPEN**: how a person «opens a route without permission» (E01-REQ-103). The screens have no address, only the clan admin sees the button, and whoever loses a role loses the session. As designed, the screen appears only if the server answers `forbidden` to Clan (administración): give that answer with `page.route`. Do not go to an invented URL.
-- **OPEN**: whether «Emitir otro», closing the sessions of a Family and changing a role need a confirmation. «Interaction Primitives» lists administration among what is confirmed, but only «Anular» has a requirement.
-- **OPEN**: what «Reintentar» shows when the first `profiles.create` had arrived and its answer was lost. The second one answers `name_taken`, for the profile that the same person just created.
-
-## Tests of earlier stories that step 3b breaks
-
-They pass at the contracts commit. The test track changes them:
+## Tests of earlier stories that changed with step 3b
 
 | Where                                                                         | Why                                     |
 | ----------------------------------------------------------------------------- | --------------------------------------- |
-| `entry/all-routes.test.ts`, `anonymous` of `/api/device-pass/release`         | 500 `internal` now, `[200]` then        |
+| `entry/all-routes.test.ts`, `anonymous` of `/api/device-pass/release`         | From 500 `internal` to `[200]`          |
 | `pin-session/security-log.test.ts`, «a rescue that also issues a Family code» | It records `family_code_issued` too     |
 | `e2e/specs/entry.spec.ts` and `entry-notices.spec.ts`, every use of `signOut` | «Salir» moves from Casa to Yo           |
 | `e2e/support/pin-session.ts`, comment of `comeBackToTheApp`                   | Casa will have more to tap than «Salir» |
 | README of this folder, «Deferred to a later story»                            | The rows that say 1.2                   |
 
-Already changed in the contracts commit: `entry/all-routes.test.ts` has the 13 routes, and `entry-notices/expired-session.test.ts` and `pin-session/session-lifetime.test.ts` send `exampleBody(path)`, because the schema comes before the session.
+Changed in the contracts commit: `entry/all-routes.test.ts` has the 13 routes, and `entry-notices/expired-session.test.ts` and `pin-session/session-lifetime.test.ts` send `exampleBody(path)`, because the schema comes before the session.
 
 ## Slice B – administration
 
-Where this section differs from the sections above, it holds: the rulings of the build settled after them what «Texts that are missing» and «Other open questions» leave open about Clan (administración), its confirmations included. The strings are in `LABELS` (`e2e/support/labels.ts`), after «Story 1.2, administration».
+Where this section differs from the sections above, it holds. The strings are in `LABELS` (`e2e/support/labels.ts`), after «Story 1.2, administration».
 
 ### What each test defends
 
@@ -278,7 +266,8 @@ No document draws Clan (administración). `e2e/support/clan-admin.ts` expects a 
 
 ### Open in slice B
 
-- **Confirmations.** `EXPERIENCE.md`, «Acción destructiva», names only annulling among the actions of this story. The tests follow the rulings: also «Emitir otro», «Cerrar sesiones» and «Quitar administrador».
-- Whether the clan admin's own row offers a role button (the server answers `forbidden`). Not asserted.
-- Where «Atrás» leads from the code shown once. Only that the code is gone.
-- What a screen says on `conflict`, and what it shows when the answer to «Crear» or «Emitir» is lost. Not tested.
+No test asserts these:
+
+- Whether the clan admin's own row offers a role button (UXQ-43). The web offers none and the server answers `forbidden`.
+- Where «Atrás» leads from the code shown once (UXQ-44). Only that the code is gone.
+- What a screen says on `conflict` (UXQ-42), and what it shows when the answer to «Crear» or «Emitir» is lost (UXQ-40).

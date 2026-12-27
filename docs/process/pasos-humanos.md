@@ -2,9 +2,9 @@
 
 Cola única de los pasos que solo puede hacer una persona, según la sección «Pasos humanos» de `docs/process/epic-loop.md`.
 
-**Historias `built` sin verificar en un móvil real: 2 (la 1.7 y la 1.8). El tope es 2.** La 1.7 pasó el 2026-12-27 una comprobación automática en `preview` y la 1.8 aún no se ha desplegado. El product owner autorizó al loop a seguir por encima del tope mientras está ausente; las comprobaciones en móvil quedan en esta lista. Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo.
+**Historias `built` sin verificar en un móvil real: 2 (la 1.7 y la 1.8). El tope es 2.** La 1.2 se sumará cuando quede `built`. La 1.7 pasó el 2026-12-27 una comprobación automática en `preview` y la 1.8 una comprobación por la API. El product owner autorizó al loop a seguir por encima del tope mientras está ausente; las comprobaciones en móvil quedan en esta lista. Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo.
 
-**Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6) y a poder anular códigos (historia 1.2) y restablecer PIN (historia 1.3).
+**Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6) y a poder restablecer PIN (historia 1.3).
 
 Una historia está `built` cuando pasa la fase 6 del loop y `done` cuando además sus pasos humanos están hechos. Al llegar al tope, el loop se detiene y pide al product owner que complete esta lista antes de empezar otra historia.
 
@@ -110,13 +110,35 @@ El 2026-12-27 la historia se verificó en `preview` con un navegador automático
 
 Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-el-clan-tiene-el-nombre-que-le-pone-quien-lo-instala-result.md`.
 
-Los pasos van en este orden y en la misma terminal. Ninguna pantalla muestra todavía el nombre del Clan: se verá con la historia 1.2.
+Los pasos van en este orden y en la misma terminal. El nombre del Clan se ve en pantalla desde la historia 1.2.
+
+Verificada en `preview` por la API, sin navegador: el arranque sin `clanName` responde 422 `validation_failed`; con un nombre con espacios de más responde 201 con el nombre normalizado; `/api/profiles` no lleva el nombre del Clan; la entrada y `/api/me` devuelven `clanName`; y la ruta de operador responde 404 tras borrar el token. Falta la comprobación en un móvil.
 
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
-| 1. Hacer el push y esperar a que termine el job `preview`. El push vacía la D1 de `preview` | GitHub Actions | El despliegue de la historia | pendiente |
-| 2. Definir un `OPERATOR_TOKEN` temporal: pasos 1 y 2 de la historia 1.5 | `OPERATOR_TOKEN=$(openssl rand -hex 32)` y `printf %s "$OPERATOR_TOKEN" \| pnpm --filter @caromagotchi/api exec wrangler secret put OPERATOR_TOKEN --env preview` | El paso 3 | pendiente |
-| 3. Arrancar el Clan con un nombre inventado. Guardar `familyCode` y `temporaryPin`: solo se muestran una vez | El `curl` de la historia 1.5, con `clanName` «Los Olivos» y `familyName` «Olivo Uno» | E01-REQ-162 en real | pendiente |
+| 1. Hacer el push y esperar a que termine el job `preview`. El push vacía la D1 de `preview` | GitHub Actions | El despliegue de la historia | hecho |
+| 2. Definir un `OPERATOR_TOKEN` temporal: pasos 1 y 2 de la historia 1.5 | `OPERATOR_TOKEN=$(openssl rand -hex 32)` y `printf %s "$OPERATOR_TOKEN" \| pnpm --filter @caromagotchi/api exec wrangler secret put OPERATOR_TOKEN --env preview` | El paso 3 | hecho |
+| 3. Arrancar el Clan con un nombre inventado. Guardar `familyCode` y `temporaryPin`: solo se muestran una vez | El `curl` de la historia 1.5, con `clanName` «Los Olivos» y `familyName` «Olivo Uno» | E01-REQ-162 en real | hecho |
 | 4. Cargar Familias y Miembros inventados. Recuperar antes `AUTH_PEPPER` del gestor de contraseñas | `AUTH_PEPPER="$AUTH_PEPPER" pnpm seed:invented --env preview --remote` | Probar con datos inventados | pendiente |
-| 5. Borrar `OPERATOR_TOKEN` y repetir el `curl` del paso 3: tiene que responder 404 | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview` | Cerrar las rutas de operador | pendiente |
+| 5. Borrar `OPERATOR_TOKEN` y repetir el `curl` del paso 3: tiene que responder 404 | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview` | Cerrar las rutas de operador | hecho |
 | 6. En un móvil, con Safari y con Chrome: escribir el código, elegir el perfil, escribir el PIN temporal, elegir otro y entrar. Aprovechar para los pasos 4 y 5 de la historia 1.7 | La URL de `preview` | La verificación real de la historia | pendiente |
+
+## Historia 1.2 – Cada Familia entra desde su móvil
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-cada-familia-entra-desde-su-movil-result.md`.
+
+Los pasos 1 a 3 van en este orden y en la misma terminal; el push vacía la D1 de `preview`. En los móviles se usan solo datos inventados. Las decisiones y preguntas de los pasos 9 y 10 están en `_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md`, «Open Questions».
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Hacer el push y esperar a que termine el job `preview` | GitHub Actions | El despliegue de la historia | pendiente |
+| 2. Arrancar de nuevo el Clan: pasos 1 a 3 de la historia 1.5. Guardar `familyCode` y `temporaryPin` | Sección de la historia 1.5 | Los pasos 4 a 8 | pendiente |
+| 3. Borrar el secreto de operador | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview`, y comprobar el 404 como en el paso 6 de la historia 1.5 | Cerrar las rutas de operador | pendiente |
+| 4. Con dos móviles reales, uno con Safari: entrar con el Código de Familia, crear un perfil con «Soy nuevo» en cada uno y ver los dos en «Elegir perfil». En «Yo», cambiar nombre, dibujo y PIN, activar «Menos movimiento», recargar y ver quieto el huevo de la carga | La URL de `preview` | E01-REQ-47, 57, 58, 59 y 61 en real | pendiente |
+| 5. Como Administrador del Clan: crear una Familia, tocar «Copiar» y pegar el código en otra aplicación. Entrar con él en el segundo móvil, tocar «Emitir otro» (el móvil sigue dentro y conoce la Familia) y después «Anular» (quien está dentro sigue hasta salir y luego no entra sin el código nuevo) | La URL de `preview` | E01-REQ-42, 43 y 44 en real | pendiente |
+| 6. En un dispositivo compartido, durante varios días: entrar con dos perfiles, tocar «Otra familia», escribir otra vez el código, entrar y comprobar que 30 minutos sin uso piden el PIN | La URL de `preview` | E01-REQ-132 en real | pendiente |
+| 7. Con un lector de pantalla: los dibujos, «Menos movimiento», los avisos y los diálogos de «Otra familia», «Anular», «Emitir otro», «Cerrar sesiones» y «Quitar administrador» | La URL de `preview` | La accesibilidad de la historia | pendiente |
+| 8. En Workers Logs, comprobar que no hay códigos ni nombres | Panel de Cloudflare | E01-REQ-146 en real | pendiente |
+| 9. Revisar los textos y las confirmaciones decididos por el orquestador (UXQ-28 a UXQ-37) | `EXPERIENCE.md` | Cerrar las decisiones provisionales | pendiente |
+| 10. Acusar recibo de las preguntas abiertas de la historia (UXQ-38 a UXQ-49) y responderlas o aplazarlas | `EXPERIENCE.md` | El siguiente lote de producto, UX y arquitectura | pendiente |
+| 11. Antes de la historia 1.6, decidir dónde se guarda la copia semanal: el repositorio es público | `arch-spine-caromagotchi.md`, «Copias y recuperación» | La copia de `production` | pendiente |

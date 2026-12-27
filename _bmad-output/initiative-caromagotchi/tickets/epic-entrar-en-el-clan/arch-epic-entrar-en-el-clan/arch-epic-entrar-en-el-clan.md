@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.4.1
+version: 1.4.2
 category: delivery
 status: final
 created: "2026-12-26"
@@ -120,7 +120,7 @@ Las 29 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 - **Cambiar el nombre del Clan (historia 1.2):** `POST /api/clan/rename`, solo del Administrador del Clan y con PIN reciente. La web vuelve a leer `Me` o usa el `clanName` de la respuesta.
 - **Código mal formado:** `redeem` responde `family_code_invalid`, no `validation_failed`, si el texto normalizado no tiene 10 caracteres del alfabeto.
 - **Qué falta cuando llega `unauthenticated`:** en las rutas de pase (`profiles.*` y `session.login`) falta un pase vigente y la web va a «Código de Familia». En las demás falta la sesión: la web pide `GET /api/profiles` y va al PIN del último perfil si sigue en la lista, o a «Elegir perfil» si no está (E01-REQ-36, E01-REQ-137, E01-REQ-142). La web recuerda solo el id del último perfil, en memoria: tras recargar la página, a «Elegir perfil».
-- **Sesión caducada (historia 1.7):** en una ruta que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión de la cookie existe, su Miembro sigue activo y ha superado un límite de vida ([AD-14](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)). La web guarda ese motivo hasta la pantalla de PIN, aunque entre medias pida `GET /api/profiles`. Solo lo enseña si la sesión que caducó es seguro la que esa pestaña confirmó por última vez: las pestañas de un navegador se avisan en memoria (`BroadcastChannel`, sin guardar nada) al canjear un código, probar un PIN o salir, y si otra lo ha hecho no hay línea hasta que esta vuelva a entrar o se recargue.
+- **Sesión caducada (historia 1.7):** en una ruta que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión de la cookie existe, su Miembro sigue activo y ha superado un límite de vida ([AD-14](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)). La web guarda ese motivo hasta la pantalla de PIN, aunque entre medias pida `GET /api/profiles`. Solo lo enseña si la sesión que caducó es seguro la que esa pestaña confirmó por última vez: las pestañas de un navegador se avisan en memoria (`BroadcastChannel`, sin guardar nada) al pedir algo que puede cambiar la sesión (canjear un código, «Otra familia», crear un perfil, probar o cambiar un PIN, cerrar las sesiones de una Familia o salir), y si otra lo ha hecho no hay línea hasta que esta vuelva a entrar o se recargue. Desde la historia 1.2, una ventana avisada, o que recupera el foco, comprueba además de quién es la sesión y, si es de otro perfil, pasa a mostrar ese.
 - **«Anular y emitir otro»:** son dos llamadas. Si falla la segunda, la Familia queda sin código y la pantalla ofrece «Emitir código».
 - **Cerrar sesiones de una Familia** incluye la del propio Administrador del Clan si es la suya.
 - **Rescate con código:** `reset-clan-admin` admite `issueFamilyCode: true` y devuelve entonces un código nuevo de la Familia del Administrador del Clan. Sin esa opción, el rescate no sirve a quien se ha quedado también sin código y sin pase: por ejemplo, tras anular el código de su propia Familia, perder el móvil o cambiar el pepper. Sustituir el código conserva los pases ya concedidos.
@@ -562,7 +562,7 @@ La numeración sigue a la última de la columna (AD-22).
 | `memberActive` | `memberId`, `role` opcional | El Miembro está `active` y, si se indica, conserva ese rol |
 | `activeMembersBelow` | `familyId`, `max` | La Familia tiene menos de `max` Miembros activos |
 
-Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo comando con sesión que cambia el estado lleva `memberActive` o `credentialIs`, que ya exige un Miembro activo. Se exceptúan salir y «Otra familia», que solo cierran acceso.
+Todo lote con `activeMembersBelow` incrementa la `version` de esa Familia. Todo comando con sesión que cambia el estado lleva `memberActive` o `credentialIs`, que ya exige un Miembro activo. Se exceptúan salir, «Otra familia» y el cierre de la sesión al quinto PIN erróneo dentro de ella, que solo cierran acceso.
 
 ### AD-26 – `authorise` decide y la misma tabla explica la negativa
 
@@ -669,7 +669,7 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 - **El limitador por IP no es un techo exacto.** En Workers Free el enlace funciona (pregunta respondida el 2026-12-26), pero medido en `preview` desde un cliente dejó pasar 90 peticiones seguidas y solo rechazó con ráfagas en paralelo (46 respuestas 429 de 240 con 12 a la vez y 78 de 120 por IPv4 con 8 a la vez), con 60 cada 60 s configuradas. E01-REQ-33 se cumple en su clase, no como cifra exacta; la adivinación de un PIN la acota el bloqueo por perfil.
 - **Espera o bloqueo sin suceso.** Un PIN correcto en el intento de un umbral se cuenta antes (AD-23). Si después falla el lote, la espera o el bloqueo quedan y `security_events` no dice nada.
 - **Cada lectura autorizada escribe.** Renovar sesión y pase escribe una o dos filas por petición. Queda aplazada una pregunta de diseño: renovar solo cuando `last_used_at` tenga unos minutos.
-- **Dejar fuera a una Familia.** Hasta que se puedan anular códigos y pases (historia 1.2), quien tenga un pase puede bloquear los perfiles ordinarios de una Familia en 4 h 15 min y mantener fuera al Administrador del Clan con un fallo al día.
+- **Dejar fuera a una Familia.** Quien tenga un pase puede bloquear los perfiles ordinarios de una Familia en 4 h 15 min y mantener fuera al Administrador del Clan con un fallo al día. Desde la historia 1.2 se corta anulando el código, que anula todos los pases, si el Administrador del Clan tiene una sesión abierta; si no, necesita el rescate del operador.
 - **Miembro bloqueado.** Hasta la ruta de restablecimiento (historia 1.3), solo lo restablece el operador en la base de datos.
 - **PIN elegido sin respuesta.** Si se guardó y la respuesta se perdió, queda ese PIN aunque la persona escriba después otro distinto.
 - **PIN con forma de cumpleaños.** 344 de los 9 763 valores aceptados se leen como una fecha de día y mes; un PIN así no dura en un dispositivo compartido y muy usado.
@@ -695,7 +695,7 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 | AD-20 y AD-11 | Retirar a un ya retirado: `state_changed` o `not_found` (ver [Open questions](#open-questions)) |
 | AD-21 | `RETURNING` en DSQL sigue sin verificar. Si falta, la reserva pasa a una transacción con `SELECT ... FOR UPDATE` |
 
-`EXPERIENCE.md` conserva en A-UX-7 que «Otra familia» borra el pase; manda AD-14, como ya anota la épica.
+La contradicción de A-UX-7 de `EXPERIENCE.md` («Otra familia» borraba el pase) ya está corregida: dice lo que AD-14.
 
 **Aplazado a cada historia:** nombres de archivos y funciones, aspecto de los 8 avatares (`avatar-1` a `avatar-8`), lista exacta de PIN comunes y textos de las pantallas. La lista exacta de PIN débiles la fijó después el product owner para 1.4 y está en [AD-27](#ad-27--construcciones-criptográficas).
 
