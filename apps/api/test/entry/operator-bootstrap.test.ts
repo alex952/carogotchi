@@ -6,6 +6,7 @@ import { newBrowser, setCookies } from '../support/browser';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
 import { expectedCodeHmac, expectedPinHmac, onlyRow, snapshot } from '../support/inspect';
+import { INVENTED_CLAN_NAME, INVENTED_FAMILY_NAMES } from '../support/invented-names';
 import { BOOTSTRAP, bootstrap, expectOk, login } from '../support/world';
 
 beforeEach(resetDatabase);
@@ -20,8 +21,14 @@ describe('POST /api/operator/bootstrap', () => {
     expect(setCookies(response), 'the operator gets no cookie').toEqual([]);
     const body = await created(response);
 
-    expect(await onlyRow('clans')).toMatchObject({ name: 'Caro', singleton: 1 });
-    expect(await onlyRow('families')).toMatchObject({ id: body.familyId, name: 'Caro Uno' });
+    expect(await onlyRow('clans')).toMatchObject({
+      name: INVENTED_CLAN_NAME,
+      singleton: 1,
+    });
+    expect(await onlyRow('families')).toMatchObject({
+      id: body.familyId,
+      name: INVENTED_FAMILY_NAMES[0],
+    });
     expect(await onlyRow('family_codes')).toMatchObject({
       family_id: body.familyId,
       status: 'active',
@@ -71,7 +78,8 @@ describe('POST /api/operator/bootstrap', () => {
       displayName: 'Alba',
       avatarId: 'avatar-1',
       role: 'clan_admin',
-      family: { id: body.familyId, name: 'Caro Uno' },
+      family: { id: body.familyId, name: INVENTED_FAMILY_NAMES[0] },
+      clanName: body.clanName,
       mustChoosePin: true,
     });
   });
@@ -80,12 +88,12 @@ describe('POST /api/operator/bootstrap', () => {
     await created(
       await bootstrap(newBrowser(), {
         ...BOOTSTRAP,
-        familyName: '  Caro   Uno ',
+        familyName: '  Olivo   Uno ',
         adminDisplayName: ' D’Alba ',
       }),
     );
 
-    expect((await onlyRow('families')).name).toBe('Caro Uno');
+    expect((await onlyRow('families')).name).toBe(INVENTED_FAMILY_NAMES[0]);
     expect((await onlyRow('members')).display_name).toBe("D'Alba");
   });
 
@@ -95,6 +103,7 @@ describe('POST /api/operator/bootstrap', () => {
     const before = await snapshot();
 
     const response = await bootstrap(operator, {
+      clanName: 'Otro Clan',
       familyName: 'Otra',
       adminDisplayName: 'Otro',
       adminAvatarId: 'avatar-2',
@@ -116,8 +125,12 @@ describe('POST /api/operator/bootstrap', () => {
   });
 
   it.each([
-    ['an empty object', {}, ['adminAvatarId', 'adminDisplayName', 'familyName']],
-    ['a name of 13 characters', { ...BOOTSTRAP, familyName: 'abcdefghijklm' }, ['familyName']],
+    ['an empty object', {}, ['adminAvatarId', 'adminDisplayName', 'clanName', 'familyName']],
+    [
+      'a Family name of 25 characters',
+      { ...BOOTSTRAP, familyName: 'a'.repeat(25) },
+      ['familyName'],
+    ],
     ['a name with a symbol', { ...BOOTSTRAP, adminDisplayName: 'Alba!' }, ['adminDisplayName']],
     [
       'a name with a tab inside',

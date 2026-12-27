@@ -1,4 +1,8 @@
-import { type RateLimitedDetails, rateLimitedDetailsSchema } from '@caromagotchi/contracts/auth';
+import {
+  type RateLimitedDetails,
+  rateLimitedDetailsSchema,
+  unauthenticatedDetailsSchema,
+} from '@caromagotchi/contracts/auth';
 import { type ErrorCode, errorEnvelopeSchema } from '@caromagotchi/contracts/errors';
 
 export class ApiError extends Error {
@@ -51,6 +55,12 @@ async function send(path: ApiPath, init?: RequestInit): Promise<unknown> {
 
 export const isApiError = (error: unknown, ...codes: ErrorCode[]): boolean =>
   error instanceof ApiError && codes.includes(error.code);
+
+/** Whether the session is over because of its age or disuse, and not because somebody closed it. */
+export const isSessionExpired = (error: unknown): boolean =>
+  error instanceof ApiError &&
+  error.code === 'unauthenticated' &&
+  unauthenticatedDetailsSchema.safeParse(error.details).success;
 
 /** The seconds to wait if the answer is a limit of requests. */
 export function rateLimitOf(error: unknown): number | undefined {

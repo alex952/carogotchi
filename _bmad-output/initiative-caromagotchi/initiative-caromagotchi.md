@@ -12,11 +12,11 @@ risk: high
 
 ## Description
 
-Caromagotchi es un juego web privado de mascotas virtuales para el clan Caro, con criaturas, nombres y arte originales. Al completarse, cada Miembro adopta, cuida y colecciona Carogotchis, y los de familias distintas se visitan, se ayudan y se hacen amigos. El porqué, los usuarios y los recorridos están en el PRD (ver References).
+Caromagotchi es un juego web privado de mascotas virtuales para un clan familiar, con criaturas, nombres y arte originales. Al completarse, cada Miembro adopta, cuida y colecciona Carogotchis, y los de familias distintas se visitan, se ayudan y se hacen amigos. El porqué, los usuarios y los recorridos están en el PRD (ver References).
 
 ## Outcome
 
-Las familias del clan Caro, de 20 a 40 personas, tienen un motivo pequeño y frecuente para relacionarse entre casas, medido en las semanas 5–8 tras abrir el juego: al menos 60 % de Familias activas (OKR-1) con un coste mensual de 5 € como máximo (OKR-5).
+Las familias del clan, de 20 a 40 personas, tienen un motivo pequeño y frecuente para relacionarse entre casas, medido en las semanas 5–8 tras abrir el juego: al menos 60 % de Familias activas (OKR-1) con un coste mensual de 5 € como máximo (OKR-5).
 
 ## OKRs
 
@@ -112,3 +112,4 @@ Contramétricas:
 - Decision: 2026-12-26 – la primera épica es E01 (todo lo demás necesita saber quién juega); la menos segura es E07 (el ritmo de la Amistad).
 - Parked: OQ-1, OQ-2, OQ-5 a OQ-10 se cierran al refinar su épica (ver Deferred decisions del PRD y la arquitectura).
 - Parked: el recorrido UJ-1 termina con la primera adopción, que se comprueba al cerrar E02; E01 llega hasta el PIN (AD, Puertas antes de producción).
+- Decision: 2026-12-26 – product owner: el clan es configurable; cada instalación sirve a un solo clan familiar, cuyo nombre da el operador al arrancarlo, y ningún documento, código, prueba ni ejemplo nombra a una familia real, porque la instalación no debe quedar atada a una familia concreta y el repositorio es público. Caromagotchi, Carogotchi y Carodex son marcas del producto y no cambian (E01-REQ-162 a E01-REQ-165). El Administrador del Clan puede cambiar ese nombre después, y los nombres de Clan y de Familia admiten hasta 24 caracteres (E01-REQ-166 a E01-REQ-168).

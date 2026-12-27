@@ -18,10 +18,16 @@ import {
   reachPinPad,
   redeemCode,
   retryButton,
+  signOut,
   tabTo,
   typePin,
   watchConsole,
 } from '../support/entry';
+import {
+  expectDisabledStyle,
+  expectNothingDimmed,
+  expectOfflineBand,
+} from '../support/entry-notices';
 import { LABELS } from '../support/labels';
 
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -138,9 +144,9 @@ test.describe('screens that need no Clan', () => {
     expect(errors).toEqual([]);
   });
 
-  test('E01-REQ-21, E01-REQ-139: an invalid code shows the message and no reason', async ({
-    page,
-  }) => {
+  test('E01-REQ-21, E01-REQ-139: an invalid code shows the message and no reason', {
+    tag: '@ci',
+  }, async ({ page }) => {
     const { errors, expect401 } = watchConsole(page);
     expect401(...FIRST_VISIT);
     await page.goto('/');
@@ -180,6 +186,9 @@ test.describe('screens that need no Clan', () => {
 
     await expect(page.getByText(LABELS.offline)).toBeVisible();
     await expect(enterButton(page)).toBeDisabled();
+    await expectOfflineBand(page);
+    await expectDisabledStyle(enterButton(page));
+    await expectNothingDimmed(page);
   });
 
   test('E01-REQ-98: a load of more than 10 seconds offers to retry', async ({ page }) => {
@@ -225,9 +234,9 @@ test.describe('the clan admin', () => {
     credentials = await freshClanAdmin(request, baseURL as string);
   });
 
-  test('E01-REQ-19, 23, 24, 35, 90: enters, chooses a PIN, leaves and enters again', async ({
-    page,
-  }) => {
+  test('E01-REQ-19, 23, 24, 35, 90: enters, chooses a PIN, leaves and enters again', {
+    tag: '@ci',
+  }, async ({ page }) => {
     const { errors, expect401 } = watchConsole(page);
     const newPin = pinOtherThan(credentials.temporaryPin);
 
@@ -262,7 +271,7 @@ test.describe('the clan admin', () => {
       expect(readable.cookie, `${name} in document.cookie`).not.toContain(value);
     }
 
-    await page.getByRole('button', { name: LABELS.signOut }).click();
+    await signOut(page);
     // The device keeps its pass: it goes back to the profiles, not to the code.
     await expect(profile(page, credentials.adminName)).toBeVisible();
     await expect(codeField(page)).toHaveCount(0);
@@ -278,7 +287,9 @@ test.describe('the clan admin', () => {
     expect(errors).toEqual([]);
   });
 
-  test('E01-REQ-24: the choice of PIN cannot be skipped by reloading', async ({ page }) => {
+  test('E01-REQ-24: the choice of PIN cannot be skipped by reloading', { tag: '@ci' }, async ({
+    page,
+  }) => {
     await reachPinPad(page, credentials);
     await typePin(page, credentials.temporaryPin);
     await expect(page.getByText(LABELS.chooseNewPin)).toBeVisible();
@@ -313,7 +324,9 @@ test.describe('the clan admin', () => {
     expect(sent).toEqual(['POST']);
   });
 
-  test('E01-REQ-23: a wrong PIN shows «Prueba otra vez» and empties the pad', async ({ page }) => {
+  test('E01-REQ-23: a wrong PIN shows «Prueba otra vez» and empties the pad', {
+    tag: '@ci',
+  }, async ({ page }) => {
     const { errors, expect401 } = watchConsole(page);
     expect401(...FIRST_VISIT);
     await reachPinPad(page, credentials);
@@ -330,7 +343,9 @@ test.describe('the clan admin', () => {
     expect(errors).toEqual([]);
   });
 
-  test('E01-REQ-142: a login whose pass is gone goes back to the Family code', async ({ page }) => {
+  test('E01-REQ-142: a login whose pass is gone goes back to the Family code', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await reachPinPad(page, credentials);
     await page.context().clearCookies();
 
@@ -444,9 +459,9 @@ test.describe('the clan admin', () => {
     ['«Atrás»', (page: Page) => backButton(page).click()],
     ['the browser', (page: Page) => page.evaluate(() => history.back())],
   ] as const) {
-    test(`E01-REQ-23, AD-14: a login given up with ${how} opens nothing for the next person`, async ({
-      page,
-    }) => {
+    test(`E01-REQ-23, AD-14: a login given up with ${how} opens nothing for the next person`, {
+      tag: '@ci',
+    }, async ({ page }) => {
       await page.clock.install();
       await addNeighbour(page);
       const { release, sent } = await delayLogin(page);
@@ -515,7 +530,9 @@ test.describe('the clan admin', () => {
     await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
   });
 
-  test('back and forward move one step, and the history keeps no data', async ({ page }) => {
+  test('back and forward move one step, and the history keeps no data', { tag: '@ci' }, async ({
+    page,
+  }) => {
     await page.goto('/');
     await redeemCode(page, credentials.familyCode);
     await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
@@ -548,7 +565,9 @@ test.describe('the clan admin', () => {
     expect(state).toEqual({ depth: 2 });
   });
 
-  test('E01-REQ-24: neither back nor forward skips the choice of PIN', async ({ page }) => {
+  test('E01-REQ-24: neither back nor forward skips the choice of PIN', { tag: '@ci' }, async ({
+    page,
+  }) => {
     await reachPinPad(page, credentials);
     await typePin(page, credentials.temporaryPin);
     await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
@@ -573,7 +592,9 @@ test.describe('the clan admin', () => {
     await expect(home(page)).toBeVisible();
   });
 
-  test('from Casa no move of the browser opens an earlier step', async ({ page }) => {
+  test('from Casa no move of the browser opens an earlier step', { tag: '@ci' }, async ({
+    page,
+  }) => {
     await reachPinPad(page, credentials);
     await typePin(page, credentials.temporaryPin);
     await chooseTwice(page, pinOtherThan(credentials.temporaryPin));

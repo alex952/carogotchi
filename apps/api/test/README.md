@@ -6,6 +6,22 @@ Written from the requirements, without reading the implementation.
 - `node/` scans sources, configuration, migrations and the CI workflow.
 - `entry/` holds the tests of story 1.5. Its contracts are in [CONTRACTS-1.5.md](./CONTRACTS-1.5.md).
 - `pin-session/` holds the tests of story 1.4. Its contracts are in [CONTRACTS-1.4.md](./CONTRACTS-1.4.md) and its helpers in `support/pin-session.ts`.
+- `entry-notices/` holds the tests of story 1.7. Its contracts are in [CONTRACTS-1.7.md](./CONTRACTS-1.7.md) and its helpers in `support/entry-notices.ts`.
+- The browser tests of story 1.7 are in `e2e/specs/entry-notices.spec.ts`, with their checks in
+  `e2e/support/entry-notices.ts`. `node/weak-pin-single-rule.test.ts` looks for a second list.
+- `clan-name/` holds the tests of story 1.8. Its contracts are in [CONTRACTS-1.8.md](./CONTRACTS-1.8.md).
+  `support/invented-names.ts` gives the API tests their one set of invented names, and
+  `node/no-built-in-names.test.ts` scans the tracked files for the names that used to be built in.
+- `families/` is for the tests of story 1.2. Its contracts are in [CONTRACTS-1.2.md](./CONTRACTS-1.2.md) and
+  its helpers in `support/families.ts`. `support/examples.ts` has a valid body for every route.
+  Its slice A (entry and «Yo») has its steps in `support/entry-and-me.ts`, and its browser tests are
+  in `e2e/specs/families.spec.ts`, with their steps in `e2e/support/families.ts`. They create the
+  Family «Olivo Tres» in the local database and remove it afterwards.
+  Its slice B (administration) is in `families/admin-*.test.ts`, with their steps in
+  `support/admin.ts`, and in `e2e/specs/clan-admin.spec.ts`, with `e2e/support/clan-admin.ts`. Those
+  browser tests create «Olivo Cuatro», «Olivo Cinco» and one Family of 24 letters, rename the Clan
+  and undo it all afterwards. `families/unimplemented-routes.test.ts` checks that no route is left
+  without logic.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
@@ -24,6 +40,27 @@ Written from the requirements, without reading the implementation.
 - `pin-session/rate-limit.test.ts` drives the real Worker and the local simulation of the limiter
   binding, to check which address it counts by.
 
+## Which browser tests run in pull-request CI
+
+Pull-request CI runs `pnpm e2e:ci`: the tests tagged `@ci`, against the built output, on the
+`mobile` project (the platform smoke spec on both), in three shards. The full suite (`pnpm e2e` and
+`pnpm e2e:preview`) is a local gate of the loop, and a run of the CI workflow by hand with `full`
+runs it against the built output. Each shard starts from an empty database, so no spec file may rely
+on what another left behind.
+
+Tag a new test `{ tag: '@ci' }` when it is one of these:
+
+- The one end-to-end happy path of a user journey (entry, «Soy nuevo», «Yo», «Salir», «Otra
+  familia», each action of clan administration).
+- A security or access regression: wrong PIN and lockout, expired session, a refused screen or
+  command, history that reopens a step, a code that no longer works, a code or PIN left in the URL
+  or in storage.
+- A check of the platform, which only the built output can give.
+
+Leave untagged: variants of validation and of wording, layout at 320 px or with text at 200 %,
+reduced motion, focus details, cases with two tabs or windows and the offline band. Keep the subset
+at about 40 to 60 tests.
+
 ## Not automatable locally – story 1.1
 
 | Requirement     | What a person or a deployed environment must check            | Reason                                                                       |
@@ -41,16 +78,13 @@ Written from the requirements, without reading the implementation.
 
 ## Deferred to a later story – story 1.5
 
-| Requirement or behaviour                                                      | Story | Reason                                                                     |
-| ----------------------------------------------------------------------------- | ----- | -------------------------------------------------------------------------- |
-| E01-REQ-24, the rest of the API is `forbidden` while the PIN is temporary     | 1.2   | No other session route exists yet                                          |
-| E01-REQ-93, another Member and another Family against routes with `{id}`      | 1.2   | Those routes do not exist yet; add them to `CALLS` in `all-routes.test.ts` |
-| `pin_locked` of login, the waits and the block (E01-REQ-28 to 31, 84, 86, 87) | 1.4   | Design, «Límite entre 1.5 y 1.4»                                           |
-| `pin_too_weak` of choose PIN (E01-REQ-25)                                     | 1.4   | Same                                                                       |
-| Session expiry and `X-Refresh: auto` (E01-REQ-34, 54, 55, 85)                 | 1.4   | Same                                                                       |
-| The real limit per IP address; only the answer to a refusal is tested here    | 1.4   | E01-REQ-33, 124                                                            |
-| Security record of the operator rescue (E01-REQ-75)                           | 1.4   | Its table arrives with migration 0003                                      |
-| E01-REQ-132, the new pass inherits the shared-device history                  | 1.2   | Its table arrives with migration 0003                                      |
+| Requirement or behaviour                                                      | Story | Reason                                |
+| ----------------------------------------------------------------------------- | ----- | ------------------------------------- |
+| `pin_locked` of login, the waits and the block (E01-REQ-28 to 31, 84, 86, 87) | 1.4   | Design, «Límite entre 1.5 y 1.4»      |
+| `pin_too_weak` of choose PIN (E01-REQ-25)                                     | 1.4   | Same                                  |
+| Session expiry and `X-Refresh: auto` (E01-REQ-34, 54, 55, 85)                 | 1.4   | Same                                  |
+| The real limit per IP address; only the answer to a refusal is tested here    | 1.4   | E01-REQ-33, 124                       |
+| Security record of the operator rescue (E01-REQ-75)                           | 1.4   | Its table arrives with migration 0003 |
 
 ## Not automatable locally – story 1.5
 
@@ -65,19 +99,12 @@ Written from the requirements, without reading the implementation.
 
 ## Deferred to a later story – story 1.4
 
-| Requirement or behaviour                                                             | Story    | Reason                                                                                    |
-| ------------------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------- |
-| E01-REQ-29, 65, the reset by an administrator that lifts a member's block            | 1.3      | No route resets a member yet; only the state it leaves and the operator rescue are tested |
-| E01-REQ-25 and 97, weak PIN when creating a profile or changing the PIN              | 1.2      | Those routes do not exist yet                                                             |
-| E01-REQ-62, on real administration routes; E01-REQ-102, «Escribe tu PIN para seguir» | 1.2      | Only the test route with `families.create`                                                |
-| E01-REQ-60, the PIN asked inside a session                                           | 1.2      | `me.verifyPin` and `me.changePin` do not exist yet                                        |
-| E01-REQ-36, return to screens other than Casa and the choice of PIN                  | 1.2      | No other screen has a session                                                             |
-| E01-REQ-92, the profile creation that opens a session                                | 1.2      | Route does not exist yet                                                                  |
-| E01-REQ-100, retiring a Member by command                                            | 1.3      | The retired state is seeded                                                               |
-| E01-REQ-132, the new pass inherits the shared-device history                         | 1.2      | Ruling of story 1.4                                                                       |
-| E01-REQ-75, `family_code_issued` of a rescue with a code                             | 1.2      | Ruling of story 1.4: only the rescue is recorded now                                      |
-| Events of administration (E01-REQ-146, 147)                                          | 1.2, 1.3 | Their commands do not exist yet                                                           |
-| Cleanup of expired sessions and old security events                                  | 1.6      | E01-REQ-80                                                                                |
+| Requirement or behaviour                                                  | Story | Reason                                                                                    |
+| ------------------------------------------------------------------------- | ----- | ----------------------------------------------------------------------------------------- |
+| E01-REQ-29, 65, the reset by an administrator that lifts a member's block | 1.3   | No route resets a member yet; only the state it leaves and the operator rescue are tested |
+| E01-REQ-100, retiring a Member by command                                 | 1.3   | The retired state is seeded                                                               |
+| Events of the commands on Members (E01-REQ-147)                           | 1.3   | Their commands do not exist yet                                                           |
+| Cleanup of expired sessions and old security events                       | 1.6   | E01-REQ-80                                                                                |
 
 ## Not automatable locally – story 1.4
 
@@ -89,3 +116,65 @@ Written from the requirements, without reading the implementation.
 | E01-REQ-36         | An open screen notices an expired session when a person comes back to it on a real phone | The browser tests simulate visibility, focus and reconnection                   |
 | E01-REQ-34, 54, 88 | Sessions on real phones and on Safari over `preview`                                     | `__Host-` cookies do not work over plain http in WebKit                         |
 | E01-REQ-97         | A screen reader announces the wait, the block and the weak PIN                           | Only the live region and the disabled state are checked                         |
+
+## Not automatable locally – story 1.7
+
+| Requirement           | What a person or a deployed environment must check                                                | Reason                                                                          |
+| --------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| E01-REQ-154, 157      | On a phone on `preview`, the third wrong PIN says how many are left and `1234` is refused at once | `__Host-` cookies do not work over plain http in WebKit                         |
+| E01-REQ-155           | The line on a real phone after a session expired on its own                                       | The browser tests change the local database and simulate the return to the app  |
+| E01-REQ-159           | The crossed-out signal icon is understood without reading                                         | A person judges the drawing; only its presence and `aria-hidden` are tested     |
+| E01-REQ-159           | The band on a real phone that loses its connection                                                | The browser tests simulate it                                                   |
+| E01-REQ-154, 155, 156 | A screen reader announces the new messages                                                        | Only the live region of the warning is checked                                  |
+| E01-REQ-158           | The rule of the web has no second list written another way                                        | The scan looks for quoted common PINs; a review of the code settles it          |
+| E01-REQ-160           | Nothing looks dimmed                                                                              | Opacity, filters and covering elements are tested, not colours of every element |
+
+## Deferred to a later story – story 1.7
+
+| Requirement or behaviour                                       | Story | Reason                                   |
+| -------------------------------------------------------------- | ----- | ---------------------------------------- |
+| E01-REQ-161, sessions closed by retiring or resetting a Member | 1.3   | Those commands do not exist yet          |
+| E01-REQ-161, a session deleted by the weekly clean-up          | 1.6   | Only the deleted row it leaves is tested |
+
+## Deferred to a later story – story 1.8
+
+| Requirement or behaviour                              | Story | Reason                                                   |
+| ----------------------------------------------------- | ----- | -------------------------------------------------------- |
+| E01-REQ-166, the name of a Carogotchi through a route | E02   | No route takes one yet; only the shared schema is tested |
+
+## Not automatable locally – story 1.8
+
+| Requirement | What a person must check                                                   | Reason                                                                                     |
+| ----------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| E01-REQ-165 | No other built-in name of a Clan or a Family is in the sources or the diff | A test only knows the earlier names; two different names answered unchanged cover the rest |
+| E01-REQ-165 | Seed data, tests and examples use invented names only                      | A test cannot tell an invented name from a real one                                        |
+
+## Not automatable locally – story 1.2, slice A
+
+| Requirement    | What a person or a deployed environment must check                                     | Reason                                                                          |
+| -------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| E01-REQ-47, 57 | «Soy nuevo» and «Otra familia» with two real phones, one of them on Safari (`preview`) | `__Host-` cookies do not work over plain http in WebKit                         |
+| E01-REQ-132    | A real shared device stays shared after «Otra familia» and the code again              | Time and cookies of a real browser over days                                    |
+| E01-REQ-51     | Simultaneous creations for the last place on a deployed D1                             | Local D1 is one process                                                         |
+| E01-REQ-61     | The preference is kept by a real phone browser and nowhere on the server               | Only `localStorage` and the absence of requests are tested                      |
+| E01-REQ-104    | Nothing moves on a real phone with the system setting                                  | Only running animations and transitions of the document are tested              |
+| E01-REQ-58, 59 | A screen reader announces the avatar chooser, the switch and the new messages          | Only roles, names, states and focus are tested                                  |
+| E01-REQ-58     | The new screens look like `DESIGN.md`                                                  | Only fonts, wrapping, figures, the disabled style and messages in view are read |
+
+## Not automatable locally – story 1.2, slice B
+
+| Requirement    | What a person or a deployed environment must check                             | Reason                                              |
+| -------------- | ------------------------------------------------------------------------------ | --------------------------------------------------- |
+| E01-REQ-42     | «Copiar» puts the code on the clipboard of a real phone, Safari included       | Only Chromium with the permission granted is tested |
+| E01-REQ-43, 44 | Two real phones: the old one stays after «Emitir otro» and goes after «Anular» | Browser contexts stand in for phones                |
+| E01-REQ-44, 53 | Commands at the same instant on a deployed D1                                  | Local D1 is one process                             |
+| E01-REQ-146    | Workers Logs of `preview` hold no code or name                                 | Only the console of the local Worker is read        |
+| E01-REQ-101    | A screen reader announces the dialog and its sentence                          | Only the role, the text and the focus are tested    |
+
+## Deferred – story 1.2
+
+| Requirement or behaviour                                                     | Where | Reason                      |
+| ---------------------------------------------------------------------------- | ----- | --------------------------- |
+| «Mi Familia», retiring, resetting and reactivating a Member (E01-REQ-29, 65) | 1.3   | Not built in story 1.2      |
+| Events of the commands on Members (E01-REQ-147)                              | 1.3   | Their commands do not exist |
+| Cleanup of expired sessions (E01-REQ-80)                                     | 1.6   | Same as before              |

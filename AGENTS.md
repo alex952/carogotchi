@@ -1,8 +1,8 @@
-<!-- Verified 2026-12-26 against c014ab7. -->
+<!-- Verified 2026-12-27 against 0a566ea. -->
 
 # Caromagotchi
 
-Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pnpm workspace in TypeScript with a Preact web app, a Hono API on one Cloudflare Worker with D1 and shared contracts in `packages/`. Planning lives in `_bmad-output/initiative-caromagotchi/`.
+Private web game for one extended family (a "clan"): collectable pixel-art pets (Carogotchis). pnpm workspace in TypeScript with a Preact web app, a Hono API on one Cloudflare Worker with D1 and shared contracts in `packages/`. Planning lives in `_bmad-output/initiative-caromagotchi/`.
 
 ## Policy
 
@@ -11,6 +11,7 @@ Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pn
 - Product documents and UI text are in Spanish. Code identifiers and comments are in English with UK spelling.
 - In prose, use no em dashes and no Oxford commas.
 - Never log or store personal data beyond what AD-16 allows: no bodies, cookies, names, PINs, family codes, IP addresses or `User-Agent`. Tests and `preview` use invented data only.
+- Use only invented names in code, tests, seed data, examples and documents: no real family or personal names, surnames in fixtures included. The examples use the Clan «Los Olivos» and the Families «Olivo Uno» and «Olivo Dos», which the tests import from `apps/api/test/support/invented-names.ts` and `e2e/support/invented-names.ts`. `pnpm seed:invented` keeps its own invented Families. The game has no built-in Clan or Family name.
 - Migrations in `apps/api/migrations/` only add (AD-19). Removing or renaming takes two deploys.
 - Opening or updating a pull request from this repository empties the shared `preview` database and redeploys `preview` once the gates pass (`.github/workflows/ci.yml`).
 
@@ -31,8 +32,9 @@ Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pn
 ## Running and verifying
 
 - Node 24 (`.node-version`) and the pnpm version pinned in `package.json`.
-- Gates, as in CI: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm e2e` (dev server) and `pnpm e2e:preview` (built output).
-- `pnpm test` runs only the Vitest suite in `apps/api`; it does not include Playwright.
+- Gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm e2e` (dev server) and `pnpm e2e:preview` (built output).
+- Pull-request CI runs `lint`, `typecheck` and `test` in one job and `pnpm e2e:ci` (the browser tests tagged `@ci`, against the built output) in three shards, each from its own empty database, so no spec file may rely on what another left behind. The full suite (`pnpm e2e` and `pnpm e2e:preview`) is a local gate of the loop; running the CI workflow by hand with `full` runs it against the built output. When to tag a test: `apps/api/test/README.md`.
+- `pnpm test` runs only the Vitest suites in `apps/api` and `packages/contracts`; it does not include Playwright.
 - `pnpm typecheck` first regenerates `apps/api/worker-configuration.d.ts` (ignored by git) from `apps/api/wrangler.jsonc`.
 - `pnpm dev` applies local D1 migrations and serves page and API on `http://localhost:5173`.
 - `pnpm dev` and `pnpm preview` first copy `apps/api/.dev.vars.example` (invented secrets) to `apps/api/.dev.vars` if that file does not exist.
@@ -53,7 +55,10 @@ Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pn
 
 ## Known pitfalls
 
-- The browser tests (`pnpm e2e`, `pnpm e2e:preview`) reset the clan admin's PIN and family code in the local database and close that admin's sessions; they also start waits, expire sessions and add blocked profiles there. Do not run them against a dev server someone is using.
+- `POST /api/operator/bootstrap` requires `clanName` (1 to 24 characters, the rule of Family names). Without it, or with an invalid one, it answers `validation_failed` and creates nothing, even when a Clan already exists.
+- The browser tests must also pass from an empty local database, which is what CI starts from. To empty it, run `.github/scripts/empty-d1.sh --local` and then `pnpm db:migrate`.
+- Parsing a response with its contract schema normalises the names in it. To assert what the API sent, compare the raw JSON.
+- The browser tests (`pnpm e2e`, `pnpm e2e:preview`) reset the clan admin's PIN and family code in the local database and close that admin's sessions; they also start waits, expire sessions, add a second profile and blocked profiles there, create and remove Families and rename the Clan. Do not run them against a dev server someone is using.
 - The Worker does not start without a valid `AUTH_PEPPER`. `pnpm dev` never overwrites an existing `apps/api/.dev.vars`, so add new variables from `.dev.vars.example` by hand.
 - The dev server sends the production CSP (`default-src 'self'`). Link CSS from `apps/web/index.html`: a CSS import from TypeScript is blocked in dev.
 - `pnpm preview` builds with `LOCAL_PREVIEW=1`, which makes `apps/web/vite.config.ts` set `PUBLIC_ORIGIN` to port 4173. A plain `pnpm build` keeps port 5173, so an `Origin` check on `POST` (AD-14) would reject requests if you serve that build locally.
@@ -62,5 +67,8 @@ Private web game for the Caro clan: collectable pixel-art pets (Carogotchis). pn
 - Biome checks Markdown only under `apps/`, `packages/` and `e2e/`, so a hand-edited table there can fail `pnpm lint`. Format the touched file with `pnpm exec biome format --write <file>`.
 - WebKit (Safari) drops `__Host-` cookies over plain `http://localhost`: test local sign-in in Chromium or Firefox and check Safari on `preview`.
 - The web never re-sends a login, neither by itself nor with «Reintentar»: the API counts each one as a PIN attempt before checking it. Do not add a retry to it. Choosing a PIN and redeeming a family code do keep «Reintentar».
+- The PIN digits and pad are `position: sticky` at the bottom of the window (`.pin-dock` in `apps/web/src/app/styles.css`), except in windows less than 480 px high. A browser test that scrolls to something must allow for the pad covering it, and nothing that appears or goes away may move a key.
+- Browser tests check that a PIN message is in view with `expectInView` (`e2e/support/pin-session.ts`), which also fails when something covers the message.
+- The weak PIN rule lives only in `packages/contracts/src/pin.ts`, used by the web, the API and `pnpm seed:invented`. That file imports nothing, because the seeding script loads it in plain Node.
 - Keep `preview_urls: false` and `workers_dev: true` in every environment of `apps/api/wrangler.jsonc`: otherwise each uploaded version stays reachable on its own public URL against the same database. The repository and its CI logs are public, and deploy logs print version ids.
 - The local limiter allows 60 sign-in requests (`redeem` and `login` together) per minute per client address. The browser tests send a distinct invented address per test for that reason (`useOwnAddress` in `e2e/support/client.ts`). A new environment in `wrangler.jsonc` needs its own `ratelimits` entry.

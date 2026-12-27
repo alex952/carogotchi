@@ -1,26 +1,55 @@
 import {
+  changePinRequestSchema,
   choosePinRequestSchema,
+  createProfileRequestSchema,
   loginRequestSchema,
   redeemRequestSchema,
+  updateProfileRequestSchema,
+  verifyPinRequestSchema,
 } from '@caromagotchi/contracts/auth';
 import {
   bootstrapRequestSchema,
+  createFamilyRequestSchema,
   emptySchema,
+  renameClanRequestSchema,
   resetClanAdminRequestSchema,
+  setRoleRequestSchema,
 } from '@caromagotchi/contracts/clan';
 import {
-  choosePin,
+  annulFamilyCode,
+  closeFamilySessions,
+  createFamily,
+  issueFamilyCode,
+  type Judged,
+  type JudgedMember,
+  listFamilies,
+  listFamilyMembers,
+  renameClan,
+  setMemberRole,
+} from '../features/clan/administration';
+import {
+  createProfile,
   listProfiles,
   login,
   logout,
   readMe,
   redeemFamilyCode,
+  releaseDevice,
   reservePinAttempt,
 } from '../features/clan/entry';
 import { bootstrapClan, resetClanAdmin } from '../features/clan/operator';
+import {
+  changePin,
+  choosePin,
+  reservePinChange,
+  reserveSessionPinAttempt,
+  updateProfile,
+  verifyPin,
+} from '../features/clan/own-profile';
+import { loadActiveMember, loadFamily } from '../features/clan/resources';
 import { ApiError } from './errors';
 import type { Route } from './pipeline';
-import type { Actor } from './policy';
+import type { Actor, Resource } from './policy';
 
 /** Infers the input of the handler from the schema beside it; the table forgets both. */
 const route = <Input, Reserved>(definition: Route<Input, Reserved>): Route => definition;
@@ -99,6 +128,134 @@ export const clanRoutes: readonly Route[] = [
       return { body: {} };
     },
   }),
+  route({
+    method: 'POST',
+    path: '/api/device-pass/release',
+    action: 'devicePass.release',
+    schema: emptySchema,
+    handler: async ({ store, tokens, now }) => {
+      await releaseDevice(store, tokens, now);
+      return { body: {}, cookies: { session: null } };
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/api/profiles',
+    action: 'profiles.create',
+    schema: createProfileRequestSchema,
+    handler: async (call) => {
+      const { me, sessionToken } = await createProfile(call, passOf(call.actor), call.input);
+      const cookies = { session: sessionToken, device: call.tokens.device };
+      return { status: 201, body: me, cookies };
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/api/me/profile',
+    action: 'me.updateProfile',
+    schema: updateProfileRequestSchema,
+    handler: async (call) => ({
+      body: await updateProfile(call, memberOf(call.actor).memberId, call.input),
+    }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/me/pin/verify',
+    action: 'me.verifyPin',
+    schema: verifyPinRequestSchema,
+    reserve: ({ store, tokens }) => reserveSessionPinAttempt(store, tokens),
+    handler: async (call) => {
+      await verifyPin(call, memberOf(call.actor).memberId, call.input, call.reserved);
+      return { body: {} };
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/api/me/pin/change',
+    action: 'me.changePin',
+    schema: changePinRequestSchema,
+    reserve: ({ store, tokens, input }) => reservePinChange(store, tokens, input),
+    handler: async (call) => {
+      await changePin(call, memberOf(call.actor).memberId, call.input, call.reserved);
+      return { body: {} };
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/api/clan/rename',
+    action: 'clan.rename',
+    schema: renameClanRequestSchema,
+    handler: async (call) => ({
+      body: await renameClan(call, memberOf(call.actor), call.input),
+    }),
+  }),
+  route({
+    method: 'GET',
+    path: '/api/admin/families',
+    action: 'families.listForAdmin',
+    handler: async ({ store }) => ({ body: await listFamilies(store) }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/families',
+    action: 'families.create',
+    schema: createFamilyRequestSchema,
+    handler: async (call) => ({
+      status: 201,
+      body: await createFamily(call, memberOf(call.actor), call.input),
+    }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/families/:id/code/issue',
+    action: 'familyCode.issue',
+    schema: emptySchema,
+    loadResource: loadFamily,
+    handler: async (call) => ({
+      body: await issueFamilyCode(call, memberOf(call.actor), familyOf(call.resource)),
+    }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/families/:id/code/annul',
+    action: 'familyCode.annul',
+    schema: emptySchema,
+    loadResource: loadFamily,
+    handler: async (call) => {
+      await annulFamilyCode(call, memberOf(call.actor), familyOf(call.resource));
+      return { body: {} };
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/api/families/:id/sessions/close',
+    action: 'familySessions.close',
+    schema: emptySchema,
+    loadResource: loadFamily,
+    handler: async (call) => {
+      await closeFamilySessions(call, memberOf(call.actor), familyOf(call.resource));
+      return { body: {} };
+    },
+  }),
+  route({
+    method: 'GET',
+    path: '/api/families/:id/members',
+    action: 'familyMembers.list',
+    loadResource: loadFamily,
+    handler: async ({ store, resource }) => ({
+      body: await listFamilyMembers(store, familyOf(resource).id),
+    }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/members/:id/role',
+    action: 'member.setRole',
+    schema: setRoleRequestSchema,
+    loadResource: loadActiveMember,
+    handler: async (call) => ({
+      body: await setMemberRole(call, memberOf(call.actor), targetOf(call.resource), call.input),
+    }),
+  }),
 ];
 
 // The policy has already refused whoever lacks these; the checks give the compiler its proof.
@@ -111,4 +268,15 @@ function passOf(actor: Actor) {
 function memberOf(actor: Actor) {
   if (actor.kind !== 'member') throw new ApiError('unauthenticated');
   return actor;
+}
+
+function familyOf({ familyId, version }: Resource): Judged {
+  if (!familyId || version === undefined) throw new ApiError('not_found');
+  return { id: familyId, version };
+}
+
+/** The Member that the `{id}` of the route names. */
+function targetOf({ memberId, familyId, role, version }: Resource): JudgedMember {
+  if (!memberId || !familyId || !role || version === undefined) throw new ApiError('not_found');
+  return { id: memberId, familyId, role, version };
 }

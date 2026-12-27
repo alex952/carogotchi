@@ -7,9 +7,11 @@ export const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
 export const codeField = (page: Page) =>
   page.getByRole('textbox', { name: LABELS.familyCodeField });
-export const enterButton = (page: Page) =>
-  page.getByRole('button', { name: LABELS.enter, exact: true });
-export const key = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+export const button = (scope: Page | Locator, name: string) =>
+  scope.getByRole('button', { name, exact: true });
+/** A key of the PIN pad. */
+export const key = button;
+export const enterButton = (page: Page) => button(page, LABELS.enter);
 export const eraseKey = (page: Page) => key(page, LABELS.erase);
 export const profile = (page: Page, name: string) => page.getByRole('button', { name });
 export const heading = (page: Page, name: string) =>
@@ -40,6 +42,12 @@ export async function chooseTwice(page: Page, pin: string) {
   await typePin(page, pin);
   await expect(page.getByText(LABELS.repeatPin, { exact: true })).toBeVisible();
   await typePin(page, pin);
+}
+
+/** «Salir» is on «Yo», which the avatar button of Casa opens (rulings 1.2). */
+export async function signOut(page: Page) {
+  await button(page, LABELS.me).click();
+  await button(page, LABELS.signOut).click();
 }
 
 /** Strong PINs under E01-REQ-25, different from those given. */

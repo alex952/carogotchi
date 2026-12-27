@@ -1,6 +1,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetDatabase } from '../../../test/support/database';
+import { fillFamily, MAX_ACTIVE_MEMBERS, seedClanWith } from '../../../test/support/families';
 import { seedClan, seedFamily, seedFamilyCode, seedMember } from '../../../test/support/seed';
 import { type Guard, RetryableStoreError } from '../../store/store';
 import { createD1Store } from './d1-store';
@@ -56,5 +57,38 @@ describe('domain guards', () => {
 
     await expect(commit(guard)).resolves.toBeUndefined();
     await expect(commit({ ...guard, version: 9 })).rejects.toBeInstanceOf(RetryableStoreError);
+  });
+
+  it('memberActive holds only for an active Member, with that role if one is given', async () => {
+    const family = await seedFamily((await seedClan()).id);
+    const { id: memberId } = await seedMember(family.id, { name: 'Tutora', role: 'family_admin' });
+    const { id: retired } = await seedMember(family.id, { name: 'Retirada', retired: true });
+    const guard = { name: 'memberActive', memberId } as const;
+
+    await expect(commit(guard)).resolves.toBeUndefined();
+    await expect(commit({ ...guard, role: 'family_admin' })).resolves.toBeUndefined();
+    for (const stale of [
+      { role: 'member' as const },
+      { memberId: 'nobody' },
+      { memberId: retired },
+      { memberId: retired, role: 'member' as const },
+    ]) {
+      await expect(commit({ ...guard, ...stale })).rejects.toBeInstanceOf(RetryableStoreError);
+    }
+  });
+
+  it('activeMembersBelow counts the active Members of that Family only', async () => {
+    const { families } = await seedClanWith([
+      { name: 'Olivo Uno', members: [{ name: 'Alba' }, { name: 'Retirada', retired: true }] },
+      { name: 'Olivo Dos', members: [{ name: 'Clara' }] },
+    ]);
+    const familyId = families[0]?.family.id ?? '';
+    const guard = { name: 'activeMembersBelow', familyId, max: MAX_ACTIVE_MEMBERS } as const;
+
+    await fillFamily(familyId, MAX_ACTIVE_MEMBERS - 1);
+    await expect(commit(guard)).resolves.toBeUndefined();
+
+    await fillFamily(familyId);
+    await expect(commit(guard)).rejects.toBeInstanceOf(RetryableStoreError);
   });
 });

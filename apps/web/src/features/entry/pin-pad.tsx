@@ -60,7 +60,7 @@ export function PinPad({ disabled, round, onEdit, onComplete }: PinPadProps) {
   const full = count === LENGTH;
 
   return (
-    <>
+    <div class="pin-dock">
       <div class="pin-digits" role="status">
         <span class="visually-hidden">{`${count} de ${LENGTH}`}</span>
         {Array.from({ length: LENGTH }, (_, index) => (
@@ -82,6 +82,6 @@ export function PinPad({ disabled, round, onEdit, onComplete }: PinPadProps) {
           Borrar
         </Button>
       </div>
-    </>
+    </div>
   );
 }

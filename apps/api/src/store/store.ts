@@ -1,3 +1,5 @@
+import type { Role } from '@caromagotchi/contracts/clan';
+
 export type SqlValue = string | number | null;
 
 export interface Statement {
@@ -34,7 +36,24 @@ export interface CredentialIs {
   readonly pinHmac: string;
 }
 
-export type Guard = VersionIs | StatusIs | CredentialIs;
+/** The Member is active and, when `role` is given, still has that role. */
+export interface MemberActive {
+  readonly name: 'memberActive';
+  readonly memberId: string;
+  readonly role?: Role;
+}
+
+/**
+ * The Family has fewer than `max` active Members. Its batch must also increase the `version` of the
+ * Family: in a store with snapshot isolation, only that row shows the collision (AD-5).
+ */
+export interface ActiveMembersBelow {
+  readonly name: 'activeMembersBelow';
+  readonly familyId: string;
+  readonly max: number;
+}
+
+export type Guard = VersionIs | StatusIs | CredentialIs | MemberActive | ActiveMembersBelow;
 
 export interface Batch {
   readonly guards: readonly Guard[];

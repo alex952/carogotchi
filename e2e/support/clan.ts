@@ -1,10 +1,10 @@
 /** Fresh credentials of the clan admin, obtained as the operator does (CONTRACTS-1.5.md). */
 import { type APIRequestContext, type APIResponse, expect } from '@playwright/test';
 import { localRow } from './database';
+import { INVENTED_CLAN_NAME, INVENTED_FAMILY_NAMES } from './invented-names';
 import { localOperatorToken } from './operator-token';
 
 /** Invented names of the Clan that these tests start on an empty database. */
-const FAMILY_NAME = 'Caro Uno';
 const ADMIN_NAME = 'Alba';
 
 export interface Credentials {
@@ -54,7 +54,12 @@ export async function freshClanAdmin(
 
   const started = await api.post('/api/operator/bootstrap', {
     headers,
-    data: { familyName: FAMILY_NAME, adminDisplayName: ADMIN_NAME, adminAvatarId: 'avatar-1' },
+    data: {
+      clanName: INVENTED_CLAN_NAME,
+      familyName: INVENTED_FAMILY_NAMES[0],
+      adminDisplayName: ADMIN_NAME,
+      adminAvatarId: 'avatar-1',
+    },
   });
   const body = await json<{ familyCode: string; temporaryPin: string }>(started, 201);
   knownAdminName = ADMIN_NAME;

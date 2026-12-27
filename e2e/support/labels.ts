@@ -25,7 +25,20 @@ export const LABELS = {
   pinsDiffer: 'No son iguales',
   /** State Patterns, «PIN erróneo». */
   wrongPin: 'Prueba otra vez',
-  /** State Patterns, «PIN demasiado fácil». The icon is «!»; the pad goes back to the first step. */
+  /**
+   * State Patterns, «PIN erróneo»: from the third failure, what `attemptsLeft` of the answer says
+   * (E01-REQ-154).
+   */
+  attemptsLeft: (left: 1 | 2) =>
+    left === 2 ? 'Prueba otra vez. Te quedan 2 intentos' : 'Prueba otra vez. Te queda 1 intento',
+  /** State Patterns, «Sesión caducada»: the line above the pad (E01-REQ-155). */
+  expiredSession: 'Ha pasado mucho tiempo. Escribe tu PIN otra vez',
+  /** Component Patterns, «Elegir un PIN nuevo»: the hint of the screen (E01-REQ-156). */
+  weakPinHint: 'No vale 1234, 1111 ni un año',
+  /**
+   * State Patterns, «PIN demasiado fácil»: the PIN is refused at the first writing. The icon is «!»
+   * and the pad stays at that step.
+   */
   weakPin: 'Muy fácil. Elige otro.',
   /**
    * State Patterns, «Espera por fallos»: the sentence, with the time that is left. The wording of
@@ -53,9 +66,8 @@ export const LABELS = {
   /** Information Architecture, surface «Casa». ASSUMED to be the heading of the placeholder. */
   home: 'Casa',
   /**
-   * The text is in Information Architecture, surface «Yo». Its place in the header of the
-   * provisional Casa is not in EXPERIENCE.md – implementation's wording, flagged for UX. It moves
-   * to «Yo» with story 1.2.
+   * Information Architecture, surface «Yo». Since story 1.2 it is on «Yo» and no longer in the
+   * header of the provisional Casa (rulings 1.2).
    */
   signOut: 'Salir',
   /** Not in EXPERIENCE.md – implementation's wording, flagged for UX. Body of the provisional Casa. */
@@ -67,8 +79,89 @@ export const LABELS = {
   back: 'Atrás',
   /** Information Architecture, surface «Elegir perfil o crear». */
   chooseProfile: 'Elegir perfil',
-  /** State Patterns, «Sin conexión». */
+  /** State Patterns, «Sin conexión». The band also carries an icon (E01-REQ-159). */
   offline: 'No hay conexión',
   /** State Patterns, «Error al actuar». */
   actionFailed: 'No ha podido ser',
+
+  // Story 1.2. «rulings 1.2» are the rulings of the build of story 1.2, taken where EXPERIENCE.md
+  // gives no text; they are recorded in the planning documents by its documentation phase.
+
+  /** Information Architecture, surface «Elegir perfil»; UJ-1 step 2. */
+  newProfile: 'Soy nuevo',
+  /** Assumptions, A-UX-7. ASSUMED to be a button of «Elegir perfil», as in the mockup. */
+  otherFamily: 'Otra familia',
+  /** Information Architecture, surface «Yo». ASSUMED as the name of the avatar button of Casa. */
+  me: 'Yo',
+  /** Information Architecture, surface «Yo». */
+  changePin: 'Cambiar PIN',
+  lessMotion: 'Menos movimiento',
+  /** Component Patterns, «Administración»; E01-REQ-102. */
+  writePinToGoOn: 'Escribe tu PIN para seguir',
+  /** State Patterns, «Sin permiso»; E01-REQ-103. Its button goes to `home`. */
+  noEntry: 'Aquí no se puede pasar',
+  /** Component Patterns, «Códigos de Familia». */
+  issueCode: 'Emitir código',
+  issueAnotherCode: 'Emitir otro',
+  annulCode: 'Anular',
+  copyCode: 'Copiar',
+  codeSeenOnce: 'Solo se ve ahora',
+  codeActive: 'Código activo',
+  /** rulings 1.2, «Soy nuevo»: the title of the screen. */
+  newProfileTitle: 'Soy nuevo',
+  /** rulings 1.2: the name field of «Soy nuevo» and of «Yo». */
+  yourName: 'Tu nombre',
+  /** rulings 1.2: the avatar chooser of «Soy nuevo». */
+  chooseAvatar: 'Elige tu dibujo',
+  /** rulings 1.2, «Corrections after slice A»: what a screen reader says. Provisional. */
+  avatar: (number: number) => `Dibujo ${number}`,
+  /** rulings 1.2. */
+  goOn: 'Seguir',
+  invalidName: 'Ese nombre no vale',
+  nameTaken: 'Ese nombre ya está',
+  familyFull: 'La familia está completa',
+  /** rulings 1.2, «Lost answer on Soy nuevo», with a button named as `chooseProfile`. */
+  maybeJoined: 'Puede que ya estés. Busca tu nombre.',
+  /** rulings 1.2, «Yo». */
+  myAvatar: 'Tu dibujo',
+  save: 'Guardar',
+  saved: 'Guardado',
+  pinChanged: 'PIN cambiado',
+  administerClan: 'Administrar el clan',
+  /** rulings 1.2, «Otra familia». */
+  otherFamilyQuestion: '¿Entrar con otra familia?',
+  yes: 'Sí',
+  no: 'No',
+  // Story 1.2, administration (slice B). EXPERIENCE.md gives `issueCode` to `codeActive` and
+  // `writePinToGoOn` above; the rest are those of rulings 1.2, «Clan (administración)».
+  renameClan: 'Cambiar nombre',
+  clanNameField: 'Nombre del clan',
+  createFamily: 'Crear familia',
+  familyNameField: 'Nombre de la familia',
+  create: 'Crear',
+  familyTaken: 'Esa familia ya está',
+  closeSessions: 'Cerrar sesiones',
+  makeAdmin: 'Hacer administrador',
+  removeAdmin: 'Quitar administrador',
+  done: 'Hecho',
+  /** rulings 1.2, «Confirmations»: the question and the button that goes on. «No» is `no`. */
+  annulQuestion:
+    '¿Anular el código? Ya no servirá para entrar. Quien está dentro sigue hasta salir. ' +
+    'Para echar a todos, usa «Cerrar sesiones».',
+  /** Fix phase of story 1.2: added when the Family is that of the clan admin. */
+  ownCodeAnnulledWarning: 'Es tu familia. Saca un código nuevo antes de salir.',
+  ownCodeReplacedWarning:
+    'Es tu familia. Apunta el código nuevo: lo necesitarás para volver a entrar.',
+  ownSessionsWarning: 'Es tu familia. Tú también saldrás.',
+  issueAnotherQuestion: '¿Emitir otro código? El anterior deja de valer.',
+  closeSessionsQuestion: '¿Cerrar las sesiones de esta familia?',
+  close: 'Cerrar',
+  removeAdminQuestion: (name: string) => `¿Quitar a ${name} como administrador?`,
+  remove: 'Quitar',
+  /** rulings 1.2, «Accepted from the slice B implementation»: the roles in the list of Members. */
+  roles: {
+    member: 'Miembro',
+    family_admin: 'Administrador de Familia',
+    clan_admin: 'Administrador del Clan',
+  },
 } as const;

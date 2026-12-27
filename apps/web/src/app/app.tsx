@@ -1,4 +1,5 @@
 import { Entry } from '../features/entry/entry';
+import { NoSignalIcon } from './icon';
 import { useOnline } from './use-online';
 
 export function App() {
@@ -6,7 +7,12 @@ export function App() {
   return (
     <>
       <div class="band-region" role="status">
-        {!online && <p class="band">No hay conexión</p>}
+        {!online && (
+          <p class="band">
+            <NoSignalIcon />
+            No hay conexión
+          </p>
+        )}
       </div>
       <Entry />
     </>

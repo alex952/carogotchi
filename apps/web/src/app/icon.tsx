@@ -10,3 +10,25 @@ const ICONS = {
 export function Icon({ name }: { readonly name: keyof typeof ICONS }) {
   return <PixelArt rows={ICONS[name]} scale={3} />;
 }
+
+/** Provisional: bars of signal and a cross. For a dark background, unlike the rest. */
+const NO_SIGNAL = [
+  'rr...rr.........',
+  'rrr.rrr.....ccc.',
+  '.rrrrr......ccc.',
+  '..rrr.......ccc.',
+  '.rrrrr......ccc.',
+  'rrr.rrr.ccc.ccc.',
+  'rr...rr.ccc.ccc.',
+  '........ccc.ccc.',
+  '........ccc.ccc.',
+  '....ccc.ccc.ccc.',
+  '....ccc.ccc.ccc.',
+  '....ccc.ccc.ccc.',
+  'ccc.ccc.ccc.ccc.',
+  'ccc.ccc.ccc.ccc.',
+  'ccc.ccc.ccc.ccc.',
+  'ccc.ccc.ccc.ccc.',
+];
+
+export const NoSignalIcon = () => <PixelArt rows={NO_SIGNAL} scale={2} />;

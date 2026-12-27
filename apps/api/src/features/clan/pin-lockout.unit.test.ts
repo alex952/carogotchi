@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pinLockOf } from './pin-lockout';
+import { pinLockOf, pinWarningOf } from './pin-lockout';
 
 const NOW = Date.UTC(2026, 0, 15, 12);
 
@@ -33,4 +33,19 @@ describe('the details of a lock', () => {
     expect(at(NOW + 86_400_000)).toEqual({ reason: 'wait', retryAfterSeconds: 86_400 });
     expect(at(NOW)).toBeNull();
   });
+});
+
+it.each([
+  [1, undefined],
+  [2, undefined],
+  [3, { attemptsLeft: 2 }],
+  [4, { attemptsLeft: 1 }],
+  // Each of these starts a wait or a block, also once the wait before it is over.
+  [5, undefined],
+  [6, undefined],
+  [9, undefined],
+  [10, undefined],
+  [11, undefined],
+])('failure %i in a row warns with %j', (failedCount, details) => {
+  expect(pinWarningOf({ failedCount })).toEqual(details);
 });

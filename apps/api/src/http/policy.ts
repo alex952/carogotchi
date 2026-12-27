@@ -4,22 +4,35 @@ import type { DevicePass } from '../features/clan/access';
 
 export type Actor =
   | { readonly kind: 'operator' }
-  | { readonly kind: 'anonymous'; readonly pass?: DevicePass }
   | {
-      readonly kind: 'member';
-      readonly memberId: string;
-      readonly familyId: string;
-      readonly role: Role;
+      readonly kind: 'anonymous';
       readonly pass?: DevicePass;
-      /** The PIN is a temporary one. */
-      readonly mustChoosePin: boolean;
-      /** The PIN was written recently enough to administer. */
-      readonly pinFresh: boolean;
-    };
+      /** Presented a session past one of its limits. It decides nothing: it only explains (AD-14). */
+      readonly sessionExpired?: true;
+    }
+  | MemberActor;
 
+interface MemberActor {
+  readonly kind: 'member';
+  readonly memberId: string;
+  readonly familyId: string;
+  readonly role: Role;
+  readonly pass?: DevicePass;
+  /** The PIN is a temporary one. */
+  readonly mustChoosePin: boolean;
+  /** The PIN was written recently enough to administer. */
+  readonly pinFresh: boolean;
+}
+
+/** What the `{id}` of a route points to: a Family or a Member. Empty when there is no such one. */
 export interface Resource {
+  /** The Family, or that of the Member. */
   readonly familyId?: string;
   readonly memberId?: string;
+  /** Of the Member. */
+  readonly role?: Role;
+  /** Of the row, for the `versionIs` of the command: what was judged is what changes. */
+  readonly version?: number;
 }
 
 /** Why an action is refused: the code that the caller receives. */
@@ -58,16 +71,42 @@ const withSession: Rule = {
   },
 };
 
-/** To administer the Clan. The recent PIN is asked for only if everything else allows the action. */
-const clanAdminWithRecentPin: Rule = {
+/** What an administration action asks for besides the role. */
+type Check = (actor: MemberActor, resource: Resource) => Denial | null;
+
+const familyExists: Check = (_actor, { familyId }) => (familyId ? null : 'not_found');
+
+const memberExists: Check = (_actor, { memberId }) => (memberId ? null : 'not_found');
+
+const notOneself: Check = (actor, { memberId }) =>
+  actor.memberId === memberId ? 'forbidden' : null;
+
+/** The clan admin reaches every Family. */
+const withinReach: Check = (actor, { familyId }) =>
+  actor.role === 'clan_admin' || actor.familyId === familyId ? null : 'forbidden';
+
+const recentPin: Check = ({ pinFresh }) => (pinFresh ? null : 'pin_required');
+
+/**
+ * To administer. The order is part of the contract: session, role, what does not exist, reach and,
+ * only if everything else allows the action, the recent PIN.
+ */
+const administration = (roles: readonly Role[], ...checks: readonly Check[]): Rule => ({
   caller: 'session',
   denial: (actor, resource) => {
     const denial = withSession.denial(actor, resource);
     if (denial || actor.kind !== 'member') return denial;
-    if (actor.role !== 'clan_admin') return 'forbidden';
-    return actor.pinFresh ? null : 'pin_required';
+    if (!roles.includes(actor.role)) return 'forbidden';
+    for (const check of checks) {
+      const refusal = check(actor, resource);
+      if (refusal) return refusal;
+    }
+    return null;
   },
-};
+});
+
+const CLAN_ADMIN: readonly Role[] = ['clan_admin'];
+const ADMINS: readonly Role[] = ['family_admin', 'clan_admin'];
 
 /** The exception to `withSession`: what the web needs in order to ask for the new PIN. */
 const withSessionOfAnyPin: Rule = {
@@ -93,10 +132,19 @@ const rules = {
   'session.logout': anyone,
   'me.read': withSessionOfAnyPin,
   'me.choosePin': withTemporaryPin,
-  // Its route comes with story 1.2.
+  'devicePass.release': anyone,
+  'profiles.create': withPass,
   'me.updateProfile': withSession,
-  // Its route comes with story 1.2.
-  'families.create': clanAdminWithRecentPin,
+  'me.verifyPin': withSession,
+  'me.changePin': withSession,
+  'clan.rename': administration(CLAN_ADMIN, recentPin),
+  'families.listForAdmin': administration(CLAN_ADMIN),
+  'families.create': administration(CLAN_ADMIN, recentPin),
+  'familyCode.issue': administration(CLAN_ADMIN, familyExists, recentPin),
+  'familyCode.annul': administration(CLAN_ADMIN, familyExists, recentPin),
+  'familySessions.close': administration(CLAN_ADMIN, familyExists, recentPin),
+  'familyMembers.list': administration(ADMINS, familyExists, withinReach),
+  'member.setRole': administration(CLAN_ADMIN, memberExists, notOneself, recentPin),
 } satisfies Record<string, Rule>;
 
 export type Action = keyof typeof rules;

@@ -18,6 +18,7 @@ import {
 import { clockOf, lockState, MINUTE } from '../support/pin-session';
 import { isWeakPin } from '../support/seams';
 import { seedMember } from '../support/seed';
+import { hookedStore } from '../support/store-hooks';
 import {
   bootstrap,
   expectOk,
@@ -171,6 +172,24 @@ describe('choosing a weak PIN', () => {
 
     await expectEnvelope(await choose(phone, '1234'), 409, 'state_changed');
     expect(await snapshotExceptPassRenewal()).toEqual(before);
+  });
+
+  it('E01-REQ-25: also when the PIN stops being temporary once the request is authorised', async () => {
+    const { world } = await choosing();
+    let cleared = 0;
+    const { store, guardedBatches } = hookedStore({
+      renewed: async () => {
+        cleared += 1;
+        await update('members', world.kid.id, { pin_temporary: 0 });
+      },
+    });
+    const phone = newBrowser({ store });
+    await withSession(phone, world.kid, world.codeA.id);
+
+    await expectEnvelope(await choose(phone, '1234'), 409, 'state_changed');
+
+    expect(cleared, 'the race took place').toBe(1);
+    expect(guardedBatches(), 'nothing was written').toBe(0);
   });
 
   it('E01-REQ-25: without a session it is unauthenticated, and a malformed PIN is validation_failed', async () => {

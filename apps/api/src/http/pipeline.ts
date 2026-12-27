@@ -1,4 +1,4 @@
-import type { RateLimitedDetails } from '@caromagotchi/contracts/auth';
+import type { RateLimitedDetails, UnauthenticatedDetails } from '@caromagotchi/contracts/auth';
 import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import type { Context } from 'hono';
 import type { ZodError, ZodType } from 'zod';
@@ -62,7 +62,7 @@ export interface Route<Input = unknown, Reserved = unknown> {
   /** Counts against the limit per IP address. */
   readonly rateLimited?: boolean;
   /** Reads what `{id}` points to, on every attempt and before `authorise`. */
-  loadResource?(id: string): Promise<Resource>;
+  loadResource?(store: Store, id: string): Promise<Resource>;
   /**
    * The write that must not repeat with the attempt (AD-23). It runs after the first `authorise`
    * and its result reaches every attempt. Only a `RetryableStoreError` makes it run again.
@@ -99,9 +99,10 @@ export async function runRoute(
     // An operator is only an operator: the cookies of that browser do not count.
     const access = isOperatorRoute ? {} : await resolveAccess(store, tokens, now);
     const actor: Actor = isOperatorRoute ? { kind: 'operator' } : toActor(access, now);
-    const resource = (await route.loadResource?.(context.req.param('id') ?? '')) ?? {};
+    const resource = (await route.loadResource?.(store, context.req.param('id') ?? '')) ?? {};
     if (!authorise(actor, action, resource)) {
-      throw new ApiError(denialReason(actor, action, resource) ?? 'forbidden');
+      const code = denialReason(actor, action, resource) ?? 'forbidden';
+      throw new ApiError(code, code === 'unauthenticated' ? expiryOf(actor, action) : undefined);
     }
     // Only what a person does keeps a session alive (AD-14).
     if (request.headers.get('X-Refresh') !== 'auto') await renewOnce(access);
@@ -190,11 +191,20 @@ function invalidFields({ issues }: ZodError): string[] {
 
 const PIN_FRESH_MS = 10 * 60 * 1000;
 
-function toActor({ session, pass }: Access, now: number): Actor {
-  if (!session) return { kind: 'anonymous', pass };
+function toActor({ session, sessionExpired, pass }: Access, now: number): Actor {
+  if (!session) return { kind: 'anonymous', pass, sessionExpired };
   const { memberId, familyId, role, mustChoosePin, pinVerifiedAt } = session;
   const pinFresh = now - pinVerifiedAt <= PIN_FRESH_MS;
   return { kind: 'member', memberId, familyId, role, pass, mustChoosePin, pinFresh };
+}
+
+/**
+ * The `details` of `unauthenticated` (AD-14). Where a pass is what is missing, an expired session
+ * that the browser also presents explains nothing.
+ */
+function expiryOf(actor: Actor, action: Action): UnauthenticatedDetails | undefined {
+  if (callerOf(action) !== 'session' || actor.kind !== 'anonymous') return;
+  return actor.sessionExpired && { reason: 'expired' };
 }
 
 /** Repeats a run that threw, and never one that finished. */

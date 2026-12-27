@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "e2e": "playwright test",
+    "e2e:ci": "E2E_TARGET=preview E2E_CI_SUBSET=1 playwright test --grep @ci",
     "typecheck": "tsc -p tsconfig.json"
   },
   "devDependencies": {

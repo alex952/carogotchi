@@ -28,6 +28,7 @@ import {
   retryButton,
   typePin,
 } from '../support/entry';
+import { expectAbove, expectNothingDimmed, expectOfflineBand } from '../support/entry-notices';
 import { LABELS } from '../support/labels';
 import {
   answerPinLocked,
@@ -70,9 +71,9 @@ const wrongPin = () => pinOtherThan(credentials.temporaryPin);
 const waitMessage = (page: Page, time: string) => message(page, LABELS.waitFor(time));
 
 test.describe('the wait after failures', () => {
-  test('E01-REQ-28, E01-REQ-86, E01-REQ-97: wrong PINs up to the first wait, and after it the right one enters', async ({
-    page,
-  }) => {
+  test('E01-REQ-28, E01-REQ-86, E01-REQ-97: wrong PINs up to the first wait, and after it the right one enters', {
+    tag: '@ci',
+  }, async ({ page }) => {
     const watch = watchAnswers(page);
     await page.clock.install();
     watch.expect(...NOBODY_YET);
@@ -204,9 +205,9 @@ test.describe('blocked until the PIN is reset', () => {
     ['a member', BLOCKED.family, LABELS.blockedFamilyHelp],
     ['a family admin', BLOCKED.clan, LABELS.blockedAdmin],
   ] as const) {
-    test(`E01-REQ-29, E01-REQ-87, E01-REQ-97: ${who} reads the message and who can help`, async ({
-      page,
-    }) => {
+    test(`E01-REQ-29, E01-REQ-87, E01-REQ-97: ${who} reads the message and who can help`, {
+      tag: '@ci',
+    }, async ({ page }) => {
       const watch = watchAnswers(page);
       await page.clock.install();
       watch.expect(...NOBODY_YET);
@@ -285,9 +286,9 @@ test.describe('too many requests', () => {
     expect(watch.errors).toEqual([]);
   }
 
-  test('E01-REQ-33, E01-REQ-97: the PIN pad says so, waits 60 seconds and works again', async ({
-    page,
-  }) => {
+  test('E01-REQ-33, E01-REQ-97: the PIN pad says so, waits 60 seconds and works again', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await limitedPinPad(page, 429, RATE_LIMITED);
   });
 
@@ -333,17 +334,21 @@ test.describe('too many requests', () => {
 });
 
 test.describe('a weak PIN', () => {
-  test('E01-REQ-25, E01-REQ-97: says so and starts the choice again, with the focus on the pad', async ({
-    page,
-  }) => {
+  test('E01-REQ-25, E01-REQ-97, E01-REQ-157: says so at the first writing, with the focus on the pad', {
+    tag: '@ci',
+  }, async ({ page }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await reachPinPad(page, credentials);
     watch.expect();
     await typePin(page, credentials.temporaryPin);
 
-    watch.expect('422 /api/me/pin/choose');
-    await chooseTwice(page, '1234');
+    let sent = 0;
+    page.on('request', (r) => {
+      if (r.url().endsWith(CHOOSE)) sent += 1;
+    });
+    await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
+    await typePin(page, '1234');
 
     await expect(message(page, LABELS.weakPin)).toBeVisible();
     await expectIcon(page, LABELS.weakPin, LABELS.weakPinIcon);
@@ -354,6 +359,7 @@ test.describe('a weak PIN', () => {
     await expect(home(page)).toHaveCount(0);
     await expectPadEnabled(page);
     await expectPadState(page);
+    expect(sent, 'a weak PIN is not sent').toBe(0);
 
     watch.expect();
     await chooseTwice(page, pinOtherThan(credentials.temporaryPin));
@@ -372,6 +378,8 @@ test.describe('an expired session', () => {
     await expect(eraseKey(page)).toBeVisible();
     await expectPadEnabled(page);
     await expect(codeField(page)).toHaveCount(0);
+    await expect(page.getByText(LABELS.expiredSession)).toBeVisible();
+    await expectAbove(page.getByText(LABELS.expiredSession), key(page, '1'));
     await expectLegibleFigures(page);
     await expectNoSidewaysScroll(page);
   }
@@ -386,9 +394,9 @@ test.describe('an expired session', () => {
     return pin;
   }
 
-  test('E01-REQ-36: a command of an expired session asks for the PIN of the same profile and returns where it was', async ({
-    page,
-  }) => {
+  test('E01-REQ-36: a command of an expired session asks for the PIN of the same profile and returns where it was', {
+    tag: '@ci',
+  }, async ({ page }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await reachPinPad(page, credentials);
@@ -407,9 +415,9 @@ test.describe('an expired session', () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test('E01-REQ-36: an expired session on Casa asks for the same PIN and returns to Casa', async ({
-    page,
-  }) => {
+  test('E01-REQ-36: an expired session on Casa asks for the same PIN and returns to Casa', {
+    tag: '@ci',
+  }, async ({ page }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await page.clock.install();
@@ -427,9 +435,9 @@ test.describe('an expired session', () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test('E01-REQ-36: after a reload the profile is forgotten and the list is shown', async ({
-    page,
-  }) => {
+  test('E01-REQ-36: after a reload the profile is forgotten and the list is shown', {
+    tag: '@ci',
+  }, async ({ page }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await reachHome(page);
@@ -447,9 +455,9 @@ test.describe('an expired session', () => {
 });
 
 test.describe('a login whose answer is lost', () => {
-  test('E01-REQ-32, E01-REQ-99: only a PIN that a person writes counts as an attempt', async ({
-    page,
-  }) => {
+  test('E01-REQ-32, E01-REQ-99: only a PIN that a person writes counts as an attempt', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await reachPinPad(page, credentials);
     await loseAnswers(page, LOGIN);
 
@@ -641,6 +649,9 @@ test.describe('small screens', () => {
     await expect(page.getByText(LABELS.offline)).toBeVisible();
     await expectLastRowInView('without connection');
     expect(await key(page, '0').boundingBox(), 'the key does not move').toEqual(before);
+    await expectOfflineBand(page);
+    await expectPadDisabled(page);
+    await expectNothingDimmed(page);
     // Nor does the band cover the way back.
     await backButton(page).click();
     await expect(heading(page, LABELS.chooseProfile)).toBeVisible();

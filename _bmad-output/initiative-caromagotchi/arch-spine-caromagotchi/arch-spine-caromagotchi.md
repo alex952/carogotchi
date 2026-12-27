@@ -2,11 +2,11 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.4
+version: 1.4.11
 category: delivery
 status: final
 created: "2026-12-26"
-updated: "2026-12-26"
+updated: "2026-12-27"
 sources:
   - ../initiative-caromagotchi.md
   - ../prd-caromagotchi/prd-caromagotchi.md
@@ -99,7 +99,7 @@ flowchart TD
 |---|---|---|
 | `packages/rules` | Decaimiento, bienestar, etapas, cuidados, límites y Amistad | E/S, reloj, azar, `Intl`, dependencias de ejecución |
 | `packages/content` | Datos versionados y su validación | Lógica de juego |
-| `packages/contracts` | Esquemas de peticiones, respuestas, errores y Actividad | Importar `rules` o `store` |
+| `packages/contracts` | Esquemas de peticiones, respuestas, errores y Actividad, y la regla de PIN débil | Importar `rules` o `store` |
 | `apps/api/src/http` | Sesión, política, validación y errores | SQL |
 | `apps/api/src/features/<módulo>` | Comandos y consultas de una capacidad | Escribir tablas de otro módulo sin pasar por su función pública |
 | `apps/api/src/store` | Contrato de almacén, `commitBatch` y guardas con nombre | Reglas de juego, tipos de una plataforma |
@@ -309,6 +309,7 @@ sequenceDiagram
 | Dar de alta, renombrar, restablecer PIN o retirar | No | No | Miembros activos sin cargo de su Familia | Cualquier otro Miembro activo |
 | Ver la lista de Miembros retirados y reactivarlos | No | No | No | Sí |
 | Renombrar un Carogotchi ajeno (A-7 del PRD) | No | No | De Miembros de su Familia | Cualquiera |
+| Cambiar el nombre del Clan | No | No | No | Sí |
 | Crear Familias, emitir, sustituir y anular códigos, designar administradores, leer métricas | No | No | No | Sí |
 
 Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de juego. Las acciones de administración exigen haber escrito el PIN en los últimos 10 minutos; si no, el servidor devuelve `pin_required`. Un Miembro retirado y sus Carogotchis responden `not_found` a toda acción, también para los administradores; la única excepción es la fila de la lista de retirados.
@@ -337,7 +338,7 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
 - **Binds:** E01
 - **Prevents:** adivinar un PIN en línea y recuperar los PIN de una copia robada de la base de datos.
 - **Rule:**
-  - El PIN tiene 4 dígitos. El servidor rechaza exactamente estos PIN débiles: el mismo dígito cuatro veces; cuatro dígitos que suben o bajan de uno en uno, donde 9→0 y 0→9 también son pasos; cualquier valor de 1900 a 2099; y `1212`, `1122`, `2580`, `0852`, `1313`, `6969` y `1004`. Ningún otro lo es. Al elegir o cambiar uno responde entonces `pin_too_weak`, sin detalles. No cuenta como fallo. Un PIN temporal que emite el sistema nunca es débil.
+  - El PIN tiene 4 dígitos. El servidor rechaza exactamente estos PIN débiles: el mismo dígito cuatro veces; cuatro dígitos que suben o bajan de uno en uno, donde 9→0 y 0→9 también son pasos; cualquier valor de 1900 a 2099; y `1212`, `1122`, `2580`, `0852`, `1313`, `6969` y `1004`. Ningún otro lo es. Al elegir o cambiar uno responde entonces `pin_too_weak`, sin detalles. No cuenta como fallo. Un PIN temporal que emite el sistema nunca es débil. La regla es una sola función pura de `packages/contracts`, que usan la web y el servidor, sin otra copia de la lista; decide el servidor.
   - D1 guarda `HMAC-SHA-256(AUTH_PEPPER, "pin:v1:" + memberId + salt + PIN)` con un `salt` aleatorio de 128 bits por Miembro. El servidor compara en tiempo constante.
   - `AUTH_PEPPER` es un secreto aleatorio de 256 bits. Vive en los secretos del Worker y en el gestor de contraseñas de quien mantiene el juego, nunca en D1, en el repositorio ni en las copias.
   - Antes de comprobar el PIN, el servidor suma un intento con un `UPDATE ... RETURNING` atómico que solo actúa si no hay espera ni bloqueo. Sin fila devuelta, responde `pin_locked` y no suma nada ni evalúa el PIN: un PIN correcto recibe la misma respuesta que uno erróneo. Un acierto pone el contador a cero.
@@ -361,11 +362,12 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 
 | Situación | `code` | `details` |
 |---|---|---|
-| PIN erróneo, sin espera todavía | `pin_incorrect` 401 | Ninguno; no indica intentos restantes ni cercanía |
+| PIN erróneo, sin espera todavía | `pin_incorrect` 401 | Ninguno, salvo `{ "attemptsLeft": 2 \| 1 }` al entrar cuando faltan 2 intentos o 1 para la espera |
 | En espera, incluido el fallo que la inicia | `pin_locked` 423 | `{ "reason": "wait", "retryAfterSeconds": n }` |
 | Bloqueado hasta un restablecimiento, incluido el fallo que lo causa | `pin_locked` 423 | `{ "reason": "reset", "resetBy": "family" \| "clan" }` |
 | Límite por IP | `rate_limited` 429 | `{ "retryAfterSeconds": 60 }`; se comprueba antes que nada y no menciona perfil |
 
+- `attemptsLeft` va solo en la respuesta de `session.login` a un PIN erróneo ya contado en la reserva: vale 2 tras el tercer fallo seguido y 1 tras el cuarto, calculado con el contador que devuelve la reserva. Tras los dos primeros no va. Desde el quinto, cada fallo inicia ya una espera o un bloqueo y responde `pin_locked`, así que no queda nada que avisar, tampoco al terminar una espera. No va nunca durante una espera o un bloqueo (`pin_locked`), con un perfil inexistente, retirado o de otra Familia (`not_found`), en el PIN escrito dentro de una sesión, ni en ninguna otra respuesta, incluido el `pin_incorrect` de un PIN cambiado mientras se abría la sesión. Revela a quien tenga un pase válido de la Familia y envíe un PIN erróneo si ese perfil acumula exactamente tres o cuatro fallos seguidos, sumados los de todos los dispositivos y personas, y, comparando respuestas en el tiempo, si alguien entró bien entre medias; no revela el rol, ni quién falló ni cuándo.
 - `resetBy` vale `clan` si el perfil es de un administrador, para que la web indique a quién pedir ayuda. Es `family` en los demás.
 - No hay consulta del estado de bloqueo. El cliente conoce la espera que queda solo por la respuesta a un intento; un intento hecho durante el bloqueo no cuenta. Al abrir la pantalla de PIN, la web muestra el teclado normal.
 
@@ -380,6 +382,7 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 - **Rule:**
   - La sesión es un token aleatorio de 256 bits en la cookie `__Host-session` con `HttpOnly`, `Secure`, `SameSite=Strict` y `Path=/`. D1 guarda su SHA-256. La web nunca guarda tokens en `localStorage`.
   - El servidor lee de D1 el rol y el estado del Miembro en cada petición.
+  - En una acción que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión presentada existe, su Miembro sigue activo y ha superado uno de sus límites de vida. En cualquier otro caso no lleva `details`: sin sesión, token desconocido, o sesión cerrada por cambio de rol, cierre de sesiones de la Familia, restablecimiento de PIN, quinto fallo dentro de la sesión, salida o una entrada posterior. No es un oráculo: solo puede recibirlo quien tiene la cookie de esa sesión, que con él sabe que la sesión sigue existiendo, que su Miembro está activo y que ha pasado algún límite y, al repetir la petición, cuándo se borra o se retira al Miembro. Una sesión caducada que la limpieza ya borró no se distingue.
   - En un dispositivo personal, la sesión caduca a los 90 días sin uso y a los 365 de crearse.
   - Un dispositivo es compartido cuando 2 o más Miembros han entrado con su pase en los últimos 30 días. En él, la sesión caduca a los 30 minutos sin uso, también la ya abierta. Un pase que sustituye en el mismo dispositivo a uno anulado o liberado hereda ese historial (AD-12).
   - Solo renuevan la sesión los comandos y la navegación del Miembro. Los refrescos automáticos llevan la cabecera `X-Refresh: auto` y no la renuevan.
@@ -397,6 +400,7 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 - **Prevents:** un registro abierto del primer administrador o un Clan sin nadie que pueda entrar.
 - **Rule:**
   - `POST /api/operator/bootstrap` crea el Clan, la primera Familia, su código y el Administrador del Clan con PIN temporal. Solo funciona si no existe un Clan.
+  - El operador da el nombre del Clan en esa llamada (`clanName`, obligatorio). El juego no lleva ningún nombre de Clan ni de Familia integrado.
   - `POST /api/operator/reset-clan-admin` restablece el PIN del Administrador del Clan.
   - Ambas rutas exigen el secreto `OPERATOR_TOKEN` (256 bits) y devuelven 404 si no está configurado. Quien mantiene el juego lo configura para la operación y lo borra al terminar.
   - El primer Administrador de cada Familia crea su perfil con el código como Miembro. Después, el Administrador del Clan lo designa (A-14 del PRD).
@@ -412,7 +416,7 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
   - D1 guarda del Miembro nombre visible, avatar predefinido, rol, estado y credenciales. No guarda edad, correo, IP ni `User-Agent`.
   - El Worker desactiva los registros automáticos de invocación y emite los suyos: id de petición, ruta sin parámetros, estado, duración y código de error. Nunca registra cuerpos, cookies, nombres, PIN ni códigos.
   - La base de datos de producción se crea con jurisdicción `eu`. Las pruebas y la previsualización usan solo datos inventados.
-  - Los nombres tienen de 1 a 12 caracteres: letras, números, espacio, guion y apóstrofo. La web los pinta siempre como texto.
+  - Los nombres de Miembro y de Carogotchi tienen de 1 a 12 caracteres y los de Clan y de Familia, de 1 a 24: letras, números, espacio, guion y apóstrofo. La web los pinta siempre como texto.
   - Un Miembro retirado cambia de estado y su fila permanece, con nombre y avatar, para conservar las referencias de Actividad y poder reactivarlo. Sus credenciales se borran (AD-20).
 
 ### AD-17 – Preact y sprites con CSS, sin motor de juego
@@ -552,7 +556,7 @@ Un corte puntual de Cloudflare no es motivo: migrar tarda más que casi cualquie
 | Ids | UUID v4 en texto, generados en el servidor. Excepciones: `commandId`, transiciones deterministas (AD-3) e ids de contenido |
 | Fechas | Instantes en milisegundos UTC enteros, con sufijo `_at`; días como `clan_day` |
 | Rutas | `GET` para consultas, `POST` para comandos: `/api/carogotchis/{id}/care`. Ningún `GET` escribe datos de juego |
-| Errores | `{ "error": { "code", "requestId", "details?" } }`. Códigos comunes: `unauthenticated` 401, `forbidden` 403, `pin_required` 403, `not_found` 404, `validation_failed` 422, `conflict` 409, `daily_limit_reached` 409, `state_changed` 409, `pin_locked` 423, `rate_limited` 429, `internal` 500. De acceso y membresía: `pin_incorrect` 401, `pin_too_weak` 422, `family_full` 409, `name_taken` 409, `family_code_invalid` 401. `details` de `pin_locked` y `rate_limited`, en AD-13. Un cuerpo de más de 4 KiB responde `validation_failed`; `details.fields` nombra 10 campos como máximo. La web traduce el código a texto |
+| Errores | `{ "error": { "code", "requestId", "details?" } }`. Códigos comunes: `unauthenticated` 401, `forbidden` 403, `pin_required` 403, `not_found` 404, `validation_failed` 422, `conflict` 409, `daily_limit_reached` 409, `state_changed` 409, `pin_locked` 423, `rate_limited` 429, `internal` 500. De acceso y membresía: `pin_incorrect` 401, `pin_too_weak` 422, `family_full` 409, `name_taken` 409, `family_code_invalid` 401. `details` de `pin_incorrect`, `pin_locked` y `rate_limited`, en AD-13; el de `unauthenticated`, en AD-14. Un cuerpo de más de 4 KiB responde `validation_failed`; `details.fields` nombra 10 campos como máximo. La web traduce el código a texto |
 | Acceso a datos | SQL parametrizado, sin ORM. Toda consulta de lista usa índice y `LIMIT` |
 | Paginación | Cursor opaco, 20 elementos por página |
 | Límite por IP | Clave: IPv4 completa o prefijo IPv6 /64; 60 peticiones cada 60 s; si el limitador falla, `internal` 500 (AD-13) |
@@ -715,7 +719,7 @@ La dirección es `*.workers.dev`, sin coste. Un dominio propio es opcional y no 
 **Copias y recuperación**
 
 - Time Travel cubre los últimos 7 días, minuto a minuto.
-- Un flujo semanal de GitHub Actions ejecuta `wrangler d1 export` de madrugada, porque la exportación bloquea otras consultas. Cifra el archivo con una clave pública `age` y lo guarda 90 días como artefacto. La clave privada vive en el gestor de contraseñas.
+- Un flujo semanal de GitHub Actions ejecuta `wrangler d1 export` de madrugada, porque la exportación bloquea otras consultas. Cifra el archivo con una clave pública `age` y lo conserva 90 días. La clave privada vive en el gestor de contraseñas. **Destino de la copia, por decidir antes de la historia 1.6:** el diseño la guardaba como artefacto de Actions, pero el repositorio es público ([A-ARQ-2](#assumptions)) y la copia no puede vivir en él.
 - Los tokens de Cloudflare en CI se limitan a Workers y D1 de esta cuenta.
 - Antes de abrir el juego, quien lo mantiene restaura una copia en su D1 local, compara el número de filas por tabla y borra los datos.
 - El mismo flujo limpia recibos con más de 7 días, filas del registro de seguridad con más de 90 días y sesiones y pases caducados. La validez se comprueba siempre al usarlos: el juego es correcto aunque la limpieza no se ejecute.
@@ -818,11 +822,12 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 - **Respondidas por el product owner:** Miembro retirado (OQ-3), en [AD-20](#ad-20--retirada-reversible-y-congelación), y quién maneja los códigos (OQ-12), en [AD-12](#ad-12--código-de-familia-y-pase-de-dispositivo).
 - **Dominio propio antes de abrir:** con él, un paso a AWS no obliga a nadie a entrar de nuevo; sin él, sí. Se recomienda, registrado fuera de Cloudflare para poder mover su DNS aunque la cuenta falle. Su cuota anual cuenta para OKR-5. Lo decide el product owner antes de abrir el juego.
 - **Limitador por IP en el plan gratuito – respondida el 2026-12-26.** La documentación no indica el plan; el despliegue en `preview` mostró que Workers Free acepta el enlace y que limita de forma aproximada (cifras en [AD-13](#ad-13--pin-de-4-dígitos-con-bloqueo-progresivo)). El caso previsto de retirarlo por no estar disponible no se ha dado.
+- **HSTS en producción – abierta (2026-12-27), para el responsable de arquitectura:** `preview` no envía la cabecera `Strict-Transport-Security` ni en la página ni en la API (medido el 2026-12-27) y esta columna no la exige. El juego solo debe usarse por https: ¿debe enviarla el Worker en `production`?
 
 ## Assumptions
 
 - **A-ARQ-1 – Zona horaria:** `Europe/Madrid`; el PRD fija que hay una, no cuál. Afecta a AD-9.
-- **A-ARQ-2 – GitHub:** el repositorio es privado y está en GitHub, con Actions dentro de su cuota gratuita. En uno público, los flujos programados se desactivan tras 60 días sin actividad. Afecta a copias y CI.
+- **A-ARQ-2 – GitHub (corregida el 2026-12-27):** el repositorio está en GitHub y es público a propósito, igual que sus registros de CI; Actions no cuesta nada. No lleva secretos, nombres reales ni direcciones reales, y las copias de datos no pueden vivir en él: los artefactos de Actions de un repositorio público los puede descargar cualquiera con cuenta. Los flujos programados (copia, limpieza y consulta de salud) se desactivan tras 60 días sin actividad. Afecta a copias y CI.
 - **A-ARQ-3 – Umbrales de acceso:** 12 Miembros por Familia, intentos, esperas y duraciones son propuestas. Afecta a AD-12, AD-13 y AD-14.
 - **A-ARQ-4 – Dirección:** `workers.dev` es aceptable para la familia. Cloudflare recomienda un dominio propio para producción. Afecta a AD-1.
 - **A-ARQ-5 – Carga:** acciones, filas y tamaños por hecho son estimaciones sin medir. Afecta a coste y capacidad.

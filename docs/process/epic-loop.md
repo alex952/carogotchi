@@ -1,6 +1,6 @@
 # Loop por épica
 
-Cada épica de Caromagotchi (E01–E10) pasa por el mismo ciclo de seis fases. Una épica no empieza hasta que las épicas de las que depende están cerradas, y no se cierra hasta que su fase 6 termina. Las fases 1 y 2 se hacen una vez por épica; las fases 3 a 5 se repiten por cada historia; la fase 6 cierra la épica. El plan de producto vive en `_bmad-output/initiative-caromagotchi/`; este documento solo describe cómo se construye cada épica.
+Cada épica de Caromagotchi (E01–E10) pasa por el mismo ciclo de siete fases. Una épica no empieza hasta que las épicas de las que depende están cerradas, y no se cierra hasta que su fase 6 termina. Las fases 1 y 2 se hacen una vez por épica; las fases 3 a 6 se repiten por cada historia; la fase 7 cierra la épica. El plan de producto vive en `_bmad-output/initiative-caromagotchi/`; este documento solo describe cómo se construye cada épica.
 
 ## Resumen
 
@@ -10,8 +10,9 @@ Cada épica de Caromagotchi (E01–E10) pasa por el mismo ciclo de seis fases. U
 | 2. Análisis de dependencias | Épica | Convertir la épica en un grafo de historias y en oleadas | Sofia | Sonnet, verificación con Haiku | Grafo sin ciclos, cada requisito cubierto una vez, oleadas y propiedad de archivos definidas |
 | 3. Implementación y tests en paralelo | Historia | Contratos primero; después dos pistas aisladas | Amelia | Sonnet; Opus en zonas de riesgo | Tests en verde, lint y tipos limpios, pistas unidas |
 | 4. QA en navegador | Historia | Probar lo construido como lo usaría la familia | Amelia (`TEST`), Sally (`ux-audit`) | Sonnet, evidencia con Haiku | Suite Playwright en verde contra el build y, si hay pantallas, recorrido exploratorio sin hallazgos bloqueantes |
-| 5. Simplificación, reuso y bugfixing | Historia | Revisar, limpiar y arreglar | `bmad-code-review`, `/simplify`, Amelia (`DEBUG`) | Opus para la revisión de riesgo, Sonnet para los arreglos | Sin hallazgos abiertos altos o medios, puertas repetidas en verde, commit de la historia |
-| 6. Cierre | Épica | Dejar constancia y aprender | Revisión de fidelidad, `bmad-retrospective`, Sofia | Modelo principal | Pasos humanos hechos, aprobación del product owner, épica cerrada |
+| 5. Simplificación, reuso y bugfixing | Historia | Revisar, limpiar y arreglar | `bmad-code-review`, `/simplify`, Amelia (`DEBUG`) | Opus para la revisión de riesgo, Sonnet para los arreglos | Sin hallazgos abiertos altos o medios, puertas repetidas en verde |
+| 6. Deriva documental | Historia | Que ningún documento diga algo que el código ya no hace | Agente de documentación; el orquestador decide lo que es decisión de diseño | Sonnet, búsqueda con Haiku | Documentos corregidos o escalados, trazabilidad limpia, commit de la historia |
+| 7. Cierre | Épica | Dejar constancia y aprender | Revisión de fidelidad, `bmad-retrospective`, Sofia | Modelo principal | Pasos humanos hechos, aprobación del product owner, épica cerrada |
 
 Las fases 4 y 5 forman un bucle interior: cada arreglo de la fase 5 vuelve a pasar por las puertas. El bucle se corta tras dos intentos fallidos sobre la misma causa raíz y el problema sube al product owner.
 
@@ -65,7 +66,7 @@ Cada historia sigue tres pasos.
 
 ## Fase 4 – QA en navegador
 
-1. **Suite automatizada.** Playwright ejecuta los recorridos de la historia y la regresión anterior en vista móvil (360 px) y de escritorio, contra el servidor de desarrollo y contra el build (`pnpm e2e:preview`).
+1. **Suite automatizada.** Playwright ejecuta los recorridos de la historia y la regresión anterior en vista móvil (360 px) y de escritorio, contra el servidor de desarrollo (`pnpm e2e`) y contra el build (`pnpm e2e:preview`). La suite completa es una puerta local del loop: la CI de la pull request solo ejecuta los tests etiquetados `@ci` contra el build. La suite completa contra el build se puede lanzar a mano en la CI (opción `full`) antes de un merge. Cada test nuevo que cumpla los criterios de `apps/api/test/README.md` se etiqueta `@ci`.
 2. **Recorrido exploratorio.** Solo en historias con pantallas: un agente conduce un navegador real contra el build, sigue los recorridos del PRD y compara cada pantalla con `DESIGN.md`, `EXPERIENCE.md` y los mockups. La especificación manda sobre los mockups.
 3. **Auditoría UX.** En historias con pantallas nuevas, Sally hace un `ux-audit`.
 4. Cada fallo se registra con pasos de reproducción. Lo que no se pudo probar se anota como `NOT VERIFIED`, nunca como aprobado.
@@ -78,20 +79,32 @@ Cada historia sigue tres pasos.
 2. **Arreglos.** Cada hallazgo y cada defecto de la fase 4 se arregla con un test que falle contra el comportamiento anterior; la prueba se obtiene revirtiendo el arreglo y viendo fallar el test.
 3. **Simplificación y reuso.** `/simplify` sobre el diff. Las mejoras fuera del alcance de la historia se anotan para la siguiente, no se aplican.
 4. **Puertas repetidas.** Un agente independiente repite todas las puertas tras la última ronda de cambios.
-5. **Commit de la historia.** Un commit por historia en la rama de la épica; el orquestador pone el ticket en `built` y actualiza su archivo de resultado.
-
 **Salida.** Sin hallazgos abiertos de severidad alta o media. Lo aplazado queda apuntado con su motivo.
+
+## Fase 6 – Deriva documental
+
+Se ejecuta en cada historia, con el código ya definitivo y antes de su commit de cierre. Su pregunta es una sola: ¿hay algún documento que este cambio haya dejado falso o incompleto?
+
+1. **Qué cambió.** El orquestador resume el cambio de la historia: contratos tocados, comportamiento nuevo o distinto, campos, textos de pantalla, decisiones y rulings tomados durante las fases 3 a 5, y lo que quedó aplazado.
+2. **Dónde buscar.** Un único agente recorre, con ese resumen: el PRD, el sistema UX (`DESIGN.md`, `EXPERIENCE.md`), la arquitectura base y su registro de decisiones, el diseño de la épica y su `contract.yaml`, la épica y sus historias, `docs/process/` (este loop y `pasos-humanos.md`), `AGENTS.md`, `README.md` y las notas de contrato de los tests (`apps/api/test/CONTRACTS-*.md`).
+3. **Corregir o escalar.** Un documento que solo está desfasado se corrige para que coincida con el código final, con nombres y valores reales. Un documento que recoge una decisión de diseño distinta de lo construido no se edita: se escala al product owner o se replanifica.
+4. **Lo que nunca entra en un documento.** Estado de avance en el `README.md` (qué historia va en curso, qué funciona hoy, recuentos de tests, fechas de comprobaciones): el estado vive en el árbol de tickets y en las pull requests. El repositorio es público: ni secretos, ni direcciones reales del despliegue, ni nombres de personas.
+5. **Pasos humanos y preguntas.** Los pasos que solo puede hacer una persona se añaden a `pasos-humanos.md` con su comando exacto; las preguntas de UX o de producto que hayan salido se reúnen en la lista de preguntas abiertas para el siguiente lote.
+6. **Comprobación.** Trazabilidad limpia (`tickets.py status`, `trace` y `next`), enlaces y rutas que resuelven, encabezados sin renombrar en los documentos de planificación.
+7. **Commit de la historia.** Un commit por historia en la rama de la épica, con los documentos corregidos dentro; el orquestador pone el ticket en `built` y actualiza su archivo de resultado.
+
+**Salida.** Ningún documento contradice el código; lo escalado queda apuntado con su pregunta.
 
 ## Pasos humanos
 
-Los pasos que solo puede hacer una persona (cuentas, secretos, despliegues, pruebas con móviles) se acumulan en una única lista: `docs/process/pasos-humanos.md`. Una historia está `built` cuando pasa la fase 5 y `done` cuando además sus pasos humanos están hechos.
+Los pasos que solo puede hacer una persona (cuentas, secretos, despliegues, pruebas con móviles) se acumulan en una única lista: `docs/process/pasos-humanos.md`. Una historia está `built` cuando pasa la fase 6 y `done` cuando además sus pasos humanos están hechos.
 
 **Tope.** Como mucho dos historias pueden estar `built` sin haberse verificado en un entorno real. Al llegar al tope, el loop se detiene y pide al product owner que complete la lista antes de empezar otra historia.
 
-## Fase 6 – Cierre de la épica
+## Fase 7 – Cierre de la épica
 
 1. Revisión de fidelidad: lo construido cumple la épica refinada y los contratos, sin alcance añadido.
-2. Comprobación de deriva documental: PRD, sistema UX, arquitectura, `AGENTS.md` y `README.md` siguen siendo ciertos; lo desfasado se corrige.
+2. Deriva documental de la épica entera: una última pasada de la fase 6 sobre el conjunto, por si la suma de historias dejó algo incoherente entre documentos.
 3. `bmad-retrospective` registra el veredicto de la épica y propone mejoras a este loop y a las guías del repo.
 4. El product owner prueba la épica en el entorno real y la aprueba.
 5. Sofia cierra la épica y se elige la siguiente según el mapa de dependencias.
@@ -102,4 +115,4 @@ El mapa del PRD permite solapar épicas una vez cerrada E02: E03, E04 y E05 no d
 
 ## Puertas humanas
 
-El product owner interviene en cuatro puntos: responde el lote de preguntas en la fase 1, completa los pasos humanos cuando se alcanza el tope, decide cuando el bucle 4–5 se corta sin converger y aprueba el cierre en la fase 6.
+El product owner interviene en cuatro puntos: responde el lote de preguntas en la fase 1, completa los pasos humanos cuando se alcanza el tope, decide cuando el bucle 4–5 se corta sin converger y aprueba el cierre en la fase 7.
