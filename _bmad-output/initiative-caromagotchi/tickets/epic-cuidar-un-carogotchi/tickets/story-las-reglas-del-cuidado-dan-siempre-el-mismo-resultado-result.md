@@ -105,3 +105,16 @@ Nine decisions about behaviour that the design does not write in so many words. 
 
 - Independent review, simplify pass and documentation drift.
 - For the drift pass: `AGENTS.md` says that `pnpm test` runs only the suites of `apps/api` and `packages/contracts`. It now runs those of `packages/rules` and `packages/content` too.
+
+## Documentation
+
+Drift pass of 2026-12-27:
+
+- `AGENTS.md`: the packages that `pnpm test` runs, what to know about `rules` and `content` and where their tests are.
+- `README.md`: the shared packages in the diagram and the repository tree.
+- Epic E02: D-E02-17 to D-E02-26 and the open points of this story.
+- Epic design 1.0.1: no growth limit among the segments, `heal` clipped, where the schemas and tests of the content are.
+- Architecture spine 1.5.4: the answer of `applyCare` (AD-2) and the time zone in `clan.json` (AD-9).
+- `docs/process/pasos-humanos.md`: section of story 2.1.
+- `apps/api/test/README.md`: tests of the content and of the rules, and what cannot be automated.
+

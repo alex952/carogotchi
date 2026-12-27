@@ -28,6 +28,9 @@ Written from the requirements, without reading the implementation.
   `packages/rules/test/`, with a seeded generator and a minute-by-minute reference in its `support/`.
   `node/care-rules-boundaries.test.ts` looks for Species ids in code and for anything impure in
   `packages/rules`.
+- The content of `packages/content` is checked by `packages/content/src/data.unit.test.ts` and
+  `packages/rules/test/content.test.ts`. Unit tests of the rules sit in
+  `packages/rules/src/care.unit.test.ts`. `pnpm test` runs all of them.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
@@ -184,3 +187,10 @@ at about 40 to 60 tests.
 | «Mi Familia», retiring, resetting and reactivating a Member (E01-REQ-29, 65) | 1.3   | Not built in story 1.2      |
 | Events of the commands on Members (E01-REQ-147)                              | 1.3   | Their commands do not exist |
 | Cleanup of expired sessions (E01-REQ-80)                                     | 1.6   | Same as before              |
+
+## Not automatable locally – story 2.1
+
+| Requirement | What a person or a deployed environment must check           | Reason                                                |
+| ----------- | ------------------------------------------------------------ | ----------------------------------------------------- |
+| E02-REQ-27  | A pull request that breaks a test of `rules` is not deployed | Needs a real CI run; only the workflow text is tested |
+| E02-REQ-23  | No published content id is removed from the list or reused   | A test cannot stop somebody shortening its own list   |
