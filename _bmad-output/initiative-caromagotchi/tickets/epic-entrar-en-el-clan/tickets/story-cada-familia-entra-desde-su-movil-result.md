@@ -1,8 +1,7 @@
 ---
 title: "Cada Familia entra desde su móvil"
 ticket: "2"
-status: blocked
-blocked_reason: "fixes applied; simplify, doc drift and final gates pending"
+status: built
 interactive: false
 review: "independent"
 baseline_revision: "586bb1276b18be245f30d8f3bb6d2b4da53e0abd"
@@ -177,7 +176,7 @@ Each test was seen to fail with the web of `3bc5412` and passes with the fix. Th
 | 8 | QA | Back with «¿Entrar con otra familia?» open on the first screen left the page | On the first step, what covers the screen has a history entry of its own, which goes away with it (`cover` in `use-steps.ts`) | F «the back of the browser closes the question first…» |
 | 9 | QA | A short name broke inside a word; «Hecho» stayed when another action started | The sides of a Family card and of its name are in px and narrower; every action and every form that opens clears the message | C «a short name breaks between its words only», C ««Hecho» goes away…» |
 
-Texts: «¿Anular el código? Ya no servirá para entrar. Quien está dentro sigue hasta salir. Para echar a todos, usa «Cerrar sesiones».» In their own Family, «Anular» and «Emitir otro» add «Es tu familia. Saca un código nuevo antes de salir.» and «Cerrar sesiones» adds «Es tu familia. Tú también saldrás.» «¿Emitir otro código? El anterior deja de valer.» did not change: it speaks of the code only, and that is true.
+Texts: «¿Anular el código? Ya no servirá para entrar. Quien está dentro sigue hasta salir. Para echar a todos, usa «Cerrar sesiones».» In their own Family, «Anular» adds «Es tu familia. Saca un código nuevo antes de salir.», «Emitir otro» adds «Es tu familia. Apunta el código nuevo: lo necesitarás para volver a entrar.» (changed in the simplify pass) and «Cerrar sesiones» adds «Es tu familia. Tú también saldrás.» «¿Emitir otro código? El anterior deja de valer.» did not change: it speaks of the code only, and that is true.
 
 No other step holds a PIN: «Soy nuevo» keeps the name and the avatar, and the first writing of a new PIN and the prompt to administer live in their screen and go with it.
 
