@@ -7,8 +7,12 @@ interface ButtonProps {
   readonly children: ComponentChildren;
   readonly onClick?: () => void;
   readonly type?: 'button' | 'submit';
-  readonly variant?: 'primary' | 'danger' | 'key' | 'profile' | 'avatar' | 'fold';
+  readonly variant?: 'primary' | 'danger' | 'key' | 'profile' | 'avatar' | 'fold' | 'action';
   readonly disabled?: boolean;
+  /** Stays sunken and does not work: what it sent has no answer yet. */
+  readonly pressed?: boolean;
+  /** Looks disabled but takes the touch, to say why it cannot be done. Not without connection. */
+  readonly unavailable?: boolean;
   /** Whether what the button opens and closes is open. */
   readonly expanded?: boolean;
   /** The id of what tells this button from others with the same text. */
@@ -29,18 +33,21 @@ export function Button({
   type = 'button',
   variant,
   disabled = false,
+  pressed = false,
+  unavailable = false,
   expanded,
   describedBy,
   focusHome = false,
   worksOffline = false,
 }: ButtonProps) {
   const online = useOnline();
-  const blocked = disabled || !(online || worksOffline);
+  const blocked = disabled || pressed || !(online || worksOffline);
+  const classes = ['button', variant && `button-${variant}`, pressed && 'button-pressed'];
   return (
     <button
       type={type}
-      class={variant ? `button button-${variant}` : 'button'}
-      aria-disabled={blocked}
+      class={classes.filter(Boolean).join(' ')}
+      aria-disabled={blocked || unavailable}
       aria-expanded={expanded}
       aria-describedby={describedBy}
       {...(focusHome && FOCUS_HOME)}

@@ -8,7 +8,10 @@ import { useOnline } from '../../app/use-online';
 import { useReturn } from '../../app/use-return';
 import { useSteps } from '../../app/use-steps';
 import { AdminClanScreen } from '../admin-clan/admin-clan-screen';
+import { changedText } from '../home/changed-text';
+import { type Known, keepNewest } from '../home/freshness';
 import { HatchScreen } from '../home/hatch-screen';
+import { HomeScreen, type Message } from '../home/home-screen';
 import { ConfirmPinScreen } from '../me/confirm-pin-screen';
 import { changePin } from '../me/me-api';
 import { MeScreen } from '../me/me-screen';
@@ -24,7 +27,6 @@ import {
   logout,
   readMe,
 } from './entry-api';
-import { HomeScreen } from './home-screen';
 import { LoadingScreen } from './loading-screen';
 import { NewProfileScreen, type ProfileRefusal } from './new-profile-screen';
 import { PinScreen } from './pin-screen';
@@ -41,7 +43,7 @@ type Step =
   | { readonly name: 'pin'; readonly profile: Profile }
   | { readonly name: 'choose-pin'; readonly me: Me; readonly repeat: boolean }
   | { readonly name: 'home'; readonly me: Me }
-  /** «¡Va a nacer!», from `home`. Nothing leads here yet (story 2.2). */
+  /** «¡Va a nacer!», from `home`. */
   | { readonly name: 'hatch'; readonly me: Me; readonly egg: CarogotchiView }
   /** «Soy nuevo», from `profiles`. */
   | {
@@ -150,6 +152,21 @@ export function Entry() {
   /** The PIN has just been changed: for «Yo», until the person does something else. */
   const [pinChanged, setPinChanged] = useState(false);
   const forgetPinChanged = useCallback(() => setPinChanged(false), []);
+
+  /** The Carogotchis last read, and whose they are. In memory only. */
+  const pets = useRef<{ readonly memberId: string; readonly known: Known } | undefined>(undefined);
+  const shownId = 'me' in step ? step.me.id : undefined;
+  const knownHere = pets.current?.memberId === shownId ? pets.current?.known : undefined;
+  const keepPets = useCallback(
+    (known: Known) => {
+      if (shownId) pets.current = { memberId: shownId, known };
+    },
+    [shownId],
+  );
+
+  /** What Casa says when it opens again, after hatching. */
+  const [arrival, setArrival] = useState<Message>();
+  const forgetArrival = useCallback(() => setArrival(undefined), []);
 
   /** Where the session of a Member ended, for when they write their PIN (E01-REQ-36). */
   const origin = useRef<{ readonly memberId: string; readonly steps: readonly Step[] } | undefined>(
@@ -377,15 +394,36 @@ export function Entry() {
       );
     }
     case 'home':
-      return <HomeScreen me={step.me} onMe={() => push({ name: 'me', me: step.me })} />;
+      return (
+        <HomeScreen
+          key={step.me.id}
+          me={step.me}
+          known={knownHere}
+          onKnown={keepPets}
+          arrival={arrival}
+          onArrived={forgetArrival}
+          onMe={() => push({ name: 'me', me: step.me })}
+          onHatch={(egg) => push({ name: 'hatch', me: step.me, egg })}
+          onSomebodyElse={startAgain}
+          onClosed={closed}
+        />
+      );
     case 'hatch':
       return (
         <HatchScreen
           egg={step.egg}
           onHold={hold}
           onBack={back}
-          onHatched={() => rewind({ name: 'home', me: step.me })}
-          onChanged={() => rewind({ name: 'home', me: step.me })}
+          onHatched={(answer) => {
+            keepPets(keepNewest(knownHere, answer));
+            setArrival({ text: `¡Hola, ${answer.carogotchi.name}!`, done: true });
+            rewind({ name: 'home', me: step.me });
+          }}
+          onChanged={(error) => {
+            setArrival({ text: changedText(error) });
+            rewind({ name: 'home', me: step.me });
+          }}
+          onSomebodyElse={startAgain}
           onClosed={closed}
         />
       );
