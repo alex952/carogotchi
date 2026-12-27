@@ -34,6 +34,27 @@ Estas decisiones cierran OQ-5, UXQ-2 y UXQ-8 para que la épica se pueda constru
 - **D-E02-14:** Un Huevo no enferma ni se pone triste. Alternativas: que el Huevo pierda calor con el tiempo. Motivo: nadie castiga a quien aún no ha visto nacer a su Carogotchi. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E02-15:** Tope diario de comandos de juego: cada Miembro puede guardar como mucho 400 por Día del Clan (adoptar, cuidar, nacer, crecer y renombrar). Alternativas: ningún tope o un límite por minuto. Motivo: el plan gratuito admite 100 000 filas escritas al día y «Dormir»/«Arriba» o renombrar se pueden alternar sin fin. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E02-16:** Banda objetivo: Good (OKR-1 80 %, OKR-2 50 %); mínimo aceptable: Passable. Alternativas: fijar Passable o Excellent como objetivo. Motivo: pone una meta exigente sin dar por fracaso una banda que ya es útil. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E02-17:** Con un `now` anterior a `last_updated_at`, o menos de un minuto posterior, `advance` devuelve un estado igual al recibido y sin transiciones; `hatchReady` y `evolveReady` lo siguen describiendo. Alternativas: dar un error. Motivo: un reloj atrasado no debe cambiar ni perder nada. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E02-18:** Ninguna función de `rules` modifica el estado, la Especie ni las cifras que recibe. Alternativas: modificar el estado recibido. Motivo: mismo instante, mismo resultado (INV-9). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E02-19:** `growth_minutes` no tiene tope: una cría lista que sigue bien continúa sumando hasta que el dueño confirma. Alternativas: parar en `minutesWellToEvolve`. Motivo: ninguna regla necesita un tope. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E02-20:** Un Carogotchi enfermo acepta «Comer», «Baño», «Dormir» y «Arriba» y sigue enfermo hasta «Curar», aunque no le quede ninguna estadística baja. Alternativas: rechazarlos hasta curarlo. Motivo: solo «Curar» saca de enfermo (E02-REQ-12) y cuidarlo no debe estar bloqueado. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E02-21:** `evolve` se acepta con cualquier bienestar, dormido o despierto. Se revisa antes de la historia 2.4. Alternativas: exigir que esté bien y despierto. Motivo: el crecimiento ya se ha ganado estando bien. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E02-22:** La espera entre dos toques de «Calor» termina justo al cumplirse el intervalo; con intervalo 0 o sin un toque anterior nunca hay `cooling`. Alternativas: exigir que el intervalo se haya superado. Motivo: es la lectura directa de «pasados `warmIntervalMinutes`». Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E02-23:** Si una acción deja triste a un Carogotchi, lo está desde `last_updated_at`, con `became_sad` en ese instante. Con el contenido actual no puede ocurrir. Alternativas: fecharlo en el instante de la acción. Motivo: las transiciones caen en minutos ya aplicados. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E02-24:** Un Huevo siempre está bien, tenga las estadísticas que tenga, y «Calor» no recalcula su bienestar. Alternativas: recalcularlo como en las demás etapas. Motivo: un Huevo no decae (D-E02-14). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E02-25:** Un estado `well` con una estadística ya baja, que ninguna regla deja, pasa a triste en el primer minuto. Alternativas: rechazar el estado. Motivo: se aplica la regla de un minuto tal como está escrita. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E02-26:** Los archivos de contenido son estrictos: fallan con una clave desconocida o ausente, con una cifra negativa o fraccionaria y con un `energyGain` de 0. Alternativas: ignorar las claves desconocidas. Motivo: un error de escritura no debe pasar en silencio. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+Las D-E02-17 a D-E02-26 se tomaron al construir la historia 2.1 sobre comportamientos que el diseño no escribe. Las pruebas de `rules` las afirman (`packages/rules/test/CONTRACTS-2.1.md`, «Pinned»).
+
+### Puntos abiertos de la historia 2.1
+
+Sin respuesta, pendientes de revisión del responsable de producto. Ninguna prueba de aceptación los afirma.
+
+- Qué hace `startOfClanDay` con un texto que no es un día real y cualquier función con un instante que no es entero.
+- Si un estado sin cambios es el mismo objeto.
+- Si el contenido puede tener un `warmthToHatch` de 0 o una Especie con el nombre vacío. Hoy los esquemas rechazan ambos.
+- Si el esquema debe atar entre sí las cifras de `care.json`. Acepta un `floor` de «Curar» igual o menor que `low` o mayor que `statMax`; lo primero solo se comprueba en el archivo actual.
 
 ### Decisiones de riesgo
 
@@ -401,6 +422,7 @@ No hay control de reloj en el navegador: los estados se siembran en D1. `@ci` ma
 - Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E02-14, un Huevo no enferma ni se pone triste.
 - Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: R-E02-01, el nombre de un Carogotchi sigue las reglas de los nombres visibles, no sale en registros ni en Actividad y lo moderan los administradores.
 - Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: R-E02-02, `activity` no admite borrado ni corrección (AD-8).
+- Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E02-17 a D-E02-26, comportamiento fijado al construir la historia 2.1 (descrito en «Decisiones del orquestador pendientes de revisión»).
 - Assumption: `openingDay` `2027-01-04` es provisional hasta que una persona lo fije antes de abrir el juego.
 - Assumption: el uso normal es de unas decenas de acciones útiles por Carogotchi y día, muy por debajo del tope de 400 comandos por Miembro (D-E02-15).
 - Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E02-15, tope de 400 comandos de juego aceptados por Miembro y Día del Clan.

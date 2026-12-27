@@ -8,6 +8,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@caromagotchi/content": "workspace:*",
     "@caromagotchi/contracts": "workspace:*",
     "hono": "5.0.6",
     "zod": "4.6.7"
