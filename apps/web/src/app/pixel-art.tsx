@@ -13,6 +13,18 @@ const PALETTE: Record<string, string> = {
   a: '#2D6A9F',
   b: '#F4A6C0',
   g: '#7B4FA6',
+  // The provisional legend of E02 (DESIGN.md), in the variables of `styles.css`.
+  K: 'var(--ink)',
+  C: 'var(--cream)',
+  P: 'var(--paper)',
+  M: 'var(--mist)',
+  L: 'var(--leaf)',
+  S: 'var(--sun)',
+  T: 'var(--tangerine)',
+  B: 'var(--blush)',
+  Y: 'var(--sky)',
+  R: 'var(--brick)',
+  F: 'var(--forest)',
 };
 
 interface PixelArtProps {
@@ -21,13 +33,15 @@ interface PixelArtProps {
   /** Whole number of CSS pixels per pixel of the drawing. */
   readonly scale: number;
   readonly class?: string;
+  /** Makes the drawing an image with this name. Without it, it is decorative. */
+  readonly label?: string;
 }
 
 /** The whole row of a symmetric drawing from its left half. */
 export const mirror = (half: string): string => half + [...half].reverse().join('');
 
-/** Decorative: whatever it illustrates also says it with text. */
-export function PixelArt({ rows, scale, class: className }: PixelArtProps) {
+/** Decorative unless it has a `label`: whatever it illustrates also says it with text. */
+export function PixelArt({ rows, scale, class: className, label }: PixelArtProps) {
   const width = rows[0]?.length ?? 0;
   return (
     <svg
@@ -36,7 +50,9 @@ export function PixelArt({ rows, scale, class: className }: PixelArtProps) {
       height={rows.length * scale}
       viewBox={`0 0 ${width} ${rows.length}`}
       shape-rendering="crispEdges"
-      aria-hidden="true"
+      role={label ? 'img' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : 'true'}
     >
       {rows.flatMap((row, y) =>
         Array.from(row, (letter, x) => {

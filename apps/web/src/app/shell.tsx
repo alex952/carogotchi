@@ -1,0 +1,37 @@
+import type { ComponentChildren } from 'preact';
+
+export interface Tab {
+  readonly label: string;
+  readonly current: boolean;
+  readonly onSelect: () => void;
+}
+
+interface ShellProps {
+  /** Those that exist. With only one there is no bar, and no room kept for it. */
+  readonly tabs: readonly Tab[];
+  readonly children: ComponentChildren;
+}
+
+/** The frame of the pages with tabs. */
+export function Shell({ tabs, children }: ShellProps) {
+  return (
+    <>
+      {children}
+      {tabs.length > 1 && (
+        <nav class="tab-bar">
+          {tabs.map(({ label, current, onSelect }) => (
+            <button
+              key={label}
+              type="button"
+              class="button"
+              aria-current={current ? 'page' : undefined}
+              onClick={onSelect}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+    </>
+  );
+}
