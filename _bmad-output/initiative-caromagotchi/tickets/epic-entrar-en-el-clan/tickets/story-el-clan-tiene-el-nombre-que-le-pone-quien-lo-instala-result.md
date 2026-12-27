@@ -4,7 +4,7 @@ ticket: "8"
 status: built
 blocked_reason: ""
 interactive: false
-review: "none"
+review: "independent"
 baseline_revision: "a28597ced89e04dce1e05186e6ce70076a6f6823"
 ---
 
@@ -14,7 +14,7 @@ The six requirements are implemented and the two tracks have converged: every ga
 
 Contracts commit: `2beb5a7`. Implementation: `29f016a`. Acceptance tests: `33fb45d`, merged in `432c0f4`. Convergence: the commit after the merge.
 
-Phase 3 of `docs/process/epic-loop.md` is complete. This convergence did not run the code review and simplification (phase 5) or the documentation drift check (phase 6).
+Phases 3 and 5 of `docs/process/epic-loop.md` are complete. The documentation drift check (phase 6) has not run.
 
 ## Gates after convergence, 2026-12-27
 
@@ -51,6 +51,25 @@ Twenty mutations of the implementation, in a throwaway clone. Each was caught by
 | INV-1 | `clanName` only in `Me` and in the operator's answer | `meSchema` and `bootstrapResponseSchema` are the only responses with it | Pass |
 | INV-10 | `Me` reads the stored row | As above | Pass |
 
+## Review
+
+An independent code review found no defect in the runtime code: the fixes are tests, one fixture value and small clean-ups. Each new or changed check of F4, F5 and F6 and of the narrowed scan was seen to fail against a mutation, which was then reverted.
+
+| Finding | Outcome | Covered by | Mutation seen to fail |
+|---|---|---|---|
+| F2 – a fixture value with a real-looking surname | Fixed: it is now `Leo-Inventado`. No other surname or real person's name was found in the tracked files of `apps/`, `packages/` and `e2e/` | `platform/request-logs.test` | The pipeline logs the URL or the body |
+| F4 – nothing failed if a name was logged (AD-16) | Fixed, tests only | `clan-name/bootstrap-clan-name.test`: «the names and the logs» (bootstrap and login) | A `console.log` of each name tried, in the bootstrap and in the login |
+| F5 – the response schema normalised a name before the test compared it | Fixed: the tests compare the JSON strings as sent | `clan-name/bootstrap-clan-name.test`: bootstrap, login and `Me` | `Me` or the bootstrap answers in NFD; the bootstrap answers with spaces |
+| F6 – trimming was only tested with U+0020 | Fixed, test only: the current behaviour is pinned for the three names. AD-28 only says «sin espacios en los extremos» | `packages/contracts/src/clan.unit.test`: «white space other than U+0020» | Only U+0020 trimmed; any white space collapsed inside a name |
+
+The scan for built-in names now leaves out only `CONTRACTS-1.8.md` and itself. It does not forbid the surname of F2: the rule would have to write it in a tracked file of a public repository. Git history is not rewritten, so the old value is still in it.
+
+Simplifications applied: the redundant `BOOTSTRAP` override of `pin-session.unit.test.ts` is gone; `captureConsole` is shared in `test/support/console.ts`; `expectSent` is built on `expectOk`; `clan.unit.test.ts` uses the invented-name constants and its `redeemed` helper.
+
+Deferred: merging the two tables of stored names in `bootstrap-clan-name.test.ts`, and making `e2e/support/invented-names.ts` re-export the API one (each track keeps its own).
+
+Gates after the review fixes, 2026-12-27: `pnpm lint` and `pnpm typecheck` exit 0; `pnpm test` `packages/contracts` 122/122 and `apps/api` 864/864; `pnpm e2e` 248/248; `pnpm e2e:preview` 248/248.
+
 ## Rulings applied
 
 - The seeding script keeps its own invented Families, «Los Pinos» and «Los Robles».
@@ -62,10 +81,20 @@ Twenty mutations of the implementation, in a throwaway clone. Each was caught by
 - In the two-column profile tile of «Elegir perfil», a name of 24 characters takes up to four lines. That tile shows Member names today, of at most 12, so there is nothing to fix now. A list of Families in that layout would not meet «a second line».
 - E01-REQ-167 and the screen part of E01-REQ-164 are checked there.
 
+Recorded by the review:
+
+- Family uniqueness is on the normalised key, and the contract needs an error for a duplicate.
+- Names that look alike are stored as different ones: the apostrophes U+0027 and U+02BC, and Latin and Cyrillic letters. AD-28 may need an amendment.
+- Check the layout with 24 wide characters without spaces, and with text at 200 %.
+- Right-to-left names need `<bdi>` or `dir="auto"`.
+- Renaming the Clan should reuse the rule of group names and log ids only.
+- `Me` is a strict schema: once production exists, a new field breaks tabs that are already open.
+
 ## NOT VERIFIED
 
 - A phone on `preview`.
 - Long names on real screens, which arrive with story 1.2, and with text at 200 %.
+- Right-to-left names on screen.
 
 ## Human steps
 

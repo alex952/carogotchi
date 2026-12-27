@@ -5,8 +5,9 @@ import {
   resetClanAdminResponseSchema,
 } from '@caromagotchi/contracts/clan';
 import { validationFailedDetailsSchema } from '@caromagotchi/contracts/errors';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Browser, newBrowser, setCookies } from '../support/browser';
+import { captureConsole } from '../support/console';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
 import { everyStoredValue, onlyRow, snapshot, update } from '../support/inspect';
@@ -14,14 +15,33 @@ import { INVENTED_CLAN_NAME } from '../support/invented-names';
 import { BOOTSTRAP, bootstrap, expectOk, login, OTHER_PIN, resetClanAdmin } from '../support/world';
 
 beforeEach(resetDatabase);
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 /** A second invented Clan, for the cases that need two. */
 const OTHER_CLAN_NAME = 'Clan del Faro';
 
 const { clanName: _given, ...WITHOUT_CLAN_NAME } = BOOTSTRAP;
 
+/**
+ * The answer as it was sent. The schema only checks its shape: what it returns has the names
+ * normalised, which would hide one that was not.
+ */
+const expectSent = <T>(response: Response, schema: { parse(value: unknown): T }, status = 200) =>
+  expectOk(
+    response,
+    {
+      parse: (sent) => {
+        schema.parse(sent);
+        return sent as T;
+      },
+    },
+    status,
+  );
+
 const created = async (browser: Browser, body: unknown) =>
-  expectOk(await bootstrap(browser, body), bootstrapResponseSchema, 201);
+  expectSent(await bootstrap(browser, body), bootstrapResponseSchema, 201);
 
 /** Starts the Clan, enters with a phone of its own and returns every answer that names it. */
 async function startAndEnter(clanName: string) {
@@ -30,14 +50,14 @@ async function startAndEnter(clanName: string) {
   const phone = new Browser(operator.app);
   const redeemed = await phone.post('/api/device-pass/redeem', { code: started.familyCode });
   expect(redeemed.status).toBe(200);
-  const entered = await expectOk(
+  const entered = await expectSent(
     await login(phone, started.memberId, started.temporaryPin),
     meSchema,
   );
   return { operator, phone, started, entered };
 }
 
-const me = async (phone: Browser) => expectOk(await phone.get('/api/me'), meSchema);
+const me = async (phone: Browser) => expectSent(await phone.get('/api/me'), meSchema);
 
 const escaped = (name: string) =>
   JSON.stringify(name).replace(/[^ -~]/g, (c) => `\\u${c.charCodeAt(0).toString(16)}`);
@@ -112,6 +132,38 @@ describe('the name of the Clan that the operator gives', () => {
     ];
 
     for (const answer of answers) expect(await answer.text()).not.toContain(OTHER_CLAN_NAME);
+  });
+});
+
+describe('the names and the logs', () => {
+  const names = [BOOTSTRAP.clanName, BOOTSTRAP.familyName, BOOTSTRAP.adminDisplayName];
+
+  function expectNoName(logged: string) {
+    expect(logged, 'control: the request itself was logged').not.toBe('');
+    for (const name of names) expect(logged).not.toContain(name);
+  }
+
+  it('AD-16: the bootstrap logs none of the names that it is given', async () => {
+    const logs = captureConsole();
+
+    await created(newBrowser(), BOOTSTRAP);
+
+    expectNoName(logs.text());
+  });
+
+  it('AD-16: a login logs none of the names that it answers', async () => {
+    const operator = newBrowser();
+    const started = await created(operator, BOOTSTRAP);
+    const phone = new Browser(operator.app);
+    expect((await phone.post('/api/device-pass/redeem', { code: started.familyCode })).status).toBe(
+      200,
+    );
+    const logs = captureConsole();
+
+    const response = await login(phone, started.memberId, started.temporaryPin);
+
+    expect(response.status).toBe(200);
+    expectNoName(logs.text());
   });
 });
 
