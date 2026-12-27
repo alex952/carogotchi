@@ -3,7 +3,6 @@
 What the two tracks of story 2.3 share: «El Carogotchi se cuida, enferma y se recupera», E02-REQ-61 to 93, 138 and 139. It adds to [CONTRACTS-2.2.md](./CONTRACTS-2.2.md), which still holds except where the last section says so. The rules are in [CONTRACTS-2.1.md](../../../packages/rules/test/CONTRACTS-2.1.md), the design in `arch-epic-cuidar-un-carogotchi.md` and the texts in `EXPERIENCE.md`. The test track does not read `src`.
 
 - **PINNED**: not written in the documents in so many words. This file fixes it so that both tracks agree. It was decided during the build and the product owner has yet to review it.
-- **OPEN**: a question without an answer. Do not assert it either way.
 
 There is no migration, route, schema or policy row: the generic path of `care` has worked for the seven actions since story 2.2. The contract commit has the signatures of the two reads for other modules, which throw, the labels and the seeds.
 
@@ -66,7 +65,7 @@ No route returns them in E02, so they are tested through the seams.
 
 Casa with a baby or an adult. Names and texts are those of `LABELS`.
 
-**Meters.** Four, in the order `meters.food`, `hygiene`, `happiness`, `energy`, each with its name in sight: `role="meter"`, `aria-valuemin` 0, `aria-valuemax` 5, `aria-valuenow` and `aria-valuetext` «n de 5». With 1 segment or none it is low: `brick` and a «!» in sight. Beside each one, not around it, a button `raiseWith.*`: it marks its key for 2 s and sends nothing. Asleep, Energía has no such button.
+**Meters.** Four, in the order `meters.food`, `hygiene`, `happiness`, `energy`, each with its name in sight: `role="meter"`, `aria-valuemin` 0, `aria-valuemax` 5, `aria-valuenow` and `aria-valuetext` «n de 5». With 1 segment or none it is low: `brick` and a «!» in sight. Beside each one, not around it, a button `raiseWith.*`: it marks its key for 2 s, from the last touch, without blinking, and sends nothing (PINNED: only a key that is needed blinks). A key that is not available keeps its grey background and dashed border, and gets the 4 px (PINNED). Asleep, Energía has no such button.
 
 **Keys.** Five, always in the same order and place: `keys.feed`, `clean`, `play`, `sleep`, `heal`. Asleep, `keys.wake` takes the place of `keys.sleep`. What each one can do comes from `actions`.
 
@@ -84,6 +83,7 @@ Casa with a baby or an adult. Names and texts are those of `LABELS`.
 
 - A key that is not available has `aria-disabled="true"`, keeps its place in the focus order and says its text when touched, sending nothing. The same texts explain a `state_changed`, after reading again; any other reason, as in 2.2.
 - A key that is sent stays sunken until the answer, and no other key sends meanwhile (PINNED). Touching another one then does nothing.
+- A touch on a meter, or on a drawing that is well, clears a message and never a «Reintentar» on offer (PINNED).
 - Failure, no answer in 10 s, `conflict`, the daily limit and no connection: as in 2.2.
 
 **Scene.** The first that applies. The drawing is an `img` named `petAlt(name, stage, state)`, inside the element of class `pet-screen`, whose background is the sky (PINNED).
@@ -110,7 +110,7 @@ The ground is always `leaf`. Badge and scene are decorative for a screen reader.
 
 **Touching the drawing** of a baby or an adult that is well makes it hop twice and calls nobody. It is a button around the image, named like it; in any other state it does nothing (PINNED). An egg is not a button.
 
-**For a screen reader**, each meter that changes is announced with `meterChange`, in the order of the meters, in a polite live region.
+**For a screen reader**, each meter that changes is announced with `meterChange`, in the order of the meters, in a polite live region: one line each (PINNED).
 
 **Focus**, in order: «Yo», the drawing, the buttons of the meters, the keys from left to right.
 
@@ -127,10 +127,12 @@ No countdown, timer, percentage or text of blame anywhere.
 - The newborn has its meters and keys. In `adoption.spec.ts`, the journey calls `noKeys` after the birth: the test track replaces that call. No other test of 2.2 should change.
 - `listCarogotchisOf` and `readCarogotchi` exist.
 
-## Open
+## Settled after the tracks split
 
-- Whether «Calor» also says «Más calentito» with less motion. EXPERIENCE.md has it in the section of E03; story 2.2 only announces its meter.
-- What is said when two devices heal at once. The row of Casa gives «Está sano», which is what the table above follows; the general row «El estado cambió» gives «¡Ya está curado!» as an example. Assert the first.
+Both were open. Decided during the build; the product owner has yet to review them.
+
+- «Calor» says nothing else with less motion: its meter is already announced. «Más calentito» arrives with E03.
+- When two devices heal at once, the second one reads «Está sano», as the row of Casa says.
 
 ## Not testable here
 
@@ -139,50 +141,54 @@ No countdown, timer, percentage or text of blame anywhere.
 
 ## Requirement → test
 
-`api/` is `apps/api/test/care/`; `web` is `e2e/specs/care.spec.ts`. The reads are expected to fail until `listCarogotchisOf` and `readCarogotchi` are built, and the browser tests until the screens are.
+`api/` is `apps/api/test/care/`; `web` is `e2e/specs/care.spec.ts`.
 
-| E02-REQ    | Tests                                                                         |
-| ---------- | ----------------------------------------------------------------------------- |
-| 61, 62     | `api/actions` (effects, limits); web «the care of each day»                   |
-| 63, 68     | `api/actions` (effects, 2161 and 2160); web (play, tired)                     |
-| 64         | `api/actions` (sleep and wake); web («Arriba»)                                |
-| 65         | `api/actions` («heal»)                                                        |
-| 66, 67, 69 | `api/actions` (reasons and their order, limits)                               |
-| 70         | `api/actions` (wellbeing, care of a sick one)                                 |
-| 71         | `api/actions` («heal», no fact from sad to well), `api/time-and-facts` (56 h) |
-| 72         | `api/actions` (no items), `api/time-and-facts` (400th)                        |
-| 73         | `api/time-and-facts` (the fact of a care, none from `wake`)                   |
-| 74         | `api/time-and-facts` (56 h)                                                   |
-| 75         | `api/reads`                                                                   |
-| 76         | `api/races`                                                                   |
-| 77         | `api/actions` (only the intention travels)                                    |
-| 78         | `api/races` (three lost guards); web (retry)                                  |
-| 79         | `api/time-and-facts` (example A)                                              |
-| 80         | `api/races`                                                                   |
-| 81         | web `@ci` (two tests); `api/time-and-facts` (the Carogotchi of another)       |
-| 82         | web «the meters and the keys», 320 px; `adoption.spec.ts` journey             |
-| 83         | web (order, refusals, keyboard); `adoption.spec.ts` journey                   |
-| 84         | web (hop, «while a key waits for its answer»)                                 |
-| 85         | web (each text, and each `state_changed`)                                     |
-| 86         | web («Arriba», night)                                                         |
-| 87         | web «the scene»                                                               |
-| 88         | web «the key that is needed»                                                  |
-| 89         | web (names, announcements, focus)                                             |
-| 90, 91     | web «a second device»                                                         |
-| 92         | web (failure, lost answer, offline)                                           |
-| 93         | web (the 56 h journey)                                                        |
-| 138        | `api/time-and-facts` (limit), `api/races` (399 → 400 before the batch)        |
-| 139        | web «the daily limit»                                                         |
+| E02-REQ    | Tests                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------- |
+| 61, 62     | `api/actions` (effects, limits); web «the care of each day»                            |
+| 63, 68     | `api/actions` (effects, 2161 and 2160); web (play, tired)                              |
+| 64         | `api/actions` (sleep and wake); web («Arriba»)                                         |
+| 65         | `api/actions` («heal»)                                                                 |
+| 66, 67, 69 | `api/actions` (reasons and their order, limits)                                        |
+| 70         | `api/actions` (wellbeing, care of a sick one)                                          |
+| 71         | `api/actions` («heal», no fact from sad to well), `api/time-and-facts` (56 h)          |
+| 72         | `api/actions` (no items), `api/time-and-facts` (400th)                                 |
+| 73         | `api/time-and-facts` (the fact of a care, none from `wake`)                            |
+| 74         | `api/time-and-facts` (56 h)                                                            |
+| 75         | `api/reads`                                                                            |
+| 76         | `api/races`                                                                            |
+| 77         | `api/actions` (only the intention travels)                                             |
+| 78         | `api/races` (three lost guards); web (retry)                                           |
+| 79         | `api/time-and-facts` (example A)                                                       |
+| 80         | `api/races`                                                                            |
+| 81         | web `@ci` (two tests); `api/time-and-facts` (the Carogotchi of another)                |
+| 82         | web «the meters and the keys», 320 px, «on a narrow phone»; `adoption.spec.ts` journey |
+| 83         | web (order, refusals, keyboard, «what each key can do»); `adoption.spec.ts` journey    |
+| 84         | web (hop, icon, «while a key waits for its answer»)                                    |
+| 85         | web (each text, and each `state_changed`)                                              |
+| 86         | web («Arriba», night)                                                                  |
+| 87         | web «the scene»                                                                        |
+| 88         | web «the key that is needed», «what each key can do»                                   |
+| 89         | web (names, announcements, focus)                                                      |
+| 90, 91     | web «a second device»                                                                  |
+| 92         | web (failure, lost answer, offline)                                                    |
+| 93         | web (the 56 h journey)                                                                 |
+| 138        | `api/time-and-facts` (limit), `api/races` (399 → 400 before the batch)                 |
+| 139        | web «the daily limit»                                                                  |
 
-## Assumed by the browser tests
+## What the browser tests take for granted
 
-- A button that is marked, sunken or disabled carries the colours, the border and the shadow itself, not a child of it.
-- The drawing is the only `img` inside `.pet-screen`; the hop moves that element, so that its box goes up twice.
-- The 48 px at the top left of `.pet-screen`, inside its frame, hold nothing in `ink` but the badge.
-- The `brick` and the `forest` of a meter are painted inside the element of `role="meter"`. The «!» is a text of its own.
-- The loading screen has one `svg` with `rect`s: the egg.
+Each line has the clause that states it. What no document states is not asserted.
+
+- A key carries its own colours, border and shadow, and a sunken one is 4 px lower without a shadow: DESIGN.md, `action-key`.
+- The drawing is the only `img` inside `.pet-screen`: EXPERIENCE.md, «E02 – texto alternativo vivo». A hop may put a new element in its place.
+- The corner at the top left of `.pet-screen` has nothing in `ink` but the badge: DESIGN.md, `badge`, `pet-screen` and «Escenario».
+- The «!» is a text of its own: E02-REQ-82 and DESIGN.md, `stat-meter`.
+- At 320 px, two rows of meters and one of keys of at least 48 × 64 px, with each label in one line and at least 14 px: EXPERIENCE.md, «Táctil» and «E02 – 320 px y texto al 200 %».
+- The loading screen has one 32×32 drawing, the egg: EXPERIENCE.md, «Carga inicial»; DESIGN.md, «Reglas».
+
+Loosened in the convergence: which element of a meter paints its segments, and which other `svg` the loading screen has.
 
 ## Not automatable
 
-- The icon of the action beside the drawing, and that it stays still for 2 s with less motion: no document gives it a name.
-- That `heal` shows its icon, and that the meter buttons mark with one style or another: only that the key changes for a time.
+- Whether the icon of the action reads well beside the drawing: the tests see that it is there for 2 s, not how it looks.

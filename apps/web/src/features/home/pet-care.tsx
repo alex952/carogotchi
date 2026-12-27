@@ -118,7 +118,7 @@ export function PetCare({ pet, needed, sending, onMeter, onKey }: PetCareProps) 
           );
         })}
       </div>
-      <div class="keys">
+      <div class="keys keys-care">
         {keys.map((action) => {
           const isNeeded = needed.includes(action);
           const marked = isNeeded || pointed?.action === action;

@@ -20,13 +20,16 @@ import {
   badgeShape,
   careKey,
   changePet,
+  countInMeter,
   countOf,
   expectMeters,
   FAMILY,
   followDrawing,
+  hasIconOf,
   IVO,
   isMarked,
   type KeyName,
+  labelsOut,
   listenToAnnouncements,
   MIDDLE,
   markedKeys,
@@ -38,11 +41,14 @@ import {
   petButton,
   petImage,
   raiseButton,
+  readList,
   STATS,
   scene,
   statMeter,
   storedCare,
+  thickKeys,
   tokenColour,
+  watchBackground,
 } from '../support/care';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
@@ -202,30 +208,95 @@ test.describe('the meters and the keys', () => {
     }
     await expectMeters(page, { food: 1, hygiene: 2, happiness: 0, energy: 5 });
     await expect(page.getByText('!', { exact: true }).filter({ visible: true })).toHaveCount(2);
-    expect(await countOf(page, statMeter(page, 'food'), 'brick')).toBeGreaterThan(0);
-    expect(await countOf(page, statMeter(page, 'hygiene'), 'brick')).toBe(0);
-    expect(await countOf(page, statMeter(page, 'energy'), 'brick')).toBe(0);
-    expect(await countOf(page, statMeter(page, 'energy'), 'forest')).toBeGreaterThan(0);
+    expect(await countInMeter(page, 'food', 'brick')).toBeGreaterThan(0);
+    expect(await countInMeter(page, 'hygiene', 'brick')).toBe(0);
+    expect(await countInMeter(page, 'energy', 'brick')).toBe(0);
+    expect(await countInMeter(page, 'energy', 'forest')).toBeGreaterThan(0);
   });
 
-  test('E02-REQ-82: the button beside each meter marks its key for 2 s and sends nothing', async ({
+  const PAIRS = { food: 'feed', hygiene: 'clean', happiness: 'play', energy: 'sleep' } as const;
+
+  test('E02-REQ-82: the button beside each meter marks its key for 2 s, without blinking', async ({
     page,
   }) => {
     give({ stats: MIDDLE });
     await enter(page);
     const sent = commands(page);
-    const pairs = { food: 'feed', hygiene: 'clean', happiness: 'play', energy: 'sleep' } as const;
+    const [cream, sun] = [await tokenColour(page, 'cream'), await tokenColour(page, 'sun')];
 
     for (const stat of STATS) {
-      const key = careKey(page, pairs[stat]);
+      const key = careKey(page, PAIRS[stat]);
       const rest = await paintOf(key);
+      const box = await key.boundingBox();
+      const colours = watchBackground(key, 3500);
       await raiseButton(page, stat).click();
-      await expect.poll(() => paintOf(key), { timeout: 1500 }).not.toBe(rest);
-      await expect.poll(() => paintOf(key), { timeout: 4000 }).toBe(rest);
+      await expect.poll(() => markedKeys(page), { timeout: 1500 }).toEqual([PAIRS[stat]]);
+      expect(await key.boundingBox(), 'it keeps its size').toEqual(box);
+      expect(await colours, 'a blink would go back to cream in between').toEqual([
+        cream,
+        sun,
+        cream,
+      ]);
+      expect(await paintOf(key)).toBe(rest);
       // The button is a sibling of the meter, not around it.
       await expect(raiseButton(page, stat).getByRole('meter')).toHaveCount(0);
     }
     expect(sent).toEqual([]);
+  });
+
+  test('E02-REQ-82: the mark of a meter lasts 2 s from the last touch', async ({ page }) => {
+    await page.clock.install();
+    give({ stats: MIDDLE });
+    await enter(page);
+
+    await raiseButton(page, 'food').click();
+    await page.clock.runFor(1500);
+    await raiseButton(page, 'food').click();
+    await page.clock.runFor(1500);
+    expect(await markedKeys(page)).toEqual(['feed']);
+    await page.clock.runFor(600);
+    expect(await markedKeys(page)).toEqual([]);
+  });
+
+  test('E02-REQ-82, E02-REQ-83: a key that is not available keeps its look when a meter marks it', async ({
+    page,
+  }) => {
+    give({ stats: { food: 7200, hygiene: 7200, happiness: 7200, energy: 7200 } });
+    await enter(page);
+
+    for (const stat of STATS) {
+      const key = careKey(page, PAIRS[stat]);
+      await raiseButton(page, stat).click();
+      await expect(key).toHaveCSS('border-top-width', '4px', { timeout: 1500 });
+      await expectDisabledStyle(key);
+      await expect(key).toHaveCSS('border-top-width', '2px');
+    }
+  });
+
+  test('a touch on a meter or on a well one clears a message, never a «Reintentar»', async ({
+    page,
+  }) => {
+    give({ stats: MIDDLE });
+    await enter(page);
+    for (const touched of [raiseButton(page, 'food'), petButton(page, 'está bien')]) {
+      await touch(page, 'heal');
+      await expect(said(page, LABELS.isHealthy)).toBeVisible();
+      await touched.click();
+      await expect(page.getByText(LABELS.isHealthy)).toHaveCount(0);
+    }
+
+    const sent = commands(page);
+    await page.route(`**${CARE}`, (route) => route.abort(), { times: 1 });
+    await careKey(page, 'feed').click();
+    await expect(retry(page)).toBeVisible();
+    for (const touched of [raiseButton(page, 'food'), petButton(page, 'está bien')]) {
+      await touched.click();
+      await expect(said(page, LABELS.actionFailed)).toBeVisible();
+      await expect(retry(page)).toBeVisible();
+    }
+    await retry(page).click();
+    await expectMeters(page, { food: 5 });
+    expect(sent[1]).toEqual(sent[0]);
   });
 
   test('E02-REQ-83: five keys, always in the same order and in one row', async ({ page }) => {
@@ -320,6 +391,64 @@ test.describe('the meters and the keys', () => {
   }
 });
 
+test.describe('what each key can do comes only from the server', () => {
+  /** Answers the list with `actions` that no rule gives for these meters. */
+  async function answerWith(page: Page, changes: object) {
+    const list = await readList(page);
+    const [pet] = list.carogotchis;
+    const serverNow = list.serverNow + 1000;
+    const carogotchis = [{ ...pet, ...changes, version: pet.version + 1 }];
+    await page.route(`**${LIST}`, (route) =>
+      route.fulfill({ json: { ...list, serverNow, carogotchis } }),
+    );
+    await comeBackToTheApp(page);
+  }
+
+  test('E02-REQ-83, E02-REQ-85: neither the availability nor the reason is worked out', async ({
+    page,
+  }) => {
+    give({ stats: MIDDLE });
+    await enter(page);
+    await answerWith(page, {
+      meters: { food: 5, hygiene: 0, happiness: 5, energy: 1 },
+      actions: {
+        warm: 'not_egg',
+        feed: 'ok',
+        clean: 'not_needed',
+        play: 'too_tired',
+        sleep: 'not_needed',
+        wake: 'awake',
+        heal: 'ok',
+      },
+    });
+
+    await expectMeters(page, { food: 5, energy: 1 });
+    for (const key of ['feed', 'heal'] as const) {
+      await expect(careKey(page, key)).not.toHaveAttribute('aria-disabled', 'true');
+    }
+    for (const [key, text] of [
+      ['clean', LABELS.alreadyClean],
+      ['play', LABELS.isTired],
+      ['sleep', LABELS.notSleepy],
+    ] as const) {
+      await expectDisabledStyle(careKey(page, key));
+      await touch(page, key);
+      await expect(said(page, text)).toBeVisible();
+    }
+  });
+
+  test('E02-REQ-88: only a key that the server allows is marked', async ({ page }) => {
+    give({ stats: { ...MIDDLE, food: 1000, hygiene: 1000 }, wellbeing: 'sad' });
+    await enter(page);
+    await expect.poll(() => markedKeys(page)).toEqual(['feed', 'clean']);
+    const [pet] = (await readList(page)).carogotchis;
+    await answerWith(page, { actions: { ...pet.actions, clean: 'not_needed' } });
+
+    await expect.poll(() => markedKeys(page)).toEqual(['feed']);
+    expect(await thickKeys(page)).toEqual(['feed']);
+  });
+});
+
 test.describe('the scene', () => {
   const SCENES: [PetState, string, PetSeed][] = [
     ['está bien', 'sky', { stats: MIDDLE }],
@@ -373,11 +502,16 @@ test.describe('the scene', () => {
   ];
   for (const [name, state, sky, seed] of PRIORITY) {
     test(`E02-REQ-87: ${name} shows only «${state}»`, async ({ page }) => {
-      give(seed);
+      const alone = SCENES.find(([shown]) => shown === state)?.[2];
+      give(alone);
       await enter(page);
+      const badge = await badgeShape(page);
 
+      give(seed);
+      await page.reload();
       await expect(petImage(page, state)).toBeVisible();
       await expect(scene(page)).toHaveCSS('background-color', await tokenColour(page, sky));
+      expect(await badgeShape(page), 'the badge of that state alone').toBe(badge);
     });
   }
 
@@ -429,6 +563,7 @@ test.describe('the key that is needed', () => {
       await page.waitForTimeout(2500);
 
       expect(await markedKeys(page)).toEqual(keys);
+      expect(await thickKeys(page), 'nothing on a key that cannot be used').toEqual(keys);
     });
   }
 
@@ -436,25 +571,10 @@ test.describe('the key that is needed', () => {
     give({ stats: MIDDLE });
     await enter(page);
     const key = careKey(page, 'feed');
-    const handle = await key.elementHandle();
     const cream = await tokenColour(page, 'cream');
     const sun = await tokenColour(page, 'sun');
     changePet(NOA, "food = 1000, wellbeing = 'sad', sad_since = last_updated_at");
-    const colours = page.evaluate(
-      (element) =>
-        new Promise<string[]>((resolve) => {
-          const seen: string[] = [];
-          const start = performance.now();
-          const look = () => {
-            const colour = getComputedStyle(element as Element).backgroundColor;
-            if (seen.at(-1) !== colour) seen.push(colour);
-            if (performance.now() - start < 4000) requestAnimationFrame(look);
-            else resolve(seen);
-          };
-          look();
-        }),
-      handle,
-    );
+    const colours = watchBackground(key, 4000);
 
     await comeBackToTheApp(page);
 
@@ -480,6 +600,27 @@ test.describe('the drawing', () => {
     expect(movedFor).toBeLessThanOrEqual(2100);
     await expect(said(page, LABELS.results.feed)).toHaveCount(0);
   });
+
+  for (const [how, reducedMotion] of [
+    ['with motion', 'no-preference'],
+    ['with less motion', 'reduce'],
+  ] as const) {
+    test(`E02-REQ-84: ${how}, the icon of the action is beside the drawing for 2 s`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      give({ stats: { ...MIDDLE, food: 2000 } });
+      await enter(page);
+      const key = careKey(page, 'feed');
+      expect(await hasIconOf(page, key)).toBe(false);
+
+      await key.click();
+
+      await expect.poll(() => hasIconOf(page, key), { timeout: 1500 }).toBe(true);
+      expect(await hasIconOf(page, careKey(page, 'play'))).toBe(false);
+      await expect.poll(() => hasIconOf(page, key), { timeout: 3000 }).toBe(false);
+    });
+  }
 
   test('a touch on a well one makes it hop twice and calls nobody', async ({ page }) => {
     give({ stats: MIDDLE });
@@ -555,6 +696,9 @@ test.describe('while a key waits for its answer', () => {
     await expect(key).toHaveCSS('box-shadow', 'none');
     await key.click({ force: true });
     await careKey(page, 'clean').click({ force: true });
+    await touch(page, 'heal');
+    await expect(page.getByText(LABELS.isHealthy)).toHaveCount(0);
+    expect(await hasIconOf(page, key), 'nothing is shown as done').toBe(false);
     expect((await followed()).rises).toBe(0);
     await expectMeters(page, { food: 2, hygiene: 2 });
     expect(sent).toHaveLength(1);
@@ -705,6 +849,63 @@ test.describe('a second device', () => {
     await expectMeters(page, { food: 4 });
   });
 
+  test('E02-REQ-91: with the same version, the answer with the lower serverNow is dropped', async ({
+    page,
+  }) => {
+    give({ stats: { ...MIDDLE, food: 2000 } });
+    await enter(page);
+    const list = await readList(page);
+    const [pet] = list.carogotchis;
+    let served = 0;
+    const answer = async (later: number, food: number) => {
+      const serverNow = list.serverNow + later;
+      const carogotchis = [{ ...pet, meters: { ...pet.meters, food } }];
+      await page.unroute(`**${LIST}`);
+      await page.route(`**${LIST}`, (route) => {
+        served += 1;
+        return route.fulfill({ json: { ...list, serverNow, carogotchis } });
+      });
+      served = 0;
+      await comeBackToTheApp(page);
+      await expect.poll(() => served).toBeGreaterThan(0);
+    };
+
+    await answer(60_000, 1);
+    await expectMeters(page, { food: 1 });
+    await answer(30_000, 2);
+    // Time for the page to paint what it has just read, if it wrongly did.
+    await page.waitForTimeout(500);
+    await expectMeters(page, { food: 1 });
+    await answer(90_000, 0);
+    await expectMeters(page, { food: 0 });
+  });
+
+  test('E02-REQ-90: each 60 s with the page in sight, and not while it is hidden', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    give({ stats: MIDDLE });
+    await enter(page);
+    let reads = 0;
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname === LIST) reads += 1;
+    });
+    const hide = (hidden: boolean) =>
+      page.evaluate((value) => {
+        Object.defineProperty(document, 'visibilityState', {
+          configurable: true,
+          get: () => (value ? 'hidden' : 'visible'),
+        });
+      }, hidden);
+
+    await hide(true);
+    await page.clock.runFor(125_000);
+    expect(reads).toBe(0);
+    await hide(false);
+    await page.clock.runFor(60_000);
+    await expect.poll(() => reads).toBe(1);
+  });
+
   test('both heal: the second one reads «Está sano» and sees it well', async ({ page }) => {
     give({ stats: { ...MIDDLE, food: 0 }, wellbeing: 'sick' });
     await enter(page);
@@ -721,13 +922,14 @@ test.describe('a second device', () => {
 });
 
 test.describe('less motion', () => {
-  for (const [how, set] of [
+  const WAYS = [
     ['prefers-reduced-motion', (page: Page) => page.emulateMedia({ reducedMotion: 'reduce' })],
     [
       '«Menos movimiento»',
       (page: Page) => page.addInitScript(() => localStorage.setItem('less-motion', 'true')),
     ],
-  ] as const) {
+  ] as const;
+  for (const [how, set] of WAYS) {
     test(`with ${how}, nothing moves and each result is said in words`, async ({ page }) => {
       await set(page);
       give({ stats: { food: 2000, hygiene: 2000, happiness: 2000, energy: 4000 } });
@@ -754,22 +956,24 @@ test.describe('less motion', () => {
     });
   }
 
-  test('the needed key appears already marked, and «Curar» says «¡Ya está bien!»', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    give({ stats: { ...MIDDLE, food: 0 }, wellbeing: 'sick' });
-    await enter(page);
+  for (const [how, set] of WAYS) {
+    test(`with ${how}, the needed key appears already marked, and «Curar» says «¡Ya está bien!»`, async ({
+      page,
+    }) => {
+      await set(page);
+      give({ stats: { ...MIDDLE, food: 0 }, wellbeing: 'sick' });
+      await enter(page);
 
-    for (let look = 0; look < 6; look += 1) {
-      expect(await isMarked(careKey(page, 'heal'))).toBe(true);
-      await page.waitForTimeout(250);
-    }
-    await expectStill(page);
-    await careKey(page, 'heal').click();
-    await expect(said(page, LABELS.healed)).toBeVisible();
-    await expectStill(page);
-  });
+      for (let look = 0; look < 6; look += 1) {
+        expect(await isMarked(careKey(page, 'heal'))).toBe(true);
+        await page.waitForTimeout(250);
+      }
+      await expectStill(page);
+      await careKey(page, 'heal').click();
+      await expect(said(page, LABELS.healed)).toBeVisible();
+      await expectStill(page);
+    });
+  }
 
   test('«Calor» says nothing extra', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -782,11 +986,24 @@ test.describe('less motion', () => {
     await button(page, LABELS.warmth).click();
 
     await expect(page.getByRole('img', { name: LABELS.eggAlt(2), exact: true })).toBeVisible();
+    // Time for the words to come, if they wrongly did: the drawing can change before them.
+    await page.waitForTimeout(500);
     await expect(page.getByText('Más calentito')).toHaveCount(0);
   });
 });
 
 test.describe('keyboard and screen reader', () => {
+  test('the focus is seen on the night: `sun`, as DESIGN.md asks', async ({ page }) => {
+    give({ stats: MIDDLE, asleep: true });
+    await enter(page);
+
+    await tabTo(page, petButton(page, 'está dormido'));
+
+    const ring = petButton(page, 'está dormido');
+    await expect(ring).toHaveCSS('outline-color', await tokenColour(page, 'sun'));
+    await expect(ring).toHaveCSS('outline-width', '4px');
+  });
+
   test('E02-REQ-83, E02-REQ-89: the focus goes «Yo», the drawing, the meters and the keys', async ({
     page,
   }) => {
@@ -808,7 +1025,8 @@ test.describe('keyboard and screen reader', () => {
   test('E02-REQ-89: cares with the keyboard and announces each meter that changes, in order', async ({
     page,
   }) => {
-    give({ stats: { ...MIDDLE, happiness: 2000 } });
+    // «Jugar» takes 720 of Energía: 4400 are four segments and 3680, three.
+    give({ stats: { ...MIDDLE, happiness: 2000, energy: 4400 } });
     await enter(page);
     const sent = commands(page);
     const heard = await listenToAnnouncements(page);
@@ -823,6 +1041,9 @@ test.describe('keyboard and screen reader', () => {
     const all = await heard();
     expect(all).toContain(happiness);
     expect(all.indexOf(happiness)).toBeLessThan(all.indexOf(energy));
+    for (const line of [happiness, energy]) {
+      await expect(page.getByText(line, { exact: true }), 'one line each').toHaveCount(1);
+    }
     expect(all, 'a meter that does not change is not announced').not.toContain('Comida, ');
     expect(sent).toHaveLength(1);
 
@@ -872,6 +1093,41 @@ test.describe('at 320 px with a default font size of 32 px', () => {
   });
 });
 
+test.describe('on a narrow phone', () => {
+  const KEYS = ['feed', 'clean', 'play', 'sleep', 'heal'] as const;
+
+  for (const large of [false, true]) {
+    test(`E02-REQ-82, E02-REQ-83: no label is cut, also on a marked key${
+      large ? ', with a default font size of 32 px' : ''
+    }`, async ({ page }) => {
+      give({ stats: MIDDLE });
+      if (large) await doubleTextSize(page);
+      await enter(page);
+
+      for (const width of [320, 330, 345, 359, 360, 380, 401]) {
+        await page.setViewportSize({ width, height: 740 });
+        for (const stat of STATS) {
+          await raiseButton(page, stat).click();
+          await expect.poll(() => markedKeys(page), { timeout: 1500 }).toHaveLength(1);
+          expect(await labelsOut(page, KEYS), `at ${width} px`).toEqual([]);
+          const name = page.getByText(LABELS.meters[stat], { exact: true }).first();
+          await expect(name).toHaveCSS('font-size', large ? '28px' : '14px');
+          const lines = await name.evaluate((element) => {
+            const range = document.createRange();
+            range.selectNode(element.lastChild ?? element);
+            return range.getClientRects().length;
+          });
+          expect(lines, `«${LABELS.meters[stat]}» in one line at ${width} px`).toBe(1);
+        }
+        for (const key of KEYS) {
+          expect((await careKey(page, key).boundingBox())?.width).toBeGreaterThanOrEqual(48);
+        }
+        expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
+      }
+    });
+  }
+});
+
 test.describe('offline', () => {
   test('E02-REQ-92: without a connection the keys are disabled and send nothing', async ({
     page,
@@ -908,7 +1164,8 @@ test('the loading egg is plain: cream with a band of moss', async ({ page }) => 
   await expect.poll(() => asked).toBe(true);
   await expect(said(page, LABELS.loading)).toBeVisible();
 
-  const drawing = page.locator('svg:has(rect)');
+  // DESIGN.md, «Reglas»: the drawing of a creature is 32×32, and anything else is an icon.
+  const drawing = page.locator('svg[viewBox="0 0 32 32"]');
   await expect(drawing).toHaveCount(1);
   const rects = await rectsOf(drawing);
 

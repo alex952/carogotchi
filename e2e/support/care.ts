@@ -80,6 +80,24 @@ export const paintOf = (control: Locator) =>
     ].join('|');
   });
 
+/** The colours behind a control during `ms` from now, each time that it changes. */
+export const watchBackground = (control: Locator, ms: number) =>
+  control.evaluate(
+    (element, duration) =>
+      new Promise<string[]>((resolve) => {
+        const seen: string[] = [];
+        const start = performance.now();
+        const look = () => {
+          const colour = getComputedStyle(element).backgroundColor;
+          if (seen.at(-1) !== colour) seen.push(colour);
+          if (performance.now() - start < duration) requestAnimationFrame(look);
+          else resolve(seen);
+        };
+        look();
+      }),
+    ms,
+  );
+
 /** The pixels of a shot, as the positions of those with exactly the colour of the token. */
 export async function pixelsOf(page: Page, png: Buffer, token: string): Promise<number[]> {
   const colour = await tokenColour(page, token);
@@ -112,6 +130,17 @@ export const countOf = async (page: Page, target: Locator, token: string) =>
   (await pixelsOf(page, await target.screenshot({ animations: 'disabled' }), token)).length;
 
 /**
+ * How many pixels of that colour a `stat-meter` has: all that is of this meter only, because no
+ * document says which of its elements paints the segments. No icon has `brick` or `forest`.
+ */
+export async function countInMeter(page: Page, stat: Stat, token: string) {
+  const whole = statMeter(page, stat).locator(
+    'xpath=ancestor-or-self::*[count(descendant-or-self::*[@role="meter"]) = 1][last()]',
+  );
+  return countOf(page, whole, token);
+}
+
+/**
  * DESIGN.md, `badge`: 40 px at the top left of the screen of the pet. These are the `ink` pixels of
  * that corner, inside the frame: the shape of the badge, whatever its colours.
  */
@@ -134,16 +163,17 @@ export async function badgeShape(page: Page): Promise<string> {
  * it ends, and when it last moved. Start it before the touch that should move it.
  */
 export async function followDrawing(page: Page, ms = 3000) {
-  const drawing = await scene(page).getByRole('img').elementHandle();
-  if (!drawing) throw new Error('no drawing to follow');
-  const seen = drawing.evaluate(
-    (element, duration) =>
+  await expect(scene(page).getByRole('img')).toHaveCount(1);
+  const seen = page.evaluate(
+    (duration) =>
       new Promise<{ rises: number; movedFor: number }>((resolve) => {
         const tops: [number, number][] = [];
         const start = performance.now();
         const look = () => {
           const at = performance.now() - start;
-          tops.push([at, element.getBoundingClientRect().top]);
+          // Looked up each time: a hop may put a new element in the place of the drawing.
+          const drawing = document.querySelector('.pet-screen [role="img"]');
+          if (drawing) tops.push([at, drawing.getBoundingClientRect().top]);
           if (at < duration) return requestAnimationFrame(look);
           const rest = tops.at(-1)?.[1] ?? 0;
           let rises = 0;
@@ -167,6 +197,61 @@ export async function followDrawing(page: Page, ms = 3000) {
   );
   return () => seen;
 }
+
+/** The list as the server gives it now, to answer it again later or changed. */
+export const readList = (page: Page) =>
+  page.evaluate(async (path) => {
+    const response = await fetch(path, { headers: { 'x-refresh': 'auto' } });
+    return response.json();
+  }, '/api/carogotchis');
+
+/** The keys with the border of a mark, also those that cannot be used, which have no `sun`. */
+export async function thickKeys(page: Page): Promise<KeyName[]> {
+  const found: KeyName[] = [];
+  for (const name of Object.keys(LABELS.keys) as KeyName[]) {
+    const key = careKey(page, name);
+    if (!(await key.count())) continue;
+    const width = await key.evaluate((element) => getComputedStyle(element).borderTopWidth);
+    if (width === '4px') found.push(name);
+  }
+  return found;
+}
+
+/** Whether the drawing of the icon of that key is also on the screen of the pet. */
+export async function hasIconOf(page: Page, key: Locator): Promise<boolean> {
+  const pixels = (svg: Element) =>
+    [...svg.querySelectorAll('rect')]
+      .map((rect) => ['x', 'y', 'width', 'height', 'fill'].map((name) => rect.getAttribute(name)))
+      .join(';');
+  const wanted = await key.locator('svg').evaluate(pixels);
+  const shown = await scene(page).locator('svg').all();
+  const found = await Promise.all(shown.map((svg) => svg.evaluate(pixels).catch(() => '')));
+  return found.includes(wanted);
+}
+
+/** Every key whose label does not fit in one line inside its border. */
+export const labelsOut = (page: Page, keys: readonly KeyName[]) =>
+  Promise.all(
+    keys.map((name) =>
+      careKey(page, name).evaluate((key) => {
+        const words = document.createTreeWalker(key, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        while (words.nextNode())
+          if (words.currentNode.nodeValue?.trim()) range.selectNode(words.currentNode);
+        const [label, box, style] = [
+          range.getBoundingClientRect(),
+          key.getBoundingClientRect(),
+          getComputedStyle(key),
+        ];
+        const fits =
+          range.getClientRects().length === 1 &&
+          label.left >= box.left + Number.parseFloat(style.borderLeftWidth) &&
+          label.right <= box.right - Number.parseFloat(style.borderRightWidth);
+        const size = Number.parseFloat(style.fontSize);
+        return fits && size >= 14 ? [] : [`${key.textContent}, ${size} px`];
+      }),
+    ),
+  ).then((found) => found.flat());
 
 /** Keeps what the live regions have said, in order, from now on. */
 export async function listenToAnnouncements(page: Page) {
