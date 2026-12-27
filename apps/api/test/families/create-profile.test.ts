@@ -43,6 +43,7 @@ import {
   sha256,
   snapshot,
   snapshotExceptPassRenewal,
+  snapshotExceptRenewal,
   update,
 } from '../support/inspect';
 import { devicePassMembers } from '../support/pin-session';
@@ -466,14 +467,15 @@ describe('a full Family (E01-REQ-51, E01-REQ-131)', () => {
     await fillFamily(world.familyA.id, MAX_ACTIVE_MEMBERS - 1);
 
     expect((await createProfile(phone)).status).toBe(201);
-    const before = await snapshotExceptPassRenewal();
+    // The phone holds the session of the twelfth now, which step 7 renews with the pass.
+    const before = await snapshotExceptRenewal();
     await expectCode(
       await createProfile(phone, { ...NEW_PROFILE, displayName: 'Fidel' }),
       409,
       'family_full',
     );
 
-    expect(await snapshotExceptPassRenewal()).toEqual(before);
+    expect(await snapshotExceptRenewal()).toEqual(before);
     expect(await activeIn(world.familyA.id)).toHaveLength(MAX_ACTIVE_MEMBERS);
   });
 

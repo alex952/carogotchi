@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../support/app';
 import { Browser, newBrowser, setCookies } from '../support/browser';
 import { TEST_NOW } from '../support/clock';
+import { captureConsole } from '../support/console';
 import { resetDatabase } from '../support/database';
 import {
   changePin,
@@ -22,7 +23,10 @@ import { seedSession } from '../support/seed';
 import { hookedStore } from '../support/store-hooks';
 import { expectOk, login, OTHER_PIN, PIN, THIRD_PIN, withPass } from '../support/world';
 
-beforeEach(resetDatabase);
+beforeEach(async () => {
+  vi.restoreAllMocks();
+  await resetDatabase();
+});
 
 const WRONG = OTHER_PIN;
 
@@ -72,6 +76,23 @@ describe('POST /api/me/pin/verify', () => {
     await expectCode(await phone.get('/api/test/admin'), 403, 'pin_required');
   });
 
+  it('E01-REQ-60: a PIN that changes elsewhere while it is being checked opens nothing', async () => {
+    const { world, member, phone } = await signedInAs('kid', 'stale');
+    const tablet = new Browser(phone.app);
+    await signInAs(tablet, member, world.codeA.id);
+    const { store, guardedBatches } = hookedStore({
+      before: () => changePin(tablet, PIN, THIRD_PIN),
+    });
+    const slow = newBrowser({ store });
+    for (const [name, value] of phone.jar) slow.jar.set(name, value);
+
+    // The other device closed this session with its change.
+    await expectCode(await verifyPin(slow, PIN), 401, 'unauthenticated');
+
+    expect(guardedBatches()).toBeGreaterThan(0);
+    await expectStoredPin(member.id, THIRD_PIN);
+  });
+
   it.each([
     ['three digits', '407'],
     ['letters', '40a1'],
@@ -107,6 +128,27 @@ describe('five failures inside a session (E01-REQ-60)', () => {
       await expectStoredPin(member.id, PIN);
       expect((await login(phone, world.kid.id, PIN)).status).toBe(200);
       await expectEvents();
+    },
+  );
+
+  it.each(WRONG_ATTEMPTS)(
+    'E01-REQ-60: a wrong PIN in %s changes nothing but the count, and opens no time to administer',
+    async (_action, attempt) => {
+      const { phone, session } = await signedInAs('admin', 'stale');
+      const before = await snapshotExceptRenewal();
+
+      await expectCode(await attempt(phone), 401, 'pin_incorrect');
+
+      const [counted] = before.sessions ?? [];
+      expect(await snapshotExceptRenewal()).toEqual({
+        ...before,
+        sessions: [{ ...counted, id: session.id, pin_failed_count: 1 }],
+      });
+      await expectCode(
+        await phone.post('/api/families', { name: 'Olivo Tres' }),
+        403,
+        'pin_required',
+      );
     },
   );
 
@@ -295,5 +337,21 @@ describe('POST /api/me/pin/change', () => {
     expect(response.status).toBe(401);
     await expectStoredPin(member.id, OTHER_PIN);
     expect(await rows('sessions')).toHaveLength(1);
+  });
+});
+
+describe('what the console receives (AD-16)', () => {
+  it('E01-REQ-59, E01-REQ-60: no PIN and no name, whatever the answer', async () => {
+    const output = captureConsole();
+    const { phone } = await signedInAs('kid');
+
+    expect((await verifyPin(phone, PIN)).status).toBe(200);
+    await expectCode(await changePin(phone, PIN, '1234'), 422, 'pin_too_weak');
+    expect((await changePin(phone, PIN, THIRD_PIN)).status).toBe(200);
+    for (let i = 0; i < 5; i += 1) await verifyPin(phone, WRONG);
+
+    for (const secret of [PIN, THIRD_PIN, WRONG, '1234', 'Bruno']) {
+      expect(output.text()).not.toMatch(new RegExp(`(?<![0-9a-f-])${secret}(?![0-9a-f-])`));
+    }
   });
 });

@@ -2,7 +2,7 @@
 title: "Cada Familia entra desde su móvil"
 ticket: "2"
 status: blocked
-blocked_reason: "slice A implemented, awaiting convergence; slice B not built"
+blocked_reason: "slice A converged; slice B not built"
 interactive: false
 review: "none"
 baseline_revision: "586bb1276b18be245f30d8f3bb6d2b4da53e0abd"
@@ -12,34 +12,52 @@ baseline_revision: "586bb1276b18be245f30d8f3bb6d2b4da53e0abd"
 
 Step 3b is built in two slices. This file covers **slice A, entry and «Yo»** (17 requirements). Slice B, administration (E01-REQ-15, 37, 42 to 46, 53, 101, 102, 103, 133, 146 and 168), is not built: its eight routes still answer `internal` to whoever the policy allows, and Clan (administración) is a placeholder with its title and «Atrás».
 
-Contracts commit: `ca1a046`. Implementation of slice A: the commit that adds this file. The acceptance tests of slice A are written in another worktree and have not met this code.
+The two tracks of slice A have converged. No independent review has read slice A yet.
 
-## Gates, 2026-12-27
+Contracts commit: `ca1a046`. Implementation of slice A: `b004f16`. Its acceptance tests: `2ea1cb9`. Merge: `c62c5d0`. The fixes of the convergence are the commit after it.
 
-| Gate | Result |
+## Convergence
+
+The merge had no conflicts. «First run» is the merge as it came, before any change.
+
+| Gate | First run | Final run, 2026-12-27 |
+|---|---|---|
+| `pnpm lint` | exit 0 | exit 0 |
+| `pnpm typecheck` | exit 0 | exit 0 |
+| `pnpm test`, `packages/contracts` | 133/133 | 133/133 |
+| `pnpm test`, `apps/api` | 1428/1429 | 1435/1435 |
+| `pnpm e2e` | 288/318 | 326/326, twice |
+| `pnpm e2e:preview` | 288/318 | 326/326, twice |
+
+The first browser runs started from an empty local D1. Each final one ran twice: from an empty D1, and again without emptying it.
+
+No defect of the implementation was found, and its code did not change. The 30 browser failures are the same 15 tests, on mobile and desktop, in both gates. The tests that were wrong:
+
+| Test | What it misread | Fix |
+|---|---|---|
+| `create-profile.test`, «the twelfth active Member joins and the thirteenth gets family_full» | It required the same `version` in `sessions`. The phone already holds the session of the twelfth, and every authorised request renews it (step 7 of «Orden de una petición», AD-25) | `snapshotExceptRenewal`, which leaves out that column and no other |
+| `families.spec`, 14 tests that look for a message | They looked for a text without its icon. `DESIGN.md`: «cada estado, rareza y aviso lleva además icono o forma» | `notice` in `e2e/support/families.ts`: the whole text, after the icon |
+| `families.spec`, «state of the chosen avatar is told by more than colour» | Its helper did not look at what is shown or hidden inside the label, where the «✓» of the chosen one is | `shapeOf` reads everything in the label, and `display` |
+
+Two tests are stricter than they came: after the fifth wrong PIN of «Cambiar PIN» only «Yo» is accepted (rulings, «Corrections after slice A»), and the tests at 320 px measure the sideways scroll at 320 px and not at 360.
+
+**Mutations.** 56 changes to the rules of the API, one at a time, against the acceptance tests alone. 50 were caught at first. The other 6 showed gaps, and the tests below catch all 6. Six changes to the web are caught too.
+
+| Property without an acceptance test | Test added in |
 |---|---|
-| `pnpm lint` | exit 0 |
-| `pnpm typecheck` | exit 0 |
-| `pnpm test` | `packages/contracts` 133/133; `apps/api` 1226/1227, one expected failure |
-| `pnpm e2e` | 242/248, six expected failures (three tests, on mobile and desktop) |
-| `pnpm e2e:preview` | 242/248, the same six |
+| A wrong PIN inside a session changes only its count, and opens no time to administer | `pin-in-session.test` |
+| A PIN that changes elsewhere while `me.verifyPin` checks it opens nothing | `pin-in-session.test` |
+| `me.updateProfile` changes the avatar of nobody else | `update-profile.test` |
+| A name and an avatar saved at once from two devices are both kept | `update-profile.test` |
+| No name and no PIN in the logs of the three routes of «Yo» | `update-profile.test`, `pin-in-session.test` |
 
-Each browser suite started from an empty local D1.
+Browser tests added for rulings that had none: `family_full` on the retry of a lost request, the first avatar chosen and the eight names, the return to «Yo» from an expired session in «Cambiar PIN», and the tab that comes back into view when another one has changed the profile.
 
-## Existing tests that fail, and why each is expected
-
-| Test | Reason |
-|---|---|
-| `apps/api/test/entry/all-routes.test.ts`, «POST /api/device-pass/release without a session changes nothing» | It expects the 500 of the contracts commit. The route now answers 200, as `contract.yaml` says |
-| `e2e/specs/entry.spec.ts:236`, «enters, chooses a PIN, leaves and enters again» | It looks for «Salir» on Casa. It moved to «Yo» |
-| `e2e/specs/entry-notices.spec.ts:389`, «absent when the session that expired is of another profile» | Same |
-| `e2e/specs/entry-notices.spec.ts:927`, «Casa» without connection | Same: the only button of Casa is now «Yo» |
-
-A copy of both specs outside the repository, which only goes through «Yo», passes on mobile and desktop: nothing else in them is broken.
+Left as it came, because no document decides it: a name that is not valid can be refused at «Seguir» or after the PIN. The web does it at «Seguir». The loser of two changes of PIN at once gets any 401: the table of races does not have that one.
 
 ## Verification & AC Proof
 
-`new-profile` and `own-profile` are the unit tests beside the code in `apps/api/src/features/clan/`. «Walk» is a scripted run in Chromium at 360×740 against the dev server.
+`new-profile` and `own-profile` are the unit tests beside the code in `apps/api/src/features/clan/`. Every row is also covered by the acceptance tests of `apps/api/test/families/` and `e2e/specs/families.spec.ts`, which cite the id. «Walk» is a scripted run in Chromium at 360×740 against the dev server.
 
 | ID | Implementation | Evidence | Result |
 |---|---|---|---|
@@ -69,7 +87,7 @@ Also checked by hand in a browser: 320 px with text at 200 % without sideways sc
 ## Rulings
 
 - Ruling: after an expired session or a fifth wrong PIN in «Cambiar PIN», the person returns to «Yo» and not to the pad – that pad has the same title as the login, so a second one right after it reads as a failure – cheap to change (`RETURNS` in `entry.tsx`).
-- Ruling: the fifth wrong PIN of «Cambiar PIN» leads to the PIN of the same profile – `EXPERIENCE.md`, «Sesión caducada», wins over the rulings file, whose «Elegir perfil» is for the PIN of administration – slice B has to settle that difference.
+- Ruling: the fifth wrong PIN of «Cambiar PIN» leads to the PIN of the same profile – `EXPERIENCE.md`, «Sesión caducada», wins over the rulings file, whose «Elegir perfil» is for the PIN of administration – accepted in «Corrections after slice A»: «Elegir perfil» is only for the PIN of administration.
 - Ruling: `family_full` on a retry of a lost request also says «Puede que ya estés. Busca tu nombre.» – `contract.yaml` says that the first request may have taken the last place – one condition in `refusalOf`.
 - Ruling: «Soy nuevo» opens with the first avatar chosen – there is no text for a missing one.
 - Ruling: when a tab comes back into view and the session is of another profile, it shows that profile – otherwise «Guardar» would rename somebody else.
@@ -84,4 +102,10 @@ Also checked by hand in a browser: 320 px with text at 200 % without sideways sc
 
 ## Human steps
 
-1. After the push, start the Clan on `preview` again and try «Soy nuevo», «Yo» and «Otra familia» with two phones and a shared device.
+For slice A, after the push and the deploy to `preview`, which empties its database:
+
+1. Start the Clan on `preview` again.
+2. With two phones, one of them on Safari: enter with the Family code, create a profile with «Soy nuevo» on each, and see both in «Elegir perfil».
+3. On one of them, in «Yo»: change the name, the avatar and the PIN; turn on «Menos movimiento», reload and check that the egg of the loading screen is still.
+4. On a shared device: enter with two profiles, touch «Otra familia», write the code again, enter, and check that 30 minutes without use ask for the PIN.
+5. With a screen reader: the avatars, «Menos movimiento», the dialog of «Otra familia» and the messages.

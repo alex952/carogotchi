@@ -1,7 +1,8 @@
 /** Name and avatar in «Yo»: `POST /api/me/profile` (E01-REQ-49, 50 and 58). */
 import { meSchema, profilesResponseSchema } from '@caromagotchi/contracts/auth';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Browser, newBrowser, setCookies } from '../support/browser';
+import { captureConsole } from '../support/console';
 import { resetDatabase } from '../support/database';
 import {
   expectCode,
@@ -17,7 +18,10 @@ import { seedMember } from '../support/seed';
 import { hookedStore } from '../support/store-hooks';
 import { AN_UNKNOWN_ID, expectOk } from '../support/world';
 
-beforeEach(resetDatabase);
+beforeEach(async () => {
+  vi.restoreAllMocks();
+  await resetDatabase();
+});
 
 describe('changing my name or avatar', () => {
   it.each([
@@ -58,7 +62,10 @@ describe('changing my name or avatar', () => {
     const others = (await rows('members')).filter((m) => m.id !== member.id);
     const before = await rowById('sessions', session.id);
 
-    const response = await updateProfile(phone, { displayName: 'Brunete' });
+    const response = await updateProfile(phone, {
+      displayName: 'Brunete',
+      avatarId: 'avatar-6',
+    });
 
     expect(response.status).toBe(200);
     expect(setCookies(response)).toEqual([]);
@@ -69,6 +76,16 @@ describe('changing my name or avatar', () => {
       pin_verified_at: before?.pin_verified_at,
     });
     await expectEvents();
+  });
+
+  it('E01-REQ-58: no name reaches the console, when it is saved or refused', async () => {
+    const output = captureConsole();
+    const { phone } = await signedInAs('kid');
+
+    expect((await updateProfile(phone, { displayName: 'Zafiro' })).status).toBe(200);
+    await expectCode(await updateProfile(phone, { displayName: 'Alba' }), 409, 'name_taken');
+
+    for (const name of ['Zafiro', 'Bruno', 'Alba']) expect(output.text()).not.toContain(name);
   });
 
   it.each(['kid', 'tutor', 'admin'] as const)(
@@ -156,6 +173,23 @@ describe('changing my name or avatar', () => {
 
     expect(answers.map((a) => a.status).sort()).toEqual([200, 409]);
     expect((await rows('members')).filter((m) => m.display_name === 'Gala')).toHaveLength(1);
+  });
+
+  it('E01-REQ-58: a name saved while another device saves the avatar does not undo it', async () => {
+    const { phone: first, member } = await signedInAs('kid');
+    const { store } = hookedStore({
+      before: () => updateProfile(first, { avatarId: 'avatar-7' }),
+    });
+    const phone = newBrowser({ store });
+    for (const [name, value] of first.jar) phone.jar.set(name, value);
+
+    const me = await rawMe(await updateProfile(phone, { displayName: 'Gala' }));
+
+    expect(me).toMatchObject({ displayName: 'Gala', avatarId: 'avatar-7' });
+    expect(await rowById('members', member.id)).toMatchObject({
+      display_name: 'Gala',
+      avatar_id: 'avatar-7',
+    });
   });
 
   it('E01-REQ-58: a Member retired while saving changes nothing', async () => {

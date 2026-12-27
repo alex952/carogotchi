@@ -47,6 +47,7 @@ import {
   join,
   meButton,
   nameField,
+  notice,
   openMe,
   pickAvatar,
   reachNewProfile,
@@ -54,6 +55,7 @@ import {
   scrollDown,
   scrollTop,
   shapeOf,
+  sidewaysScroll,
   whoAmI,
   writeNewProfile,
 } from '../support/families';
@@ -61,7 +63,6 @@ import { LABELS } from '../support/labels';
 import {
   comeBackToTheApp,
   expectInSight,
-  expectNoSidewaysScroll,
   expectPadDisabled,
   expectPadEnabled,
   NOBODY_YET,
@@ -99,6 +100,15 @@ function posts(page: Page, path: string) {
   });
   return sent;
 }
+
+/** The server creates the profile; the page learns nothing, not even the cookie. */
+const loseCreation = (page: Page) =>
+  page.route(`**${PROFILES}`, async (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    await route.fetch();
+    await page.context().clearCookies({ name: '__Host-session' });
+    await route.abort();
+  });
 
 const sessionCookie = async (page: Page) =>
   (await page.context().cookies()).find((c) => c.name === '__Host-session');
@@ -157,7 +167,7 @@ test.describe('«Soy nuevo»', () => {
     for (const name of ['', 'Ana_B', 'Ana 🐣']) {
       await writeNewProfile(page, name);
       // No document says whether the name is refused at «Seguir» or after the PIN.
-      const message = page.getByText(LABELS.invalidName, { exact: true });
+      const message = notice(page, LABELS.invalidName);
       await expect(message.or(headingOne(page, LABELS.chooseNewPin))).toBeVisible();
       if (!(await message.isVisible())) await chooseTwice(page, PIN);
       await expect(message, `the name «${name}»`).toBeVisible();
@@ -180,7 +190,7 @@ test.describe('«Soy nuevo»', () => {
     await writeNewProfile(page, 'elsa');
     await chooseTwice(page, PIN);
 
-    await expect(page.getByText(LABELS.nameTaken, { exact: true })).toBeVisible();
+    await expect(notice(page, LABELS.nameTaken)).toBeVisible();
     await expect(page.getByText(LABELS.maybeJoined)).toHaveCount(0);
     await expect(home(page)).toHaveCount(0);
     expect(watch.errors).toEqual([]);
@@ -196,7 +206,7 @@ test.describe('«Soy nuevo»', () => {
     await writeNewProfile(page, 'Dora');
     await chooseTwice(page, PIN);
 
-    await expect(page.getByText(LABELS.familyFull, { exact: true })).toBeVisible();
+    await expect(notice(page, LABELS.familyFull)).toBeVisible();
     await expect(home(page)).toHaveCount(0);
     expect(watch.errors).toEqual([]);
   });
@@ -245,13 +255,7 @@ test.describe('«Soy nuevo»', () => {
   }) => {
     await reachNewProfile(page);
     await writeNewProfile(page, 'Dora');
-    await page.route(`**${PROFILES}`, async (route) => {
-      if (route.request().method() !== 'POST') return route.continue();
-      await route.fetch();
-      // The server created the profile; the page learns nothing, not even the cookie.
-      await page.context().clearCookies({ name: '__Host-session' });
-      await route.abort();
-    });
+    await loseCreation(page);
     await chooseTwice(page, PIN);
     await expect(page.getByText(LABELS.actionFailed)).toBeVisible();
 
@@ -259,10 +263,43 @@ test.describe('«Soy nuevo»', () => {
     await retryButton(page).click();
 
     await expect(page.getByText(LABELS.maybeJoined)).toBeVisible();
-    await expect(page.getByText(LABELS.nameTaken, { exact: true })).toHaveCount(0);
+    await expect(notice(page, LABELS.nameTaken)).toHaveCount(0);
     await button(page, LABELS.chooseProfile).click();
     await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
     await enter(page, 'Dora', PIN);
+  });
+
+  test('E01-REQ-51: a Family that the lost request filled also says «Puede que ya estés» on the retry', async ({
+    page,
+  }) => {
+    addMembers(FAMILY.name, TWELVE.slice(1), PIN);
+    await reachNewProfile(page);
+    await writeNewProfile(page, 'Dora');
+    await loseCreation(page);
+    await chooseTwice(page, PIN);
+    await expect(page.getByText(LABELS.actionFailed)).toBeVisible();
+
+    await page.unroute(`**${PROFILES}`);
+    const answered = page.waitForResponse(`**${PROFILES}`);
+    await retryButton(page).click();
+
+    expect((await (await answered).json()).error.code).toBe('family_full');
+    await expect(page.getByText(LABELS.maybeJoined)).toBeVisible();
+    await expect(notice(page, LABELS.familyFull)).toHaveCount(0);
+    await button(page, LABELS.chooseProfile).click();
+    await enter(page, 'Dora', PIN);
+  });
+
+  test('E01-REQ-47: opens with the first of eight avatars, each with its name', async ({
+    page,
+  }) => {
+    await reachNewProfile(page);
+    const options = avatarOptions(page, LABELS.chooseAvatar);
+
+    for (let index = 0; index < 8; index += 1) {
+      await expect(options.nth(index)).toHaveAccessibleName(LABELS.avatar(index + 1));
+      expect(await isChosen(options.nth(index)), `avatar ${index + 1}`).toBe(index === 0);
+    }
   });
 
   test('E01-REQ-159, E01-REQ-160: offline on the new screens, with the pad disabled', async ({
@@ -406,7 +443,7 @@ test.describe('«Yo»', () => {
     await pickAvatar(page, LABELS.myAvatar, other);
     await button(page, LABELS.save).click();
 
-    await expect(page.getByText(LABELS.saved, { exact: true })).toBeVisible();
+    await expect(notice(page, LABELS.saved)).toBeVisible();
     const after = await whoAmI(page);
     expect(after.displayName).toBe('Dorotea');
     expect(after.avatarId).not.toBe(before.avatarId);
@@ -432,13 +469,13 @@ test.describe('«Yo»', () => {
 
     await nameField(page).fill('ELSA');
     await button(page, LABELS.save).click();
-    await expect(page.getByText(LABELS.nameTaken, { exact: true })).toBeVisible();
+    await expect(notice(page, LABELS.nameTaken)).toBeVisible();
 
     await nameField(page).fill('Ana_B');
     await button(page, LABELS.save).click();
-    await expect(page.getByText(LABELS.invalidName, { exact: true })).toBeVisible();
+    await expect(notice(page, LABELS.invalidName)).toBeVisible();
 
-    await expect(page.getByText(LABELS.saved, { exact: true })).toHaveCount(0);
+    await expect(notice(page, LABELS.saved)).toHaveCount(0);
     expect(await whoAmI(page)).toMatchObject({ displayName: 'Dora' });
     expect(watch.errors).toEqual([]);
   });
@@ -456,7 +493,7 @@ test.describe('«Yo»', () => {
     await expectFocusSomewhere(page);
     watch.expect(`401 ${VERIFY}`);
     await typePin(page, WRONG_PIN);
-    await expect(page.getByText(LABELS.wrongPin, { exact: true })).toBeVisible();
+    await expect(notice(page, LABELS.wrongPin)).toBeVisible();
     await expect(page.getByText(/Te queda(n)? \d intento/)).toHaveCount(0);
     await expect(headingOne(page, LABELS.writePin)).toBeVisible();
 
@@ -470,7 +507,7 @@ test.describe('«Yo»', () => {
     expect(sent).toEqual([]);
 
     await chooseTwice(page, NEW_PIN);
-    await expect(page.getByText(LABELS.pinChanged, { exact: true })).toBeVisible();
+    await expect(notice(page, LABELS.pinChanged)).toBeVisible();
     await expect(headingOne(page, LABELS.me)).toBeVisible();
     expect(sent.map((body) => JSON.parse(body))).toEqual([{ currentPin: PIN, newPin: NEW_PIN }]);
     expect(watch.errors).toEqual([]);
@@ -513,7 +550,8 @@ test.describe('«Yo»', () => {
     await page.waitForTimeout(500);
     await expect(page.getByText(LABELS.expiredSession)).toHaveCount(0);
     await typePin(page, PIN);
-    await expect(home(page).or(headingOne(page, LABELS.me))).toBeVisible();
+    // «Corrections after slice A» of the rulings: to «Yo», not to the pad of «Cambiar PIN».
+    await expect(headingOne(page, LABELS.me)).toBeVisible();
     expect(await whoAmI(page)).toMatchObject({ displayName: 'Dora' });
   });
 
@@ -532,6 +570,43 @@ test.describe('«Yo»', () => {
     await typePin(page, PIN);
 
     await expect(headingOne(page, LABELS.me)).toBeVisible();
+  });
+
+  test('E01-REQ-36, E01-REQ-59: a session that expires on «Cambiar PIN» returns to «Yo», not to its pad', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await reachPinPad(page, credentials);
+    await typePin(page, credentials.temporaryPin);
+    await chooseTwice(page, PIN);
+    await openMe(page);
+    await button(page, LABELS.changePin).click();
+    await expect(eraseKey(page)).toBeVisible();
+    expireClanAdminSessions();
+
+    await comeBackToTheApp(page);
+    await expect(page.getByText(LABELS.expiredSession)).toBeVisible();
+    await typePin(page, PIN);
+
+    await expect(headingOne(page, LABELS.me)).toBeVisible();
+  });
+
+  test('E01-REQ-56, E01-REQ-58: a tab that comes back into view shows the profile that another tab entered with', async ({
+    page,
+  }) => {
+    await onMe(page);
+    const other = await page.context().newPage();
+    await other.goto('/');
+    await signOut(other);
+    await join(other, 'Elsa', NEW_PIN);
+    await expect(nameField(page), 'the first tab still shows the other person').toHaveValue('Dora');
+
+    await comeBackToTheApp(page);
+
+    await expect(page.getByText('Elsa', { exact: true })).toBeVisible();
+    await expect(home(page)).toBeVisible();
+    await openMe(page);
+    await expect(nameField(page)).toHaveValue('Elsa');
   });
 
   test('E01-REQ-57: «Salir» closes the session and goes to «Elegir perfil»', async ({ page }) => {
@@ -652,11 +727,11 @@ for (const width of [320, 360]) {
     async function expectOpened(page: Page, name: string) {
       await expect(headingOne(page, name)).toBeInViewport();
       await expect.poll(() => scrollTop(page)).toBe(0);
-      await expectNoSidewaysScroll(page);
+      expect(await sidewaysScroll(page), 'horizontal scroll at this width').toBeLessThanOrEqual(0);
     }
 
     async function expectMessage(page: Page, text: string) {
-      await expectInSight(page.getByText(text, { exact: true }));
+      await expectInSight(notice(page, text));
     }
 
     test('E01-REQ-47, 49, 50: «Soy nuevo» opens at its top and its messages are in view', async ({
@@ -669,7 +744,7 @@ for (const width of [320, 360]) {
       await expectOpened(page, LABELS.newProfileTitle);
 
       await writeNewProfile(page, 'Ana_B');
-      const invalid = page.getByText(LABELS.invalidName, { exact: true });
+      const invalid = notice(page, LABELS.invalidName);
       await expect(invalid.or(headingOne(page, LABELS.chooseNewPin))).toBeVisible();
       if (!(await invalid.isVisible())) await chooseTwice(page, PIN);
       await expectMessage(page, LABELS.invalidName);
@@ -700,12 +775,7 @@ for (const width of [320, 360]) {
     test('E01-REQ-50: the lost-answer message is in view', async ({ page }) => {
       await reachNewProfile(page);
       await writeNewProfile(page, 'Dora');
-      await page.route(`**${PROFILES}`, async (route) => {
-        if (route.request().method() !== 'POST') return route.continue();
-        await route.fetch();
-        await page.context().clearCookies({ name: '__Host-session' });
-        await route.abort();
-      });
+      await loseCreation(page);
       await chooseTwice(page, PIN);
       await expect(page.getByText(LABELS.actionFailed)).toBeVisible();
       await page.unroute(`**${PROFILES}`);
