@@ -63,7 +63,7 @@ title = "Visitar y ayudar"
 description = "Cada Miembro visita Carogotchis de su Familia o de otra, los ayuda, les envía Regalos y deja Emotes."
 covers = ["CAP-5"]
 okrs = ["OKR-3"]
-after = [{ epic = 4, needs = "Objetos de E04 y, a través de ella, el cuidado de E02" }]
+after = [{ epic = 4, needs = "Objetos de E04 y, a través de ella, el cuidado de E02" }, { epic = 2, needs = "vista, visibilidad y lotes de retirada de E02 (historia 2.5)" }]
 
 [[epic]]
 id = 7
@@ -107,4 +107,4 @@ title = "Juntos en directo"
 description = "Los Miembros ven quién está conectado y comparten Citas en directo."
 covers = ["CAP-9"]
 okrs = ["OKR-3"]
-after = [{ epic = 7, needs = "Citas de E07 y estado compartido (INV-10)" }]
+after = [{ epic = 7, needs = "Citas de E07 y estado compartido (INV-10)" }, { epic = 8, needs = "escena de Cita reproducida de E08 (historia 8.2)" }]
