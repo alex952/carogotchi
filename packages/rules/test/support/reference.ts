@@ -76,7 +76,7 @@ function oneMinute(
   if (state.stage === 'baby' && state.wellbeing === 'well') state.growthMinutes += 1;
 }
 
-export const wholeMinutes = (state: CareState, now: number): number =>
+const wholeMinutes = (state: CareState, now: number): number =>
   Math.max(0, Math.floor((now - state.lastUpdatedAt) / MINUTE));
 
 export function referenceAdvance(
