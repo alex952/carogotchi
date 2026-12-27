@@ -22,6 +22,7 @@ import {
   makeFamilyAdmin,
   makePinStale,
   removeFamily,
+  removeProfiles,
   retireProfile,
 } from '../support/database';
 import {
@@ -69,6 +70,8 @@ const OTHER_TUTOR = 'Gael';
 const KID = 'Pia';
 const SECOND_KID = 'Hugo';
 const RENAMED = 'Piluca';
+/** Of the clan admin's own Family. */
+const RELATIVE = 'Nerea';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -76,7 +79,10 @@ test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as stri
 let credentials: Credentials;
 let clanName: string;
 
-const cleanUp = () => removeFamily(FAMILY.name);
+const cleanUp = () => {
+  removeFamily(FAMILY.name);
+  removeProfiles([RELATIVE]);
+};
 
 test.beforeEach(async ({ request, baseURL }) => {
   cleanUp();
@@ -146,6 +152,14 @@ async function askRetire(page: Page, name: string) {
 async function retire(page: Page, name: string) {
   await askRetire(page, name);
   await dialogButton(page, LABELS.retire).click();
+}
+
+/** The question about the code, a dialog with «Ahora no» focused. */
+async function expectCodeQuestion(page: Page) {
+  await expect(dialog(page)).toContainText(LABELS.changeCodeQuestion);
+  await expect(dialog(page).getByRole('button')).toHaveCount(2);
+  await expect(dialogButton(page, LABELS.annulAndIssue)).toBeVisible();
+  await expect(dialogButton(page, LABELS.notNow)).toBeFocused();
 }
 
 async function askReactivate(page: Page, name: string) {
@@ -259,10 +273,9 @@ test.describe('a family admin retires', () => {
 
     await dialogButton(page, LABELS.retire).click();
 
-    // No document says which of the two a family admin reads here.
-    await expect(
-      notice(page, LABELS.done).or(page.getByText(LABELS.tellClanAdmin)).first(),
-    ).toBeVisible();
+    // As if this tap had retired them: somebody still has to tell the clan admin.
+    await expect(page.getByText(LABELS.tellClanAdmin)).toBeVisible();
+    await expect(notice(page, LABELS.done)).toHaveCount(0);
     await expectGone(page);
     await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
   });
@@ -294,11 +307,11 @@ test.describe('the clan admin retires', () => {
     tag: '@ci',
   }, async ({ page, browser, baseURL }) => {
     await retireKid(page);
-    await expect(page.getByText(LABELS.changeCodeQuestion)).toBeVisible();
-    await expect(button(page, LABELS.notNow)).toBeVisible();
+    await expectCodeQuestion(page);
+    await expect(dialog(page)).not.toContainText(LABELS.ownCodeReplacedWarning);
     await expect(page.getByText(LABELS.tellClanAdmin)).toHaveCount(0);
 
-    await button(page, LABELS.annulAndIssue).click();
+    await dialogButton(page, LABELS.annulAndIssue).click();
 
     const code = await shownCode(page);
     expect(codes()).toMatchObject({ active: 1, annulled: 1 });
@@ -322,14 +335,51 @@ test.describe('the clan admin retires', () => {
 
   test('E01-REQ-70: «Ahora no» keeps the code', async ({ page }) => {
     await retireKid(page);
-    await expect(page.getByText(LABELS.changeCodeQuestion)).toBeVisible();
+    await expectCodeQuestion(page);
+    await expect(notice(page, LABELS.done)).toBeVisible();
 
-    await button(page, LABELS.notNow).click();
+    await dialogButton(page, LABELS.notNow).click();
 
-    await expect(page.getByText(LABELS.changeCodeQuestion)).toHaveCount(0);
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(notice(page, LABELS.done)).toBeVisible();
     await seeMembers(page, FAMILY.name);
     await expectGone(page);
     expect(codes()).toMatchObject({ active: 1, annulled: 0 });
+  });
+
+  test('E01-REQ-70: in their own Family, warns that the new code will be needed', async ({
+    page,
+  }) => {
+    const own = String(
+      localRow(
+        'SELECT families.name FROM families JOIN members ON members.family_id = families.id ' +
+          "WHERE members.role = 'clan_admin'",
+      )?.name,
+    );
+    addMembers(own, [RELATIVE], PIN);
+    await atClan(page);
+    await unfoldMembers(page, own);
+
+    await retire(page, RELATIVE);
+
+    await expectCodeQuestion(page);
+    await expect(dialog(page)).toContainText(LABELS.ownCodeReplacedWarning);
+  });
+
+  test('E01-REQ-109, E01-REQ-70: somebody already retired is asked about all the same', async ({
+    page,
+  }) => {
+    await atClan(page);
+    await unfoldMembers(page, FAMILY.name);
+    await askRetire(page, KID);
+    retireProfile(KID);
+
+    await dialogButton(page, LABELS.retire).click();
+
+    await expectCodeQuestion(page);
+    await dialogButton(page, LABELS.notNow).click();
+    await expect(notice(page, LABELS.done)).toBeVisible();
+    await expectGone(page);
   });
 
   test('E01-REQ-70: a Family without an active code is not asked about it', async ({ page }) => {
@@ -339,6 +389,7 @@ test.describe('the clan admin retires', () => {
 
     await retire(page, KID);
 
+    await expect(notice(page, LABELS.done)).toBeVisible();
     await expectGone(page);
     await expect(page.getByText(LABELS.changeCodeQuestion)).toHaveCount(0);
     await expect(button(page, LABELS.annulAndIssue)).toHaveCount(0);
@@ -349,7 +400,7 @@ test.describe('the clan admin retires', () => {
     await retireKid(page);
     await page.route('**/api/families/*/code/issue', (route) => route.abort());
 
-    await button(page, LABELS.annulAndIssue).click();
+    await dialogButton(page, LABELS.annulAndIssue).click();
 
     await expect(page.getByText(LABELS.actionFailed)).toBeVisible();
     const family = await findFamily(page, FAMILY.name);
@@ -370,11 +421,12 @@ test.describe('«Miembros retirados»', () => {
     const item = retiredItem(page, KID);
     await expect(item).toContainText(FAMILY.name);
     await expect(item).toContainText(LABELS.roles.member);
-    await expect(item).toContainText(/(?<!\d)3 dic/);
+    // The day and the month, without the year.
+    await expect(item.getByText('3 dic', { exact: true })).toBeVisible();
     await expect(item.getByText(LABELS.codeUnchanged)).toBeVisible();
     // Its only action.
     await expect(item.getByRole('button')).toHaveCount(1);
-    await expect(retiredItem(page, SECOND_KID)).toContainText(/(?<!\d)1 dic/);
+    await expect(retiredItem(page, SECOND_KID).getByText('1 dic', { exact: true })).toBeVisible();
     const newer = await retiredItem(page, KID).boundingBox();
     const older = await retiredItem(page, SECOND_KID).boundingBox();
     expect(newer?.y).toBeLessThan(older?.y as number);
@@ -407,6 +459,37 @@ test.describe('«Miembros retirados»', () => {
     await expect(page.getByText(KID, { exact: true })).toHaveCount(0);
     await typePin(page, PIN);
     await expect(retiredItem(page, KID)).toBeVisible();
+  });
+
+  test('E01-REQ-102, E01-REQ-113: leaving that PIN screen folds the list again', async ({
+    page,
+  }) => {
+    retireProfile(KID);
+    await atClan(page);
+    makeClanAdminPinStale();
+    await retiredToggle(page).click();
+    await expect(headingOne(page, LABELS.writePinToGoOn)).toBeVisible();
+
+    await backButton(page).click();
+
+    await expect(headingOne(page, clanName)).toBeVisible();
+    await expect(retiredToggle(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByText(KID, { exact: true })).toHaveCount(0);
+  });
+
+  test('E01-REQ-113: with nobody retired it says nothing', async ({ page }) => {
+    await atClan(page);
+    // The Families have arrived.
+    await findFamily(page, FAMILY.name);
+    const folded = await page.getByRole('main').innerText();
+    // Other specs may leave somebody retired in this database.
+    await page.route('**/api/members/retired', (route) => route.fulfill({ json: { members: [] } }));
+    const answered = page.waitForResponse('**/api/members/retired');
+
+    await openRetired(page);
+    await answered;
+
+    await expect.poll(() => page.getByRole('main').innerText()).toBe(folded);
   });
 });
 
@@ -502,6 +585,8 @@ test.describe('reactivating', () => {
     retireProfile(KID);
     addMembers(FAMILY.name, [KID], PIN);
     await atRetired(page);
+    await expect(retiredItem(page, KID)).toBeVisible();
+    await expect(memberName(retiredItem(page, KID))).toHaveCount(0);
 
     await reactivate(page, KID);
 
@@ -510,10 +595,10 @@ test.describe('reactivating', () => {
     const item = retiredItem(page, KID);
     await memberName(item).fill(RENAMED);
     await button(item, LABELS.reactivate).click();
-    // It may ask again before it sends the new name.
-    const shown = page.getByText(LABELS.codeSeenOnce);
-    await expect(dialog(page).or(shown)).toBeVisible();
-    if (await dialog(page).isVisible()) await dialogButton(page, LABELS.reactivate).click();
+    // It asks again, now with the new name.
+    await expectDialog(page, LABELS.reactivateQuestion(RENAMED), LABELS.reactivate);
+    expect(memberRow(RENAMED)).toBeUndefined();
+    await dialogButton(page, LABELS.reactivate).click();
 
     await shownPin(page, RENAMED);
     expect(memberRow(RENAMED)?.status).toBe('active');

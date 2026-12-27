@@ -232,6 +232,13 @@ describe('a PIN written more than 10 minutes ago', () => {
     await expectCode(await listRetired(phone), 403, 'forbidden');
     await expectCode(await reactivateMember(phone, world.retired.id), 403, 'forbidden');
   });
+
+  it('E01-REQ-71, E01-REQ-69: so does not_found for the clan admin', async () => {
+    const { phone } = await actingAs('admin', {}, 'stale');
+
+    await expectCode(await reactivateMember(phone, AN_UNKNOWN_ID), 404, 'not_found');
+    await expectCode(await retireMember(phone, AN_UNKNOWN_ID), 404, 'not_found');
+  });
 });
 
 describe('a body that is not valid', () => {

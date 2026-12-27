@@ -3,7 +3,7 @@ import type { AdminFamily, AdminMember } from '@caromagotchi/contracts/clan';
 import { useId, useState } from 'preact/hooks';
 import { Button } from '../../app/button';
 import { Notice } from '../../app/notice';
-import { FamilyMembers } from '../admin-family/family-members';
+import { FamilyMembers, type FamilyMembersProps } from '../admin-family/family-members';
 import type { Administration } from '../admin-family/use-administration';
 
 interface FamilyCardProps {
@@ -14,7 +14,7 @@ interface FamilyCardProps {
   readonly onIssue: () => void;
   readonly onAnnul: () => void;
   readonly onCloseSessions: () => void;
-  readonly onRetired: () => void;
+  readonly onRetired: FamilyMembersProps['onRetired'];
   readonly onRole: (member: AdminMember) => void;
 }
 

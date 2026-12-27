@@ -132,7 +132,11 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
       showCode(name, familyCode);
     });
 
-  const askAboutCode = (family: AdminFamily) => {
+  const askAboutCode = async (listed: AdminFamily, signal: AbortSignal) => {
+    // The code may have been annulled since the list was read. Without an answer, that one stands.
+    const families = await listFamilies().catch(() => []);
+    if (signal.aborted) return;
+    const family = families.find(({ id }) => id === listed.id) ?? listed;
     // Without an active code, whoever was retired has no way in.
     if (family.hasActiveCode) {
       ask(
@@ -246,7 +250,7 @@ export function AdminClanScreen(props: AdminClanScreenProps) {
             onIssue={() => (family.hasActiveCode ? askToReplace(family) : issue(family))}
             onAnnul={() => askToAnnul(family)}
             onCloseSessions={() => askToCloseSessions(family)}
-            onRetired={() => askAboutCode(family)}
+            onRetired={(signal) => askAboutCode(family, signal)}
             onRole={(member) => changeRole(family, member)}
           />
         ))}

@@ -61,6 +61,20 @@ describe('POST /api/members/{id}/reactivate', () => {
     expect(await everyStoredValue()).not.toContain(temporaryPin);
   });
 
+  it('E01-REQ-106: clears the failures and the wait that a retired row still has', async () => {
+    const { world, admin } = await asAdmin();
+    const waiting = await seedMember(world.familyB.id, {
+      name: 'Vera',
+      retired: true,
+      failedCount: 7,
+      lockedUntil: TEST_NOW + 60 * MINUTE,
+    });
+
+    expect((await reactivateMember(admin, waiting.id)).status).toBe(200);
+
+    expect(await lockState(waiting.id)).toEqual({ count: 0, lockedUntil: null });
+  });
+
   it('E01-REQ-71: a former family admin is family admin again', async () => {
     const { world, admin } = await asAdmin();
     await retired(admin, world.otherTutor.id);
