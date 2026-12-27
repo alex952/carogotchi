@@ -9,6 +9,15 @@ tabs.addEventListener('message', () => {
   changesElsewhere += 1;
 });
 
+/** Calls back when another tab has the answer to a request that may have changed the session. */
+export function onSessionChanged(listener: () => void): () => void {
+  const hear = ({ data }: MessageEvent) => {
+    if (data === 'changed') listener();
+  };
+  tabs.addEventListener('message', hear);
+  return () => tabs.removeEventListener('message', hear);
+}
+
 let confirmedAt: number | undefined;
 
 /** Runs a request that can close or replace the session, also if its answer is lost. */

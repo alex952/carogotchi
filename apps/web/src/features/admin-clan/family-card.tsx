@@ -46,7 +46,7 @@ export function FamilyCard({
   return (
     <li class="card stack">
       <h2 id={id}>
-        <Button variant="fold" expanded={open} onClick={() => setOpen(!open)}>
+        <Button variant="fold" focusHome expanded={open} onClick={() => setOpen(!open)}>
           <span class="title">{family.name}</span>
           <span aria-hidden="true">{open ? '▲' : '▼'}</span>
         </Button>

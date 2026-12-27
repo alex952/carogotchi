@@ -145,7 +145,12 @@ export const LABELS = {
   removeAdmin: 'Quitar administrador',
   done: 'Hecho',
   /** rulings 1.2, «Confirmations»: the question and the button that goes on. «No» is `no`. */
-  annulQuestion: '¿Anular el código? Los móviles de esta familia tendrán que entrar otra vez.',
+  annulQuestion:
+    '¿Anular el código? Ya no servirá para entrar. Quien está dentro sigue hasta salir. ' +
+    'Para echar a todos, usa «Cerrar sesiones».',
+  /** Fix phase of story 1.2: added when the Family is that of the clan admin. */
+  ownCodeWarning: 'Es tu familia. Saca un código nuevo antes de salir.',
+  ownSessionsWarning: 'Es tu familia. Tú también saldrás.',
   issueAnotherQuestion: '¿Emitir otro código? El anterior deja de valer.',
   closeSessionsQuestion: '¿Cerrar las sesiones de esta familia?',
   close: 'Cerrar',

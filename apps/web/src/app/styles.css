@@ -202,8 +202,10 @@ main:focus {
   color: var(--cream);
 }
 
-/* Opens and closes what is under it. */
+/* Opens and closes what is under it. Its sides are in px, like those of its card: with large text
+   the room is for the words of the name. */
 .button-fold {
+  padding-inline: 8px;
   justify-content: space-between;
   width: 100%;
   text-align: start;
@@ -382,6 +384,11 @@ main:focus {
   border-radius: 4px;
   background: var(--cream);
   box-shadow: 0 2px 0 var(--ink);
+}
+
+/* An item with a list of its own controls. */
+.list > .card {
+  padding-inline: 8px;
 }
 
 .toast,
