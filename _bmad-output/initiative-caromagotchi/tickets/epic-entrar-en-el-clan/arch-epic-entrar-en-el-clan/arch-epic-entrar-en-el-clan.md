@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.5.0
+version: 1.6.0
 category: delivery
 status: final
 created: "2026-12-26"
@@ -127,7 +127,7 @@ Las 29 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 - **Rescate con código:** `reset-clan-admin` admite `issueFamilyCode: true` y devuelve entonces un código nuevo de la Familia del Administrador del Clan. Sin esa opción, el rescate no sirve a quien se ha quedado también sin código y sin pase: por ejemplo, tras anular el código de su propia Familia, perder el móvil o cambiar el pepper. Sustituir el código conserva los pases ya concedidos.
 - **`{id}` mal formado:** responde `not_found`, como uno inexistente.
 - **PIN escrito dos veces:** lo compara la web; el servidor recibe uno.
-- **Listas:** Miembros activos, 12 como máximo. Familias y retirados, `LIMIT 100` sin cursor. La lista de perfiles se ordena por `display_name_key` y no por antigüedad, para no revelar quién es el Administrador del Clan.
+- **Listas:** Miembros activos, 12 como máximo. Familias y retirados, `LIMIT 100` sin cursor; los retirados, primero los más recientes. La lista de perfiles se ordena por `display_name_key` y no por antigüedad, para no revelar quién es el Administrador del Clan.
 - **Orden de los conflictos de alta y reactivación:** primero el estado, después `family_full` y por último `name_taken`.
 
 ### Matriz de permisos
@@ -154,7 +154,7 @@ Todo lo que no aparece se deniega. «Propia» es la Familia del actor. Una celda
 - **Operador:** se identifica solo con `Authorization: Bearer <OPERATOR_TOKEN>`; una sesión no cuenta. Secreto sin configurar, ausente o erróneo dan el mismo `not_found`. El actor `operator` puede solo `operator.*`; ningún otro actor puede.
 - **PIN temporal:** mientras `mustChoosePin` es cierto, la sesión solo permite `me.read` y `me.choosePin`, además de las acciones abiertas a cualquiera y las de pase. El resto responde `forbidden`.
 - **`not_found` uniforme:** un id de Miembro inexistente y uno retirado dan `not_found` a quien supera la comprobación de rol. Dos excepciones: `member.reactivate`, que busca retirados, y `member.retire` sobre un Miembro ya retirado, que responde `state_changed` a quien podría gestionarlo (ver [Open questions](#open-questions)).
-- **PIN reciente:** han pasado 10 minutos o menos desde `sessions.pin_verified_at`. Lo ponen al día entrar, crear perfil, elegir o cambiar PIN y `me.verifyPin`. Si no, `pin_required`, y solo cuando el resto de la política ya permite la acción.
+- **PIN reciente:** han pasado 10 minutos o menos desde `sessions.pin_verified_at`. Lo ponen al día entrar, crear perfil, elegir o cambiar PIN y `me.verifyPin`. Si no, `pin_required`, y solo cuando el resto de la política ya permite la acción. También va antes que `state_changed`.
 
 ### Reparto por historia
 
@@ -364,7 +364,11 @@ DELETE FROM device_passes
 WHERE last_used_at <= :now - 15552000000
   AND NOT EXISTS (SELECT 1 FROM sessions WHERE sessions.device_pass_id = device_passes.id);
 DELETE FROM security_events WHERE occurred_at <= :now - 7776000000;
+-- Recibos de comandos (tabla command_receipts de E02): 7 días.
+DELETE FROM command_receipts WHERE created_at <= :now - 604800000;
 ```
+
+La última sentencia es la del diseño de E02 ([`arch-epic-cuidar-un-carogotchi`](../../epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md), «Limpieza»): los recibos guardan los nombres que los niños dan a sus Carogotchis. Una prueba debe comprobar que el archivo de limpieza que ejecuta el flujo la contiene. Si `command_receipts` aún no existe al construir la 1.6, la añade la historia de E02 que cree la tabla.
 
 Una copia cifrada conserva las filas borradas hasta 90 días más. La base restaurada no contiene secretos, pero sí nombres y avatares.
 
@@ -504,11 +508,11 @@ RETURNING role, pin_salt, pin_hmac, pin_temporary, pin_failed_count, pin_locked_
 | `familyCode.issue` | `actor`, `versionIs` de la Familia | Código vigente a `replaced`; insertar otro; sumar 1 a la Familia |
 | `familyCode.annul` | `actor`, `versionIs` de la Familia | Código a `annulled`; todos los pases de la Familia a `annulled`, conservando `ended_at` si lo tenían; sumar 1 a la Familia |
 | `familySessions.close` | `actor` | Borrar las sesiones de los Miembros de la Familia |
-| `member.setRole` | `actor`, `versionIs` del Miembro | Cambiar rol; borrar sus sesiones |
+| `member.setRole` | `actor`, `versionIs` del Miembro | Cambiar rol; borrar sus sesiones. A un Miembro con PIN temporal no se le nombra Administrador de Familia |
 | `familyMembers.add` | `actor`, `activeMembersBelow` | Insertar Miembro con PIN temporal; sumar 1 a la Familia |
 | `member.rename` | `actor`, `versionIs` del Miembro | Cambiar nombre |
-| `member.resetPin` | `actor`, `versionIs` del Miembro | PIN temporal, desbloquear; borrar sus sesiones |
-| `member.retire` | `actor`, `versionIs` del Miembro | Insertar periodo; estado `retired`, `pin_salt` y `pin_hmac` a `NULL`, `pin_temporary = 0`, desbloquear; borrar sus sesiones |
+| `member.resetPin` | `actor`, `memberActive` del afectado con el rol juzgado | PIN temporal, desbloquear; borrar sus sesiones |
+| `member.retire` | `actor`, `memberActive` del afectado con el rol juzgado | Insertar periodo; estado `retired`, `pin_salt` y `pin_hmac` a `NULL`, `pin_temporary = 0`, desbloquear; borrar sus sesiones |
 | `member.reactivate` | `actor`, `versionIs` del Miembro, `activeMembersBelow` | Cerrar el periodo con el mayor de `now` y `retired_at`; estado `active`, mismo rol, nombre opcional, PIN temporal, desbloquear; borrar sus sesiones; sumar 1 a la Familia |
 
 `member.retire` y `member.reactivate` exponen una lista de sentencias a la que E02 y E05 añaden las suyas (AD-20).
@@ -524,12 +528,14 @@ RETURNING role, pin_salt, pin_hmac, pin_temporary, pin_failed_count, pin_locked_
 | Retirar a la vez que entrar | Si gana la entrada, la retirada borra la sesión. Si gana la retirada, falla `credentialIs` | `not_found`, sin sesión |
 | Restablecer PIN a la vez que entrar con el anterior | `credentialIs`: el HMAC cambió | `pin_incorrect` |
 | Dos reactivaciones con una plaza | `activeMembersBelow` y ancla | `family_full` |
-| Dos reactivaciones o retiradas del mismo Miembro | `versionIs` | `state_changed` |
+| Dos reactivaciones del mismo Miembro | `versionIs` | `state_changed` |
+| Dos retiradas del mismo Miembro | `memberActive` del afectado | `state_changed` |
+| Retirar o restablecer mientras el Miembro guarda su perfil | Nada: la guarda no mira su `version` | Nada: la retirada o el restablecimiento se confirman |
 | Sustituir o anular a la vez que canjear | `statusIs` del código | `family_code_invalid` si el canje llega después. Si llega antes, sustituir conserva el pase y anular lo anula |
 | Anular a la vez que entrar o crear perfil | `statusIs` del pase | `unauthenticated` si la entrada llega después. Si llega antes, la sesión sigue: anular no cierra sesiones |
 | Dos «Emitir otro» a la vez | `versionIs` de la Familia; el segundo sustituye al primero | Nada: los dos ven un código y vale el último |
 | Quitar el cargo o retirar a quien tiene un comando en vuelo | `memberActive` con rol; al repetir se resuelve otra vez el actor | `unauthenticated`: su sesión ya no existe |
-| Designar administrador a quien otro está gestionando | `versionIs` del Miembro; al repetir, `authorise` juzga el rol nuevo | `forbidden` si actuaba un Administrador de Familia |
+| Designar administrador a quien otro está gestionando | `versionIs` al renombrar y `memberActive` con el rol al restablecer o retirar; al repetir, `authorise` juzga el rol nuevo | `forbidden` si actuaba un Administrador de Familia |
 | Dos arranques | `clans.singleton` | `state_changed` |
 
 ## Invariants and decisions
@@ -661,6 +667,7 @@ La caducidad real la decide el servidor. 400 días es el [máximo que admite Chr
 | Reutilizar un PIN temporal | Deja de valer al elegir otro; elegir borra las demás sesiones | No caduca por tiempo; quien lo vio puede usarlo antes que su dueño, y el dueño puede elegir el mismo número |
 | Adivinar el PIN desde una sesión robada | 5 fallos cierran la sesión | – |
 | Volver con un perfil nuevo tras ser retirado | Anular el código de la Familia, que anula también los pases (AD-12); la web lo propone al retirar y la lista de retirados avisa con «Código sin cambiar» | Mientras no se anule, quien conserve el pase o el código puede crear perfiles nuevos, también hasta llenar la Familia (`family_full`), lo que impide altas y reactivaciones. Se acepta sin regla nueva: decidido por el orquestador, pendiente de revisión del product owner |
+| El navegador reenvía un `POST` por su cuenta cuando el servidor corta una conexión reutilizada (reproducido con Chromium) | Ninguna todavía; la [historia 1.9](../tickets/story-las-peticiones-repetidas-no-cuentan-dos-veces.md) la añade para el PIN y «Soy nuevo» | Severidad baja, sin intentos de adivinar de más: un PIN erróneo puede contar dos veces; un «Cambiar PIN» correcto reenviado informa de PIN erróneo; un «Soy nuevo» reenviado puede acabar en un perfil duplicado; un alta, una reactivación o un «Crear familia» reenviados pierden su PIN o su código una vez y se recuperan restableciendo el PIN o emitiendo otro código |
 | Copia robada de D1 | Tokens y códigos como hash; PIN con pepper fuera de D1 | Nombres y avatares se leen |
 | Abusar del rescate | 256 bits, 404 sin configurar o erróneo, suceso anotado | El código y el PIN temporal quedan en la terminal del operador |
 
@@ -670,9 +677,9 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 
 - **El limitador por IP no es un techo exacto.** En Workers Free el enlace funciona (pregunta respondida el 2026-12-26), pero medido en `preview` desde un cliente dejó pasar 90 peticiones seguidas y solo rechazó con ráfagas en paralelo (46 respuestas 429 de 240 con 12 a la vez y 78 de 120 por IPv4 con 8 a la vez), con 60 cada 60 s configuradas. E01-REQ-33 se cumple en su clase, no como cifra exacta; la adivinación de un PIN la acota el bloqueo por perfil.
 - **Espera o bloqueo sin suceso.** Un PIN correcto en el intento de un umbral se cuenta antes (AD-23). Si después falla el lote, la espera o el bloqueo quedan y `security_events` no dice nada.
-- **Cada lectura autorizada escribe.** Renovar sesión y pase escribe una o dos filas por petición. Queda aplazada una pregunta de diseño: renovar solo cuando `last_used_at` tenga unos minutos.
+- **Cada lectura autorizada escribe.** Renovar sesión y pase escribe una o dos filas por petición. La [historia 1.9](../tickets/story-las-peticiones-repetidas-no-cuentan-dos-veces.md) lo acota: la renovación escribe como mucho una vez por minuto y sesión (E01-REQ-176).
 - **Dejar fuera a una Familia.** Quien tenga un pase puede bloquear los perfiles ordinarios de una Familia en 4 h 15 min y mantener fuera al Administrador del Clan con un fallo al día. Desde la historia 1.2 se corta anulando el código, que anula todos los pases, si el Administrador del Clan tiene una sesión abierta; si no, necesita el rescate del operador.
-- **Miembro bloqueado.** Hasta la ruta de restablecimiento (historia 1.3), solo lo restablece el operador en la base de datos.
+- **Miembro bloqueado.** Lo restablece un administrador con `member.resetPin`; al Administrador del Clan, el rescate del operador.
 - **PIN elegido sin respuesta.** Si se guardó y la respuesta se perdió, queda ese PIN aunque la persona escriba después otro distinto.
 - **PIN con forma de cumpleaños.** 344 de los 9 763 valores aceptados se leen como una fecha de día y mes; un PIN así no dura en un dispositivo compartido y muy usado.
 
@@ -681,6 +688,16 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 - **Lo que dice `attemptsLeft`.** Quien tenga un pase válido de la Familia y envíe un PIN erróneo para un perfil activo sabe si ese perfil acumula exactamente tres o cuatro fallos seguidos, sumados los de todos los dispositivos y personas (sin `details` son uno o dos, o el PIN cambió durante el intento), y, comparando respuestas en el tiempo, si alguien entró bien entre medias. No revela el rol, ni quién falló ni cuándo. Antes ya se podían hacer cuatro intentos en silencio por cada entrada del dueño. El reconocimiento del product owner está pendiente ([Notes de la épica](../epic-entrar-en-el-clan.md#notes)).
 - **Lo que dice `reason: "expired"`.** Solo quien tiene la cookie de esa sesión sabe que la sesión sigue existiendo, que su Miembro está activo y que ha pasado algún límite y, al repetir la petición, cuándo se borra o se retira al Miembro. Dura hasta que se borra la fila; la limpieza semanal llega con la historia 1.6.
 - **Otra pestaña.** Tras un canje, un intento de PIN o una salida en otra pestaña no se ve la línea, aunque la sesión caducada fuera la propia: sin certeza, no hay línea.
+
+### Enmiendas de la historia 1.3
+
+Decididas por el orquestador el 2026-12-27; pendientes de revisión del responsable de producto. Las tablas anteriores ya las recogen.
+
+- **Guardas de restablecer y retirar.** `member.resetPin` y `member.retire` ya no usan `versionIs` del Miembro, sino `memberActive` del afectado con el rol que juzgó `authorise`. Así, un Miembro que guarda su perfil en bucle no puede impedir que lo retiren o le restablezcan el PIN.
+- **PIN temporal y cargo.** A un Miembro cuyo PIN sigue siendo temporal no se le puede nombrar Administrador de Familia: quien vio el PIN entraría con el cargo. `member.setRole` responde entonces `state_changed` con `details` `{reason: "pin_temporary"}`; quitar el cargo no mira el PIN.
+- **Orden y SQL.** `pin_required` va antes que `state_changed`. La lista de retirados va de la retirada más reciente a la más antigua, 100 como máximo. El mayor de `now` y `retired_at` se escribe con `CASE`, por el SQL portable ([AD-22](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-22--portabilidad-entre-plataformas)).
+- **Código y retirada (D2).** `codeAnnulledSince` es cierto también si la Familia no tenía código vigente al retirar, porque anular ya había anulado sus pases ([AD-12](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-12--código-de-familia-y-pase-de-dispositivo)). En ese caso la web no hace la pregunta de E01-REQ-70 y la lista no muestra «Código sin cambiar».
+- **Riesgos aceptados.** Un retirado que conserve el pase puede crear un perfil nuevo (D3) y el navegador puede reenviar un `POST` ([Amenazas](#amenazas)).
 
 ## Spine impact and deferred
 

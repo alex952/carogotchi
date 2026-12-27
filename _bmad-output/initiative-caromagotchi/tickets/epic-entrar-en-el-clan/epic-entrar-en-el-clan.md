@@ -210,6 +210,14 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 - **E01-REQ-166 – Longitud de nombres de Clan y de Familia:** El Sistema deberá admitir en los nombres de Clan y de Familia de 1 a 24 caracteres, con los mismos caracteres y la misma normalización que los nombres visibles, mantener en 12 los de Miembro y de Carogotchi y rechazar los demás con `validation_failed`.
 - **E01-REQ-167 – Nombres largos en pantalla:** WHEN una pantalla muestra un nombre de Clan o de Familia que no cabe en una línea, la web deberá pasarlo a una segunda línea sin recortarlo.
 - **E01-REQ-168 – Cambiar el nombre del Clan:** WHEN el Administrador del Clan cambia el nombre del Clan en Clan (administración), el Sistema deberá guardarlo según E01-REQ-166 y anotar el cambio en el registro de seguridad solo con ids, tipo e instante.
+- **E01-REQ-169 – Cambio de PIN repetido:** WHEN llega otra vez la petición de «Cambiar PIN» que ya cambió el PIN de la sesión, el Sistema deberá responder como el cambio correcto sin contar un fallo ni escribir otro PIN (INV-10).
+- **E01-REQ-170 – Marca del cambio:** IF una petición de «Cambiar PIN» no coincide en sesión, id de intento, PIN actual y PIN nuevo con la marca guardada en el lote del último cambio correcto, THEN el Sistema deberá tratarla como una petición nueva, sin responder éxito solo porque el PIN nuevo coincida con el guardado (INV-1).
+- **E01-REQ-171 – «Soy nuevo» repetido:** IF «Soy nuevo» recibe `name_taken` y ese nombre no estaba en la lista de perfiles que la web mostró antes del alta, THEN la web deberá mostrar «Puede que ya estés. Busca tu nombre.» con «Elegir perfil».
+- **E01-REQ-172 – Id por PIN escrito:** WHEN la web envía un PIN para entrar, verificarlo o cambiarlo, la web deberá acompañarlo de un id aleatorio nuevo por cada PIN escrito, que repite solo si repite esa misma petición.
+- **E01-REQ-173 – PIN erróneo repetido:** IF llega otra vez un PIN erróneo con el mismo id, THEN el Sistema deberá responder sin contar otro fallo, comparando y contando en la misma sentencia `UPDATE ... RETURNING` un HMAC con pepper de un prefijo propio, el Miembro o la sesión, la credencial vigente (su sal), el id y el PIN (INV-1, INV-6).
+- **E01-REQ-174 – El id no abre nada:** El Sistema deberá comprobar primero la espera y el bloqueo y no deberá dar por repetido un intento solo por su id (INV-1).
+- **E01-REQ-175 – Id opcional:** WHILE puedan quedar abiertas páginas anteriores, el Sistema deberá aceptar peticiones de PIN sin el id y contarlas como hasta ahora.
+- **E01-REQ-176 (OKR-5) – Renovación acotada:** El Sistema deberá escribir la renovación de una sesión como mucho una vez por minuto y sesión, para que un Miembro que repite peticiones rechazadas no agote las escrituras diarias del Clan.
 
 ## Story Coverage Matrix
 
@@ -222,6 +230,7 @@ E01 no calcula OKR-1: deja los datos (Familia, alta, retirada) que E02 consulta.
 | **S8** | El Clan tiene el nombre que le pone quien lo instala | E01-REQ-162, E01-REQ-163, E01-REQ-164, E01-REQ-165, E01-REQ-166, E01-REQ-167 | INV-1, INV-10 |  |
 | **S2** | Cada Familia entra desde su móvil | E01-REQ-15, E01-REQ-37, E01-REQ-42, E01-REQ-43, E01-REQ-44, E01-REQ-45, E01-REQ-46, E01-REQ-47, E01-REQ-48, E01-REQ-49, E01-REQ-50, E01-REQ-51, E01-REQ-52, E01-REQ-53, E01-REQ-56, E01-REQ-57, E01-REQ-58, E01-REQ-59, E01-REQ-60, E01-REQ-61, E01-REQ-101, E01-REQ-102, E01-REQ-103, E01-REQ-104, E01-REQ-131, E01-REQ-132, E01-REQ-133, E01-REQ-146, E01-REQ-149, E01-REQ-150, E01-REQ-168 | INV-1, INV-2, INV-4, INV-6, INV-10 | OKR-1 |
 | **S3** | El Administrador de Familia gestiona a los suyos | E01-REQ-63, E01-REQ-64, E01-REQ-65, E01-REQ-66, E01-REQ-67, E01-REQ-68, E01-REQ-69, E01-REQ-70, E01-REQ-71, E01-REQ-72, E01-REQ-73, E01-REQ-74, E01-REQ-82, E01-REQ-105, E01-REQ-106, E01-REQ-107, E01-REQ-108, E01-REQ-109, E01-REQ-110, E01-REQ-111, E01-REQ-112, E01-REQ-113, E01-REQ-114, E01-REQ-134, E01-REQ-135, E01-REQ-136, E01-REQ-137, E01-REQ-138, E01-REQ-140, E01-REQ-141, E01-REQ-147 | INV-1, INV-4, INV-6, INV-11 | OKR-1 |
+| **S9** | Las peticiones repetidas no cuentan dos veces | E01-REQ-169, E01-REQ-170, E01-REQ-171, E01-REQ-172, E01-REQ-173, E01-REQ-174, E01-REQ-175, E01-REQ-176 | INV-1, INV-6, INV-10 | OKR-5 |
 | **S6** | El juego abre en producción con copias y vigilancia | E01-REQ-76, E01-REQ-77, E01-REQ-78, E01-REQ-79, E01-REQ-80, E01-REQ-81, E01-REQ-115 | INV-6 | OKR-5 |
 
 ## Done when
@@ -240,12 +249,12 @@ Análisis de la fase 2 de `docs/process/epic-loop.md`, 2026-12-26. El orden y la
 
 ```mermaid
 flowchart LR
-  S1["1.1 Plataforma"] --> S5["1.5 Arranque y entrada"] --> S4["1.4 PIN y sesión"] --> S7["1.7 Avisos de entrada"] --> S8["1.8 Nombre del Clan"] --> S2["1.2 Familias"] --> S3["1.3 Gestión de Miembros"] --> S6["1.6 Producción"]
+  S1["1.1 Plataforma"] --> S5["1.5 Arranque y entrada"] --> S4["1.4 PIN y sesión"] --> S7["1.7 Avisos de entrada"] --> S8["1.8 Nombre del Clan"] --> S2["1.2 Familias"] --> S3["1.3 Gestión de Miembros"] --> S9["1.9 Peticiones repetidas"] --> S6["1.6 Producción"]
 ```
 
-Sin ciclos: `tickets.py status` da una sola cadena, `1.1 → 1.5 → 1.4 → 1.7 → 1.8 → 1.2 → 1.3 → 1.6`, sin `order_conflict` ni prerrequisitos sin declarar.
+Sin ciclos: `tickets.py status` da una sola cadena, `1.1 → 1.5 → 1.4 → 1.7 → 1.8 → 1.2 → 1.3 → 1.9 → 1.6`, sin `order_conflict` ni prerrequisitos sin declarar.
 
-**E01 es una cadena.** Hay ocho oleadas de una historia y ninguna pareja de historias se ejecuta en paralelo. Las historias 1.5 a 1.3 escriben además en `packages/contracts`, `apps/api/src/features/clan`, `apps/api/migrations` y `apps/web`. El paralelismo está dentro de cada historia.
+**E01 es una cadena.** Hay nueve oleadas de una historia y ninguna pareja de historias se ejecuta en paralelo. Las historias 1.5 a 1.3 escriben además en `packages/contracts`, `apps/api/src/features/clan`, `apps/api/migrations` y `apps/web`. El paralelismo está dentro de cada historia.
 
 ### Historias de contrato
 
@@ -275,7 +284,8 @@ No hay una sola:
 | 5 | 1.8 El Clan tiene el nombre que le pone quien lo instala | 1.7 | Medio: cambia el arranque del operador, la respuesta `Me` y la regla de nombres ya construidos, sin tocar permisos, sesiones ni migraciones |
 | 6 | 1.2 Cada Familia entra desde su móvil | 1.8 | Alto: permisos, alta, códigos, pases, guarda de actor activo y carreras por la última plaza |
 | 7 | 1.3 El Administrador de Familia gestiona a los suyos | 1.2 | Alto: alcance entre Familias, retirada, reactivación y comprobación de la guarda de actor activo en todos los comandos |
-| 8 | 1.6 El juego abre en producción con copias y vigilancia | 1.3 | Alto: datos reales, copias, borrado de caducados y migración de producción |
+| 8 | 1.9 Las peticiones repetidas no cuentan dos veces | 1.3 | Alto: cambia el recuento de intentos de PIN y la renovación de sesión |
+| 9 | 1.6 El juego abre en producción con copias y vigilancia | 1.9 | Alto: datos reales, copias, borrado de caducados y migración de producción |
 
 Todas menos la 1.8 son de riesgo alto: implementación en Opus (fase 3 del loop) y revisión de seguridad del diff donde la historia la pide.
 
@@ -290,6 +300,7 @@ Todas menos la 1.8 son de riesgo alto: implementación en Opus (fase 3 del loop)
 | 1.8 | A: `packages/contracts/src/{clan,auth}.ts` y `apps/api/src/features/clan`. Sin migración, rutas nuevas ni cambios en `apps/web` | `clanName` en el arranque y en `Me`, y `GroupName` | `clan.ts`, `auth.ts`, operador y sesión de 1.5 |
 | 1.2 | C: `apps/web/src/features/{me,admin-clan}`. A: `features/clan`, `http`, `store` (guarda `memberActive`), `migrations`, `contracts`, `apps/web/src/{app,features/entry}` | Familias, cambio del nombre del Clan, códigos, perfil nuevo, «Yo», PIN en sesión (`pin_required` en la web), pase liberado | `auth.ts`, `clan.ts`, `GroupName` y `clanName` de 1.8, sesión y registro de seguridad de 1.4 |
 | 1.3 | C: `apps/web/src/features/admin-family`. A: `features/clan`, `http`, `migrations`, `contracts/src/clan.ts`, `apps/web/src/features/admin-clan` | Alta, renombrado, restablecimiento, `member_retirements`, retirada, reactivación y lista de retirados | Los anteriores; diálogos y pantallas de 1.2 |
+| 1.9 | A: `features/clan`, `http`, `migrations`, `contracts/src/auth.ts`, `apps/web/src/{app,features/entry,features/me}`. Sin rutas nuevas | Id opcional por PIN escrito, marca del cambio de PIN y HMAC del intento | Reserva de intentos, sesión y «Soy nuevo» |
 | 1.6 | C: `.github/workflows/{deploy,backup,health}.yml`, captura y envío de errores en `apps/web/src/app`, `POST /api/client-errors`. A: `wrangler.jsonc` (`production`), `contracts` | Esquema de errores de la web, flujos de despliegue, copia, limpieza y vigilancia | `AppConfig`, `/api/health`, sesión, tablas de sesión y pase |
 
 Las migraciones toman el siguiente número libre al escribirlas (AD-19); al ser una cadena no hay colisiones.
@@ -311,6 +322,7 @@ Datos que una historia usa antes de que exista la historia que los cambia en pan
 | 1.8 | `apps/api/test/clan-name/**` y `apps/api/test/node/no-built-in-names.test.ts`; actualiza `apps/api/test/support/**`, `apps/api/test/entry/*.test.ts`, `apps/api/test/node/seed-invented.test.ts` y `apps/api/test/platform/{config-and-ports,request-logs}.test.ts` | Ningún spec nuevo, porque ninguna pantalla nombra aún al Clan; actualiza `e2e/support/{clan,invented-names}.ts` | Archivos de la fila 1.8 y sus `*.unit.test.ts` |
 | 1.2 | `apps/api/test/families/**` | `e2e/specs/families.spec.ts` | Archivos de la fila 1.2 |
 | 1.3 | `apps/api/test/members/**` (incluye las carreras) | `e2e/specs/members.spec.ts` | Archivos de la fila 1.3 |
+| 1.9 | `apps/api/test/repeats/**` | `e2e/specs/repeats.spec.ts` | Archivos de la fila 1.9 |
 | 1.6 | `apps/api/test/operations/**` | `e2e/specs/operations.spec.ts` | Archivos de la fila 1.6 |
 
 Los ayudantes compartidos (`apps/api/test/support/**`, `e2e/support/**`) son de la pista de tests. Las tablas o rutas que solo existen para probar (dos comandos sobre la misma fila en 1.1, acción de administración en 1.4) viven en `apps/api/test`, no en `migrations` ni en `src`.
@@ -326,6 +338,7 @@ Los ayudantes compartidos (`apps/api/test/support/**`, `e2e/support/**`) son de 
 | 1.8 | Arrancar `preview` con un nombre de Clan y comprobar la entrada en un móvil | Todo lo demás, con datos inventados |
 | 1.2 | Prueba con dos móviles y un dispositivo compartido | Todo lo demás, con varios contextos de navegador |
 | 1.3 | Ninguno obligatorio | Todo |
+| 1.9 | Ninguno obligatorio | Todo, con reloj controlado y peticiones repetidas |
 | 1.6 | D1 `production` en `eu`, secretos, clave `age`, fusión en `main`, arranque, borrado de `OPERATOR_TOKEN`, correo de aviso, restauración de una copia, p95 de CPU y factura | Flujos, ruta de errores, limpieza y ensayo de exportar y restaurar con datos inventados y una clave de prueba |
 
 La CI vacía y recrea la D1 de `preview` en cada pull request: tras cada despliegue hay que repetir a mano el arranque del Clan y la siembra antes de probar.
@@ -411,3 +424,4 @@ La CI vacía y recrea la D1 de `preview` en cada pull request: tras cada desplie
 - Decision: 2026-12-27 – al construir la historia 1.7: cada paso de la entrada se abre arriba del todo; la línea de sesión caducada solo se ve si la web sabe que la sesión caducada es la del perfil al que devuelve, y no la muestra si otra pestaña ha podido cambiar la sesión («State Patterns» de EXPERIENCE.md).
 - Open (provisional decision): 2026-12-27 – provisional, tomada con el product owner ausente; pendiente de su reconocimiento: el orquestador recomienda aceptar lo que revela `attemptsLeft` (si un perfil acumula exactamente tres o cuatro fallos seguidos de todos los dispositivos y personas y, comparando respuestas, si alguien entró bien entre medias; ni rol, ni quién ni cuándo), porque su valor práctico es pequeño. Precisa la razón de la decisión sobre E01-REQ-152 a E01-REQ-154, que solo consideraba los fallos propios («Invariants and decisions» de `arch-epic-entrar-en-el-clan`).
 - Open: 2026-12-27 – pregunta para el product owner, anotada en la revisión de la historia 1.8: los nombres de Familia que se parecen se guardan como distintos (el apóstrofo `'` U+0027 y el `ʼ` U+02BC, o letras latinas y cirílicas de igual forma). ¿Deben tratarse como repetidos? Si la respuesta es sí, habría que enmendar «AD-28».
+- Decision: 2026-12-27 – decidido por el orquestador; pendiente de revisión del responsable de producto: las peticiones repetidas forman la historia 1.9 «Las peticiones repetidas no cuentan dos veces» (E01-REQ-169 a E01-REQ-176), que se construye entre la 1.3 y la 1.6, porque el navegador puede reenviar un `POST` por su cuenta («Amenazas» de `arch-epic-entrar-en-el-clan`). Los comandos de administración cuyas respuestas llevan un secreto siguen sin recibos (AD-6): se recupera restableciendo el PIN o emitiendo otro código.
