@@ -17,13 +17,10 @@ interface Services {
   readonly now: number;
 }
 
-/** For a request without `clanName`, only until story 1.8 makes it required. */
-const CLAN_NAME = 'Caro';
-
 /** Of two at the same time, the unique `singleton` rejects one, which then finds a Clan. */
 export async function bootstrapClan(
   { store, peppered, now }: Services,
-  { clanName = CLAN_NAME, familyName, adminDisplayName, adminAvatarId }: BootstrapRequest,
+  { clanName, familyName, adminDisplayName, adminAvatarId }: BootstrapRequest,
 ): Promise<BootstrapResponse> {
   const clans = await store.query('SELECT id FROM clans LIMIT 1');
   if (clans.length > 0) throw new ApiError('state_changed');

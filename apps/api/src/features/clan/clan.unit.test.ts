@@ -11,7 +11,12 @@ import { renewAccess } from './access';
 
 // What the acceptance tests cannot see from outside: races and the state each command leaves.
 
-const INPUT = { familyName: 'Caro Uno', adminDisplayName: 'Inventado', adminAvatarId: 'avatar-1' };
+const INPUT = {
+  clanName: 'Los Olivos',
+  familyName: 'Olivo Uno',
+  adminDisplayName: 'Inventado',
+  adminAvatarId: 'avatar-1',
+};
 
 beforeEach(resetDatabase);
 
@@ -76,6 +81,39 @@ describe('bootstrap', () => {
     const loser = responses.find(({ status }) => status === 409) as Response;
     expect(await codeOf(loser)).toBe('state_changed');
     expect(await one('SELECT COUNT(*) AS n FROM families')).toEqual({ n: 1 });
+  });
+
+  it.each([
+    ['without a Clan name', undefined],
+    ['with a Clan name of 25 characters', 'a'.repeat(25)],
+  ])('%s is refused and creates nothing', async (_name, clanName) => {
+    const body = { ...INPUT, clanName };
+
+    const response = await buildApp().post('/api/operator/bootstrap', body, operatorHeaders());
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      error: { code: 'validation_failed', details: { fields: ['clanName'] } },
+    });
+    expect(await one('SELECT COUNT(*) AS n FROM clans')).toEqual({ n: 0 });
+    expect(await one('SELECT COUNT(*) AS n FROM families')).toEqual({ n: 0 });
+  });
+
+  it('stores the Clan name of the operator, normalised, and Me says it', async () => {
+    const sent = { ...INPUT, clanName: '  Los   Olivos ' };
+    const started = await buildApp().post('/api/operator/bootstrap', sent, operatorHeaders());
+    const clan = await started.json<BootstrapResponse>();
+    const app = buildApp();
+    const redeem = await app.post('/api/device-pass/redeem', { code: clan.familyCode });
+    const login = await app.post(
+      '/api/session/login',
+      { memberId: clan.memberId, pin: clan.temporaryPin },
+      { cookie: cookieOf(redeem) },
+    );
+
+    expect(clan.clanName).toBe('Los Olivos');
+    expect(await one('SELECT name FROM clans')).toEqual({ name: 'Los Olivos' });
+    expect((await login.json<Me>()).clanName).toBe('Los Olivos');
   });
 });
 

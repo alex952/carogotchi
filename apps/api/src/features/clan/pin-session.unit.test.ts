@@ -17,6 +17,7 @@ import {
 import { seedMember } from '../../../test/support/seed';
 import { hookedStore } from '../../../test/support/store-hooks';
 import {
+  BOOTSTRAP,
   bootstrap,
   DAY,
   login,
@@ -291,10 +292,11 @@ describe('to administer', () => {
 
 it('the operator leaves one event for each command, also when it issues a code', async () => {
   const operator = newBrowser();
-  const clan = await (await bootstrap(operator)).json<BootstrapResponse>();
+  const body = { ...BOOTSTRAP, clanName: 'Los Olivos', familyName: 'Olivo Uno' };
+  const clan = await (await bootstrap(operator, body)).json<BootstrapResponse>();
   operator.app.clock.advance(1);
   expect((await resetClanAdmin(operator, { issueFamilyCode: true })).status).toBe(200);
-  expect((await bootstrap(operator)).status).toBe(409);
+  expect((await bootstrap(operator, body)).status).toBe(409);
 
   const ids = { member_id: clan.memberId, family_id: clan.familyId, device_pass_id: null };
   const id = expect.any(String);
