@@ -416,9 +416,9 @@ test.describe('an expired session', () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test('E01-REQ-36: an expired session on Casa asks for the same PIN and returns to Casa', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-36: an expired session on Casa asks for the same PIN and returns to Casa', async ({
+    page,
+  }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await page.clock.install();

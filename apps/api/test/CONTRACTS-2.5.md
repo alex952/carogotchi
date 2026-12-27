@@ -117,3 +117,30 @@ No screen and no text changes (PINNED, D-E02-29): `retireQuestion` and `reactiva
 ## Not testable here
 
 - A real batch at the same instant on a deployed D1: the local one is a single process.
+
+## Requirement → test
+
+`api/` is `apps/api/test/care-retirement/`; `web` is `e2e/specs/care-retirement.spec.ts`.
+
+| E02-REQ | Tests                                                                                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 112     | `api/retire`; `api/return` (first step of example F); `api/races` (profile saves); `api/refusals-and-logs` (no names)           |
+| 113     | `api/retire` (50 and more); `api/races` (a command wins, two of the same, an old version); `api/return` (one instant)           |
+| 114     | `api/while-retired` (time passes); `api/races` (adoption, read); `api/refusals-and-logs` (refusals); web (card)                 |
+| 115     | `api/while-retired` (the two seams, «Miembros retirados», their own list); web (card)                                           |
+| 116     | `api/while-retired` (each role, stale PIN, back again); `api/races` (rename of an administrator, read); web (open Casa)         |
+| 117     | `api/while-retired` (the retired Member, repeated `commandId`); `api/races` (the retirement wins, whoever acts is gone)         |
+| 118     | `api/return` (example F, both variants, Δ 0, twice, retired before); `api/races` (adoption); `api/refusals-and-logs`; web `@ci` |
+| 119     | `api/return` (like one that never left, facts, retired before); `api/races` (settled on return, read); web `@ci`, web (egg)     |
+| 120     | `api/return` (ready); web (egg)                                                                                                 |
+| 121     | `api/races` (a care and a command of each kind in both orders, at once, before every attempt)                                   |
+| 122     | `api/return` («example F through the routes»); `api/races` («before every one»)                                                 |
+
+`listCarogotchisForMetrics`, the exception of E02-REQ-115, is tested with story 2.6.
+
+## What these tests take for granted
+
+No document says it in so many words.
+
+- If the `versionIs` of a Carogotchi fails in the three attempts of a reactivation, it answers `conflict` and the Member stays retired, as any guard does. Only a test can get there: nobody writes a Carogotchi of a retired Member.
+- The facts that the two batches save have the owner and their Family in the same columns as those of a command.
