@@ -153,7 +153,7 @@ export function applyCare(
       };
     case 'heal': {
       const healed: CareState = { ...state, wellbeing: 'well', sadSince: null };
-      for (const stat of STAT_NAMES) healed[stat] = Math.max(state[stat], heal.floor);
+      for (const stat of STAT_NAMES) healed[stat] = clip(Math.max(state[stat], heal.floor), care);
       const occurredAt = Math.max(ctx.now, state.lastUpdatedAt);
       return {
         ok: true,

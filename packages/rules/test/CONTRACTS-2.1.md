@@ -5,7 +5,7 @@ What the acceptance tests of story 2.1 can use without reading the bodies in `sr
 - **PINNED**: not written in the design in so many words. This file fixes it so that both tracks agree. It was decided during the build and the product owner has yet to review it.
 - **OPEN**: a question without an answer. Do not assert it either way.
 
-The contract commit has the types, the signatures, the schemas and the final content. The functions of `care.ts` and `clan-day.ts` throw `not implemented`.
+The contract commit had the types, the signatures, the schemas and the final content. `care.ts` and `clan-day.ts` are implemented since `4e1b5bd`.
 
 ## Where things are
 
@@ -185,7 +185,7 @@ Generate states and cuts with a small generator inside the tests, from fixed see
 | 22         | `rules/content`, `packages/content/src/data.unit.test.ts`                                           |
 | 23         | `packages/content/src/data.unit.test.ts`, `rules/content` (the `retired` mark is required)          |
 | 24         | `rules/content` (altered figures), `api/node/care-rules-boundaries` (no ids)                        |
-| 25, 26     | `api/clan-day/clan-day` (G, every day of 2027), `api/node/care-rules-boundaries` (no zone in code)  |
+| 25, 26     | `api/clan-day/` (G, days of 2027, another zone), `api/node/care-rules-boundaries` (no zone in code) |
 | 27         | `rules/properties` (clock changes) and the suites above, run by `pnpm test`; `api/node/ci-workflow` |
 
 ## Not testable here
