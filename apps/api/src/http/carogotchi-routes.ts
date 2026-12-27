@@ -25,7 +25,10 @@ export const carogotchiRoutes: readonly Route[] = [
     action: 'carogotchi.adopt',
     schema: adoptRequestSchema,
     idempotent: true,
-    handler: async (call) => ({ status: 201, body: await adopt(call, memberOf(call.actor)) }),
+    handler: async (call) => ({
+      status: 201,
+      body: await adopt(call, memberOf(call.actor), call.input),
+    }),
   }),
   route({
     method: 'POST',

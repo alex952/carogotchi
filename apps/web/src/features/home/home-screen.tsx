@@ -85,8 +85,8 @@ export function HomeScreen({
 
   /** False if the answer is of another profile. */
   const take = (answer: MyCarogotchis | CarogotchiResponse): boolean => {
-    const views = 'carogotchis' in answer ? answer.carogotchis : [answer.carogotchi];
-    if (views.some(({ ownerId }) => ownerId !== me.id)) {
+    const whose = 'memberId' in answer ? answer.memberId : answer.carogotchi.ownerId;
+    if (whose !== me.id) {
       onSomebodyElse();
       return false;
     }
@@ -188,7 +188,7 @@ export function HomeScreen({
 
   const adoptEgg = () => {
     const commandId = crypto.randomUUID();
-    command('adopt', (signal) => adopt({ commandId }, signal));
+    command('adopt', (signal) => adopt({ commandId, memberId: me.id }, signal));
   };
 
   const warm = ({ id, actions }: CarogotchiView) => {

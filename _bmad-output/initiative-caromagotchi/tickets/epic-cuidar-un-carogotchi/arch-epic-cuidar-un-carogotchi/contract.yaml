@@ -35,6 +35,7 @@ paths:
                 $ref: '#/components/schemas/MyCarogotchis'
               example:
                 serverNow: 1799064000000
+                memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
                 canAdopt: false
                 carogotchis:
                 - id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
@@ -110,11 +111,16 @@ paths:
               additionalProperties: false
               required:
               - commandId
+              - memberId
               properties:
                 commandId:
                   $ref: '#/components/schemas/CommandId'
+                memberId:
+                  $ref: '#/components/schemas/Id'
+                  description: El perfil que muestra la pantalla. Si no es el de la sesión, forbidden y no se guarda nada.
             example:
               commandId: 0d9e7c1a-5b34-4a8e-9f62-1c7a3e5b8d20
+              memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
       responses:
         '201':
           description: Huevo creado.
@@ -1347,11 +1353,15 @@ components:
       type: object
       required:
       - serverNow
+      - memberId
       - canAdopt
       - carogotchis
       properties:
         serverNow:
           $ref: '#/components/schemas/Instant'
+        memberId:
+          $ref: '#/components/schemas/Id'
+          description: De quién es la lista. La web la descarta si no es la del perfil que muestra, también si está vacía.
         canAdopt:
           type: boolean
         carogotchis:

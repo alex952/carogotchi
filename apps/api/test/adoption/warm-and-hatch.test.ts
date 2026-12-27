@@ -27,6 +27,7 @@ import { expectInvalid } from '../support/entry-and-me';
 import { expectEnvelope } from '../support/envelope';
 import { rowById, snapshotExceptRenewal } from '../support/inspect';
 import { clanDay, startOfClanDay } from '../support/seams';
+import { AN_UNKNOWN_ID } from '../support/world';
 
 beforeEach(resetDatabase);
 
@@ -314,7 +315,7 @@ describe('the birth', () => {
 
 describe('the commandId', () => {
   it.each([
-    ['adopt', '/api/carogotchis/adopt', {}],
+    ['adopt', '/api/carogotchis/adopt', { memberId: AN_UNKNOWN_ID }],
     ['care', '/api/carogotchis/:id/care', { action: 'warm' }],
     ['hatch', '/api/carogotchis/:id/hatch', { name: 'Brote' }],
   ])('E02-REQ-32: «%s» needs one, and it is a UUID', async (_name, path, rest) => {

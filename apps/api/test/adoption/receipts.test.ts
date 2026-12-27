@@ -43,8 +43,12 @@ const COMMANDS = [
     name: 'adopt',
     action: 'carogotchi.adopt',
     status: 201,
-    async ready({ phone }: Kid) {
-      return { id: '', body: {}, send: (commandId: string) => adopt(phone, commandId) };
+    async ready({ phone, kid }: Kid) {
+      return {
+        id: '',
+        body: { memberId: kid.id },
+        send: (commandId: string) => adopt(phone, commandId),
+      };
     },
   },
   {

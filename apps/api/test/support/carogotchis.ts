@@ -1,10 +1,10 @@
 /** Invented Carogotchis and what they leave in D1, seeded straight into it (story 2.2). */
 import { care, clan, speciesById } from '@caromagotchi/content/data';
-import type { Browser } from './browser';
+import { type Browser, SESSION } from './browser';
 import { TEST_NOW } from './clock';
 import { testEnv } from './env';
 import { type Row, rows } from './inspect';
-import { clanDay } from './seams';
+import { clanDay, hashToken } from './seams';
 
 async function insert<Values extends Row>(table: string, row: Values): Promise<Values> {
   const columns = Object.keys(row);
@@ -116,8 +116,23 @@ export const newCommandId = (): string => crypto.randomUUID();
 
 export const listMine = (browser: Browser, headers: Record<string, string> = {}) =>
   browser.get('/api/carogotchis', headers);
-export const adopt = (browser: Browser, commandId = newCommandId()) =>
-  browser.post('/api/carogotchis/adopt', { commandId });
+/** The Member whose session the browser holds, read from D1 so that no request is added. */
+async function memberIn(browser: Browser): Promise<string> {
+  const token = browser.jar.get(SESSION);
+  const found =
+    token &&
+    (await testEnv.DB.prepare('SELECT member_id FROM sessions WHERE token_hash = ?')
+      .bind(await hashToken(token))
+      .first<string>('member_id'));
+  // Without a session the request still has to be a valid one.
+  return found || crypto.randomUUID();
+}
+/** As the screen of the Member of the session, unless `memberId` says whose screen it is. */
+export const adopt = async (browser: Browser, commandId = newCommandId(), memberId?: string) =>
+  browser.post('/api/carogotchis/adopt', {
+    commandId,
+    memberId: memberId ?? (await memberIn(browser)),
+  });
 export const takeCare = (
   browser: Browser,
   id: string,

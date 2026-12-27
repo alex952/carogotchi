@@ -59,7 +59,15 @@ import {
   removeFamily,
   takePetAway,
 } from '../support/database';
-import { button, doubleTextSize, heading, tabTo } from '../support/entry';
+import {
+  button,
+  doubleTextSize,
+  heading,
+  profile,
+  signOut,
+  tabTo,
+  typePin,
+} from '../support/entry';
 import {
   expectDisabledStyle,
   expectNothingDimmed,
@@ -900,5 +908,61 @@ test.describe('at 320 px with a default font size of 32 px', () => {
     await expectUncut(said(page, LABELS.hello(WIDE_NAME)));
     await expectUncut(page.getByText(WIDE_NAME, { exact: true }).first());
     await expectFits(page);
+  });
+});
+
+/** Two tabs of a shared tablet have one session: that of whoever entered last. */
+test.describe('a tab left open on another profile', () => {
+  let other: Page;
+
+  /** Leo's Casa stays in `page` while he leaves and Sara enters in another tab. */
+  async function saraEnters(page: Page) {
+    await enterAs(page, LEO);
+    // Without this answer the tab cannot learn from «Yo» that the session is now of Sara.
+    await page.route('**/api/me', (route) => route.abort());
+    other = await page.context().newPage();
+    await other.goto('/');
+    await expect(home(other)).toBeVisible();
+    await signOut(other);
+    await profile(other, SARA).click();
+    await typePin(other, PIN);
+    await expect(nest(other)).toBeVisible();
+  }
+
+  async function expectSaraAfterAll(page: Page) {
+    await expect(retry(page)).toBeVisible();
+    await expect(home(page)).toHaveCount(0);
+    await expect(adoptButton(page)).toHaveCount(0);
+    await page.unroute('**/api/me');
+    await retry(page).click();
+    await expect(page.getByText(SARA, { exact: true })).toBeVisible();
+    await expect(nest(page)).toBeVisible();
+    expect([storedPets(LEO), storedPets(SARA)]).toEqual([1, 0]);
+  }
+
+  test('INV-10: does not take the empty list of the other as its own', async ({ page }) => {
+    givePet(LEO, { warmth: 2 });
+    await saraEnters(page);
+    await expectEgg(page, 2);
+
+    await comeBackToTheApp(page);
+
+    await expectSaraAfterAll(page);
+  });
+
+  test('INV-10: does not adopt for the other', async ({ page }) => {
+    await saraEnters(page);
+    // Nor from a refresh: only the answer to the adoption can tell.
+    await page.route(`**${LIST}`, (route) => route.abort());
+    await expect(nest(page)).toBeVisible();
+    const answered = page.waitForResponse(`**${ADOPT}`);
+
+    await adoptButton(page).click();
+
+    expect((await answered).status()).toBe(403);
+    expect([storedPets(LEO), storedPets(SARA)]).toEqual([0, 0]);
+    await page.unroute(`**${LIST}`);
+    givePet(LEO, { warmth: 2 });
+    await expectSaraAfterAll(page);
   });
 });

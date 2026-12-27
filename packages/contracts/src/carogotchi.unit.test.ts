@@ -39,7 +39,7 @@ const EGG = {
 
 describe('the requests', () => {
   it.each([
-    ['adopt', adoptRequestSchema, { commandId }],
+    ['adopt', adoptRequestSchema, { commandId, memberId: EGG.ownerId }],
     ['care', careRequestSchema, { commandId, action: 'warm' }],
     ['hatch', hatchRequestSchema, { commandId, name: 'Brote' }],
   ])('%s needs a commandId and takes nothing that it does not know', (_name, schema, request) => {
@@ -68,7 +68,12 @@ describe('the responses', () => {
       ...answer,
       transitions: [],
     });
-    const list = { serverNow: answer.serverNow, canAdopt: false, carogotchis: [EGG] };
+    const list = {
+      serverNow: answer.serverNow,
+      memberId: EGG.ownerId,
+      canAdopt: false,
+      carogotchis: [EGG],
+    };
     expect(myCarogotchisSchema.parse({ ...list, homeMax: 3 })).toEqual(list);
     expect(stateChangedDetailsSchema.parse({ reason: 'not_egg', more: 1 })).toEqual({
       reason: 'not_egg',
