@@ -19,6 +19,7 @@ export interface Carogotchi {
   /** Valid at its `lastUpdatedAt`. */
   readonly state: CareState;
   readonly hatchedAt: number | null;
+  readonly evolvedAt: number | null;
   readonly version: number;
 }
 
@@ -40,12 +41,13 @@ interface Row {
   growth_minutes: number;
   last_updated_at: number;
   hatched_at: number | null;
+  evolved_at: number | null;
   version: number;
 }
 
 const SELECT = `SELECT id, member_id, species_id, name, stage, warmth, last_warmed_at, food, hygiene,
     happiness, energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, hatched_at,
-    version
+    evolved_at, version
   FROM carogotchis`;
 
 /** From the oldest to the newest. */
@@ -102,11 +104,12 @@ const fromRow = (row: Row): Carogotchi => ({
     lastUpdatedAt: row.last_updated_at,
   },
   hatchedAt: row.hatched_at,
+  evolvedAt: row.evolved_at,
   version: row.version,
 });
 
 /** What changes in the life of a Carogotchi, in the order of both statements below. */
-const changing = ({ name, state, hatchedAt }: Carogotchi): SqlValue[] => [
+const changing = ({ name, state, hatchedAt, evolvedAt }: Carogotchi): SqlValue[] => [
   name,
   state.stage,
   state.warmth,
@@ -121,13 +124,14 @@ const changing = ({ name, state, hatchedAt }: Carogotchi): SqlValue[] => [
   state.growthMinutes,
   state.lastUpdatedAt,
   hatchedAt,
+  evolvedAt,
 ];
 
 export const insertCarogotchi = (carogotchi: Carogotchi, now: number): Statement => ({
   sql: `INSERT INTO carogotchis (name, stage, warmth, last_warmed_at, food, hygiene, happiness,
           energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, hatched_at,
-          version, id, member_id, species_id, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          evolved_at, version, id, member_id, species_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   params: [
     ...changing(carogotchi),
     carogotchi.version,
@@ -143,9 +147,17 @@ export const updateCarogotchi = (carogotchi: Carogotchi): Statement => ({
   sql: `UPDATE carogotchis
         SET name = ?, stage = ?, warmth = ?, last_warmed_at = ?, food = ?, hygiene = ?,
           happiness = ?, energy = ?, asleep = ?, wellbeing = ?, sad_since = ?, growth_minutes = ?,
-          last_updated_at = ?, hatched_at = ?, version = ?
+          last_updated_at = ?, hatched_at = ?, evolved_at = ?, version = ?
         WHERE id = ?`,
   params: [...changing(carogotchi), carogotchi.version, carogotchi.id],
+});
+
+/**
+ * Only its name: what time has done stays pending. Its batch guards the `version` that was read.
+ */
+export const renameStatement = (id: string, name: string): Statement => ({
+  sql: 'UPDATE carogotchis SET name = ?, version = version + 1 WHERE id = ?',
+  params: [name, id],
 });
 
 /** As it is at `now`, for its owner: with what they can do. Nothing is saved (AD-45). */

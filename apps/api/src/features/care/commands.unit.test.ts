@@ -2,22 +2,26 @@ import { env } from 'cloudflare:workers';
 import { carogotchiResponseSchema } from '@caromagotchi/contracts/carogotchi';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type AppOptions, buildApp } from '../../../test/support/app';
-import { Browser } from '../../../test/support/browser';
+import { Browser, newBrowser } from '../../../test/support/browser';
 import {
   adopt,
   DAILY_MAX,
+  evolve,
   facts,
   hatch,
   listMine,
   newCommandId,
+  renamePet,
   SPECIES,
   seedCarogotchi,
+  seedGrownBaby,
   seedReadyEgg,
   seedUsage,
   takeCare,
 } from '../../../test/support/carogotchis';
 import { TEST_NOW } from '../../../test/support/clock';
 import { resetDatabase } from '../../../test/support/database';
+import { seedRoles, signInAs } from '../../../test/support/families';
 import { rows, snapshotExceptRenewal } from '../../../test/support/inspect';
 import { retiredByAdmin } from '../../../test/support/retirement';
 import { hookedStore } from '../../../test/support/store-hooks';
@@ -66,13 +70,16 @@ const COMMANDS: readonly (readonly [string, Send])[] = [
   ['adopt', (browser, _petId, commandId) => adopt(browser, commandId)],
   ['warm', (browser, petId, commandId) => takeCare(browser, petId, 'warm', commandId)],
   ['hatch', (browser, petId, commandId) => hatch(browser, petId, 'Brote', commandId)],
+  ['evolve', (browser, petId, commandId) => evolve(browser, petId, commandId)],
 ];
 
-/** An egg for which that command is the last one possible: one segment left, or none. */
-const readyFor = (name: string, memberId: string) =>
-  name === 'warm'
+/** An egg or a baby for which that command is the last one possible: one segment left, or none. */
+const readyFor = (name: string, memberId: string) => {
+  if (name === 'evolve') return seedGrownBaby(memberId);
+  return name === 'warm'
     ? seedCarogotchi(memberId, { warmth: SPECIES.egg.warmthToHatch - 1 })
     : seedReadyEgg(memberId);
+};
 
 describe.each(COMMANDS)('the same request of %s, twice', (name, send) => {
   it.each([
@@ -317,6 +324,84 @@ describe('the generic path of care', () => {
       { type: 'care.performed', occurred_at: TEST_NOW + MINUTE },
       { type: 'carogotchi.recovered', occurred_at: TEST_NOW + MINUTE, payload: { by: 'owner' } },
     ]);
+  });
+});
+
+describe('growing', () => {
+  it('saves what time had left before it, also while it is sad and asleep', async () => {
+    const { world, phone } = await signedIn();
+    const pet = await seedGrownBaby(world.kid.id, { food: 1441, energy: 3000, asleep: 1 });
+    phone.app.clock.advance(3 * MINUTE + 1000);
+
+    const response = await evolve(phone, pet.id);
+
+    expect(await response.json()).toMatchObject({
+      carogotchi: { stage: 'adult', wellbeing: 'sad', asleep: true, version: 2 },
+    });
+    expect(await types()).toEqual(['carogotchi.became_sad', 'carogotchi.evolved']);
+    expect(await rows('carogotchis')).toMatchObject([
+      { evolved_at: TEST_NOW + 3 * MINUTE + 1000, last_updated_at: TEST_NOW + 3 * MINUTE },
+    ]);
+  });
+});
+
+describe('a new name', () => {
+  it('touches nothing else, and what time has done stays pending', async () => {
+    const { world, phone } = await signedIn();
+    const pet = await seedCarogotchi(world.kid.id, { stage: 'baby', food: 1443 });
+    phone.app.clock.advance(10 * MINUTE);
+
+    const response = await renamePet(phone, pet.id);
+
+    expect(await response.json()).toMatchObject({
+      carogotchi: { name: 'Musgo', wellbeing: 'sad', version: 2, actions: {} },
+    });
+    expect(await rows('carogotchis')).toEqual([{ ...pet, name: 'Musgo', version: 2 }]);
+    expect([await count('activity'), await count('security_events')]).toEqual([0, 0]);
+    expect(await usage()).toEqual([1]);
+  });
+
+  it('that it already has saves nothing, even at the limit', async () => {
+    const { world, phone } = await signedIn();
+    const pet = await seedCarogotchi(world.kid.id, { stage: 'baby' });
+    await seedUsage(world.kid.id, DAILY_MAX);
+    const before = await snapshotExceptRenewal();
+
+    expect((await renamePet(phone, pet.id, ' Brote ')).status).toBe(200);
+    expect(await refusal(await renamePet(phone, pet.id))).toMatchObject({
+      code: 'daily_limit_reached',
+    });
+    expect(await snapshotExceptRenewal()).toEqual(before);
+  });
+
+  it('given by an administrator is recorded, and not once its owner is retired', async () => {
+    const world = await seedRoles();
+    const phone = newBrowser();
+    const { pass } = await signInAs(phone, world.admin, world.codeA.id);
+    const pet = await seedCarogotchi(world.other.id, { stage: 'baby' });
+
+    const { carogotchi } = await (await renamePet(phone, pet.id)).json<{ carogotchi: object }>();
+
+    expect(carogotchi).toMatchObject({ name: 'Musgo', version: 2 });
+    expect(carogotchi).not.toHaveProperty('actions');
+    const events = await rows('security_events');
+    expect(events).toMatchObject([
+      {
+        type: 'carogotchi_renamed',
+        member_id: world.other.id,
+        family_id: world.other.family_id,
+        device_pass_id: pass.id,
+      },
+    ]);
+
+    const { store } = hookedStore({ before: () => retiredByAdmin(world, world.other.id) });
+    const late = await renamePet(phoneOn(phone, { store }), pet.id, 'Trufa');
+
+    expect(await refusal(late)).toMatchObject({ code: 'not_found' });
+    expect(await rows('carogotchis')).toMatchObject([{ name: 'Musgo', version: 2 }]);
+    expect(
+      (await rows('security_events')).filter(({ type }) => type === 'carogotchi_renamed'),
+    ).toEqual(events);
   });
 });
 

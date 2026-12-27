@@ -1,5 +1,5 @@
 /** What other modules read of the Carogotchis (AD-46). It never writes. */
-import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
+import type { CarogotchiView, MemberCarogotchis } from '@caromagotchi/contracts/carogotchi';
 import type { Transition } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
 import {
@@ -29,6 +29,16 @@ export async function listCarogotchisOf(
 ): Promise<readonly CarogotchiReading[]> {
   const found = await listVisibleCarogotchis(store, memberId);
   return found.map((carogotchi) => readingOf(carogotchi, now));
+}
+
+/** What anybody of the Clan is told about those of a Member, also about their own. */
+export async function listForAnyone(
+  store: Store,
+  memberId: string,
+  now: number,
+): Promise<MemberCarogotchis> {
+  const found = await listCarogotchisOf(store, memberId, now);
+  return { serverNow: now, carogotchis: found.map(({ carogotchi }) => carogotchi) };
 }
 
 /** `null` if there is no such one, or its owner is retired. */

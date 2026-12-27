@@ -5,7 +5,17 @@ import {
   hatchRequestSchema,
   renameCarogotchiRequestSchema,
 } from '@caromagotchi/contracts/carogotchi';
-import { adopt, hatch, type JudgedCarogotchi, listMine, takeCare } from '../features/care/commands';
+import {
+  adopt,
+  evolve,
+  hatch,
+  type JudgedCarogotchi,
+  listMine,
+  type Owner,
+  rename,
+  takeCare,
+} from '../features/care/commands';
+import { listForAnyone } from '../features/care/queries';
 import { loadVisibleCarogotchi } from '../features/care/resources';
 import { loadActiveMember } from '../features/clan/resources';
 import { ApiError } from './errors';
@@ -14,11 +24,6 @@ import type { Actor, Resource } from './policy';
 
 /** Infers the input of the handler from the schema beside it; the table forgets both. */
 const route = <Input, Reserved>(definition: Route<Input, Reserved>): Route => definition;
-
-/** Contract step of story 2.4: a registered route answers `internal` until it has its logic. */
-const notImplemented = (): never => {
-  throw new ApiError('internal');
-};
 
 export const carogotchiRoutes: readonly Route[] = [
   route({
@@ -67,7 +72,9 @@ export const carogotchiRoutes: readonly Route[] = [
     schema: evolveRequestSchema,
     loadResource: loadVisibleCarogotchi,
     idempotent: true,
-    handler: notImplemented,
+    handler: async (call) => ({
+      body: await evolve(call, memberOf(call.actor), judged(call.resource)),
+    }),
   }),
   route({
     method: 'POST',
@@ -75,14 +82,24 @@ export const carogotchiRoutes: readonly Route[] = [
     action: 'carogotchi.rename',
     schema: renameCarogotchiRequestSchema,
     loadResource: loadVisibleCarogotchi,
-    handler: notImplemented,
+    handler: async (call) => ({
+      body: await rename(
+        call,
+        memberOf(call.actor),
+        ownerOf(call.resource),
+        judged(call.resource),
+        call.input,
+      ),
+    }),
   }),
   route({
     method: 'GET',
     path: '/api/members/:id/carogotchis',
     action: 'memberCarogotchis.list',
     loadResource: loadActiveMember,
-    handler: notImplemented,
+    handler: async ({ store, resource, now }) => ({
+      body: await listForAnyone(store, ownerOf(resource).memberId, now),
+    }),
   }),
 ];
 
@@ -96,4 +113,9 @@ function memberOf(actor: Actor) {
 function judged({ carogotchiId, version }: Resource): JudgedCarogotchi {
   if (!carogotchiId || version === undefined) throw new ApiError('not_found');
   return { id: carogotchiId, version };
+}
+
+function ownerOf({ memberId, familyId }: Resource): Owner {
+  if (!memberId || !familyId) throw new ApiError('not_found');
+  return { memberId, familyId };
 }
