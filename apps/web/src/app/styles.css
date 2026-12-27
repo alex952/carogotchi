@@ -425,6 +425,21 @@ main:focus {
   box-shadow: 0 2px 0 var(--ink);
 }
 
+/* «Cómo va el clan»: the count goes below its label before either of them breaks. */
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.5rem;
+}
+
+.figure-count {
+  font: var(--type-number);
+  /* With text at 200 % it grows only as far as «112 de 130» fits in a line. */
+  font-size: min(1.5rem, 13vw);
+  white-space: nowrap;
+}
+
 /* An item with a list of its own controls. */
 .list > .card {
   padding-inline: 8px;
