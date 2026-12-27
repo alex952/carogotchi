@@ -1,8 +1,7 @@
 ---
 title: "Las reglas del cuidado dan siempre el mismo resultado"
 ticket: "1"
-status: blocked
-blocked_reason: "converged; independent review, simplify and doc drift pending"
+status: built
 interactive: false
 review: "pending"
 baseline_revision: "da9d450"
