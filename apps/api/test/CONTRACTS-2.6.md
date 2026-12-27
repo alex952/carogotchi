@@ -4,7 +4,7 @@ What the two tracks of story 2.6 share: «El Administrador del Clan lee cómo va
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that both tracks agree. It was decided during the build and the product owner has yet to review it.
 
-There is no migration: `activity_day_type`, `activity_carogotchi` and `member_retirements_member` are the indexes that this needs. There is no new error code, fact or security event. The contract commit has the schemas, the policy, the route, which answers `internal`, the validation of the query of a `GET`, which is done, and the signature of `listCarogotchisForMetrics`, which throws. The web has its API client.
+The indexes that this needs are `activity_day_type`, `member_retirements_member`, `carogotchis_member` and `activity_carogotchi_type`. The last one comes in migration `0008`, added when the two tracks met: with `activity_carogotchi` alone, the query of the sicknesses walked the whole history of each Carogotchi. There is no new error code, fact or security event. The contract commit has the schemas, the policy, the route, which answers `internal`, the validation of the query of a `GET`, which is done, and the signature of `listCarogotchisForMetrics`, which throws. The web has its API client.
 
 ## Where things are
 
@@ -207,14 +207,20 @@ No week closes until the Monday after the week of `openingDay`, no browser test 
 | 141     | `api/query` (without a week)                                                                                                              |
 | 142     | `api/query` (without a week), `web` (only says so)                                                                                        |
 
+## Decided when the two tracks met
+
+Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- The length of a sickness is not rounded to minutes: 4320 minutes and one millisecond is long, and exactly 4320 minutes is not.
+- A recovery at the very instant of a sickness heals that sickness.
+- On entering «Cómo va el clan» the focus goes to its `h1`, or to what holds it.
+- Only the slow first read has to be tested for `retry`, and not a slow change of week.
+
 ## What these tests take for granted
 
 - Every read of `metrics` goes through `Store.query`. The queries of the Activity have `FROM activity` in their text and those of the Carogotchis `FROM carogotchis`: that is how a test places a care between the two (`hookedStore`, `read`), makes a read fail and looks for the `LIMIT`.
-- A sickness of 4320 minutes and one millisecond is long: lengths are not rounded to minutes.
 - Seeded facts of a wellbeing change have the id of `transitionId`, so a change that is saved and pending is told once.
 - A query with `week` twice, or empty, names `week` in `fields`; an unknown parameter names itself.
 - Each row of the card is one element whose text is the whole sentence of `LABELS`, space included, in `body`, and the figures «3 de 4» are an element of their own inside it.
 - A card, of the figures or of a warning, is the closest ancestor of its text that has a top border.
-- The focus of the screen is on its `h1` or on something that holds it.
 - `previousWeek`, `nextWeek` and `retry` are buttons with those names, and a disabled one is disabled for assistive technology and keeps the focus.
-- A slow change of week is not tested for `retry`, only the slow first read.
