@@ -2,18 +2,16 @@
 
 What the acceptance tests of story 1.8 can use without reading `src`. Shapes are in `contract.yaml` and the rule in AD-28 of `arch-epic-entrar-en-el-clan.md`. No route and no migration is added.
 
-## State at the contracts commit
+## Behaviour
 
-| Behaviour                            | Now                                    | After the implementation                 |
-| ------------------------------------ | -------------------------------------- | ---------------------------------------- |
-| `clanName` in the bootstrap request  | Optional, **only for this one commit** | **Required**                             |
-| Bootstrap without `clanName`         | 201, stores a built-in name            | 422 `validation_failed`, nothing created |
-| Bootstrap with an invalid `clanName` | 422 `validation_failed`                | The same                                 |
-| `clanName` given                     | Normalised, stored and returned        | The same                                 |
-| `clanName` in `Me`                   | Read from the stored Clan              | The same                                 |
-| `familyName` of 13 to 24 characters  | Accepted                               | The same                                 |
+| Request                              | Answer                                   |
+| ------------------------------------ | ---------------------------------------- |
+| Bootstrap with a valid `clanName`    | 201, the name normalised and stored      |
+| Bootstrap without `clanName`         | 422 `validation_failed`, nothing created |
+| Bootstrap with an invalid `clanName` | 422 `validation_failed`, nothing created |
+| Login and `GET /api/me`              | `clanName` read from the stored Clan     |
 
-`bootstrapRequestSchema` is shared with the tests, so its `BootstrapRequest` type also lets `clanName` out until then. Send it in every bootstrap from now on.
+`clanName` is required. The contracts commit alone accepted a bootstrap without it.
 
 ## Shapes
 
@@ -45,7 +43,7 @@ Both normalise first: NFC, trimmed, repeated U+0020 as one, `’` as `'`. The le
 
 Clan «Los Olivos», Families «Olivo Uno» and «Olivo Dos».
 
-- API tests: `INVENTED_CLAN_NAME` and `INVENTED_FAMILY_NAMES` from `apps/api/test/support/invented-names.ts`, which re-exports those of `apps/api/scripts/invented-names.ts`.
+- API tests: `INVENTED_CLAN_NAME` and `INVENTED_FAMILY_NAMES` from `apps/api/test/support/invented-names.ts`.
 - Browser tests: the same two constants from `e2e/support/invented-names.ts`.
 
 The test track replaced the earlier names in `apps/api/test/**` and `e2e/**`. The unit tests under `apps/api/src` belong to the implementation track.
@@ -74,7 +72,7 @@ The scan is `apps/api/test/node/no-built-in-names.test.ts`. It reads the files t
 Each is **flagged**: the planning documents do not say it in these words.
 
 - A missing `clanName` puts `clanName` in `details.fields`, like any other missing field: an empty object gives `adminAvatarId`, `adminDisplayName`, `clanName` and `familyName`.
-- The schema is checked before the command, so a second bootstrap without a valid `clanName` answers `validation_failed`, not `state_changed`.
-- `familyName` of 24 characters is accepted from the contracts commit, so the case «a name of 13 characters» of `entry/operator-bootstrap.test.ts` now sends 25.
+- The schema is checked before the command (steps 4 and 8 of «Orden de una petición» in `arch-epic-entrar-en-el-clan.md`), so a second bootstrap without a valid `clanName` answers `validation_failed`, not `state_changed`.
+- `familyName` takes up to 24 characters, so the case «a name of 13 characters» of `entry/operator-bootstrap.test.ts` now sends 25.
 - `clanName` was added to the `toEqual` of `Me` in `entry/operator-bootstrap.test.ts`, `entry/me.test.ts` and `entry/session-login.test.ts`.
 - A refused `clanName` answers with `details.fields` equal to `['clanName']` when every other field is valid.
