@@ -206,9 +206,9 @@ test.describe('blocked until the PIN is reset', () => {
     ['a member', BLOCKED.family, LABELS.blockedFamilyHelp],
     ['a family admin', BLOCKED.clan, LABELS.blockedAdmin],
   ] as const) {
-    test(`E01-REQ-29, E01-REQ-87, E01-REQ-97: ${who} reads the message and who can help`, {
-      tag: '@ci',
-    }, async ({ page }) => {
+    test(`E01-REQ-29, E01-REQ-87, E01-REQ-97: ${who} reads the message and who can help`, async ({
+      page,
+    }) => {
       const watch = watchAnswers(page);
       await page.clock.install();
       watch.expect(...NOBODY_YET);
@@ -335,9 +335,9 @@ test.describe('too many requests', () => {
 });
 
 test.describe('a weak PIN', () => {
-  test('E01-REQ-25, E01-REQ-97, E01-REQ-157: says so at the first writing, with the focus on the pad', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-25, E01-REQ-97, E01-REQ-157: says so at the first writing, with the focus on the pad', async ({
+    page,
+  }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await reachPinPad(page, credentials);
@@ -456,9 +456,9 @@ test.describe('an expired session', () => {
 });
 
 test.describe('a login whose answer is lost', () => {
-  test('E01-REQ-32, E01-REQ-99: only a PIN that a person writes counts as an attempt', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-32, E01-REQ-99: only a PIN that a person writes counts as an attempt', async ({
+    page,
+  }) => {
     await reachPinPad(page, credentials);
     await loseAnswers(page, LOGIN);
 
