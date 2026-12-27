@@ -117,3 +117,4 @@ Contramétricas:
 - Decision: 2026-12-27 – OQ-5 decidida en epic-cuidar-un-carogotchi (D-E02-01 a D-E02-16). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - Decision: 2026-12-27 – OQ-1 y OQ-2 decididas en epic-escena-pixel-art (D-E03-01 a D-E03-10): arte como texto dibujado por agentes, 8 Especies y alcance troceado para poder aplazar lo último. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - Decision: 2026-12-27 – efecto y frecuencia de los Objetos decididos en epic-objetos-y-mochila (D-E04-01 a D-E04-10; cierra A-UX-11). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- Decision: 2026-12-27 – OQ-7 decidida en epic-coleccion-y-carodex (D-E05-01 a D-E05-11): tres en casa, el resto descansa; Huevos por racha y por crecer; Carodex como vista derivada. Decidido por el orquestador; pendiente de revisión del responsable de producto.

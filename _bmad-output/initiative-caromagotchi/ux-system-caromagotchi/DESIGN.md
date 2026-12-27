@@ -181,8 +181,8 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | `stat-meter` | Icono más 5 segmentos con borde `ink`. Lleno `forest`; con 1 segmento o ninguno, `brick` más un signo «!». Segmentos encendidos: valor (0 a 7200) entre 1440, redondeado hacia arriba. Tarjeta `cream` con icono 16×16 a ×1, nombre `label` y segmentos de 12 px de alto; 2×2 en Casa. Iconos: Comida `icon-food`, Limpieza `icon-hygiene`, Alegría `icon-happiness`, Energía `icon-energy` |
 | `heat-meter` | Como `stat-meter`, a todo el ancho: icono `icon-warmth`, nombre «Calor» y 5 segmentos. Lleno `tangerine` con un cuadro `ink` de 4×4 px en el centro, porque `tangerine` sobre `cream` no llega a 3:1. Sin estado bajo ni «!» |
 | Eclosión y evolución | Pantalla completa sobre `paper`, sin carcasa: título `title` arriba, `pet-screen` en el centro y abajo, al alcance del pulgar, el campo «Nombre» con «Listo» (eclosión) o «¡Vale!» (evolución). En «Cambiar nombre» y eclosión el campo mide 48 px de alto. Una sola acción primaria |
-| `badge`, `badge-sick` | Cuadro de 24 px en la esquina de una miniatura: gota o lágrima (triste), termómetro (enfermo), «Z» (dormido), huevo (huevo), regalo (novedad). En la pantalla de la mascota de E02 el cuadro mide 40 px, arriba a la izquierda, con el icono a ×2 |
-| `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px. Solo se pinta con 2 o más pestañas (en E02 no hay barra). Desde E04 hay dos, «Casa» y «Mochila», a partes iguales, sin huecos para las que faltan: fondo `paper`, borde superior `ink` de 4 px, 64 px de alto como mínimo e iconos 16×16 a ×2 (`tab-home` y `tab-backpack`, provisionales hasta E03). `gift-dot` va en la esquina superior derecha del icono de «Mochila» |
+| `badge`, `badge-sick` | Cuadro de 24 px en la esquina de una miniatura: gota o lágrima (triste), termómetro (enfermo), «Z» (dormido), huevo (huevo), regalo (novedad). En la pantalla de la mascota de E02 el cuadro mide 40 px, arriba a la izquierda, con el icono a ×2. E05: «Z» con `badge-sleep` también para quien descansa, junto a la palabra «Descansando»; no hay mapa `rest-z` |
+| `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px. Solo se pinta con 2 o más pestañas (en E02 no hay barra). Desde E04 hay dos, «Casa» y «Mochila», a partes iguales, sin huecos para las que faltan: fondo `paper`, borde superior `ink` de 4 px, 64 px de alto como mínimo e iconos 16×16 a ×2 (`tab-home` y `tab-backpack`, provisionales hasta E03). `gift-dot` va en la esquina superior derecha del icono de «Mochila». E05 añade «Carodex» (`tab-carodex`): se pintan las pestañas que existan, en el orden Casa, Mochila, Clan, Muro y Carodex |
 | `card` | Fila o ficha de Miembro, Carogotchi, entrada del Muro o especie |
 | `item-card` | Casilla de la Mochila: botón `cream` con borde `ink` de 2 px, `rounded.sm` y `shadow-sm`, relleno de 8 px. De arriba abajo: `quantity-badge` a la derecha, icono del Objeto 16×16 a ×3 (48 px) centrado y nombre `label` centrado, que pasa a dos líneas si no cabe. Pulsada o en curso: baja y pierde la sombra. Rejilla con separación `spacing.2` y margen `spacing.3`: 3 columnas por debajo de 420 px de ancho y 4 desde 420; con el texto al 200 %, 2 |
 | `quantity-badge` | Cuadro `sun` con borde `ink` de 2 px, 24×24 px como mínimo, que crece con la cifra y con el texto. La cantidad, sin «×», en Atkinson Hyperlegible negrita. También a la derecha de cada Objeto en la hoja de cuidado |
@@ -194,8 +194,16 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | `pin-key` | Teclado 3×4 propio. Los dígitos escritos se ven como cuadrados rellenos. Tecla desactivada: fondo `mist`, borde discontinuo y sin sombra. Con los cuatro dígitos escritos se desactivan las cifras, no «Borrar». Alto de tecla de 64 px fijos, no en `rem`. Los cuadrados y el teclado van fijos abajo sobre fondo `paper`; en una ventana de menos de 480 px de alto se desplazan con la página |
 | `toast` | Una línea con icono, sobre la barra de pestañas. Sin barra (E02), abajo del todo y sin tapar las teclas; si no cabe debajo de ellas, sobre la pantalla de la mascota. Con barra (E04) tampoco tapa las teclas: si no cabe entre ellas y la barra, va sobre la pantalla de la mascota. Con un sheet abierto, por encima de él. Si el texto no cabe, pasa a dos líneas. Dos seguidos van uno detrás de otro, nunca apilados |
 | `focus-ring` | Contorno de 4 px separado 2 px: `sea` sobre claro, `ink` sobre `coral`, `sun` sobre `night` o `ink` |
-| Rareza | 1 estrella «Común», 2 «Rara», 3 «Muy rara», 2 corazones enlazados «De amistad». Forma, número y palabra, además de color |
+| Rareza | 1 estrella «Común», 2 «Rara», 3 «Muy rara», 2 corazones enlazados «De amistad». Forma, número y palabra, además de color. Mapas `rarity-star` y `friendship-hearts` a ×1, ocultos al lector; la palabra en `label` e `ink`, debajo si no cabe al lado ([Colección y Carodex](#colección-y-carodex-e05)) |
 | Medidor de Amistad | 5 corazones `blush` con borde `ink`; vacíos sin relleno. Entre Familias distintas termina en un icono de huevo |
+| Tira de Mis Carogotchis | Fila de botones de 76×96 px como mínimo (sprite ×2 con su `badge` en la esquina y nombre o «Huevo» debajo, en Jersey 20 de 20 px, a dos líneas si hace falta). Fondo `cream`, borde `ink` de 2 px, `rounded.sm`; la elegida, borde doble: `ink` 2 px, `paper` 2 px e `ink` 2 px, con el mismo hueco reservado en todas para que nada se mueva. Separación `spacing.1`. Se desplaza por dentro; «Todos» (`button-secondary`, 48 px de ancho como mínimo) queda fijo al final |
+| Sheet «Todos» | `sheet` «Mis Carogotchis» con encabezado de grupo en `title` (cifras en Atkinson Hyperlegible negrita). Fila `card`: sprite ×2 quieto, nombre en Jersey 20 y a la derecha `button-secondary`; si no cabe, debajo. Desactivado: estilo desactivado, tocable |
+| Huevo esperando | La fila anterior con el huevo de su Especie a ×2, «Huevo», el motivo en `body` `ink` («Por tu racha» o «Por crecer»; sin línea si no se conoce) y «Traer a casa» `button-primary` |
+| Segmentos del Carodex | Dos pestañas «Mío» y «Familia» a partes iguales, 48 px: la activa, fondo `sun`, borde `ink` y subrayado de 4 px |
+| Ficha del Carodex (especie) | `card` que es un botón, `min-height` 176 px, contenido centrado: sprite ×3 (96 px, primer fotograma quieto de la cría), nombre `title` y línea de rareza. Por descubrir: hoja `-silhouette` de la cría (todo `ink`), «?» en el sitio del nombre, rareza y, en las de amistad, «Nace de una amistad» en `body`; sin E03 o sin hoja, `unknown`. En «Familia» añade los avatares a 24 px, que pasan de línea. 2 columnas con separación `spacing.2`, o 1 si una bajaría de `9rem` |
+| Contador y racha | «3 de 8» con `number` centrado. Debajo, en «Mío», dos líneas `body` `ink` sobre `paper`: «Días seguidos: 2» y, con `badge-egg` a ×1, «Huevo nuevo a los 3»; cifras en Atkinson Hyperlegible negrita. Nunca `brick` ni `coral`, ni barra que se vacíe |
+| Ficha de especie | `sheet`: nombre (`title`) y «Cerrar»; huevo, cría y adulto quietos a ×3 (×2 si no caben) sobre `cream`, cada uno con su palabra debajo; rareza, «Tienes 2» y, en «Familia», «Quién la tiene» con avatar y nombre por fila |
+| «¡Huevo nuevo!» y «¡Nueva especie!» | Pantalla completa sobre `paper`, como la eclosión: título `display`, `pet-screen` con el huevo (`wobble` con 1 s de pausa) o la cría (`idle`), en «¡Huevo nuevo!» el motivo en `body` («Por tu racha» o «Por crecer»; sin línea si no se conoce) y, abajo, una `button-primary` y una `button-secondary` a todo el ancho. Con la casa llena, el aviso en una `card` sobre los botones |
 
 ### Sprites de Carogotchi
 
@@ -1696,6 +1704,52 @@ KKKYYKKK
 .KRYYRK.
 .KRYYRK.
 .KKKKKK.
+```
+
+### Colección y Carodex (E05)
+
+Dos iconos originales de 16×16 con la [leyenda única](#fuente-en-texto-y-leyenda), contorno `K` y 4 colores como máximo. No hace falta token de componente nuevo: las fichas usan `card` y los botones los de siempre. La insignia de descanso reutiliza `badge-sleep`.
+
+**`rarity-star`** – una estrella con brillo. El relleno `Y` del mapa cambia según la rareza: `Y` en «Común», `G` en «Rara» y `V` en «Muy rara».
+
+```text
+................
+.......KK.......
+......KYYK......
+......KYYK......
+.....KYCYYK.....
+KKKKKKYCYYKKKKKK
+KYYYYCCYYYYYYYYK
+.KYYYCYYYYYYYYK.
+..KYYYYYYYYYYK..
+...KYYYYYYYYK...
+...KYYYYYYYYK...
+..KYYYYYYYYYYK..
+..KYYYYKKYYYYK..
+.KYYYKK..KKYYYK.
+.KKKK......KKKK.
+................
+```
+
+**`friendship-hearts`** – dos corazones enlazados, «De amistad»: uno `H` detrás y otro `V` delante.
+
+```text
+................
+................
+..KKK.KKK.......
+.KHHHKHHHK......
+KHCHHHHKKKKKKK..
+KHHHHHKVVVKVVVK.
+KHHHHKVCVVVVVVVK
+.KHHHKVVVVVVVVVK
+..KHHKVVVVVVVVVK
+...KHHKVVVVVVVK.
+....KHHKVVVVVK..
+.....KKKKVVVK...
+.........KVK....
+..........K.....
+................
+................
 ```
 
 ## Do's and Don'ts
