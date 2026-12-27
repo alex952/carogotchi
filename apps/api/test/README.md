@@ -26,8 +26,9 @@ Written from the requirements, without reading the implementation.
   Its slice A (add, rename and reset the PIN) has its steps in `support/members.ts`, and its browser
   tests are in `e2e/specs/members.spec.ts`, with `e2e/support/members.ts`. They create the Family
   «Olivo Siete» and one family admin in the Family of the clan admin, and remove them afterwards.
-  Until the routes of slice B have their logic, `families/unimplemented-routes.test.ts` lists them as
-  pending.
+  Its slice B (retire, the list of retired Members and reactivate) has its steps in
+  `support/retirement.ts`, and its browser tests are in `e2e/specs/retirement.spec.ts`, with
+  `e2e/support/retirement.ts`. They create the Family «Olivo Ocho» and remove it afterwards.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
@@ -105,11 +106,9 @@ at about 40 to 60 tests.
 
 ## Deferred to a later story – story 1.4
 
-| Requirement or behaviour                            | Story | Reason                          |
-| --------------------------------------------------- | ----- | ------------------------------- |
-| E01-REQ-100, retiring a Member by command           | 1.3   | The retired state is seeded     |
-| Events of retiring and reactivating (E01-REQ-147)   | 1.3   | Their commands do not exist yet |
-| Cleanup of expired sessions and old security events | 1.6   | E01-REQ-80                      |
+| Requirement or behaviour                            | Story | Reason     |
+| --------------------------------------------------- | ----- | ---------- |
+| Cleanup of expired sessions and old security events | 1.6   | E01-REQ-80 |
 
 ## Not automatable locally – story 1.4
 
@@ -138,7 +137,6 @@ at about 40 to 60 tests.
 
 | Requirement or behaviour                              | Story | Reason                                   |
 | ----------------------------------------------------- | ----- | ---------------------------------------- |
-| E01-REQ-161, sessions closed by retiring a Member     | 1.3   | Those commands do not exist yet          |
 | E01-REQ-161, a session deleted by the weekly clean-up | 1.6   | Only the deleted row it leaves is tested |
 
 ## Deferred to a later story – story 1.8
@@ -178,11 +176,9 @@ at about 40 to 60 tests.
 
 ## Deferred – story 1.2
 
-| Requirement or behaviour                          | Where | Reason                      |
-| ------------------------------------------------- | ----- | --------------------------- |
-| Retiring and reactivating a Member by command     | 1.3   | Slice B of story 1.3        |
-| Events of retiring and reactivating (E01-REQ-147) | 1.3   | Their commands do not exist |
-| Cleanup of expired sessions (E01-REQ-80)          | 1.6   | Same as before              |
+| Requirement or behaviour                 | Where | Reason         |
+| ---------------------------------------- | ----- | -------------- |
+| Cleanup of expired sessions (E01-REQ-80) | 1.6   | Same as before |
 
 ## Not automatable locally – story 1.3, slice A
 
@@ -194,3 +190,15 @@ at about 40 to 60 tests.
 | E01-REQ-147    | Workers Logs of `preview` hold no name or PIN                                             | Only the console of the test Worker is read       |
 | E01-REQ-96     | A screen reader announces the card, the dialog, the messages and the four digits          | Only roles, names, states and focus are tested    |
 | E01-REQ-95     | The new screens look like `DESIGN.md`                                                     | Only the display font, the figures and the layout |
+
+## Not automatable locally – story 1.3, slice B
+
+| Requirement      | What a person or a deployed environment must check                                        | Reason                                            |
+| ---------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| E01-REQ-137      | A real phone of a retired Member goes to «Elegir perfil» when it comes back to the game   | The browser tests simulate the return to the app  |
+| E01-REQ-71, 106  | On two real phones on `preview`: reactivate, and the Member enters with the temporary PIN | `__Host-` cookies do not work over plain http     |
+| E01-REQ-135, 136 | Retiring against an entry, and two reactivations, at the same instant on a deployed D1    | Local D1 is one process                           |
+| E01-REQ-74       | The periods give the active Members of each week                                          | No command reads them yet; only the rows are read |
+| E01-REQ-147      | Workers Logs of `preview` hold no name or PIN                                             | Only the console of the test Worker is read       |
+| E01-REQ-96       | A screen reader announces the question about the code, the list and the new messages      | Only roles, names, states and focus are tested    |
+| E01-REQ-95, 113  | The list and the avatars of the retired Members look like `DESIGN.md`                     | The drawing of each avatar is not checked         |
