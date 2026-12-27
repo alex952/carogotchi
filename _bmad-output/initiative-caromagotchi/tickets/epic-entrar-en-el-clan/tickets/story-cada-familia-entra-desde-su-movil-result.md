@@ -2,7 +2,7 @@
 title: "Cada Familia entra desde su móvil"
 ticket: "2"
 status: blocked
-blocked_reason: "slice A converged; slice B implemented, awaiting convergence"
+blocked_reason: "both slices converged; QA and independent review pending"
 interactive: false
 review: "none"
 baseline_revision: "586bb1276b18be245f30d8f3bb6d2b4da53e0abd"
@@ -10,9 +10,9 @@ baseline_revision: "586bb1276b18be245f30d8f3bb6d2b4da53e0abd"
 
 # Story 1.2 – build result
 
-Step 3b is built in two slices. **Slice A, entry and «Yo»** (17 requirements), has converged: every section up to «Slice B» is about it. **Slice B, administration** (E01-REQ-15, 37, 42 to 46, 53, 101, 102, 103, 133, 146 and 168), is implemented and has not met its acceptance tests: see [Slice B](#slice-b--administration).
+Step 3b is built in two slices. **Slice A, entry and «Yo»** (17 requirements), has converged: every section up to «Slice B» is about it. **Slice B, administration** (E01-REQ-15, 37, 42 to 46, 53, 101, 102, 103, 133, 146 and 168), has converged too: see [Slice B](#slice-b--administration).
 
-The two tracks of slice A have converged. No independent review has read slice A yet.
+Browser QA (phase 4) and the independent review (phase 5) of both slices are pending.
 
 Contracts commit: `ca1a046`. Implementation of slice A: `b004f16`. Its acceptance tests: `2ea1cb9`. Merge: `c62c5d0`. The fixes of the convergence are the commit after it.
 
@@ -112,7 +112,36 @@ For slice A, after the push and the deploy to `preview`, which empties its datab
 
 ## Slice B – administration
 
-Implementation: the commit that adds this section. `administration.unit` is the unit test beside the code in `apps/api/src/features/clan/`. «Walk» is a scripted run in Chromium at 360×740 against the dev server, from an empty D1.
+Implementation: `16627dc`. Its acceptance tests: `82b7aa1`. Merge: `a7aab6e`. The fixes of the convergence are the commit after it.
+
+### Convergence of slice B
+
+The merge had no conflicts. «First run» is the merge as it came, before any change.
+
+| Gate | First run | Final run, 2026-12-27 |
+|---|---|---|
+| `pnpm lint` | exit 0 | exit 0 |
+| `pnpm typecheck` | exit 0 | exit 0 |
+| `pnpm test`, `packages/contracts` | 133/133 | 133/133 |
+| `pnpm test`, `apps/api` | 1692/1692 | 1693/1693 |
+| `pnpm e2e` | 370/380 | 384/384, twice |
+| `pnpm e2e:preview` | 370/380 | 384/384, twice |
+
+Each first browser run started from an empty local D1. Each final one ran twice: from an empty D1, and again without emptying it.
+
+No defect of the implementation was found, and its code did not change. The 10 browser failures are the same 5 tests, on mobile and desktop, in both gates, with one cause: the helper that finds a Member did not tap the name of the Family. By the rulings («Accepted from the slice B implementation») that is what unfolds the Members, while the code and session buttons are always visible. The helpers now do and require exactly that.
+
+Tests that are stricter than they came, all by the same section of the rulings: the fifth wrong PIN on the prompt to administer goes to «Elegir perfil» only; the roles have their exact names; «Hecho» follows «Copiar». Two browser tests are new: `state_changed` says «Hecho» and reads the lists again, and a session that expired on the prompt goes to the PIN of the same profile and back to the administration screen.
+
+**Mutations.** 99 changes to the API, one at a time, against the acceptance tests alone. 96 were caught at first. Two showed one gap, the code and the temporary PIN of a rescue in the console, which a new test in `admin-record.test` catches. The last one, logging the text of an error, changes no property: those texts hold no personal data. 12 changes to the web are all caught by `clan-admin.spec`.
+
+Not built: the line «Es tu familia. Saca un código nuevo antes de salir.» in the dialogs of the clan admin's own Family. It belongs to the fix phase and has no test yet.
+
+Left open, because no document decides it: what a screen says on `conflict`, what it shows when the answer to «Crear familia» or «Emitir código» is lost, whether the clan admin's own row offers a role button, and where «Atrás» leads from the code. No test asserts any of them.
+
+### Proof of slice B
+
+Every row is also covered by the acceptance tests `apps/api/test/families/admin-*.test.ts` and `e2e/specs/clan-admin.spec.ts`, which cite the id. `administration.unit` is the unit test beside the code in `apps/api/src/features/clan/`. «Walk» is a scripted run in Chromium at 360×740 against the dev server, from an empty D1.
 
 | ID | Implementation | Evidence | Result |
 |---|---|---|---|

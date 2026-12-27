@@ -11,17 +11,19 @@ import {
   dialogButton,
   expectDialog,
   expectNoCode,
+  findFamily,
+  findMember,
   openClan,
-  openFamily,
-  openMember,
   renameClan,
   shownCode,
+  unfoldMembers,
 } from '../support/clan-admin';
 import { useOwnAddress } from '../support/client';
 import {
   addFamily,
   addMembers,
   addNeighbour,
+  expireClanAdminSessions,
   localRow,
   localSql,
   makeClanAdminPinStale,
@@ -179,7 +181,7 @@ test.describe('Clan (administración)', () => {
     await expect(page.locator('h1')).toHaveCount(1);
     await expectDisplayFont(headingOne(page, clanName));
     await expect(button(page, LABELS.createFamily)).toBeVisible();
-    const family = await openFamily(page, FAMILY.name);
+    const family = await findFamily(page, FAMILY.name);
     await expect(family.getByText(LABELS.codeActive)).toBeVisible();
     await expect(family.getByRole('button', { name: LABELS.issueAnotherCode })).toBeVisible();
     await expect(family.getByRole('button', { name: LABELS.annulCode, exact: true })).toBeVisible();
@@ -226,6 +228,7 @@ test.describe('Clan (administración)', () => {
     expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain(code);
     await button(page, LABELS.copyCode).click();
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(code);
+    await expect(notice(page, LABELS.done)).toBeVisible();
 
     await backButton(page).click();
     await expectNoCode(page);
@@ -233,7 +236,7 @@ test.describe('Clan (administración)', () => {
     await expectNoCode(page);
     await page.reload();
     await openClan(page, clanName);
-    const family = await openFamily(page, CREATED);
+    const family = await findFamily(page, CREATED);
     await expect(family.getByText(LABELS.codeActive)).toBeVisible();
     await expectNoCode(page);
 
@@ -275,7 +278,7 @@ test.describe('Clan (administración)', () => {
     await redeemCode(phone, FAMILY.code);
     await expect(heading(phone, LABELS.chooseProfile)).toBeVisible();
     await atClan(page);
-    const family = await openFamily(page, FAMILY.name);
+    const family = await findFamily(page, FAMILY.name);
     const trigger = family.getByRole('button', { name: LABELS.issueAnotherCode, exact: true });
     const sent = commands(page);
 
@@ -299,7 +302,7 @@ test.describe('Clan (administración)', () => {
     page,
   }) => {
     await atClan(page);
-    const family = await openFamily(page, FAMILY.name);
+    const family = await findFamily(page, FAMILY.name);
     const trigger = family.getByRole('button', { name: LABELS.annulCode, exact: true });
     const sent = commands(page);
 
@@ -331,7 +334,7 @@ test.describe('Clan (administración)', () => {
     await redeemCode(phone, FAMILY.code);
     await expect(heading(phone, LABELS.chooseProfile)).toBeVisible();
     await atClan(page);
-    const family = await openFamily(page, FAMILY.name);
+    const family = await findFamily(page, FAMILY.name);
 
     await family.getByRole('button', { name: LABELS.annulCode, exact: true }).click();
     await dialogButton(page, LABELS.annulCode).click();
@@ -355,7 +358,7 @@ test.describe('Clan (administración)', () => {
   }) => {
     const phone = await phoneOfMember(browser, baseURL as string);
     await atClan(page);
-    const family = await openFamily(page, FAMILY.name);
+    const family = await findFamily(page, FAMILY.name);
     const trigger = family.getByRole('button', { name: LABELS.closeSessions, exact: true });
     const sent = commands(page);
 
@@ -379,8 +382,8 @@ test.describe('Clan (administración)', () => {
   }) => {
     const phone = await phoneOfMember(browser, baseURL as string);
     await atClan(page);
-    await openFamily(page, FAMILY.name);
-    const row = await openMember(page, MEMBER);
+    await unfoldMembers(page, FAMILY.name);
+    const row = await findMember(page, MEMBER);
 
     await row.getByRole('button', { name: LABELS.makeAdmin, exact: true }).click();
 
@@ -394,8 +397,8 @@ test.describe('Clan (administración)', () => {
 
   test('E01-REQ-53: «Quitar administrador» asks first, with the name', async ({ page }) => {
     await atClan(page);
-    await openFamily(page, FAMILY.name);
-    const row = await openMember(page, TUTOR);
+    await unfoldMembers(page, FAMILY.name);
+    const row = await findMember(page, TUTOR);
     const trigger = row.getByRole('button', { name: LABELS.removeAdmin, exact: true });
     const sent = commands(page);
 
@@ -412,18 +415,64 @@ test.describe('Clan (administración)', () => {
     expect(roleOf(TUTOR)).toBe('member');
   });
 
-  test('E01-REQ-53: the role of a Member is told by more than colour', async ({ page }) => {
+  test('E01-REQ-53: the name of a Family unfolds its Members, each with the name of the role', async ({
+    page,
+  }) => {
     await atClan(page);
-    await openFamily(page, FAMILY.name);
-    /** What is said of the Member, without their name and the buttons. */
-    const said = async (name: string) =>
-      (await (await openMember(page, name)).ariaSnapshot())
-        .split('\n')
-        .filter((line) => !line.includes('button'))
-        .join('\n')
-        .replaceAll(name, '');
+    const family = await findFamily(page, FAMILY.name);
+    await expect(family.getByText(MEMBER, { exact: true })).toHaveCount(0);
 
-    expect(await said(TUTOR)).not.toBe(await said(MEMBER));
+    await unfoldMembers(page, FAMILY.name);
+
+    const { member, family_admin, clan_admin } = LABELS.roles;
+    for (const [name, role] of [
+      [MEMBER, member],
+      [TUTOR, family_admin],
+    ] as const) {
+      const row = await findMember(page, name);
+      await expect(row.getByText(role, { exact: true })).toBeVisible();
+    }
+    await expect(family.getByText(clan_admin, { exact: true })).toHaveCount(0);
+
+    await family.getByRole('button', { name: FAMILY.name, exact: true }).click();
+    await expect(family.getByText(MEMBER, { exact: true })).toHaveCount(0);
+
+    const own = String(
+      localRow(
+        'SELECT families.name FROM families JOIN members ON members.family_id = families.id ' +
+          "WHERE members.role = 'clan_admin'",
+      )?.name,
+    );
+    const ownFamily = await unfoldMembers(page, own);
+    await expect(ownFamily.getByText(credentials.adminName, { exact: true })).toBeVisible();
+    await expect(ownFamily.getByText(clan_admin, { exact: true })).toHaveCount(1);
+  });
+
+  test('E01-REQ-44, E01-REQ-53: what somebody else has already done says «Hecho» and is read again', async ({
+    page,
+  }) => {
+    await atClan(page);
+    const family = await unfoldMembers(page, FAMILY.name);
+    const row = await findMember(page, MEMBER);
+
+    makeFamilyAdmin(MEMBER);
+    const named = page.waitForResponse('**/api/members/*/role');
+    await row.getByRole('button', { name: LABELS.makeAdmin, exact: true }).click();
+    expect((await named).status()).toBe(409);
+    await expect(notice(page, LABELS.done)).toBeVisible();
+    await expect(row.getByRole('button', { name: LABELS.removeAdmin, exact: true })).toBeVisible();
+
+    localSql(
+      `UPDATE family_codes SET status = 'annulled', ended_at = ${Date.now()} WHERE family_id = ` +
+        `(SELECT id FROM families WHERE name_key = '${FAMILY.name.toLowerCase()}')`,
+    );
+    const annulled = page.waitForResponse('**/code/annul');
+    await family.getByRole('button', { name: LABELS.annulCode, exact: true }).click();
+    await dialogButton(page, LABELS.annulCode).click();
+    expect((await annulled).status()).toBe(409);
+    await expect(notice(page, LABELS.done)).toBeVisible();
+    await expect(family.getByRole('button', { name: LABELS.issueCode, exact: true })).toBeVisible();
+    await expect(family.getByText(LABELS.codeActive)).toHaveCount(0);
   });
 });
 
@@ -461,7 +510,7 @@ test.describe('the PIN to administer', () => {
 
   test('E01-REQ-102: a confirmed «Anular» goes on too, without another tap', async ({ page }) => {
     await atClan(page);
-    const family = await openFamily(page, FAMILY.name);
+    const family = await findFamily(page, FAMILY.name);
     makeClanAdminPinStale();
 
     await family.getByRole('button', { name: LABELS.annulCode, exact: true }).click();
@@ -497,14 +546,32 @@ test.describe('the PIN to administer', () => {
 
     for (let failure = 1; failure <= 5; failure += 1) await attempt(page, WRONG_PIN);
 
-    // The documents give both destinations: see CONTRACTS-1.2.md, «Open in slice B».
-    await expect(
-      heading(page, LABELS.chooseProfile).or(headingOne(page, LABELS.writePin)),
-    ).toBeVisible();
+    // Rulings 1.2, «Accepted from the slice B implementation»: here, and only here, not to the PIN.
+    await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
+    await expect(profile(page, credentials.adminName)).toBeVisible();
+    await expect(headingOne(page, LABELS.writePin)).toHaveCount(0);
     await expect.poll(async () => (await page.request.get('/api/me')).status()).toBe(401);
     await page.waitForTimeout(500);
     await expect(page.getByText(LABELS.expiredSession)).toHaveCount(0);
     expect(familiesNamed(CREATED)).toBe(0);
+  });
+
+  test('E01-REQ-102, E01-REQ-155: a session that expired on the prompt goes to the PIN of the same profile, and back', async ({
+    page,
+  }) => {
+    await asked(page);
+    expireClanAdminSessions();
+
+    await attempt(page, PIN);
+
+    await expect(headingOne(page, LABELS.writePin)).toBeVisible();
+    await expect(page.getByText(credentials.adminName, { exact: true })).toBeVisible();
+    await expect(page.getByText(LABELS.expiredSession)).toBeVisible();
+    expect(familiesNamed(CREATED)).toBe(0);
+    await typePin(page, PIN);
+
+    await expect(headingOne(page, clanName)).toBeVisible();
+    await expect(button(page, LABELS.createFamily)).toBeVisible();
   });
 });
 
@@ -597,7 +664,7 @@ test.describe('how the screens behave', () => {
       }
       await atClan(page);
       await expectStill(page);
-      const family = await openFamily(page, FAMILY.name);
+      const family = await findFamily(page, FAMILY.name);
       await family.getByRole('button', { name: LABELS.annulCode, exact: true }).click();
       await expect(dialog(page)).toBeVisible();
       await expectStill(page);
@@ -643,9 +710,10 @@ test.describe('how the screens behave', () => {
       await expectUncut(headingOne(page, LONG_CLAN));
       await fits();
 
-      const family = await openFamily(page, LONG_FAMILY.name);
+      const family = await findFamily(page, LONG_FAMILY.name);
       await expectUncut(page.getByText(LONG_FAMILY.name, { exact: true }).first());
-      await openMember(page, 'WWWWWWWW 007');
+      await unfoldMembers(page, LONG_FAMILY.name);
+      await findMember(page, 'WWWWWWWW 007');
       await expectUncut(page.getByText('WWWWWWWW 007', { exact: true }));
       await fits();
 

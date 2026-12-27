@@ -151,4 +151,10 @@ export const LABELS = {
   close: 'Cerrar',
   removeAdminQuestion: (name: string) => `¿Quitar a ${name} como administrador?`,
   remove: 'Quitar',
+  /** rulings 1.2, «Accepted from the slice B implementation»: the roles in the list of Members. */
+  roles: {
+    member: 'Miembro',
+    family_admin: 'Administrador de Familia',
+    clan_admin: 'Administrador del Clan',
+  },
 } as const;
