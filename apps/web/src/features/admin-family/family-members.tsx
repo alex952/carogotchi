@@ -1,0 +1,264 @@
+import type { Me } from '@caromagotchi/contracts/auth';
+import {
+  type AdminMember,
+  type AvatarId,
+  displayNameSchema,
+  type Role,
+} from '@caromagotchi/contracts/clan';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useId, useState } from 'preact/hooks';
+import { Avatar } from '../../app/avatar';
+import { Button } from '../../app/button';
+import { NameForm } from '../../app/name-form';
+import { ProfileForm } from '../../app/profile-form';
+import { listFamilyMembers } from '../admin-clan/admin-clan-api';
+import { useListing } from '../admin-clan/use-listing';
+import { addMember, renameMember, resetMemberPin } from './admin-family-api';
+import { TemporaryPinPanel } from './temporary-pin-panel';
+import type { Administration } from './use-administration';
+
+/** The names of the product documents («Shared nouns and seams» of the PRD). */
+const ROLE_NAMES: Record<Role, string> = {
+  member: 'Miembro',
+  family_admin: 'Administrador de Familia',
+  clan_admin: 'Administrador del Clan',
+};
+
+const NEW_MEMBER = { displayName: '', avatarId: 'avatar-1' } satisfies {
+  displayName: string;
+  avatarId: AvatarId;
+};
+
+interface FamilyMembersProps {
+  readonly me: Me;
+  readonly familyId: string;
+  /** Of the screen. Messages about a Member that outlive their form go to the place `familyId`. */
+  readonly administration: Administration;
+  /** Beside the name of each Member who is not oneself. */
+  readonly aside?: (member: AdminMember, describedBy: string) => ComponentChildren;
+}
+
+/** The active Members of a Family, for whoever administers it. */
+export function FamilyMembers({ me, familyId, administration, aside }: FamilyMembersProps) {
+  const { round, refuse } = administration;
+  const { items, read, status } = useListing(() => listFamilyMembers(familyId), refuse);
+
+  // Not when the functions change, which is on every render.
+  useEffect(read, [familyId, round]);
+
+  return (
+    <>
+      <AddMember familyId={familyId} administration={administration} />
+      {status}
+      <ul class="list">
+        {items?.map((member) => (
+          <MemberItem
+            key={member.id}
+            me={me}
+            member={member}
+            familyId={familyId}
+            administration={administration}
+            aside={aside}
+          />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function AddMember({
+  familyId,
+  administration,
+}: Pick<FamilyMembersProps, 'familyId' | 'administration'>) {
+  const [open, setOpen] = useState(false);
+  const { act, forget, refresh, reveal, busy, messageAt, retryAt, isNameRefused } = administration;
+  const here = `add ${familyId}`;
+  return (
+    <>
+      <Button
+        expanded={open}
+        onClick={() => {
+          setOpen(!open);
+          forget();
+        }}
+      >
+        Añadir miembro
+      </Button>
+      {open && (
+        <>
+          <ProfileForm
+            initial={NEW_MEMBER}
+            nameLabel="Nombre"
+            avatarLabel="Elige su dibujo"
+            submitLabel="Añadir"
+            disabled={busy}
+            notice={messageAt(here)}
+            nameRefused={isNameRefused(here)}
+            onEdit={forget}
+            onSubmit={(draft) =>
+              act(
+                here,
+                async (signal) => {
+                  const { member, temporaryPin } = await addMember(familyId, draft);
+                  if (signal.aborted) return;
+                  setOpen(false);
+                  refresh();
+                  reveal((close) => (
+                    <TemporaryPinPanel
+                      memberName={member.displayName}
+                      temporaryPin={temporaryPin}
+                      onClose={close}
+                    />
+                  ));
+                },
+                familyId,
+              )
+            }
+          />
+          {retryAt(here)}
+        </>
+      )}
+    </>
+  );
+}
+
+interface MemberItemProps extends FamilyMembersProps {
+  readonly member: AdminMember;
+}
+
+/** The name opens the card of the Member, except for oneself: that is what «Yo» is for. */
+function MemberItem({ me, member, familyId, administration, aside }: MemberItemProps) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const isOwn = member.id === me.id;
+  const name = <bdi>{member.displayName}</bdi>;
+  return (
+    <li class="stack">
+      <div class="row">
+        <Avatar id={member.avatarId} />
+        <div id={id} class="member">
+          {isOwn ? (
+            <p class="title">{name}</p>
+          ) : (
+            <Button
+              variant="fold"
+              focusHome
+              expanded={open}
+              onClick={() => {
+                setOpen(!open);
+                administration.forget();
+              }}
+            >
+              <span class="title">{name}</span>
+              <span aria-hidden="true">{open ? '▲' : '▼'}</span>
+            </Button>
+          )}
+          <p>{ROLE_NAMES[member.role]}</p>
+        </div>
+        {!isOwn && aside?.(member, id)}
+      </div>
+      {open &&
+        (me.role === 'clan_admin' || member.role === 'member' ? (
+          <MemberActions
+            member={member}
+            describedBy={id}
+            familyId={familyId}
+            administration={administration}
+          />
+        ) : (
+          <p class="card">Lo restablece quien lleva el clan</p>
+        ))}
+    </li>
+  );
+}
+
+interface MemberActionsProps
+  extends Pick<MemberItemProps, 'member' | 'familyId' | 'administration'> {
+  /** What tells its buttons from those of another open card. */
+  readonly describedBy: string;
+}
+
+function MemberActions({ member, describedBy, familyId, administration }: MemberActionsProps) {
+  const [renaming, setRenaming] = useState(false);
+  const { act, ask, forget, refresh, reveal, succeed, busy, messageAt, retryAt, isNameRefused } =
+    administration;
+  const here = `rename ${member.id}`;
+
+  const rename = (displayName: string) =>
+    act(
+      here,
+      async (signal) => {
+        await renameMember(member.id, { displayName });
+        if (signal.aborted) return;
+        setRenaming(false);
+        succeed();
+        refresh();
+      },
+      familyId,
+    );
+
+  const resetPin = () =>
+    act(familyId, async (signal) => {
+      const { temporaryPin } = await resetMemberPin(member.id);
+      if (signal.aborted) return;
+      reveal((close) => (
+        <TemporaryPinPanel
+          memberName={member.displayName}
+          temporaryPin={temporaryPin}
+          onClose={close}
+        />
+      ));
+    });
+
+  return (
+    <div class="card stack">
+      <Button
+        expanded={renaming}
+        disabled={busy}
+        describedBy={describedBy}
+        onClick={() => {
+          setRenaming(!renaming);
+          forget();
+        }}
+      >
+        Renombrar
+      </Button>
+      {renaming && (
+        <>
+          <NameForm
+            label="Nombre"
+            schema={displayNameSchema}
+            initial={member.displayName}
+            submitLabel="Guardar"
+            disabled={busy}
+            notice={messageAt(here)}
+            nameRefused={isNameRefused(here)}
+            onEdit={forget}
+            onSubmit={rename}
+          />
+          {retryAt(here)}
+        </>
+      )}
+      <Button
+        disabled={busy}
+        describedBy={describedBy}
+        onClick={() =>
+          ask(
+            {
+              text: (
+                <>
+                  ¿Restablecer el PIN de <bdi>{member.displayName}</bdi>? Tendrá que elegir otro.
+                </>
+              ),
+              yes: 'Restablecer',
+              danger: true,
+            },
+            resetPin,
+          )
+        }
+      >
+        Restablecer PIN
+      </Button>
+    </div>
+  );
+}

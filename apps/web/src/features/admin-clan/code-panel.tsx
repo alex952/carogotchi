@@ -17,7 +17,7 @@ export function CodePanel({ familyName, familyCode, onClose }: CodePanelProps) {
   return (
     <Screen title={familyName} before={<BackRow onClick={onClose} />}>
       <div class="card stack">
-        <p class="family-code">{familyCode}</p>
+        <p class="seen-once">{familyCode}</p>
         <p>
           <span aria-hidden="true">!</span> Solo se ve ahora
         </p>

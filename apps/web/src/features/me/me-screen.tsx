@@ -24,6 +24,8 @@ interface MeScreenProps {
   readonly onChangePin: () => void;
   /** To Clan (administración). Only the clan admin has the way there. */
   readonly onAdminClan: () => void;
+  /** To «Mi Familia». Only a family admin has the way there. */
+  readonly onAdminFamily: () => void;
   /** The session is of another profile: another window entered with it. */
   readonly onSomebodyElse: () => void;
   /** «Salir» closed the session. */
@@ -40,6 +42,7 @@ export function MeScreen({
   onUpdated,
   onChangePin,
   onAdminClan,
+  onAdminFamily,
   onSomebodyElse,
   onLeft,
   onClosed,
@@ -97,6 +100,7 @@ export function MeScreen({
     <Screen title="Yo" before={<BackRow onClick={onBack} />}>
       <ProfileForm
         initial={me}
+        nameLabel="Tu nombre"
         avatarLabel="Tu dibujo"
         submitLabel="Guardar"
         disabled={busy}
@@ -121,6 +125,11 @@ export function MeScreen({
         />
         Menos movimiento
       </label>
+      {me.role === 'family_admin' && (
+        <Button disabled={busy} onClick={onAdminFamily}>
+          Mi Familia
+        </Button>
+      )}
       {me.role === 'clan_admin' && (
         <Button disabled={busy} onClick={onAdminClan}>
           Administrar el clan
