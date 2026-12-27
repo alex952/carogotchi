@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.6.0
+version: 1.6.1
 category: delivery
 status: final
 created: "2026-12-26"
@@ -508,7 +508,7 @@ RETURNING role, pin_salt, pin_hmac, pin_temporary, pin_failed_count, pin_locked_
 | `familyCode.issue` | `actor`, `versionIs` de la Familia | Código vigente a `replaced`; insertar otro; sumar 1 a la Familia |
 | `familyCode.annul` | `actor`, `versionIs` de la Familia | Código a `annulled`; todos los pases de la Familia a `annulled`, conservando `ended_at` si lo tenían; sumar 1 a la Familia |
 | `familySessions.close` | `actor` | Borrar las sesiones de los Miembros de la Familia |
-| `member.setRole` | `actor`, `versionIs` del Miembro | Cambiar rol; borrar sus sesiones. A un Miembro con PIN temporal no se le nombra Administrador de Familia |
+| `member.setRole` | `actor`; al nombrar, `versionIs` del Miembro; al quitar el cargo, `memberActive` del afectado con el rol juzgado | Cambiar rol; borrar sus sesiones. A un Miembro con PIN temporal no se le nombra Administrador de Familia |
 | `familyMembers.add` | `actor`, `activeMembersBelow` | Insertar Miembro con PIN temporal; sumar 1 a la Familia |
 | `member.rename` | `actor`, `versionIs` del Miembro | Cambiar nombre |
 | `member.resetPin` | `actor`, `memberActive` del afectado con el rol juzgado | PIN temporal, desbloquear; borrar sus sesiones |
@@ -693,7 +693,7 @@ El registro no dice **qué** administrador actuó, solo sobre quién y desde qu�
 
 Decididas por el orquestador el 2026-12-27; pendientes de revisión del responsable de producto. Las tablas anteriores ya las recogen.
 
-- **Guardas de restablecer y retirar.** `member.resetPin` y `member.retire` ya no usan `versionIs` del Miembro, sino `memberActive` del afectado con el rol que juzgó `authorise`. Así, un Miembro que guarda su perfil en bucle no puede impedir que lo retiren o le restablezcan el PIN.
+- **Guardas de restablecer y retirar.** `member.resetPin` y `member.retire` ya no usan `versionIs` del Miembro, sino `memberActive` del afectado con el rol que juzgó `authorise`. Así, un Miembro que guarda su perfil en bucle no puede impedir que lo retiren o le restablezcan el PIN. `member.setRole` hace lo mismo al quitar el cargo; al nombrar Administrador de Familia conserva `versionIs`, porque depende también de `pin_temporary`.
 - **PIN temporal y cargo.** A un Miembro cuyo PIN sigue siendo temporal no se le puede nombrar Administrador de Familia: quien vio el PIN entraría con el cargo. `member.setRole` responde entonces `state_changed` con `details` `{reason: "pin_temporary"}`; quitar el cargo no mira el PIN.
 - **Orden y SQL.** `pin_required` va antes que `state_changed`. La lista de retirados va de la retirada más reciente a la más antigua, 100 como máximo. El mayor de `now` y `retired_at` se escribe con `CASE`, por el SQL portable ([AD-22](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-22--portabilidad-entre-plataformas)).
 - **Código y retirada (D2).** `codeAnnulledSince` es cierto también si la Familia no tenía código vigente al retirar, porque anular ya había anulado sus pases ([AD-12](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-12--código-de-familia-y-pase-de-dispositivo)). En ese caso la web no hace la pregunta de E01-REQ-70 y la lista no muestra «Código sin cambiar».

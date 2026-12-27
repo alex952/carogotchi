@@ -24,6 +24,7 @@ import { createProfile, expectCode, redeem, updateProfile } from '../support/ent
 import { testEnv } from '../support/env';
 import { codesOf, passesOf, sessionsOf } from '../support/families';
 import { rowById, rows, snapshot, update } from '../support/inspect';
+import { savingProfile } from '../support/members';
 import { securityEvents } from '../support/pin-session';
 import { seedFamily } from '../support/seed';
 import { hookedStore } from '../support/store-hooks';
@@ -283,4 +284,49 @@ describe('the Family changes under a command', () => {
       expect(await types()).toEqual([]);
     },
   );
+});
+
+describe('a family admin who keeps saving their profile', () => {
+  /** The administrator of the second Family, on a phone of their own. */
+  async function saving() {
+    const { world, admin } = await asClanAdmin();
+    const { phone } = await phoneOf(admin, world.otherTutor, world.codeB.id);
+    return { world, admin, save: savingProfile(phone) };
+  }
+
+  const expectDismissed = async ({ id }: { id: string }) => {
+    expect((await rowById('members', id))?.role).toBe('member');
+    expect(await sessionsOf(id)).toEqual([]);
+    expect(await types()).toEqual(['member_role_changed']);
+  };
+
+  it('E01-REQ-53: cannot stop their dismissal by saving before every batch', async () => {
+    const { world, admin, save } = await saving();
+    const { store } = hookedStore({ before: save, once: false });
+
+    const response = await setRole(sameBrowser(admin, { store }), world.otherTutor.id, 'member');
+
+    expect(await answerOf(response)).toBe('200');
+    await expectDismissed(world.otherTutor);
+  });
+
+  it('E01-REQ-53: nor by saving after every time that they are judged', async () => {
+    const { world, admin, save } = await saving();
+    const { store: real } = hookedStore({});
+    const store: typeof real = {
+      ping: () => real.ping(),
+      commitBatch: (batch) => real.commitBatch(batch),
+      async query<Row>(...[sql, params]: Parameters<typeof real.query>): Promise<Row[]> {
+        const found = await real.query<Row>(sql, params);
+        // What the `{id}` of the route points to, which the policy judges next.
+        if (/^SELECT id, family_id, role, status, version FROM members/.test(sql)) await save();
+        return found;
+      },
+    };
+
+    const response = await setRole(sameBrowser(admin, { store }), world.otherTutor.id, 'member');
+
+    expect(await answerOf(response)).toBe('200');
+    await expectDismissed(world.otherTutor);
+  });
 });

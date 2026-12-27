@@ -223,8 +223,12 @@ export async function setMemberRole(
   { role }: SetRoleRequest,
 ): Promise<AdminMember> {
   if (member.role === role) throw new ApiError('state_changed');
-  const row = await readJudged(services.store, member);
-  if (role === 'family_admin' && row.pin_temporary === 1) {
+  const promotes = role === 'family_admin';
+  // Only naming depends on more than the role: whether the PIN is still a temporary one.
+  const row = await (promotes
+    ? readJudged(services.store, member)
+    : readMember(services.store, member.id));
+  if (promotes && row.pin_temporary === 1) {
     throw new ApiError('state_changed', { reason: 'pin_temporary' } satisfies PinTemporaryDetails);
   }
   await administer(
@@ -238,7 +242,7 @@ export async function setMemberRole(
       },
       closeSessionsOf(member.id),
     ],
-    unchanged('members', member),
+    promotes ? unchanged('members', member) : sameRole(member),
   );
   return toAdminMember({ ...row, role });
 }
@@ -438,16 +442,21 @@ export async function reactivateMember(
 }
 
 /** What the answer says of the Member, as `authorise` judged them. */
-async function readJudged(
-  store: Store,
-  { id, version }: Judged,
-): Promise<MemberRow & { readonly pin_temporary: number }> {
-  const [row] = await store.query<MemberRow & { pin_temporary: number }>(
-    `SELECT id, display_name, avatar_id, role, pin_temporary FROM members
-     WHERE id = ? AND version = ?`,
-    [id, version],
+async function readJudged(store: Store, { id, version }: Judged): Promise<ReadMember> {
+  const row = await readMember(store, id);
+  if (row.version !== version) {
+    throw new RetryableStoreError('The Member changed after it was judged');
+  }
+  return row;
+}
+
+async function readMember(store: Store, id: string): Promise<ReadMember> {
+  const [row] = await store.query<ReadMember>(
+    'SELECT id, display_name, avatar_id, role, pin_temporary, version FROM members WHERE id = ?',
+    [id],
   );
-  if (!row) throw new RetryableStoreError('The Member changed after it was judged');
+  // The policy found them, and no Member is ever deleted.
+  if (!row) throw new ApiError('not_found');
   return row;
 }
 
@@ -488,7 +497,7 @@ const about = (
 
 /**
  * For what must not depend on anything else about the Member: they change their own version when
- * they save their profile, and could stop their retirement or their reset that way.
+ * they save their profile, and could stop their retirement, their reset or their dismissal that way.
  */
 const sameRole = ({ id, role }: JudgedMember): Guard => ({
   name: 'memberActive',
@@ -508,6 +517,11 @@ interface MemberRow {
   readonly display_name: string;
   readonly avatar_id: AvatarId;
   readonly role: Role;
+}
+
+interface ReadMember extends MemberRow {
+  readonly pin_temporary: number;
+  readonly version: number;
 }
 
 const toAdminMember = (row: MemberRow): AdminMember => ({
