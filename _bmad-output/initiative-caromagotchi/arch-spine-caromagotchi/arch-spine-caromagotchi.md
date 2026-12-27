@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.8
+version: 1.5.9
 category: delivery
 status: final
 created: "2026-12-26"
@@ -463,6 +463,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 
 **Enmienda de E09** ([AD-82 a AD-85 de `arch-epic-caromagotchi-instalable`](../tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md#invariants-and-decisions)): el service worker guarda solo el armazón (la lista de precarga y los archivos con hash); nunca intercepta ni guarda `/api/*` ni una petición que no sea `GET`, y nunca repite un `POST`. La web busca una versión nueva cada vez que vuelve a ser visible y se recarga sola al volver a Casa sin nada en curso, porque una aplicación instalada puede pasar semanas abierta y AD-19 solo garantiza un despliegue de compatibilidad. Un despliegue con `SW_DISABLED` retira el service worker de todos los dispositivos.
 
+**Enmienda de E10, en borrador** ([AD-120 a AD-129 de `arch-epic-juntos-en-directo`](../tickets/epic-juntos-en-directo/arch-epic-juntos-en-directo/arch-epic-juntos-en-directo.md#invariants-and-decisions)): el diseño de E10 está decidido solo a nivel de decisión y lo confirma o corrige su spike 10.1. Lo que ya fija: una sala por clan que solo difunde, conexión por una ruta con política, avisos con ids y sin nombres ni estadísticas publicados después de confirmar el lote, cierre de la conexión al revocar una sesión y renovación cada 30 minutos, y presencia que nunca se guarda ni se registra. La presencia de una Familia está apagada hasta que su Administrador la enciende, y quien no se ve como conectado no provoca avisos a los demás. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E10-01 a D-E10-07; riesgo R-E10-01, datos de menores).**
+
 ### AD-19 – Migraciones que solo añaden
 
 - **Binds:** all
@@ -849,7 +851,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Decidido en el refinamiento de E07 (D-E07-01 a D-E07-10 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Fórmula del ranking (OQ-10) y archivo de Actividad | E08 | Fórmula decidida en el refinamiento de E08 (D-E08-06 y D-E08-07); el archivo no se construye en el MVP y se revisa cuando D1 llegue a 300 MB (D-E08-08). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Caché de la aplicación, actualización e instalación | E09 | Decidido en el refinamiento de E09 (AD-80 a AD-87 de su diseño y D-E09-01 a D-E09-08 de su épica); se construye cuando el MVP esté en uso. Decidido por el orquestador; pendiente de revisión del responsable de producto |
-| Protocolo de avisos, presencia y cierre de conexiones al revocar una sesión | E10 | OKR-3 alcanza Good |
+| Protocolo de avisos, presencia y cierre de conexiones al revocar una sesión | E10 | Decidido a nivel de decisión en el refinamiento de E10; las medidas del plan gratuito y los valores de trabajo los fija su spike 10.1, que empieza cuando OKR-3 alcanza Good y el clan lo pide |
 | Notificaciones push | Posterior a E09 | El product owner las pide |
 | Construir la reserva en AWS | Product owner | Se cumple un motivo de AD-21 |
 
