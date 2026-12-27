@@ -58,6 +58,24 @@
       }
     },
     {
+      "includes": ["packages/rules/src/**", "!**/*.unit.test.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "Date": "The rules receive every instant as a parameter (AD-2).",
+                  "Intl": "The rules do not depend on a locale or a time zone (AD-2)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": [
         "apps/api/src/platform/cloudflare/**",
         "apps/api/scripts/**",

@@ -1,0 +1,7 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "lib": ["es2024", "dom"] },
+  "include": ["src"],
+  // Vitest brings the types of Node with it, and the content must compile without them.
+  "exclude": ["src/**/*.unit.test.ts"]
+}
