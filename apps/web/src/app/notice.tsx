@@ -47,6 +47,15 @@ export function WarningCard({ children }: { readonly children: ComponentChildren
   );
 }
 
+/** What the person asked for is done. */
+export function DoneCard({ children }: { readonly children: ComponentChildren }) {
+  return (
+    <p class="card">
+      <span aria-hidden="true">✓</span> {children}
+    </p>
+  );
+}
+
 export const RateLimitedCard = () => <WarningCard>Vas muy deprisa. Espera un minuto.</WarningCard>;
 
 /** Goes beside a `Notice` and not inside: the button is not part of the announcement. */

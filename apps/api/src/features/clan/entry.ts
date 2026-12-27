@@ -1,12 +1,18 @@
-import type { LoginRequest, Me, ProfilesResponse } from '@caromagotchi/contracts/auth';
+import type {
+  CreateProfileRequest,
+  LoginRequest,
+  Me,
+  ProfilesResponse,
+} from '@caromagotchi/contracts/auth';
 import type { AvatarId, Role } from '@caromagotchi/contracts/clan';
 import { isWeakPin } from '@caromagotchi/contracts/pin';
 import { RetryableStoreError, type Statement, type Store } from '../../store/store';
 import { ApiError } from '../api-error';
 import type { AccessTokens, DevicePass } from './access';
 import { hashToken, newPinSalt, newToken, type PepperedCrypto } from './crypto';
-import { releasePass } from './device-pass';
+import { inheritPassHistory, releasePass } from './device-pass';
 import { normaliseFamilyCode } from './family-code';
+import { nameKey } from './names';
 import {
   BLOCKING_FAILURES,
   PIN_WAIT_MS,
@@ -17,7 +23,7 @@ import {
 } from './pin-lockout';
 import { recordSecurityEvent } from './security-log';
 
-interface Services {
+export interface Services {
   readonly store: Store;
   readonly peppered: PepperedCrypto;
   readonly now: number;
@@ -41,21 +47,37 @@ export async function redeemFamilyCode(
   if (!found) throw new ApiError('family_code_invalid');
 
   const token = newToken();
+  const passId = crypto.randomUUID();
   const statements: Statement[] = [
     {
       sql: `INSERT INTO device_passes (id, token_hash, family_id, family_code_id, status,
                                        created_at, last_used_at, version)
             VALUES (?, ?, ?, ?, 'active', ?, ?, 1)`,
-      params: [crypto.randomUUID(), await hashToken(token), found.family_id, found.id, now, now],
+      params: [passId, await hashToken(token), found.family_id, found.id, now, now],
     },
     ...(await deleteCookieSession(tokens)),
   ];
-  if (tokens.device) statements.push(releasePass(await hashToken(tokens.device), now));
+  if (tokens.device) {
+    const previous = await hashToken(tokens.device);
+    // A shared device goes on being one, whatever ended its pass (AD-14).
+    statements.push(inheritPassHistory(previous, passId), releasePass(previous, now));
+  }
   await store.commitBatch({
     guards: [{ name: 'statusIs', table: 'family_codes', id: found.id, status: 'active' }],
     statements,
   });
   return token;
+}
+
+/** «Otra familia»: without a session or a pass there is nothing to do. */
+export async function releaseDevice(
+  store: Store,
+  tokens: AccessTokens,
+  now: number,
+): Promise<void> {
+  const statements = await deleteCookieSession(tokens);
+  if (tokens.device) statements.push(releasePass(await hashToken(tokens.device), now));
+  if (statements.length > 0) await store.commitBatch({ guards: [], statements });
 }
 
 /** By name: the order of creation would tell who the clan admin is. */
@@ -164,7 +186,7 @@ export async function login(
     throw new ApiError('pin_incorrect', isSamePin ? pinWarningOf(attempt) : undefined);
   }
 
-  const sessionToken = newToken();
+  const session = await openSession(memberId, pass, tokens, now);
   await store.commitBatch({
     guards: [
       { name: 'statusIs', table: 'device_passes', id: pass.id, status: 'active' },
@@ -177,34 +199,112 @@ export async function login(
               WHERE id = ?`,
         params: [memberId],
       },
-      ...(await deleteCookieSession(tokens)),
-      // One session per browser (AD-14), also when two logins started without a cookie to close.
-      { sql: 'DELETE FROM sessions WHERE device_pass_id = ?', params: [pass.id] },
-      {
-        sql: `INSERT INTO sessions (id, token_hash, member_id, device_pass_id, created_at,
-                                    last_used_at, pin_verified_at, version)
-              VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
-        params: [
-          crypto.randomUUID(),
-          await hashToken(sessionToken),
-          memberId,
-          pass.id,
-          now,
-          now,
-          now,
-        ],
-      },
-      // What makes a device shared (AD-14).
-      {
-        sql: `INSERT INTO device_pass_members (device_pass_id, member_id, last_entered_at)
-              VALUES (?, ?, ?)
-              ON CONFLICT (device_pass_id, member_id)
-              DO UPDATE SET last_entered_at = excluded.last_entered_at`,
-        params: [pass.id, memberId, now],
-      },
+      ...session.statements,
     ],
   });
-  return { me: toMe(member), sessionToken };
+  return { me: toMe(member), sessionToken: session.token };
+}
+
+/** «Soy nuevo»: a Member of the Family of the pass, and their session. */
+export async function createProfile(
+  { store, peppered, now, tokens }: Services,
+  pass: DevicePass,
+  { displayName, avatarId, pin }: CreateProfileRequest,
+): Promise<{ me: Me; sessionToken: string }> {
+  if (isWeakPin(pin)) throw new ApiError('pin_too_weak');
+  const { familyId } = pass;
+  const key = nameKey(displayName);
+  const [family] = await store.query<{
+    name: string;
+    clan_name: string;
+    active_members: number;
+    same_name: number;
+  }>(
+    `SELECT families.name, clans.name AS clan_name,
+            (SELECT COUNT(*) FROM members
+             WHERE members.family_id = families.id AND members.status = 'active'
+            ) AS active_members,
+            (SELECT COUNT(*) FROM members
+             WHERE members.family_id = families.id AND members.status = 'active'
+               AND members.display_name_key = ?
+            ) AS same_name
+     FROM families
+     JOIN clans ON clans.id = families.clan_id
+     WHERE families.id = ?`,
+    [key, familyId],
+  );
+  // A pass always belongs to a Family, and no Family is ever deleted.
+  if (!family) throw new ApiError('unauthenticated');
+  if (family.active_members >= MAX_ACTIVE_MEMBERS) throw new ApiError('family_full');
+  if (family.same_name > 0) throw new ApiError('name_taken');
+
+  const memberId = crypto.randomUUID();
+  const salt = newPinSalt();
+  const pinHmac = await peppered.hashPin({ memberId, salt, pin });
+  const session = await openSession(memberId, pass, tokens, now);
+  await store.commitBatch({
+    guards: [
+      { name: 'statusIs', table: 'device_passes', id: pass.id, status: 'active' },
+      { name: 'activeMembersBelow', familyId, max: MAX_ACTIVE_MEMBERS },
+    ],
+    statements: [
+      {
+        sql: `INSERT INTO members (id, family_id, display_name, display_name_key, avatar_id, role,
+                                   status, pin_salt, pin_hmac, pin_temporary, created_at, version)
+              VALUES (?, ?, ?, ?, ?, 'member', 'active', ?, ?, 0, ?, 1)`,
+        params: [memberId, familyId, displayName, key, avatarId, salt, pinHmac, now],
+      },
+      // The anchor of the places of the Family (E01-REQ-131).
+      { sql: 'UPDATE families SET version = version + 1 WHERE id = ?', params: [familyId] },
+      ...session.statements,
+      recordSecurityEvent(
+        { type: 'member_joined', memberId, familyId, devicePassId: pass.id },
+        now,
+      ),
+    ],
+  });
+  return {
+    me: {
+      id: memberId,
+      displayName,
+      avatarId,
+      role: 'member',
+      family: { id: familyId, name: family.name },
+      clanName: family.clan_name,
+      mustChoosePin: false,
+    },
+    sessionToken: session.token,
+  };
+}
+
+/** What a batch needs to leave the browser with a session of that Member and no other. */
+async function openSession(
+  memberId: string,
+  pass: DevicePass,
+  tokens: AccessTokens,
+  now: number,
+): Promise<{ token: string; statements: Statement[] }> {
+  const token = newToken();
+  const statements = [
+    ...(await deleteCookieSession(tokens)),
+    // One session per browser (AD-14), also when two logins started without a cookie to close.
+    { sql: 'DELETE FROM sessions WHERE device_pass_id = ?', params: [pass.id] },
+    {
+      sql: `INSERT INTO sessions (id, token_hash, member_id, device_pass_id, created_at,
+                                  last_used_at, pin_verified_at, version)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+      params: [crypto.randomUUID(), await hashToken(token), memberId, pass.id, now, now, now],
+    },
+    // What makes a device shared (AD-14).
+    {
+      sql: `INSERT INTO device_pass_members (device_pass_id, member_id, last_entered_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT (device_pass_id, member_id)
+            DO UPDATE SET last_entered_at = excluded.last_entered_at`,
+      params: [pass.id, memberId, now],
+    },
+  ];
+  return { token, statements };
 }
 
 export async function logout(store: Store, tokens: AccessTokens): Promise<void> {
@@ -219,46 +319,7 @@ export async function readMe(store: Store, memberId: string): Promise<Me> {
   return toMe(member);
 }
 
-/** Keeps only the session that chooses: whoever entered with the temporary PIN loses access. */
-export async function choosePin(
-  { store, peppered, now, tokens }: Services,
-  memberId: string,
-  newPin: string,
-): Promise<void> {
-  const member = await readActiveMember(store, memberId);
-  // Somebody was faster than this request: the policy explains it when the command starts again.
-  if (!member || !tokens.session || member.pin_temporary !== 1) {
-    throw new RetryableStoreError('The temporary PIN is gone');
-  }
-  if (isWeakPin(newPin)) throw new ApiError('pin_too_weak');
-
-  const salt = newPinSalt();
-  const pinHmac = await peppered.hashPin({ memberId, salt, pin: newPin });
-  const currentSession = await hashToken(tokens.session);
-  await store.commitBatch({
-    guards: [{ name: 'credentialIs', memberId, pinHmac: member.pin_hmac }],
-    statements: [
-      {
-        sql: `UPDATE members
-              SET pin_salt = ?, pin_hmac = ?, pin_temporary = 0, version = version + 1
-              WHERE id = ?`,
-        params: [salt, pinHmac, memberId],
-      },
-      {
-        sql: 'DELETE FROM sessions WHERE member_id = ? AND token_hash <> ?',
-        params: [memberId, currentSession],
-      },
-      {
-        sql: `UPDATE sessions
-              SET pin_failed_count = 0, pin_verified_at = ?, version = version + 1
-              WHERE token_hash = ?`,
-        params: [now, currentSession],
-      },
-    ],
-  });
-}
-
-interface ActiveMember {
+export interface ActiveMember {
   readonly id: string;
   readonly display_name: string;
   readonly avatar_id: AvatarId;
@@ -270,14 +331,18 @@ interface ActiveMember {
   readonly pin_salt: string;
   readonly pin_hmac: string;
   readonly pin_temporary: number;
+  readonly version: number;
 }
 
 /** Checks the status again: the Member may have been retired since `resolveAccess` read it. */
-async function readActiveMember(store: Store, id: string): Promise<ActiveMember | undefined> {
+export async function readActiveMember(
+  store: Store,
+  id: string,
+): Promise<ActiveMember | undefined> {
   const [member] = await store.query<ActiveMember>(
     `SELECT members.id, members.display_name, members.avatar_id, members.role, members.family_id,
-            members.pin_salt, members.pin_hmac, members.pin_temporary, families.name AS family_name,
-            clans.name AS clan_name
+            members.pin_salt, members.pin_hmac, members.pin_temporary, members.version,
+            families.name AS family_name, clans.name AS clan_name
      FROM members
      JOIN families ON families.id = members.family_id
      JOIN clans ON clans.id = families.clan_id
@@ -287,7 +352,7 @@ async function readActiveMember(store: Store, id: string): Promise<ActiveMember 
   return member;
 }
 
-const toMe = (member: ActiveMember): Me => ({
+export const toMe = (member: ActiveMember): Me => ({
   id: member.id,
   displayName: member.display_name,
   avatarId: member.avatar_id,

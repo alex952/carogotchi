@@ -12,7 +12,10 @@ const depthHere = (): number => {
  * deeper entry, whose steps are lost.
  * `mayMove` decides on what the person does with the browser; a refused move is undone.
  */
-export function useSteps<Step>(first: Step, mayMove: (from: Step, to: Step) => boolean) {
+export function useSteps<Step extends { readonly name: string }>(
+  first: Step,
+  mayMove: (from: Step, to: Step) => boolean,
+) {
   const [step, setStep] = useState(first);
   const steps = useRef([first]);
   const depth = useRef(0);
@@ -99,10 +102,33 @@ export function useSteps<Step>(first: Step, mayMove: (from: Step, to: Step) => b
     [show],
   );
 
+  /** Back to the last step of that name, which `next` replaces. The ones after it are gone. */
+  const rewind = useCallback(
+    (next: Step) => {
+      const upToHere = steps.current.slice(0, depth.current + 1);
+      const to = upToHere.findLastIndex(({ name }) => name === next.name);
+      if (to < 0) return;
+      steps.current = [...upToHere.slice(0, to), next];
+      depth.current = to;
+      travel(to);
+      show(next);
+    },
+    [travel, show],
+  );
+
+  /** Changes what every step holds, without moving. */
+  const revise = useCallback((change: (step: Step) => Step) => {
+    steps.current = steps.current.map(change);
+    setStep((now) => change(now));
+  }, []);
+
+  /** The steps that lead here, this one included. */
+  const trail = useCallback((): readonly Step[] => steps.current.slice(0, depth.current + 1), []);
+
   /** The same as the back of the browser. */
   const back = useCallback(() => {
     moves.current.then(() => history.back());
   }, []);
 
-  return { step, push, replace, reset, back };
+  return { step, push, replace, reset, rewind, revise, trail, back };
 }
