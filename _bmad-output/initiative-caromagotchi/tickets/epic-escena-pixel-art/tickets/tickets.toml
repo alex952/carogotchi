@@ -1,0 +1,65 @@
+# Historias de E03. Orden de construcción: 1, 2, 3, 4; la 2 y la 3 pueden ir a la vez.
+
+[[entry]]
+id = 1
+type = "story"
+title = "El arte se escribe como texto y Musguín se ve en Casa"
+description = "El arte se escribe como mapas de píxeles en texto, un generador determinista lo convierte en hojas PNG comprobadas en la integración continua y Casa muestra a Musguín animado con el componente `Sprite` en lugar del arte provisional."
+verify = "En `preview`, Casa pinta a Musguín desde `/sprites/` con `image-rendering: pixelated` y sin errores de CSP, y cambiar un píxel de la fuente sin regenerar hace fallar `art:check` en CI."
+covers = ["E03-REQ-01", "E03-REQ-02", "E03-REQ-03", "E03-REQ-04", "E03-REQ-05", "E03-REQ-06", "E03-REQ-07", "E03-REQ-08", "E03-REQ-09", "E03-REQ-10", "E03-REQ-11", "E03-REQ-12", "E03-REQ-13", "E03-REQ-14", "E03-REQ-15", "E03-REQ-16", "E03-REQ-17", "E03-REQ-18", "E03-REQ-19", "E03-REQ-20", "E03-REQ-21", "E03-REQ-22", "E03-REQ-23", "E03-REQ-24", "E03-REQ-25", "E03-REQ-26", "E03-REQ-27", "E03-REQ-28", "E03-REQ-29", "E03-REQ-30", "E03-REQ-31", "E03-REQ-32", "E03-REQ-76", "E03-REQ-77", "E03-REQ-78"]
+okrs = []
+invariants = ["INV-10"]
+context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/casa.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/arch-epic-escena-pixel-art.md"]
+references = ["design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi", "mockup – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/casa.html", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-10, AD-17 y AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/arch-epic-escena-pixel-art.md (AD-50 a AD-56)"]
+after = ["2.4"]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Se ve cómo está sin leer"
+description = "La escena muestra bien, triste, enfermo y dormido con pose, capa y escenario, anima cada cuidado tras la respuesta del servidor y respeta el movimiento reducido. Una persona hace la comprobación de lectura cero con un niño de unos 6 años y prueba la escena en dos móviles."
+verify = "En `preview`, con un Carogotchi sembrado en cada estado, la escena muestra su fila, capa y fondo, «Comer» anima solo tras la respuesta y con movimiento reducido no hay ninguna animación."
+covers = ["E03-REQ-33", "E03-REQ-34", "E03-REQ-35", "E03-REQ-36", "E03-REQ-37", "E03-REQ-38", "E03-REQ-39", "E03-REQ-40", "E03-REQ-41", "E03-REQ-42", "E03-REQ-43", "E03-REQ-44", "E03-REQ-45", "E03-REQ-46", "E03-REQ-47", "E03-REQ-48", "E03-REQ-49", "E03-REQ-50", "E03-REQ-51", "E03-REQ-52", "E03-REQ-53", "E03-REQ-54", "E03-REQ-55", "E03-REQ-56", "E03-REQ-57", "E03-REQ-58", "E03-REQ-79", "E03-REQ-80", "E03-REQ-81", "E03-REQ-82"]
+okrs = ["OKR-2"]
+invariants = ["INV-5", "INV-10"]
+context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/casa.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/arch-epic-escena-pixel-art.md"]
+references = ["design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#interaction-primitives", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#accessibility-floor", "mockup – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/casa.html", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/arch-epic-escena-pixel-art.md (AD-50 a AD-56)"]
+after = [1]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Las Especies comunes y raras tienen su arte"
+description = "Nubelo, Rocalín, Chispín, Caracola y Lunilla tienen huevo, cría y adulto, y `art:check` exige que las siluetas de dos Especies se distingan."
+verify = "`pnpm art:check` pasa con seis Especies y falla al copiar el cuerpo de Nubelo sobre el de Rocalín por la regla 8."
+covers = ["E03-REQ-59", "E03-REQ-60", "E03-REQ-61", "E03-REQ-62", "E03-REQ-63", "E03-REQ-64", "E03-REQ-65", "E03-REQ-66", "E03-REQ-67"]
+okrs = []
+invariants = ["INV-5"]
+context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/casa.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/arch-epic-escena-pixel-art.md"]
+references = ["design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi", "design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#catálogo-de-lanzamiento", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/arch-epic-escena-pixel-art.md (AD-50 a AD-52 y AD-55)"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Las Especies de amistad y las pestañas tienen su arte"
+description = "Trenzo y Farolete tienen su arte, quedan listas la capa de regalo y los cinco iconos de pestaña y se genera la hoja de contacto. Una persona aprueba el aspecto final y la originalidad en esa hoja."
+verify = "`pnpm art:sheet` genera `docs/art/hoja-de-contacto.png` con las 8 Especies, `art:check` pasa las nueve reglas y la hoja no está en el build."
+covers = ["E03-REQ-68", "E03-REQ-69", "E03-REQ-70", "E03-REQ-71", "E03-REQ-72", "E03-REQ-73", "E03-REQ-74", "E03-REQ-75"]
+okrs = []
+invariants = ["INV-5"]
+context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/casa.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/arch-epic-escena-pixel-art.md"]
+references = ["design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#catálogo-de-lanzamiento", "design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#dos-and-donts", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/arch-epic-escena-pixel-art.md (AD-50 a AD-52, AD-55 y AD-56)"]
+after = [3]
+hitl = true
+risk = "medium"
+refine = true

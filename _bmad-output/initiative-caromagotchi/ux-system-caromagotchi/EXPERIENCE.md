@@ -89,14 +89,14 @@ Tú, frases de 6 palabras como máximo, cálido y sin culpa. Sin género del jug
 | Teclas de cuidado | Comer, Baño, Jugar, Dormir y Curar, siempre en ese orden y sitio. Un toque actúa; se ve la animación y sube el medidor. Comer y Curar abren la Mochila como sheet si hay Objeto útil, con la opción básica gratis primera (A-12 del PRD). Curar solo se activa con el Carogotchi enfermo; desactivada, al tocarla dice «Está sano». Dormir alterna con «Arriba» (despertar; cabe en la tecla a 360 px) y la escena pasa a noche **E02:** la disponibilidad y el motivo de cada tecla los da el servidor (`actions`); la web no los calcula. Sin Objetos hasta E04, Comer y Curar actúan directamente. Una tecla no disponible se ve desactivada pero se puede tocar: no envía nada y dice su motivo en un `toast`. «Comer»: «No tiene hambre». «Baño»: «Ya está limpio». «Jugar»: «No quiere jugar más», «Está cansado» o «Está malito. ¡Cúralo!». «Dormir»: «No tiene sueño». «Curar»: «Está sano». «Calor»: «Ya está calentito», también mientras hay que esperar (`cooling`). Dormido, «Comer», «Baño» y «Jugar» dicen «Está dormido». La tecla queda hundida hasta que el servidor responde. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-50).** |
 | Acción en curso | La tecla queda hundida y no admite segundo toque hasta la respuesta. La animación empieza al confirmar el servidor **E02:** vale igual para «Adoptar mi huevo», «Listo», «¡Está creciendo!» y «Guardar»: un solo envío cada vez y nada se da por hecho antes de la respuesta. |
 | Medidores | Comida (hambre), Limpieza (higiene), Alegría (felicidad) y Energía. Más segmentos siempre es mejor. Tocar uno muestra su nombre y resalta la tecla que lo sube. [ASSUMPTION: A-UX-4] **E02:** cada medidor tiene 5 segmentos: los encendidos son el valor (0 a 7200) dividido entre 1440 y redondeado hacia arriba. Con 1 segmento o ninguno está bajo: `brick` y «!». El nombre está siempre visible. Tocar un medidor marca durante 2 s la tecla que lo sube: Comida, «Comer»; Limpieza, «Baño»; Alegría, «Jugar»; Energía, «Dormir». Un Huevo no tiene estos medidores, solo el de «Calor». |
-| Pantalla de la mascota | Muestra una sola animación según prioridad: dormido, enfermo, triste, bien. Tocar la mascota reproduce `happy` si está bien; no cambia estadísticas **E02:** dibujo provisional fijo ([Arte provisional](./DESIGN.md#arte-provisional-de-e02)); el estado se ve por la insignia y el escenario y se oye por el texto alternativo. Tocarla estando bien da dos saltitos. Triste, se marca cada tecla disponible que sube una estadística baja; si lo único bajo es la Alegría y «Jugar» se rechaza por cansancio (`too_tired`, Energía entre 1441 y 2160), se marca «Dormir»; enfermo, solo «Curar»; dormido, ninguna por estar triste. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-57).** |
-| Huevo | Ocupa la pantalla con `wobble` y un medidor de «calor» hasta eclosionar. Solo se muestran las teclas que las reglas de E02 permitan. La eclosión es a pantalla completa, con «Ponle nombre» (máximo 12 caracteres) **E02:** medidor «Calor» de 5 segmentos y **una sola tecla**, «Calor». Cada toque aceptado enciende un segmento. Con el medidor lleno aparece el botón principal «¡Va a nacer!»; la tecla «Calor» sigue a la vista, desactivada. No hay teclas «Baño» ni «Jugar», aunque un mockup las muestre. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-52).** |
-| Eclosión | Se abre con «¡Va a nacer!», a pantalla completa: el huevo, «Ponle nombre», el campo «Nombre» (1 a 12 caracteres) y «Listo». «Atrás» vuelve a Casa sin hacer nada. Un nombre que no vale: «Ese nombre no vale». En curso: «Un momento…», con «Listo» y «Atrás» desactivados. Si falla: «No ha podido ser» y «Reintentar», con el nombre escrito intacto. Solo cuando el servidor confirma se ve la animación, el paso vuelve a Casa y sale el `toast` «¡Hola, {nombre}!» |
-| Evolución | Con la evolución lista, Casa muestra el botón principal «¡Está creciendo!». Al tocarlo queda hundido hasta la respuesta; confirmado, pantalla completa con la animación, «¡{nombre} ha crecido!» y «¡Vale!», que vuelve a Casa. Si falla: «No ha podido ser» y «Reintentar», sin salir de Casa |
+| Pantalla de la mascota | Muestra una sola animación según prioridad: dormido, enfermo, triste, bien. Tocar la mascota reproduce `happy` si está bien; no cambia estadísticas **E02:** dibujo provisional fijo ([Arte provisional](./DESIGN.md#arte-provisional-de-e02)); el estado se ve por la insignia y el escenario y se oye por el texto alternativo. Tocarla estando bien da dos saltitos. Triste, se marca cada tecla disponible que sube una estadística baja; si lo único bajo es la Alegría y «Jugar» se rechaza por cansancio (`too_tired`, Energía entre 1441 y 2160), se marca «Dormir»; enfermo, solo «Curar»; dormido, ninguna por estar triste. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-57).** **E03** (sustituye el dibujo provisional): escena final con `Sprite` a escala entera. Una sola animación de estado, por este orden: huevo (`wobble` con 1 s de pausa), dormido (`sleep`), enfermo (`ill`), triste (`sad`) y bien (`idle`); fondo y capas en [State Patterns](#state-patterns) y acciones en [Animaciones de la mascota](#animaciones-de-la-mascota-e03). Tocarla estando bien (cría o adulto, despierto) reproduce `happy` una vez, sin llamar al servidor; en otro estado no hace nada. El toque es un botón que envuelve la imagen. Una Especie sin hoja, o una hoja que no carga, se pinta con `unknown`, la silueta con «?», y todo lo demás funciona igual |
+| Huevo | Ocupa la pantalla con `wobble` y un medidor de «calor» hasta eclosionar. Solo se muestran las teclas que las reglas de E02 permitan. La eclosión es a pantalla completa, con «Ponle nombre» (máximo 12 caracteres) **E02:** medidor «Calor» de 5 segmentos y **una sola tecla**, «Calor». Cada toque aceptado enciende un segmento. Con el medidor lleno aparece el botón principal «¡Va a nacer!»; la tecla «Calor» sigue a la vista, desactivada. No hay teclas «Baño» ni «Jugar», aunque un mockup las muestre. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-52).** **E03:** el huevo es el de su Especie ([Fichas de Especie](./DESIGN.md#fichas-de-especie)) |
+| Eclosión | Se abre con «¡Va a nacer!», a pantalla completa: el huevo, «Ponle nombre», el campo «Nombre» (1 a 12 caracteres) y «Listo». «Atrás» vuelve a Casa sin hacer nada. Un nombre que no vale: «Ese nombre no vale». En curso: «Un momento…», con «Listo» y «Atrás» desactivados. Si falla: «No ha podido ser» y «Reintentar», con el nombre escrito intacto. Solo cuando el servidor confirma se ve la animación, el paso vuelve a Casa y sale el `toast` «¡Hola, {nombre}!» **E03:** fila `hatch` del huevo (4 fotogramas de 300 ms) y después la cría en `idle` |
+| Evolución | Con la evolución lista, Casa muestra el botón principal «¡Está creciendo!». Al tocarlo queda hundido hasta la respuesta; confirmado, pantalla completa con la animación, «¡{nombre} ha crecido!» y «¡Vale!», que vuelve a Casa. Si falla: «No ha podido ser» y «Reintentar», sin salir de Casa **E03:** cría quieta 600 ms, `sparkle` 800 ms sobre ella y adulto quieto 600 ms antes de su `idle`, sin destellos (D-E03-06) |
 | Dormir y «Arriba» | «Dormir» ocupa la cuarta tecla; dormido, esa tecla dice «Arriba» y la escena es de noche. El Carogotchi se despierta solo con la Energía llena y se ve al refrescar. Las teclas que no se pueden usar dormido dicen «Está dormido». «Curar» funciona dormido si está enfermo, sin despertarlo |
 | Curar | Solo disponible enfermo. Un toque lo deja bien al momento: desaparecen insignia y escenario de enfermo, los medidores bajos suben a 2 segmentos y se lee «¡Ya está bien!». No pide confirmación, medicina ni espera |
 | Cambiar nombre | Sheet «Cambiar nombre»: campo «Nombre» con el actual escrito, «Guardar» y «Cerrar». Al confirmar el servidor, se cierra y se lee «Guardado». Un nombre que no vale: «Ese nombre no vale», con el sheet abierto. Si falla: «No ha podido ser» y «Reintentar». Un Huevo no tiene nombre ni ofrece cambiarlo |
-| Sus Carogotchis | En la ficha de un Miembro (Mi Familia) y al desplegarlo (Clan (administración)): una fila por Carogotchi con su dibujo, su nombre o «Huevo» y «Cambiar nombre» salvo en el huevo. Sin ninguno: «Aún sin Carogotchi». Abre el mismo sheet. Cambiar uno ajeno pide el PIN reciente como en «Administración» («Escribe tu PIN para seguir») y después se guarda. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-55).** |
+| Sus Carogotchis | En la ficha de un Miembro (Mi Familia) y al desplegarlo (Clan (administración)): una fila por Carogotchi con su dibujo, su nombre o «Huevo» y «Cambiar nombre» salvo en el huevo. Sin ninguno: «Aún sin Carogotchi». Abre el mismo sheet. Cambiar uno ajeno pide el PIN reciente como en «Administración» («Escribe tu PIN para seguir») y después se guarda. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-55).** **E03:** el dibujo es el primer fotograma de `idle` (o del huevo) de su Especie a ×2 |
 | Cómo va el clan | Botón en Clan (administración). Título «Cómo va el clan», la semana («Semana 3») con «Anterior» y «Siguiente» y una tarjeta: «Familias activas: 3 de 4» y «Cuidan 3 días o más: 12 de 30». Se abre en la última semana cerrada; en la primera y en la última, el botón que no lleva a nada queda desactivado. Avisos, solo cuando toca: «Ojo: una sola persona mueve a muchas familias» y «Ojo: muchos llevan días malitos». Sin porcentajes ni nombres. Cargando, «Un momento…»; si falla, «No ha podido ser» y «Reintentar». **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-54).** |
 | Refresco | Casa vuelve a leer al recuperar el foco y cada 60 s mientras la pestaña está visible. Ese refresco nunca renueva la sesión. Una respuesta más antigua que lo que se ve (menor `version` o, con la misma, menor `serverNow`) se descarta. No mueve el foco ni muestra carga. Si falla por falta de red, sale la banda «No hay conexión» |
 | Lo que la web nunca hace | No predice medidores, estados ni disponibilidad; no muestra temporizadores, cuentas atrás ni «faltan X»; no anima ni celebra nada antes de que el servidor lo confirme |
@@ -125,6 +125,25 @@ Tú, frases de 6 palabras como máximo, cálido y sin culpa. Sin género del jug
 | Miembros retirados | Lista en Clan (administración): avatar, nombre, Familia, fecha y «Código sin cambiar» si no se ha anulado desde entonces. No muestra sus Carogotchis. Única acción: «Reactivar», con confirmación; al terminar se ve un PIN temporal una sola vez. Familia llena: «No caben más en la familia». Nombre ya en uso: «Ese nombre ya está. Pon otro.» ([AD-20](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-20--retirada-reversible-y-congelación)) |
 | Restablecer PIN de un administrador | Solo el Administrador del Clan. Un Administrador de Familia no puede restablecer, renombrar ni retirar a otro administrador: en su ficha no hay esas acciones y se lee «Lo restablece quien lleva el clan» ([AD-11](../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-11--autorización-en-un-solo-sitio-y-denegada-por-defecto)) |
 
+### Animaciones de la mascota (E03)
+
+Una animación de acción se ve una vez, dura 2 s como máximo y empieza solo cuando el servidor confirma (INV-10). Después vuelve la del estado. Durante ella, el fondo y las capas de estado son ya los del estado resultante. Una acción nueva sustituye a la que esté en curso y dos iguales seguidas la empiezan de nuevo. No bloquea la navegación.
+
+| Qué pasa | Animación | Capa de acción | Duración | `toast` con movimiento reducido |
+|---|---|---|---|---|
+| Comer (`feed`) | `eat` 2 veces | `crumbs` | 1600 ms | «Ha comido» |
+| Baño (`clean`) | `happy` 2 veces | `bubbles` | 1200 ms | «Está limpio» |
+| Jugar (`play`) | `happy` 2 veces | `sparkle` | 1200 ms | «Ha jugado» |
+| Curar (`heal`) | `happy` 2 veces | `bandage` | 1200 ms | «¡Ya está bien!» |
+| Curar dormido | Sigue `sleep` | `bandage` | 1200 ms | «¡Ya está bien!» |
+| Calor (`warm`) | `wobble` una vez, sin pausa | – | 800 ms | «Más calentito» |
+| Dormir y «Arriba» | Ninguna: cambia la escena | – | – | «A dormir» al dormir y «¡Arriba!» al despertar |
+| Eclosión | `hatch` y después `idle` de la cría | La grieta va en la propia hoja | 1200 ms | – |
+| Evolución | Cría `idle` quieta, chispas y adulto `idle` quieto | `sparkle` | 2000 ms | – |
+| Tocar estando bien | `happy` una vez | – | 600 ms | – |
+
+Con movimiento reducido, cada acción aceptada se dice además con su `toast`, el de la última columna.
+
 ### Mientras no estabas
 
 El social es asíncrono, así que el regreso es un momento propio.
@@ -142,17 +161,17 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 
 | Estado | Superficie | Tratamiento |
 |---|---|---|
-| Bien | Mascota | `idle`, cielo despejado y sol E02: dibujo provisional, cielo `sky`, sin insignia |
-| Triste | Mascota | `sad`, nube con lluvia e insignia de gota; la tecla que hace falta parpadea dos veces y queda marcada E02: dibujo provisional, cielo `mist` y `badge-sad`; sin lluvia hasta E03 |
-| Enfermo | Mascota | `ill`, manta, termómetro, `badge-sick`; Curar resaltada. Nunca hay muerte ni plazo (INV-5) E02: dibujo provisional, cielo `paper` y `badge-sick`; sin manta hasta E03 |
-| Dormido | Mascota | `sleep`, escena de noche, «Z»; la tecla dice «Arriba» E02: dibujo provisional, `pet-screen-night` y `badge-sleep`; tiene prioridad sobre triste y enfermo, y si está enfermo «Curar» sigue resaltada |
+| Bien | Mascota | `idle`, cielo despejado y sol E02: dibujo provisional, cielo `sky`, sin insignia. **E03:** `idle`, fondo `sky-day`, sin capas ni insignia |
+| Triste | Mascota | `sad`, nube con lluvia e insignia de gota; la tecla que hace falta parpadea dos veces y queda marcada E02: dibujo provisional, cielo `mist` y `badge-sad`; sin lluvia hasta E03. **E03:** `sad`, fondo `sky-rain`, capa `rain` y `badge-sad` |
+| Enfermo | Mascota | `ill`, manta, termómetro, `badge-sick`; Curar resaltada. Nunca hay muerte ni plazo (INV-5) E02: dibujo provisional, cielo `paper` y `badge-sick`; sin manta hasta E03. **E03:** `ill` (boca abierta y vaivén), fondo `sky-day`, capas `blanket` y `thermometer` y `badge-sick`. Gana a triste |
+| Dormido | Mascota | `sleep`, escena de noche, «Z»; la tecla dice «Arriba» E02: dibujo provisional, `pet-screen-night` y `badge-sleep`; tiene prioridad sobre triste y enfermo, y si está enfermo «Curar» sigue resaltada. **E03:** `sleep`, fondo `sky-night`, capa `zzz` y `badge-sleep`. Gana a enfermo y a triste: si además está enfermo no se pintan manta ni termómetro y «Curar» sigue resaltada |
 | Carga inicial | Todas | Huevo que se mece y «Un momento…»; a los 10 s, «Reintentar» |
 | Carga parcial | Listas | Cajas `mist` con la forma final, sin destellos |
-| Sin Carogotchi | Casa | Huevo en un nido y «Adoptar mi huevo» E02: el huevo del [Arte provisional](./DESIGN.md#arte-provisional-de-e02) sobre el nido; sin medidores ni teclas. En curso, «Un momento…»; si falla, «No ha podido ser» y «Reintentar», y el huevo sigue en el nido |
-| Huevo | Casa | El huevo, `badge-egg`, medidor «Calor» y la tecla «Calor». Nunca triste ni enfermo |
-| Huevo listo para nacer | Casa | Medidor «Calor» lleno, botón principal «¡Va a nacer!» y «Calor» desactivada («Ya está calentito») |
-| Eclosión en curso | Eclosión | «Un momento…», sin animación hasta la confirmación |
-| Evolución lista | Casa | Botón principal «¡Está creciendo!» sobre los medidores; el resto funciona igual |
+| Sin Carogotchi | Casa | Huevo en un nido y «Adoptar mi huevo» E02: el huevo del [Arte provisional](./DESIGN.md#arte-provisional-de-e02) sobre el nido; sin medidores ni teclas. En curso, «Un momento…»; si falla, «No ha podido ser» y «Reintentar», y el huevo sigue en el nido. **E03:** fondo `sky-day`, el huevo de Musguín quieto y delante la capa `nest` |
+| Huevo | Casa | El huevo, `badge-egg`, medidor «Calor» y la tecla «Calor». Nunca triste ni enfermo. **E03:** `wobble` con 1 s de pausa, fondo `sky-day`, sin capas |
+| Huevo listo para nacer | Casa | Medidor «Calor» lleno, botón principal «¡Va a nacer!» y «Calor» desactivada («Ya está calentito»). **E03:** `wobble` y, encima, el primer fotograma de `crack`, quieto |
+| Eclosión en curso | Eclosión | «Un momento…», sin animación hasta la confirmación. **E03:** el huevo quieto; `hatch` empieza al confirmar |
+| Evolución lista | Casa | Botón principal «¡Está creciendo!» sobre los medidores; el resto funciona igual. **E03:** la escena sigue la de su estado; evoluciona solo tras confirmar |
 | Acción no disponible | Teclas | Desactivada pero tocable; `toast` con el motivo ([Component Patterns](#component-patterns), «Teclas de cuidado»). No envía nada |
 | Acción en curso | Teclas y botones | Hundida, sin segundo envío, hasta la respuesta |
 | Otro dispositivo actuó antes (`state_changed`) | Casa | La web vuelve a leer y dice una frase según `details.reason`: el motivo de la tecla si es uno de «Teclas de cuidado»; `awake`, «Ya está despierto»; `not_egg`, «¡Ya ha nacido!»; `not_baby`, «¡Ya ha crecido!»; `egg` o `not_ready`, «Ha cambiado. Mira otra vez». **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-51).** |
@@ -195,6 +214,7 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 - Animaciones de acción de 2 s como máximo; no bloquean la navegación.
 - Cambiar de pestaña conserva la mascota elegida y la posición de la lista.
 - **Movimiento en E02:** una animación de cuidado dura 2 s como máximo y empieza solo cuando el servidor confirma. La eclosión son 4 fotogramas de 300 ms, una sola vez; la evolución, igual ([Arte provisional](./DESIGN.md#arte-provisional-de-e02)). La tecla que hace falta parpadea dos veces y queda marcada. Nada parpadea más de 3 veces por segundo. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-60).**
+- **Movimiento en E03** (sustituye los fotogramas provisionales de E02): tiempos de las hojas de [DESIGN.md](./DESIGN.md#sprites-de-carogotchi) y duraciones de [Animaciones de la mascota](#animaciones-de-la-mascota-e03); ninguna acción pasa de 2 s ni empieza antes de que el servidor confirme. Nada parpadea más de 3 veces por segundo: las capas cambian como mucho cada 200 ms (2,5 veces por segundo), `happy` a 150 ms mueve la mascota sin encenderla ni apagarla y la evolución no tiene destellos.
 - **Prohibido:** temporizadores en pantalla, mensajes de culpa, rachas rotas en rojo, contadores de no leídos en números grandes (solo un punto con forma de regalo), chat y compras.
 
 ## Accessibility Floor
@@ -214,7 +234,14 @@ Objetivo: WCAG 2.2 AA en texto, controles y foco.
 - **E02 – orden del foco en Casa:** «Yo», nombre del Carogotchi, pantalla de la mascota, medidores (Comida, Limpieza, Alegría, Energía o Calor), botón principal si lo hay y teclas de izquierda a derecha. El botón principal va en la página donde le toca en este orden, debajo de los medidores. Un refresco no mueve el foco.
 - **E02 – movimiento reducido:** la eclosión son dos imágenes fijas (huevo y cría) y la evolución otras dos (cría y adulto). Sin saltos ni parpadeo: la tecla que hace falta aparece ya marcada.
 - **E02 – 320 px y texto al 200 %:** los medidores van en 2×2 y, si un nombre no cabe junto al icono, pasa encima de los segmentos. Las teclas siguen en 5 columnas hasta 320 px, con la etiqueta bajo el icono. Para que quepan, primero encoge la pantalla de la mascota (un paso de escala), después el relleno de `device-frame` (de 8 a 4 px) y por último las etiquetas de las teclas, que crecen solo hasta caber en una línea, nunca por debajo de 14 px. Sin scroll horizontal; la página sí puede desplazarse en vertical. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-59).**
-- **Comprobación de lectura cero (E03):** con la etiqueta tapada, un niño de unos 6 años distingue bien, triste, enfermo y dormido y encuentra qué tecla da de comer. Probar con fotogramas quietos y animados.
+- **E03 – movimiento reducido:** no se anima nada. Se ve el primer fotograma de la fila de estado, con su fondo y sus capas quietas. El resultado de una acción es el primer fotograma de su capa durante 2 s y el texto del `toast` (Calor no tiene capa: solo el medidor y el texto). Eclosión y evolución son dos imágenes fijas de 1000 ms cada una: huevo y cría, cría y adulto.
+- **E03 – escala y texto:** a 320 px la mascota va a ×5; a 360 px, a ×6; a 360 px con el texto al 200 %, a ×5. Si el ancho interior de `pet-screen` baja de 240 px, ×4. Nunca hay desplazamiento horizontal ([Reglas de render](./DESIGN.md#reglas-de-render)).
+- **Comprobación de lectura cero (E03):** con la etiqueta tapada, un niño de unos 6 años distingue bien, triste, enfermo y dormido y encuentra qué tecla da de comer. Probar con fotogramas quietos y animados. La hace una persona (D-E03-07, Decidido por el orquestador; pendiente de revisión del responsable de producto):
+  1. Preparar Casa de una cría de Musguín en cada estado, en un móvil, tapando el nombre y las etiquetas de teclas y medidores. Las insignias y los iconos se ven.
+  2. Primera vuelta, quietos («Menos movimiento» activado), en este orden: bien, enfermo, dormido y triste. En cada uno preguntar solo «¿Cómo está?», sin ofrecer respuestas ni corregir.
+  3. Segunda vuelta, animados, en otro orden: triste, dormido, bien y enfermo, con la misma pregunta.
+  4. Volver a una mascota que pueda comer y preguntar «¿Con qué botón le das de comer?».
+  5. **Pasa** si nombra los cuatro estados con sus palabras (por ejemplo «contento», «triste», «malito» y «dormido») en las dos vueltas y señala «Comer» sin ayuda. Si falla, anotar qué confundió, sin ningún dato del niño.
 
 ## Key Flows
 
@@ -290,7 +317,7 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 
 | ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
 |---|---|---|---|
-| UXQ-1 | Catálogo y autoría del arte (OQ-2) | 8 especies, arte en el repositorio | Product owner, antes de E03 |
+| UXQ-1 | Catálogo y autoría del arte (OQ-2) | **Cerrada (2026-12-27):** arte en mapas de texto dentro del repositorio, con aprobación de una persona (D-E03-01), y 8 especies con los nombres de [DESIGN.md](./DESIGN.md#catálogo-de-lanzamiento) (D-E03-02). Decidido por el orquestador; pendiente de revisión del responsable de producto | E03 |
 | UXQ-2 | ¿Qué cuidados admite un Huevo y cómo se ve su avance? (OQ-5) | **Cerrada (2026-12-27):** medidor de calor; teclas según reglas, que en E02 son una sola, «Calor», 5 toques sin espera. Decidido por el orquestador; pendiente de revisión del responsable de producto | E02 |
 | UXQ-3 | ¿La medicina regalada cura sola o hace falta más? ¿La comida regalada se aplica o se guarda? (OQ-6) | Se aplica al momento | E06 |
 | UXQ-4 | Límites diarios, y si Ayudar cuenta como uno o por acción (OQ-8) | Cuadritos; mockups con 3 ilustrativos | E06 |
@@ -367,6 +394,17 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 | UXQ-60 | ¿Cómo se ven la eclosión y la evolución con arte provisional? | 4 fotogramas de 300 ms, una vez | Responsable de producto |
 | UXQ-61 | ¿Se aprueba «Por hoy ya está. Vuelve mañana» al llegar al tope del día? | [State Patterns](#state-patterns), «Tope del día» | Responsable de producto |
 
+**Épica E03.** UXQ-62 a UXQ-67 son decisiones de arte y de textos de la épica: «Decidido por el orquestador; pendiente de revisión del responsable de producto».
+
+| ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
+|---|---|---|---|
+| UXQ-62 | ¿Se aprueban como definitivos los 8 nombres? | Sí: Musguín, Nubelo, Rocalín, Chispín, Caracola, Lunilla, Trenzo y Farolete | Responsable de producto |
+| UXQ-63 | ¿Vale el huevo de Musguín crema liso con musgo en la base, y huevos sin motas en todas las especies? | Sí, por originalidad (R-E03-01) | Responsable de producto |
+| UXQ-64 | ¿Los efectos van al lado, arriba o delante de los pies, y no sobre el cuerpo? | Sí: la manta es una franja delante de los pies | Responsable de producto |
+| UXQ-65 | ¿Todas las especies comparten los mismos ojos y bocas? | Sí, 6 y 4 glifos | Responsable de producto |
+| UXQ-66 | ¿Se aprueban el aspecto y la originalidad con la [hoja de contacto](./DESIGN.md#hoja-de-contacto)? | Pendiente hasta que exista la hoja | Persona, en E03 y antes de abrir el juego |
+| UXQ-67 | ¿Se aprueban los textos del resultado de una acción con movimiento reducido? Decidido por el orquestador; pendiente de revisión del responsable de producto | «Ha comido», «Está limpio», «Ha jugado», «A dormir», «¡Arriba!», «¡Ya está bien!» y «Más calentito» ([Animaciones de la mascota](#animaciones-de-la-mascota-e03)) | Responsable de producto |
+
 ## Assumptions
 
 Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera confirmación.
@@ -384,3 +422,4 @@ Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera conf
 - **A-UX-11 – Recompensa de juego:** el momento y la frecuencia del Objeto ganado los fija E04.
 - **A-UX-12 – Arte provisional:** tres dibujos fijos con insignia y escenario bastan hasta E03; la comprobación de lectura cero se hace con el arte de E03.
 - **A-UX-13 – Refresco:** 60 s bastan para que dos dispositivos se vean al día; no hay aviso en directo.
+- **A-UX-14 – Sin Carogotchi:** el huevo del nido es el de Musguín, porque antes de adoptar no hay Especie.
