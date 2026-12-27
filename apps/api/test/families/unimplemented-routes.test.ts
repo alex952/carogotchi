@@ -1,7 +1,4 @@
-/**
- * No route is left without logic, except those of story 1.3 while it is being built: the slice that
- * gives one its logic takes it out of `PENDING`.
- */
+/** No route is left without logic: a new one that answers `internal` goes in `PENDING`. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newBrowser } from '../support/browser';
 import { captureConsole } from '../support/console';
@@ -12,12 +9,7 @@ import { registeredRoutes } from '../support/seams';
 
 beforeEach(resetDatabase);
 
-const PENDING = [
-  // Slice B.
-  'POST /api/members/:id/retire',
-  'GET /api/members/retired',
-  'POST /api/members/:id/reactivate',
-];
+const PENDING: string[] = [];
 
 describe('the routes without logic', () => {
   it('E01-REQ-93: are the pending ones and no other', async () => {
