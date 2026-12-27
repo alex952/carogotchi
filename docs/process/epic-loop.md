@@ -57,7 +57,7 @@ Cada historia sigue tres pasos.
 
 **3b. Dos pistas aisladas.** A partir del commit de contratos:
 
-- **Worktrees.** Se crean con la CLI de Orca (skill `orca-cli`): `orca worktree create --name <tarea> --base-branch <commit o rama> --branch <rama> --parent-worktree active --json`, desde el checkout principal. Quedan bajo `~/orca/workspaces/caromagotchi/` como workspaces de Orca y se borran con `orca worktree rm`.
+- **Worktrees.** Todos deben verse en la interfaz de Orca (skill `orca-cli`). Se crean con `orca worktree create --name <tarea> --base-branch <commit o rama> --branch <rama> --parent-worktree active --json` desde el checkout principal, o en cualquier ruta con `git worktree add` y después se nombran y enlazan con `orca worktree set --worktree path:<ruta> --display-name <tarea> --parent-worktree id:<repoId>::<ruta del checkout principal> --json`. El repositorio muestra en Orca los worktrees que no creó Orca.
 - **Pista de tests.** Trabaja en su propio worktree, creado desde ese commit. Escribe los tests de aceptación desde los requisitos y el `contract.yaml`, citando el identificador de cada requisito. No lee el código de implementación ni comparte carpeta con él. Lo que no se puede probar en local se lista como tal, sin simularlo.
 - **Pista de implementación.** Trabaja en el worktree de la épica. Las historias de riesgo alto (autenticación, permisos, concurrencia, migraciones, estado compartido) van a Opus; el resto a Sonnet. Solo formatea sus propios archivos.
 
