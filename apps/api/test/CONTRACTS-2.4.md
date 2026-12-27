@@ -122,7 +122,7 @@ Names and texts are those of `LABELS`.
 
 - A family admin also sees it in the card of another administrator of their Family, under `resetByClanAdmin`, which is still the only thing said there about the Member: they may rename the Carogotchis, and not the Member.
 - One's own row does not open, so it has no list: one's own name is changed in Casa (PINNED: UXQ-145).
-- It is read when the card opens: `loading`, and `actionFailed` with `retry`. If the Member has been retired meanwhile, the list of Members is read again.
+- It is read when the card opens: `loading`, and `actionFailed` with `retry`. If the Member has been retired meanwhile, the list of Members is read again. After `retry` the focus is on `theirPets`, and never on a message that is left empty. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - Saving asks for the PIN if it is not recent (`confirmPin`) and then saves by itself. Going back from the PIN returns to the sheet with what was written, and saves nothing.
 - `not_found` or `forbidden` about that Carogotchi, still being an administrator: `actionFailed` without `retry`, and the lists are read again, as in story 1.3.
 

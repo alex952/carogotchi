@@ -155,6 +155,7 @@ Names and texts are those of `LABELS`.
 - Changing the week adds nothing to the history: back leaves the screen from any week (PINNED). A reload goes to Casa, like everywhere.
 - The screen does not read again by itself, neither every 60 s nor on coming back (PINNED). It is a read that a person asks for, so it renews the session.
 - The focus goes to the screen when it opens and stays on the button when the week changes, also if that button is now disabled. A `status` region holds the `h2`, so that a screen reader says the new week (PINNED).
+- After `retry` the focus is on that region, which then says the week, or that there is none, and never on a message that is left empty. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - It shows no dates, although the answer has `firstDay` and `lastDay`, and neither percentages nor an average of weeks 5 to 8 (PINNED, D-E02-33).
 
 **At 320 px and with text at 200 %** (PINNED: no document says it for this screen): no horizontal scroll and nothing cut. `previousWeek` and `nextWeek` share a row and the second one goes below if they do not fit. The figures go below their label if they do not fit beside it, and «12 de 30» does not break. The warnings break in lines. Every button is 48 px high at least. The page scrolls vertically.

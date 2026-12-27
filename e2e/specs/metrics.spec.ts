@@ -20,6 +20,7 @@ import { backButton, doubleTextSize, eraseKey, heading, home, typePin } from '..
 import { expectOfflineBand } from '../support/entry-notices';
 import {
   enter,
+  expectFocusOn,
   expectFocusSomewhere,
   expectUncut,
   headingOne,
@@ -413,6 +414,50 @@ test('E02-REQ-132: a change of week that fails keeps the week in sight, and its 
   await nextWeek(page).click();
   await expectWeek(page, 3);
   await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
+});
+
+for (const [what, answer, said] of [
+  ['the week', inventedWeek(3, 3), LABELS.week(3)],
+  ['that there is none', NO_WEEK, LABELS.noClosedWeeks],
+] as const) {
+  test(`E02-REQ-132: after «Reintentar» the focus is on ${what}`, async ({ page }) => {
+    let fail = true;
+    await serveMetrics(page, (_, route) =>
+      route.fulfill(fail ? refusal(500, 'internal') : ok(answer)),
+    );
+    await signedIn(page);
+    await openProgress(page);
+    const again = page.getByRole('button', { name: LABELS.retry });
+    await expect(again).toBeVisible();
+    fail = false;
+
+    await again.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(text(page, said)).toBeVisible();
+    await expectFocusOn(page, said);
+  });
+}
+
+test('E02-REQ-132: after «Reintentar» a change of week the focus is on the new one', async ({
+  page,
+}) => {
+  let fail = true;
+  await serveMetrics(page, (week, route) =>
+    route.fulfill(week === 2 && fail ? refusal(500, 'internal') : ok(inventedWeek(week ?? 3, 3))),
+  );
+  await signedIn(page);
+  await openProgress(page);
+  await previousWeek(page).click();
+  const again = page.getByRole('button', { name: LABELS.retry });
+  await expect(again).toBeVisible();
+  fail = false;
+
+  await again.focus();
+  await page.keyboard.press('Enter');
+
+  await expectWeek(page, 2);
+  await expectFocusOn(page, LABELS.week(2));
 });
 
 test('E02-REQ-132: 0 of 0 is shown like any other figure', async ({ page }) => {

@@ -7,6 +7,7 @@ import { NameForm } from '../../app/name-form';
 import { DailyLimitToast, ErrorCard, FailureToast, RetryButton } from '../../app/notice';
 import { useAction } from '../../app/use-action';
 import { useHold } from '../../app/use-hold';
+import { useKeptFocus } from '../../app/use-kept-focus';
 import { renameCarogotchi } from './home-api';
 
 /** A live region under a modal dialog is not there for a screen reader until a moment after. */
@@ -56,6 +57,7 @@ export function RenameSheet({
   const busy = action.busy || !!answer;
   const open = !covered && !answer;
   useHold(busy, onHold);
+  useKeptFocus(dialog);
 
   useLayoutEffect(() => {
     if (!open) return;
