@@ -16,14 +16,16 @@ import { BADGE_SAD, BADGE_SICK, BADGE_SLEEP } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { useAction } from '../../app/use-action';
+import { useCover } from '../../app/use-cover';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
 import { LoadingScreen } from '../entry/loading-screen';
 import { changedText, HAS_CHANGED, refusalText } from './changed-text';
 import { type Known, keepNewest } from './freshness';
-import { adopt, listMyCarogotchis, refreshMyCarogotchis, takeCare } from './home-api';
+import { adopt, evolve, listMyCarogotchis, refreshMyCarogotchis, takeCare } from './home-api';
 import { ACTION_ICONS, METERS, PetCare } from './pet-care';
 import { EggBadge, eggText, ProvisionalPet, petText, WarmthIcon } from './provisional-pet';
+import { type RenameRefusal, RenameSheet } from './rename-sheet';
 import { sceneOf } from './scene';
 
 const REFRESH_MS = 60_000;
@@ -44,7 +46,7 @@ const RESULTS: Partial<Record<CareAction, string>> = {
 // Casa is the only one so far: the bar comes with the second.
 const TABS: readonly Tab[] = [{ label: 'Casa', current: true, onSelect: () => {} }];
 
-type Command = 'adopt' | CareAction;
+type Command = 'adopt' | 'evolve' | CareAction;
 
 /** What a toast of Casa says. `done` is for good news: it changes the icon. */
 export interface Message {
@@ -65,6 +67,12 @@ interface HomeScreenProps {
   readonly onMe: () => void;
   /** «¡Va a nacer!» */
   readonly onHatch: (egg: CarogotchiView) => void;
+  /** The server has confirmed that it is an adult. */
+  readonly onGrown: (answer: CarogotchiResponse) => void;
+  /** Whether what covers Casa waits for an answer: leaving has to wait too. */
+  readonly onHold: (held: boolean) => void;
+  /** What back closes before it leaves Casa, while there is something. */
+  readonly onCover: (close: (() => void) | undefined) => void;
   /** The session in this browser is now of another profile. */
   readonly onSomebodyElse: () => void;
   /** The session is over. */
@@ -79,6 +87,9 @@ export function HomeScreen({
   onArrived,
   onMe,
   onHatch,
+  onGrown,
+  onHold,
+  onCover,
   onSomebodyElse,
   onClosed,
 }: HomeScreenProps) {
@@ -97,6 +108,10 @@ export function HomeScreen({
   const [hop, setHop] = useState(0);
   /** One line for each meter that has just changed. */
   const [announced, setAnnounced] = useState<readonly string[]>([]);
+  /** The one whose name is being changed, as it was when the sheet opened. */
+  const [renaming, setRenaming] = useState<CarogotchiView>();
+  const stopRenaming = () => setRenaming(undefined);
+  useCover(!!renaming, stopRenaming, onCover);
   const settled = useSettled();
   const action = useAction({ givesUp: true });
   /** An answer can come when Casa is no longer on the screen. */
@@ -105,8 +120,12 @@ export function HomeScreen({
 
   /** False if the answer is of another profile. */
   const take = (answer: MyCarogotchis | CarogotchiResponse): boolean => {
-    const whose = 'memberId' in answer ? answer.memberId : answer.carogotchi.ownerId;
-    if (whose !== me.id) {
+    const isOwn =
+      'memberId' in answer
+        ? answer.memberId === me.id
+        : // Only its owner is told what can be done: an administrator may have changed its name.
+          answer.carogotchi.ownerId === me.id && !!answer.carogotchi.actions;
+    if (!isOwn) {
       onSomebodyElse();
       return false;
     }
@@ -213,11 +232,13 @@ export function HomeScreen({
         if (!isApiError(error, 'state_changed', 'not_found')) throw error;
         await refresh();
         if (!signal.aborted) {
-          setMessage({ text: changedText(error, name === 'adopt' ? undefined : name) });
+          const key = name === 'adopt' || name === 'evolve' ? undefined : name;
+          setMessage({ text: changedText(error, key) });
         }
         return;
       }
       if (signal.aborted || !take(answer) || name === 'adopt') return;
+      if (name === 'evolve') return onGrown(answer);
       setCared({ action: name });
       if (!answer.carogotchi.asleep) setHop((count) => count + 1);
       const result = asksLessMotion() ? RESULTS[name] : undefined;
@@ -229,6 +250,36 @@ export function HomeScreen({
     const commandId = crypto.randomUUID();
     command('adopt', (signal) => adopt({ commandId, memberId: me.id }, signal));
   };
+
+  const grow = ({ id }: CarogotchiView) => {
+    const commandId = crypto.randomUUID();
+    command('evolve', (signal) => evolve(id, { commandId }, signal));
+  };
+
+  const startRenaming = (named: CarogotchiView) => {
+    // Its answer opens another screen, and the sheet would be left over it.
+    if (isSending('evolve')) return;
+    setMessage(undefined);
+    setRenaming(named);
+  };
+
+  const renamed = (answer: CarogotchiResponse) => {
+    stopRenaming();
+    if (!take(answer)) return;
+    action.dismiss();
+    setMessage({ text: 'Guardado', done: true });
+  };
+
+  const refuseName = async ({ error }: RenameRefusal) => {
+    if (isApiError(error, 'unauthenticated')) return onClosed(error);
+    // Nobody needs a recent PIN for their own.
+    if (isApiError(error, 'forbidden', 'pin_required')) return onSomebodyElse();
+    stopRenaming();
+    await refresh();
+    if (alive.current) setMessage({ text: changedText(error) });
+  };
+
+  const isSending = (name: Command) => action.busy && pending === name;
 
   const care = ({ id, actions }: CarogotchiView, name: CareAction) => {
     // While a command is on its way no key does anything, not even say its text.
@@ -259,7 +310,6 @@ export function HomeScreen({
     );
   }
 
-  const isSending = (name: Command) => action.busy && pending === name;
   const said = settled ? message : undefined;
 
   return (
@@ -271,7 +321,13 @@ export function HomeScreen({
               <Avatar id={me.avatarId} />
               <span class="visually-hidden">Yo</span>
             </Button>
-            <span class="title">{!pet ? me.displayName : egg ? 'Huevo' : pet.name}</span>
+            {pet && !egg ? (
+              <Button variant="name" onClick={() => startRenaming(pet)}>
+                <span class="title">{pet.name}</span>
+              </Button>
+            ) : (
+              <span class="title">{pet ? 'Huevo' : me.displayName}</span>
+            )}
           </header>
           <div
             class={['pet-screen', scene && `sky-${scene.sky}`, hop > 0 && 'pet-cared']
@@ -326,7 +382,13 @@ export function HomeScreen({
               sending={action.busy ? pending : undefined}
               onMeter={() => setMessage(undefined)}
               onKey={(name) => care(pet, name)}
-            />
+            >
+              {pet.evolveReady && (
+                <Button variant="primary" pressed={isSending('evolve')} onClick={() => grow(pet)}>
+                  ¡Está creciendo!
+                </Button>
+              )}
+            </PetCare>
           )}
           {!pet && known.canAdopt && (
             <Button variant="primary" pressed={isSending('adopt')} onClick={adoptEgg}>
@@ -398,6 +460,15 @@ export function HomeScreen({
         </Notice>
         {action.failed && <RetryButton onRetry={action.retry} />}
       </Screen>
+      {renaming && (
+        <RenameSheet
+          pet={renaming}
+          onHold={onHold}
+          onClose={stopRenaming}
+          onRenamed={renamed}
+          onRefused={refuseName}
+        />
+      )}
     </Shell>
   );
 }

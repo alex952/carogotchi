@@ -45,6 +45,8 @@ export function changedText(error: unknown, action?: CareAction): string {
       return ALREADY_WARM;
     case 'not_egg':
       return '¡Ya ha nacido!';
+    case 'not_baby':
+      return '¡Ya ha crecido!';
     default:
       return HAS_CHANGED;
   }

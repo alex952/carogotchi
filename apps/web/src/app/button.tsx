@@ -7,7 +7,15 @@ interface ButtonProps {
   readonly children: ComponentChildren;
   readonly onClick?: () => void;
   readonly type?: 'button' | 'submit';
-  readonly variant?: 'primary' | 'danger' | 'key' | 'profile' | 'avatar' | 'fold' | 'action';
+  readonly variant?:
+    | 'primary'
+    | 'danger'
+    | 'key'
+    | 'profile'
+    | 'avatar'
+    | 'fold'
+    | 'action'
+    | 'name';
   readonly disabled?: boolean;
   /** Stays sunken and does not work: what it sent has no answer yet. */
   readonly pressed?: boolean;

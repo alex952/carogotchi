@@ -412,6 +412,13 @@ export function Entry() {
           onArrived={forgetArrival}
           onMe={() => push({ name: 'me', me: step.me })}
           onHatch={(egg) => push({ name: 'hatch', me: step.me, egg })}
+          onGrown={(answer) => {
+            // Casa has not told what it has just learnt. By now it has told whose they are.
+            keepPets(keepNewest(pets.current?.known, answer));
+            push({ name: 'grown', me: step.me, pet: answer.carogotchi });
+          }}
+          onHold={hold}
+          onCover={cover}
           onSomebodyElse={startAgain}
           onClosed={closed}
         />

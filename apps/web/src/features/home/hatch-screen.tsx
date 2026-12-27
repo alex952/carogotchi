@@ -1,14 +1,15 @@
 import type { CarogotchiResponse, CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import { displayNameSchema } from '@caromagotchi/contracts/clan';
 import { validationFailedDetailsSchema } from '@caromagotchi/contracts/errors';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { ApiError, isApiError } from '../../app/api-client';
 import { BackRow } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
 import { NameForm } from '../../app/name-form';
-import { ErrorCard, FailureToast, RetryButton } from '../../app/notice';
+import { DailyLimitToast, ErrorCard, FailureToast, RetryButton } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
+import { useFrames } from '../../app/use-frames';
 import { useHold } from '../../app/use-hold';
 import { hatch } from './home-api';
 import { eggText, ProvisionalPet, petText } from './provisional-pet';
@@ -68,20 +69,10 @@ export function HatchScreen({
     readonly answer: CarogotchiResponse;
     readonly frames: readonly Frame[];
   }>();
-  const [index, setIndex] = useState(0);
   const busy = action.busy || !!born;
   useHold(busy, onHold);
 
-  const done = useRef(onHatched);
-  done.current = onHatched;
-  useEffect(() => {
-    if (!born) return;
-    const timer = setTimeout(() => {
-      if (index + 1 < born.frames.length) setIndex(index + 1);
-      else done.current(born.answer);
-    }, born.frames[index]?.ms);
-    return () => clearTimeout(timer);
-  }, [born, index]);
+  const frame = useFrames(born?.frames, () => born && onHatched(born.answer));
 
   const submit = (name: string) => {
     // «Reintentar» runs the same closure, so it sends the same request.
@@ -104,8 +95,6 @@ export function HatchScreen({
       }
     });
   };
-
-  const frame = born?.frames[index];
 
   return (
     <Screen title="Ponle nombre" before={<BackRow disabled={busy} onClick={onBack} />}>
@@ -134,11 +123,7 @@ export function HatchScreen({
           ) : refusal === 'name' ? (
             <ErrorCard>Ese nombre no vale</ErrorCard>
           ) : (
-            refusal === 'limit' && (
-              <p class="toast">
-                <span aria-hidden="true">!</span> Por hoy ya está. Vuelve mañana
-              </p>
-            )
+            refusal === 'limit' && <DailyLimitToast />
           )
         }
         onEdit={() => {

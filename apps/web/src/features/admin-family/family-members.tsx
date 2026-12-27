@@ -1,4 +1,5 @@
 import type { Me } from '@caromagotchi/contracts/auth';
+import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import {
   type AdminMember,
   type AvatarId,
@@ -15,6 +16,9 @@ import { Notice } from '../../app/notice';
 import { ProfileForm } from '../../app/profile-form';
 import { listFamilyMembers } from '../admin-clan/admin-clan-api';
 import { useListing } from '../admin-clan/use-listing';
+import { listCarogotchisOf } from '../home/home-api';
+import { eggText, ProvisionalPet, petText } from '../home/provisional-pet';
+import { sceneOf } from '../home/scene';
 import { addMember, renameMember, resetMemberPin, retireMember } from './admin-family-api';
 import type { Administration } from './use-administration';
 
@@ -70,6 +74,7 @@ export function FamilyMembers({
             familyId={familyId}
             administration={administration}
             onRetired={onRetired}
+            onGone={read}
             aside={aside}
           />
         ))}
@@ -135,10 +140,20 @@ export const roleOf = (memberId: string) => `role ${memberId}`;
 
 interface MemberItemProps extends FamilyMembersProps {
   readonly member: AdminMember;
+  /** They are no longer an active Member: the list is an old one. */
+  readonly onGone: () => void;
 }
 
 /** The name opens the card of the Member, except for oneself: that is what «Yo» is for. */
-function MemberItem({ me, member, familyId, administration, onRetired, aside }: MemberItemProps) {
+function MemberItem({
+  me,
+  member,
+  familyId,
+  administration,
+  onRetired,
+  onGone,
+  aside,
+}: MemberItemProps) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const isOwn = member.id === me.id;
@@ -172,19 +187,110 @@ function MemberItem({ me, member, familyId, administration, onRetired, aside }: 
       <Notice compact reveal={administration.mustSee(role) && 'message'}>
         {administration.messageAt(role)}
       </Notice>
-      {open &&
-        (me.role === 'clan_admin' || member.role === 'member' ? (
-          <MemberActions
+      {open && (
+        <>
+          {me.role === 'clan_admin' || member.role === 'member' ? (
+            <MemberActions
+              member={member}
+              describedBy={id}
+              familyId={familyId}
+              administration={administration}
+              onRetired={onRetired}
+            />
+          ) : (
+            <p class="card">Lo restablece quien lleva el clan</p>
+          )}
+          <TheirPets
             member={member}
-            describedBy={id}
             familyId={familyId}
+            // In Clan (administración) the Family has a heading of its own.
+            heading={me.role === 'clan_admin' ? 'h3' : 'h2'}
             administration={administration}
-            onRetired={onRetired}
+            onGone={onGone}
           />
-        ) : (
-          <p class="card">Lo restablece quien lleva el clan</p>
-        ))}
+        </>
+      )}
     </li>
+  );
+}
+
+interface TheirPetsProps
+  extends Pick<MemberItemProps, 'member' | 'familyId' | 'administration' | 'onGone'> {
+  readonly heading: 'h2' | 'h3';
+}
+
+/** «Sus Carogotchis»: whoever administers a Member may change their names. */
+function TheirPets({ member, familyId, heading: Heading, administration, onGone }: TheirPetsProps) {
+  const { round, refuse, renamePet, busy, messageAt, mustSee, keepInView } = administration;
+  const { items, read, status } = useListing(async () => {
+    try {
+      return (await listCarogotchisOf(member.id)).carogotchis;
+    } catch (error) {
+      if (isApiError(error, 'not_found')) onGone();
+      throw error;
+    }
+  }, refuse);
+  /** Those renamed here, by id: the new name does not wait for another reading. */
+  const [renamed, setRenamed] = useState<Readonly<Record<string, CarogotchiView>>>({});
+  const id = useId();
+  const here = `pets ${member.id}`;
+
+  // Not when the functions change, which is on every render.
+  useEffect(read, [member.id, round]);
+
+  const newest = (pet: CarogotchiView): CarogotchiView => {
+    const later = renamed[pet.id];
+    return later && later.version > pet.version ? later : pet;
+  };
+
+  return (
+    <div class="card stack pets">
+      <Heading class="title">Sus Carogotchis</Heading>
+      <Notice compact reveal={mustSee(here) && 'message'} onRevealed={keepInView}>
+        {messageAt(here)}
+      </Notice>
+      {status}
+      {items?.length === 0 && <p>Aún sin Carogotchi</p>}
+      {!!items?.length && (
+        <ul class="list">
+          {items.map(newest).map((pet) => {
+            const nameId = `${id}-${pet.id}`;
+            return (
+              <li key={pet.id} class="row">
+                <ProvisionalPet
+                  stage={pet.stage}
+                  scale={2}
+                  label={
+                    pet.egg ? eggText(pet.egg) : petText(pet.name, pet.stage, sceneOf(pet).phrase)
+                  }
+                />
+                <p id={nameId} class="title">
+                  {pet.egg ? 'Huevo' : <bdi>{pet.name}</bdi>}
+                </p>
+                {!pet.egg && (
+                  <Button
+                    disabled={busy}
+                    describedBy={nameId}
+                    onClick={() =>
+                      renamePet({
+                        pet,
+                        here,
+                        lasting: familyId,
+                        keep: nameId,
+                        onRenamed: (later) =>
+                          setRenamed((before) => ({ ...before, [later.id]: later })),
+                      })
+                    }
+                  >
+                    Cambiar nombre
+                  </Button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 
