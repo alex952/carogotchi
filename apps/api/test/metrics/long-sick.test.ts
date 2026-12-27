@@ -137,6 +137,17 @@ describe('across weeks', () => {
     expect((await sickness(world, 2)).count).toBe(1);
   });
 
+  it('E02-REQ-129: a recovery at the instant of a sickness heals that one', async () => {
+    const { world, owner } = await setUp();
+    const pet = await seedSettledPet(owner.id, END);
+    // If it healed only what started before, the second one would last until the end of the week.
+    const again = startOf(WEEK) + DAY;
+    await seedSickness(pet.id, owner, again - DAY / 24, again);
+    await seedFact({ type: 'carogotchi.became_sick', at: again, owner, carogotchiId: pet.id });
+
+    expect(await sickness(world)).toMatchObject({ count: 0, carogotchis: 1 });
+  });
+
   it('E02-REQ-129: two short ones are not added', async () => {
     const { world, owner } = await setUp();
     const pet = await seedSettledPet(owner.id, END);

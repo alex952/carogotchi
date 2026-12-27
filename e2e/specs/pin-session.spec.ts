@@ -456,9 +456,10 @@ test.describe('an expired session', () => {
 });
 
 test.describe('a login whose answer is lost', () => {
-  test('E01-REQ-32, E01-REQ-99: only a PIN that a person writes counts as an attempt', async ({
-    page,
-  }) => {
+  // The only check in CI that the server does not count an attempt twice.
+  test('E01-REQ-32, E01-REQ-99: only a PIN that a person writes counts as an attempt', {
+    tag: '@ci',
+  }, async ({ page }) => {
     await reachPinPad(page, credentials);
     await loseAnswers(page, LOGIN);
 
