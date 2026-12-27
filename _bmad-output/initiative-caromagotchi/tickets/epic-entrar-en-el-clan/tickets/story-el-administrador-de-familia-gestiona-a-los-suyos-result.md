@@ -102,7 +102,7 @@ Left open, because no document decides it. No test asserts any of them:
 
 | ID | Implementation | Evidence | Result |
 |---|---|---|---|
-| E01-REQ-63 | `addMember` in `administration.ts`; `family-members.tsx`, `temporary-pin-panel.tsx` | `add`, `permissions`, `races`. Browser: a child is added, enters and chooses a PIN; the PIN is gone after leaving | Pass |
+| E01-REQ-63 | `addMember` in `administration.ts`; `family-members.tsx`, `seen-once-screen.tsx` | `add`, `permissions`, `races`. Browser: a child is added, enters and chooses a PIN; the PIN is gone after leaving | Pass |
 | E01-REQ-64 | `renameMember` | `rename`, `permissions`, `races`. Browser: the new name stays after a reload | Pass |
 | E01-REQ-65 | `resetMemberPin`, `replacePin` in `members.ts` | `reset-pin`, `races`. Browser: a blocked profile enters again | Pass |
 | E01-REQ-66 | `manageable` in `http/policy.ts` | `permissions`: every cell of the matrix; `races`: named family admin meanwhile | Pass |
@@ -155,6 +155,8 @@ Each test failed on the code of `5e4e5fd` and passes with the fix. M is `members
 | 8 | QA | A command about somebody just named family admin closed the screen | `checkAccess` reads the list again and decides | M «just named family admin», «no longer administers» |
 | 9 | QA | Nothing said that a Family without a code keeps out whoever was reactivated | A message on that Family until it has a code | R «into a Family without a code» |
 | 10 | QA | After a rename far down the list, «Hecho» took the Member out of view | `keepInView`, after the notice and after the list is read | M «renaming a Member far down the list» |
+
+Gates after the fixes and the simplify pass, 2026-12-27: `pnpm lint` and `pnpm typecheck` exit 0; `pnpm test` `packages/contracts` 136/136 and `apps/api` 2377/2377; `pnpm e2e:preview` 552/552, once, from an empty local D1; `pnpm e2e:ci` 67/67. `pnpm e2e` (dev server) was not run.
 
 ## Rulings
 

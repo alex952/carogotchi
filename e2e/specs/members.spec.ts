@@ -2,7 +2,7 @@
  * Slice A of story 1.3: an administrator adds a Member, renames one and resets a PIN. Contracts in
  * `apps/api/test/CONTRACTS-1.3.md`.
  */
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { type Credentials, freshClanAdmin } from '../support/clan';
 import { dialog, dialogButton, expectDialog, openClan, unfoldMembers } from '../support/clan-admin';
 import { useOwnAddress } from '../support/client';
@@ -10,6 +10,7 @@ import {
   addFamily,
   addMembers,
   blockProfile,
+  clanAdminFamily,
   localRow,
   localSql,
   makeClanAdminPinStale,
@@ -54,6 +55,7 @@ import {
   memberName,
   openCard,
   openMyFamily,
+  phoneOfFamily,
   renameTo,
   shownPin,
 } from '../support/members';
@@ -118,17 +120,6 @@ async function signInToFamily(page: Page, name = TUTOR) {
 async function atMyFamily(page: Page) {
   await signInToFamily(page);
   await openMyFamily(page);
-}
-
-/** A second phone, at «Elegir perfil» of the Family. */
-async function phoneOfFamily(browser: Browser, baseURL: string) {
-  const context = await browser.newContext({ baseURL });
-  await useOwnAddress(context, baseURL);
-  const page = await context.newPage();
-  await page.goto('/');
-  await redeemCode(page, FAMILY.code);
-  await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
-  return page;
 }
 
 /** Taps a profile, writes the temporary PIN, chooses another and ends on Casa. */
@@ -228,12 +219,7 @@ test.describe('«Mi Familia»', () => {
   });
 
   test('E01-REQ-138: the card of the clan admin has no actions either', async ({ page }) => {
-    const own = String(
-      localRow(
-        'SELECT families.name FROM families JOIN members ON members.family_id = families.id ' +
-          "WHERE members.role = 'clan_admin'",
-      )?.name,
-    );
+    const own = clanAdminFamily();
     addMembers(own, [OWN_TUTOR], PIN);
     makeFamilyAdmin(OWN_TUTOR);
     await page.goto('/');
@@ -354,7 +340,7 @@ test.describe('adding a Member', () => {
       memberItem(page, CHILD).getByText(LABELS.roles.member, { exact: true }),
     ).toBeVisible();
 
-    const phone = await phoneOfFamily(browser, baseURL as string);
+    const phone = await phoneOfFamily(browser, baseURL as string, FAMILY.code);
     await enterWithTemporaryPin(phone, CHILD, pin);
     expect(memberRow(CHILD)?.pin_temporary).toBe(0);
     await phone.context().close();
@@ -488,7 +474,7 @@ test.describe('resetting a PIN', () => {
     tag: '@ci',
   }, async ({ page, browser, baseURL }) => {
     blockProfile(KID);
-    const phone = await phoneOfFamily(browser, baseURL as string);
+    const phone = await phoneOfFamily(browser, baseURL as string, FAMILY.code);
     await profile(phone, KID).click();
     await typePin(phone, PIN);
     await expect(phone.getByText(LABELS.blocked)).toBeVisible();
@@ -536,7 +522,7 @@ test.describe('resetting a PIN', () => {
     browser,
     baseURL,
   }) => {
-    const phone = await phoneOfFamily(browser, baseURL as string);
+    const phone = await phoneOfFamily(browser, baseURL as string, FAMILY.code);
     await enter(phone, KID, PIN);
     await atMyFamily(page);
 
@@ -757,12 +743,7 @@ test.describe('the clan admin, in Clan (administración)', () => {
 
   test('E01-REQ-67: their own row has no button', async ({ page }) => {
     await atClanMembers(page);
-    const own = String(
-      localRow(
-        'SELECT families.name FROM families JOIN members ON members.family_id = families.id ' +
-          "WHERE members.role = 'clan_admin'",
-      )?.name,
-    );
+    const own = clanAdminFamily();
     await unfoldMembers(page, own);
 
     // The list has arrived: before it does there is no button either.

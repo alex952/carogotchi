@@ -23,6 +23,7 @@ import {
   addFamily,
   addMembers,
   addNeighbour,
+  clanAdminFamily,
   expireClanAdminSessions,
   localRow,
   localSql,
@@ -430,12 +431,7 @@ test.describe('Clan (administración)', () => {
     await family.getByRole('button', { name: FAMILY.name, exact: true }).click();
     await expect(family.getByText(MEMBER, { exact: true })).toHaveCount(0);
 
-    const own = String(
-      localRow(
-        'SELECT families.name FROM families JOIN members ON members.family_id = families.id ' +
-          "WHERE members.role = 'clan_admin'",
-      )?.name,
-    );
+    const own = clanAdminFamily();
     const ownFamily = await unfoldMembers(page, own);
     await expect(ownFamily.getByText(credentials.adminName, { exact: true })).toBeVisible();
     await expect(ownFamily.getByText(clan_admin, { exact: true })).toHaveCount(1);
@@ -469,20 +465,12 @@ test.describe('Clan (administración)', () => {
   });
 });
 
-/** The name of the Family of the clan admin. */
-const ownFamily = () =>
-  String(
-    localRow(
-      "SELECT families.name FROM families JOIN members ON members.family_id = families.id WHERE members.role = 'clan_admin'",
-    )?.name,
-  );
-
 test.describe('what the questions say, and where the focus goes', () => {
   test('E01-REQ-101: the questions about their own Family warn the clan admin', async ({
     page,
   }) => {
     await atClan(page);
-    const own = await findFamily(page, ownFamily());
+    const own = await findFamily(page, clanAdminFamily());
     const other = await findFamily(page, FAMILY.name);
     for (const [trigger, warning] of [
       [LABELS.annulCode, LABELS.ownCodeAnnulledWarning],
@@ -532,7 +520,7 @@ test.describe('what the questions say, and where the focus goes', () => {
     await atClan(page);
     await page.setViewportSize({ width: 320, height: 640 });
     await doubleTextSize(page);
-    const own = await findFamily(page, ownFamily());
+    const own = await findFamily(page, clanAdminFamily());
     await own.getByRole('button', { name: LABELS.annulCode, exact: true }).click();
     const safe = dialogButton(page, LABELS.no);
     await expect(safe).toBeFocused();
@@ -586,7 +574,7 @@ test.describe('what the questions say, and where the focus goes', () => {
     await expect(notice(page, LABELS.done)).toHaveCount(0);
 
     await close();
-    const own = await findFamily(page, ownFamily());
+    const own = await findFamily(page, clanAdminFamily());
     await own.getByRole('button', { name: LABELS.closeSessions, exact: true }).click();
     await expect(notice(page, LABELS.done)).toHaveCount(0);
     await dialogButton(page, LABELS.no).click();

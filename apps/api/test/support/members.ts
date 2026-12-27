@@ -1,8 +1,10 @@
 /** What the tests of slice A of story 1.3 share. Routes come from contract.yaml. */
 import { addMemberResponseSchema, temporaryPinResponseSchema } from '@caromagotchi/contracts/clan';
+import { answerOf } from './admin';
 import { type AppOptions, buildApp } from './app';
 import { Browser, newBrowser } from './browser';
-import { seedRoles, signInAs } from './families';
+import { membersOf, seedRoles, signInAs } from './families';
+import { securityEvents } from './pin-session';
 import { expectOk } from './world';
 
 export const NEW_MEMBER = { displayName: 'Peque', avatarId: 'avatar-4' } as const;
@@ -67,3 +69,12 @@ export function savingProfile(own: Browser) {
     if (response.status !== 200) throw new Error(`save answered ${await response.text()}`);
   };
 }
+
+/** The types of the whole security record, oldest first. */
+export const types = async () => (await securityEvents()).map((event) => event.type);
+
+export const activeOf = async (familyId: string) =>
+  (await membersOf(familyId)).filter((member) => member.status === 'active');
+
+/** What two at once got, in alphabetical order: either can win. */
+export const answers = async (both: Response[]) => (await Promise.all(both.map(answerOf))).sort();

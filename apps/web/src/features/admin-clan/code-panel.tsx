@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
-import { BackRow, Button } from '../../app/button';
+import { Button } from '../../app/button';
 import { DoneCard, FailureToast, Notice } from '../../app/notice';
-import { Screen } from '../../app/screen';
+import { SeenOnceScreen } from '../../app/seen-once-screen';
 import { useAction } from '../../app/use-action';
 
 interface CodePanelProps {
@@ -10,18 +10,12 @@ interface CodePanelProps {
   readonly onClose: () => void;
 }
 
-/** The only time that the code of a Family is seen. Nothing keeps it once this closes. */
+/** The code of a Family, which is sent on: unlike a PIN, it can be copied. */
 export function CodePanel({ familyName, familyCode, onClose }: CodePanelProps) {
   const [copied, setCopied] = useState(false);
   const { busy, failed, run } = useAction();
   return (
-    <Screen title={familyName} before={<BackRow onClick={onClose} />}>
-      <div class="card stack">
-        <p class="seen-once">{familyCode}</p>
-        <p>
-          <span aria-hidden="true">!</span> Solo se ve ahora
-        </p>
-      </div>
+    <SeenOnceScreen title={familyName} secret={familyCode} onClose={onClose}>
       <Button
         variant="primary"
         worksOffline
@@ -40,6 +34,6 @@ export function CodePanel({ familyName, familyCode, onClose }: CodePanelProps) {
         {copied && <DoneCard>Hecho</DoneCard>}
         {failed && <FailureToast />}
       </Notice>
-    </Screen>
+    </SeenOnceScreen>
   );
 }

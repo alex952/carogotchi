@@ -2,7 +2,7 @@
  * Slice B of story 1.3: an administrator retires a Member and the clan admin reactivates them.
  * Contracts in `apps/api/test/CONTRACTS-1.3.md`.
  */
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { type Credentials, freshClanAdmin } from '../support/clan';
 import {
   dialog,
@@ -17,6 +17,7 @@ import { useOwnAddress } from '../support/client';
 import {
   addFamily,
   addMembers,
+  clanAdminFamily,
   localRow,
   makeClanAdminPinStale,
   makeFamilyAdmin,
@@ -53,6 +54,7 @@ import {
   memberName,
   openCard,
   openMyFamily,
+  phoneOfFamily,
   shownPin,
 } from '../support/members';
 import { comeBackToTheApp } from '../support/pin-session';
@@ -129,17 +131,6 @@ async function atMyFamily(page: Page) {
   await openMyFamily(page);
 }
 
-/** A second phone, at «Elegir perfil» of the Family. */
-async function phoneOfFamily(browser: Browser, baseURL: string) {
-  const context = await browser.newContext({ baseURL });
-  await useOwnAddress(context, baseURL);
-  const page = await context.newPage();
-  await page.goto('/');
-  await redeemCode(page, FAMILY.code);
-  await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
-  return page;
-}
-
 /** The clan admin, signed in, on Clan (administración). */
 async function atClan(page: Page) {
   await reachPinPad(page, credentials);
@@ -202,7 +193,7 @@ test.describe('a family admin retires', () => {
     // The code is a matter of the clan admin.
     await expect(page.getByText(LABELS.changeCodeQuestion)).toHaveCount(0);
     expect(memberRow(KID)).toMatchObject({ status: 'retired', pin_hmac: null });
-    const phone = await phoneOfFamily(browser, baseURL as string);
+    const phone = await phoneOfFamily(browser, baseURL as string, FAMILY.code);
     await expect(profile(phone, SECOND_KID)).toBeVisible();
     await expect(profile(phone, KID)).toHaveCount(0);
     await phone.context().close();
@@ -211,7 +202,7 @@ test.describe('a family admin retires', () => {
   test('E01-REQ-137: the open device of the Member returns to «Elegir perfil», without them', {
     tag: '@ci',
   }, async ({ page, browser, baseURL }) => {
-    const phone = await phoneOfFamily(browser, baseURL as string);
+    const phone = await phoneOfFamily(browser, baseURL as string, FAMILY.code);
     await enter(phone, KID, PIN);
     await atMyFamily(page);
     await retire(page, KID);
@@ -436,12 +427,7 @@ test.describe('the clan admin retires', () => {
   test('E01-REQ-70: in their own Family, warns that the new code will be needed', async ({
     page,
   }) => {
-    const own = String(
-      localRow(
-        'SELECT families.name FROM families JOIN members ON members.family_id = families.id ' +
-          "WHERE members.role = 'clan_admin'",
-      )?.name,
-    );
+    const own = clanAdminFamily();
     addMembers(own, [RELATIVE], PIN);
     await atClan(page);
     await unfoldMembers(page, own);
@@ -600,7 +586,7 @@ test.describe('reactivating', () => {
     await expectNoPin(page, temporary);
     await expect(retiredItem(page, KID)).toHaveCount(0);
 
-    const phone = await phoneOfFamily(browser, baseURL as string);
+    const phone = await phoneOfFamily(browser, baseURL as string, FAMILY.code);
     await profile(phone, KID).click();
     await typePin(phone, temporary);
     await chooseTwice(phone, temporary === NEW_PIN ? PIN : NEW_PIN);

@@ -16,7 +16,6 @@ import { ProfileForm } from '../../app/profile-form';
 import { listFamilyMembers } from '../admin-clan/admin-clan-api';
 import { useListing } from '../admin-clan/use-listing';
 import { addMember, renameMember, resetMemberPin, retireMember } from './admin-family-api';
-import { TemporaryPinPanel } from './temporary-pin-panel';
 import type { Administration } from './use-administration';
 
 /** The names of the product documents («Shared nouns and seams» of the PRD). */
@@ -84,7 +83,8 @@ function AddMember({
   administration,
 }: Pick<FamilyMembersProps, 'familyId' | 'administration'>) {
   const [open, setOpen] = useState(false);
-  const { act, forget, refresh, reveal, busy, messageAt, retryAt, isNameRefused } = administration;
+  const { act, forget, refresh, revealPin, busy, messageAt, retryAt, isNameRefused } =
+    administration;
   const here = `add ${familyId}`;
   return (
     <>
@@ -117,13 +117,7 @@ function AddMember({
                   if (signal.aborted) return;
                   setOpen(false);
                   refresh();
-                  reveal((close) => (
-                    <TemporaryPinPanel
-                      memberName={member.displayName}
-                      temporaryPin={temporaryPin}
-                      onClose={close}
-                    />
-                  ));
+                  revealPin(member.displayName, temporaryPin);
                 },
                 familyId,
               )
@@ -208,7 +202,7 @@ function MemberActions({
   onRetired,
 }: MemberActionsProps) {
   const [renaming, setRenaming] = useState(false);
-  const { act, ask, forget, refresh, reveal, succeed, busy, messageAt, retryAt, isNameRefused } =
+  const { act, ask, forget, refresh, revealPin, succeed, busy, messageAt, retryAt, isNameRefused } =
     administration;
   const here = `rename ${member.id}`;
 
@@ -229,13 +223,7 @@ function MemberActions({
     act(familyId, async (signal) => {
       const { temporaryPin } = await resetMemberPin(member.id);
       if (signal.aborted) return;
-      reveal((close) => (
-        <TemporaryPinPanel
-          memberName={member.displayName}
-          temporaryPin={temporaryPin}
-          onClose={close}
-        />
-      ));
+      revealPin(member.displayName, temporaryPin);
     });
 
   const retire = () =>

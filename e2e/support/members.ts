@@ -2,10 +2,22 @@
  * Steps of the browser tests of slice A of story 1.3. The screens are those of «Screens» in
  * `apps/api/test/CONTRACTS-1.3.md`.
  */
-import { expect, type Locator, type Page } from '@playwright/test';
-import { backButton, button } from './entry';
+import { type Browser, expect, type Locator, type Page } from '@playwright/test';
+import { useOwnAddress } from './client';
+import { backButton, button, heading, redeemCode } from './entry';
 import { headingOne, openMe } from './families';
 import { LABELS } from './labels';
+
+/** A second phone, at «Elegir perfil» of the Family with that code. */
+export async function phoneOfFamily(browser: Browser, baseURL: string, code: string) {
+  const context = await browser.newContext({ baseURL });
+  await useOwnAddress(context, baseURL);
+  const page = await context.newPage();
+  await page.goto('/');
+  await redeemCode(page, code);
+  await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
+  return page;
+}
 
 /** From Casa to «Mi Familia», by way of «Yo». */
 export async function openMyFamily(page: Page) {

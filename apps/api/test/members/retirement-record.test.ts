@@ -7,9 +7,9 @@ import { resetDatabase } from '../support/database';
 import { expectCode } from '../support/entry-and-me';
 import { expectEvents, fillFamily } from '../support/families';
 import { snapshotExceptRenewal } from '../support/inspect';
-import { ADMINISTRATORS, actingAs } from '../support/members';
+import { ADMINISTRATORS, actingAs, temporaryPinOf } from '../support/members';
 import { MINUTE, securityEvents } from '../support/pin-session';
-import { listRetired, reactivatedPin, reactivateMember, retireMember } from '../support/retirement';
+import { listRetired, reactivateMember, retireMember } from '../support/retirement';
 import { seedMember } from '../support/seed';
 
 beforeEach(async () => {
@@ -90,7 +90,7 @@ describe('one event for each command, with ids, type and instant only', () => {
     await listRetired(phone);
     await reactivateMember(phone, gone.id);
     await reactivateMember(phone, gone.id, { displayName: 'Zircon_' });
-    const pin = await reactivatedPin(
+    const pin = await temporaryPinOf(
       await reactivateMember(phone, gone.id, { displayName: 'Zircon' }),
     );
 

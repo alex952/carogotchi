@@ -10,9 +10,9 @@ import { resetDatabase } from '../support/database';
 import { expectCode, expectInvalid, expectStoredPin } from '../support/entry-and-me';
 import { fillFamily, retirementsOf, sessionsOf } from '../support/families';
 import { everyStoredValue, rowById, snapshotExceptRenewal } from '../support/inspect';
-import { actingAs } from '../support/members';
+import { actingAs, temporaryPinOf } from '../support/members';
 import { expectIncorrect, lockState, MINUTE } from '../support/pin-session';
-import { reactivatedPin, reactivateMember, retired } from '../support/retirement';
+import { reactivateMember, retired } from '../support/retirement';
 import { seedDevicePass, seedMember, seedSession } from '../support/seed';
 import { expectOk, login, PIN, withPass } from '../support/world';
 
@@ -45,7 +45,7 @@ describe('POST /api/members/{id}/reactivate', () => {
     const { world, admin } = await asAdmin();
     const before = await rowById('members', world.retired.id);
 
-    const temporaryPin = await reactivatedPin(await reactivateMember(admin, world.retired.id));
+    const temporaryPin = await temporaryPinOf(await reactivateMember(admin, world.retired.id));
 
     const row = await rowById('members', world.retired.id);
     expect(row).toMatchObject({
@@ -79,7 +79,7 @@ describe('POST /api/members/{id}/reactivate', () => {
     const { world, admin } = await asAdmin();
     await retired(admin, world.otherTutor.id);
 
-    const temporaryPin = await reactivatedPin(await reactivateMember(admin, world.otherTutor.id));
+    const temporaryPin = await temporaryPinOf(await reactivateMember(admin, world.otherTutor.id));
 
     const phone = await atProfiles(admin, world.familyB.id, world.codeB.id);
     const me = await expectOk(await login(phone, world.otherTutor.id, temporaryPin), meSchema);
@@ -89,7 +89,7 @@ describe('POST /api/members/{id}/reactivate', () => {
   it('E01-REQ-106: enters with the temporary PIN and not with the one of before', async () => {
     const { world, admin } = await asAdmin();
     await retired(admin, world.kid.id);
-    const temporaryPin = await reactivatedPin(await reactivateMember(admin, world.kid.id));
+    const temporaryPin = await temporaryPinOf(await reactivateMember(admin, world.kid.id));
     const phone = await atProfiles(admin, world.familyA.id, world.codeA.id);
 
     // A random temporary PIN may be the old one.
@@ -104,7 +104,7 @@ describe('POST /api/members/{id}/reactivate', () => {
     const pins: string[] = [];
 
     for (let number = 0; number < 100; number += 1) {
-      pins.push(await reactivatedPin(await reactivateMember(admin, world.retired.id)));
+      pins.push(await temporaryPinOf(await reactivateMember(admin, world.retired.id)));
       await retired(admin, world.retired.id);
     }
 
@@ -161,7 +161,7 @@ describe('POST /api/members/{id}/reactivate', () => {
 
   it('E01-REQ-109: an active Member, or the same one twice, is state_changed', async () => {
     const { world, admin } = await asAdmin();
-    const temporaryPin = await reactivatedPin(await reactivateMember(admin, world.retired.id));
+    const temporaryPin = await temporaryPinOf(await reactivateMember(admin, world.retired.id));
 
     await expectCode(await reactivateMember(admin, world.retired.id), 409, 'state_changed');
     await expectCode(await reactivateMember(admin, world.other.id), 409, 'state_changed');

@@ -10,13 +10,15 @@ import { Browser } from '../support/browser';
 import { resetDatabase } from '../support/database';
 import { changePin, expectCode, expectStoredPin } from '../support/entry-and-me';
 import { testEnv } from '../support/env';
-import { fillFamily, membersOf, sessionsOf, signInAs } from '../support/families';
+import { fillFamily, sessionsOf, signInAs } from '../support/families';
 import { rowById, snapshot, update } from '../support/inspect';
 import {
   ADMINISTRATORS,
   actingAs,
+  activeOf,
   added,
   addMember,
+  answers,
   COMMANDS,
   NEW_MEMBER,
   ON_A_MEMBER,
@@ -25,18 +27,14 @@ import {
   resetPin,
   savingProfile,
   temporaryPinOf,
+  types,
 } from '../support/members';
-import { expectIncorrect, securityEvents } from '../support/pin-session';
+import { expectIncorrect } from '../support/pin-session';
 import { seedMember } from '../support/seed';
 import { hookedStore } from '../support/store-hooks';
 import { expectOk, login, PIN, THIRD_PIN, withPass } from '../support/world';
 
 beforeEach(resetDatabase);
-
-const types = async () => (await securityEvents()).map((event) => event.type);
-const activeOf = async (familyId: string) =>
-  (await membersOf(familyId)).filter((m) => m.status === 'active');
-const answers = async (both: Response[]) => (await Promise.all(both.map(answerOf))).sort();
 
 describe('two at once', () => {
   it('E01-REQ-63: two additions for the last place give one 201 and one family_full', async () => {

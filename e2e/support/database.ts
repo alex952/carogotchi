@@ -89,18 +89,27 @@ export function closeClanAdminSessions(): void {
 
 /** As if the clan admin had written the PIN 11 minutes ago: administering asks for it again. */
 export function makeClanAdminPinStale(): void {
-  const then = Date.now() - 11 * 60_000;
-  localSql(`UPDATE sessions SET pin_verified_at = ${then} WHERE member_id IN (${CLAN_ADMIN})`);
+  makePinsStale(CLAN_ADMIN);
 }
 
 /** As `makeClanAdminPinStale`, for another profile such as a family admin. Of one Member only. */
 export function makePinStale(displayName: string): void {
-  const then = Date.now() - 11 * 60_000;
-  localSql(
-    `UPDATE sessions SET pin_verified_at = ${then} WHERE member_id IN ` +
-      `(SELECT id FROM members WHERE display_name = '${displayName}')`,
-  );
+  makePinsStale(`SELECT id FROM members WHERE display_name = '${displayName}'`);
 }
+
+function makePinsStale(members: string): void {
+  const then = Date.now() - 11 * 60_000;
+  localSql(`UPDATE sessions SET pin_verified_at = ${then} WHERE member_id IN (${members})`);
+}
+
+/** The name of the Family of the clan admin, which another run or a person may have chosen. */
+export const clanAdminFamily = () =>
+  String(
+    localRow(
+      'SELECT families.name FROM families JOIN members ON members.family_id = families.id ' +
+        "WHERE members.role = 'clan_admin'",
+    )?.name,
+  );
 
 /** Ten failures in a row: the profile is blocked until its PIN is reset. Of one Member only. */
 export function blockProfile(displayName: string): void {
