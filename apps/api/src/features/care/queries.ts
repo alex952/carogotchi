@@ -2,11 +2,11 @@
 import type { CarogotchiView, MemberCarogotchis } from '@caromagotchi/contracts/carogotchi';
 import type { Transition } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
-import { ApiError } from '../api-error';
 import {
   advanceTo,
   type Carogotchi,
   findVisibleCarogotchi,
+  listCarogotchisOfAll,
   listVisibleCarogotchis,
   viewOf,
 } from './carogotchis';
@@ -70,12 +70,17 @@ export interface CarogotchiForMetrics {
  * have a retirement open since before `until`, so nothing is advanced past a `retired_at`.
  */
 export async function listCarogotchisForMetrics(
-  _store: Store,
-  _memberIds: readonly string[],
-  _until: number,
+  store: Store,
+  memberIds: readonly string[],
+  until: number,
 ): Promise<readonly CarogotchiForMetrics[]> {
-  // Contract step of story 2.6.
-  throw new ApiError('internal');
+  const found = await listCarogotchisOfAll(store, memberIds);
+  return found.map((carogotchi) => ({
+    id: carogotchi.id,
+    ownerId: carogotchi.ownerId,
+    hatchedAt: carogotchi.hatchedAt,
+    pendingTransitions: advanceTo(carogotchi, until).transitions,
+  }));
 }
 
 function readingOf(carogotchi: Carogotchi, now: number): CarogotchiReading {

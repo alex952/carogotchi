@@ -14,7 +14,7 @@ import { resetDatabase } from '../../../test/support/database';
 import { seedRoles, signInAs } from '../../../test/support/families';
 import { snapshot } from '../../../test/support/inspect';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
-import { listCarogotchisOf, readCarogotchi } from './queries';
+import { listCarogotchisForMetrics, listCarogotchisOf, readCarogotchi } from './queries';
 
 beforeEach(resetDatabase);
 
@@ -86,5 +86,35 @@ describe('the reads for other modules', () => {
     const stored = (await facts()).map((fact) => (fact as { id?: unknown }).id);
     expect(stored).toEqual(expect.arrayContaining(pending.map((one) => transitionId(id, one))));
     expect(pending).toHaveLength(2);
+  });
+
+  it('E02-REQ-129: give `metrics` every one, retired owners too, without its name', async () => {
+    const { other, retired, kid } = await seedRoles();
+    const baby = await seedBaby(retired.id);
+    const egg = await seedCarogotchi(other.id);
+    await seedBaby(kid.id);
+    const before = await snapshot();
+    const until = TEST_NOW + 3360 * MINUTE;
+
+    const found = await listCarogotchisForMetrics(store, [other.id, retired.id], until);
+
+    expect(found).toHaveLength(2);
+    expect(found).toContainEqual({
+      id: egg.id,
+      ownerId: other.id,
+      hatchedAt: null,
+      pendingTransitions: [],
+    });
+    expect(found).toContainEqual({
+      id: baby.id,
+      ownerId: retired.id,
+      hatchedAt: TEST_NOW,
+      pendingTransitions: [
+        expect.objectContaining({ type: 'carogotchi.became_sad' }),
+        { type: 'carogotchi.became_sick', occurredAt: until },
+      ],
+    });
+    expect(await listCarogotchisForMetrics(store, [], until)).toEqual([]);
+    expect(await snapshot()).toEqual(before);
   });
 });

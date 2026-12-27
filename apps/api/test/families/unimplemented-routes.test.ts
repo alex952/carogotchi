@@ -13,8 +13,7 @@ import { registeredRoutes } from '../support/seams';
 
 beforeEach(resetDatabase);
 
-/** Story 2.6. */
-const PENDING: string[] = ['GET /api/admin/metrics'];
+const PENDING: string[] = [];
 
 describe('the routes without logic', () => {
   it('E01-REQ-93: are the pending ones and no other', async () => {
