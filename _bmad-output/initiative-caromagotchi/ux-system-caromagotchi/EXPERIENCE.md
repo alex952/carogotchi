@@ -47,7 +47,7 @@ flowchart TD
 | PIN | Perfil elegido; sesión caducada | Teclado propio de 4 dígitos | E01 |
 | **Casa** (pestaña 1, inicio) | PIN correcto | Tira de Mis Carogotchis, pantalla de la mascota, 4 medidores, 5 teclas. En E02: cabecera con el avatar «Yo» y el nombre del Carogotchi (tocarlo abre «Cambiar nombre»), sin tira y sin barra de pestañas | E02, E03 |
 | Mis Carogotchis | Tira de Casa; «Todos» abre un sheet | Miniaturas con estado; elegir cambia la mascota de Casa | E05 |
-| **Mochila** (2) | Pestaña; también como sheet al comer, curar o regalar | Objetos con cantidad | E04 |
+| **Mochila** (2) | Pestaña. Al comer, jugar o curar en Casa se abre la [hoja de cuidado](#component-patterns) con los Objetos útiles; regalar llega con E06 | «Yo», título «Mochila» y rejilla de Objetos con cantidad; tocar uno abre su ficha con «Usar». Vacía, «¡Juega y gana cosas!» y «Ir a Casa» | E04 |
 | **Clan** (3) | Pestaña | Franja «Necesitan ayuda», luego Familias → Miembros → sus Carogotchis | E06 |
 | Visita | Clan, Muro, ranking o resumen | Mascota ajena y sus Interacciones | E06, E07 |
 | **Muro** (4) | Pestaña | Segmentos «Familia», «Clan» y «Ranking» | E08 |
@@ -61,7 +61,7 @@ flowchart TD
 | Evolución | Casa, «¡Está creciendo!» | Pantalla completa: «¡{nombre} ha crecido!» y «¡Vale!» | E02 |
 | Cambiar nombre | Nombre en la cabecera de Casa; «Sus Carogotchis» | Sheet con el campo «Nombre» y «Guardar» | E02 |
 
-- **E02 – una sola pestaña:** la barra de pestañas solo se pinta cuando hay dos o más pestañas. En E02 solo existe Casa, así que no hay barra ni huecos reservados para ella. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-53).**
+- **E02 – una sola pestaña:** la barra de pestañas solo se pinta cuando hay dos o más pestañas. En E02 solo existe Casa, así que no hay barra ni huecos reservados para ella. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-53).** **E04:** ya existe la segunda pestaña, así que la barra se pinta con dos, «Casa» y «Mochila», a partes iguales; las demás llegan con sus épicas y no dejan huecos (D-E04-08). Cuando hay algo nuevo, la pestaña Mochila lleva el [punto de regalo](./DESIGN.md#components).
 - **E02 – cabecera de Casa:** a la izquierda el botón del avatar, llamado «Yo»; a su lado el nombre del Carogotchi, que es un botón. Con un Huevo se lee «Huevo» y, sin Carogotchi, el nombre del Miembro; ninguno de los dos se puede tocar. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-55 y UXQ-58).**
 - **Nombre del Clan:** donde una pantalla con sesión nombra al Clan (los títulos de «Clan», de Clan (administración) y del Muro del Clan) usa el nombre guardado, dado al arrancar el juego y que el Administrador del Clan puede cambiar; la aplicación no lleva ninguno propio. Las etiquetas «Clan» de pestaña y segmento y frases como «quien lleva el clan» no cambian. Los nombres de Clan y de Familia admiten hasta 24 caracteres y pasan a dos líneas si no caben, sin recortarse.
 - **Profundidad:** máximo tres niveles bajo una pestaña y un sheet o diálogo abierto a la vez. «Atrás» (botón visible y gesto del navegador) deshace un nivel y cierra primero el sheet.
@@ -86,7 +86,7 @@ Tú, frases de 6 palabras como máximo, cálido y sin culpa. Sin género del jug
 
 | Componente | Reglas de comportamiento |
 |---|---|
-| Teclas de cuidado | Comer, Baño, Jugar, Dormir y Curar, siempre en ese orden y sitio. Un toque actúa; se ve la animación y sube el medidor. Comer y Curar abren la Mochila como sheet si hay Objeto útil, con la opción básica gratis primera (A-12 del PRD). Curar solo se activa con el Carogotchi enfermo; desactivada, al tocarla dice «Está sano». Dormir alterna con «Arriba» (despertar; cabe en la tecla a 360 px) y la escena pasa a noche **E02:** la disponibilidad y el motivo de cada tecla los da el servidor (`actions`); la web no los calcula. Sin Objetos hasta E04, Comer y Curar actúan directamente. Una tecla no disponible se ve desactivada pero se puede tocar: no envía nada y dice su motivo en un `toast`. «Comer»: «No tiene hambre». «Baño»: «Ya está limpio». «Jugar»: «No quiere jugar más», «Está cansado» o «Está malito. ¡Cúralo!». «Dormir»: «No tiene sueño». «Curar»: «Está sano». «Calor»: «Ya está calentito», también mientras hay que esperar (`cooling`). Dormido, «Comer», «Baño» y «Jugar» dicen «Está dormido». La tecla queda hundida hasta que el servidor responde. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-50).** |
+| Teclas de cuidado | Comer, Baño, Jugar, Dormir y Curar, siempre en ese orden y sitio. Un toque actúa; se ve la animación y sube el medidor. Comer, Jugar y Curar abren la «Hoja de cuidado» si hay Objeto útil, con la opción básica gratis primera (A-12 del PRD; E04). Curar solo se activa con el Carogotchi enfermo; desactivada, al tocarla dice «Está sano». Dormir alterna con «Arriba» (despertar; cabe en la tecla a 360 px) y la escena pasa a noche **E02:** la disponibilidad y el motivo de cada tecla los da el servidor (`actions`); la web no los calcula. Sin Objetos hasta E04, Comer y Curar actúan directamente. Una tecla no disponible se ve desactivada pero se puede tocar: no envía nada y dice su motivo en un `toast`. «Comer»: «No tiene hambre». «Baño»: «Ya está limpio». «Jugar»: «No quiere jugar más», «Está cansado» o «Está malito. ¡Cúralo!». «Dormir»: «No tiene sueño». «Curar»: «Está sano». «Calor»: «Ya está calentito», también mientras hay que esperar (`cooling`). Dormido, «Comer», «Baño» y «Jugar» dicen «Está dormido». La tecla queda hundida hasta que el servidor responde. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-50).** |
 | Acción en curso | La tecla queda hundida y no admite segundo toque hasta la respuesta. La animación empieza al confirmar el servidor **E02:** vale igual para «Adoptar mi huevo», «Listo», «¡Está creciendo!» y «Guardar»: un solo envío cada vez y nada se da por hecho antes de la respuesta. |
 | Medidores | Comida (hambre), Limpieza (higiene), Alegría (felicidad) y Energía. Más segmentos siempre es mejor. Tocar uno muestra su nombre y resalta la tecla que lo sube. [ASSUMPTION: A-UX-4] **E02:** cada medidor tiene 5 segmentos: los encendidos son el valor (0 a 7200) dividido entre 1440 y redondeado hacia arriba. Con 1 segmento o ninguno está bajo: `brick` y «!». El nombre está siempre visible. Tocar un medidor marca durante 2 s la tecla que lo sube: Comida, «Comer»; Limpieza, «Baño»; Alegría, «Jugar»; Energía, «Dormir». Un Huevo no tiene estos medidores, solo el de «Calor». |
 | Pantalla de la mascota | Muestra una sola animación según prioridad: dormido, enfermo, triste, bien. Tocar la mascota reproduce `happy` si está bien; no cambia estadísticas **E02:** dibujo provisional fijo ([Arte provisional](./DESIGN.md#arte-provisional-de-e02)); el estado se ve por la insignia y el escenario y se oye por el texto alternativo. Tocarla estando bien da dos saltitos. Triste, se marca cada tecla disponible que sube una estadística baja; si lo único bajo es la Alegría y «Jugar» se rechaza por cansancio (`too_tired`, Energía entre 1441 y 2160), se marca «Dormir»; enfermo, solo «Curar»; dormido, ninguna por estar triste. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-57).** **E03** (sustituye el dibujo provisional): escena final con `Sprite` a escala entera. Una sola animación de estado, por este orden: huevo (`wobble` con 1 s de pausa), dormido (`sleep`), enfermo (`ill`), triste (`sad`) y bien (`idle`); fondo y capas en [State Patterns](#state-patterns) y acciones en [Animaciones de la mascota](#animaciones-de-la-mascota-e03). Tocarla estando bien (cría o adulto, despierto) reproduce `happy` una vez, sin llamar al servidor; en otro estado no hace nada. El toque es un botón que envuelve la imagen. Una Especie sin hoja, o una hoja que no carga, se pinta con `unknown`, la silueta con «?», y todo lo demás funciona igual |
@@ -101,7 +101,11 @@ Tú, frases de 6 palabras como máximo, cálido y sin culpa. Sin género del jug
 | Refresco | Casa vuelve a leer al recuperar el foco y cada 60 s mientras la pestaña está visible. Ese refresco nunca renueva la sesión. Una respuesta más antigua que lo que se ve (menor `version` o, con la misma, menor `serverNow`) se descarta. No mueve el foco ni muestra carga. Si falla por falta de red, sale la banda «No hay conexión» |
 | Lo que la web nunca hace | No predice medidores, estados ni disponibilidad; no muestra temporizadores, cuentas atrás ni «faltan X»; no anima ni celebra nada antes de que el servidor lo confirme |
 | Mis Carogotchis | Tira horizontal; la seleccionada con borde doble. Insignia de estado en cada una. El orden es estable: no se reordena por urgencia |
-| Mochila | Rejilla de iconos con cantidad. Tocar: «Usar» o «Regalar». Lo usado o regalado desaparece |
+| Mochila | Rejilla de iconos con cantidad. Tocar: «Usar» o «Regalar». Lo usado o regalado desaparece **E04:** un Objeto por casilla, solo los que tienen 1 o más, en el orden que da el servidor; cada uno es un botón con icono, nombre y [cantidad](./DESIGN.md#components). Tocarlo abre su ficha. Cada uso resta 1 y, a 0, la casilla desaparece. «Regalar» no se muestra hasta E06. Al abrir la pestaña se apaga el punto de regalo |
+| Ficha de un Objeto | Sheet titulado con el nombre del Objeto y «Cerrar»: su dibujo, «Tienes 3», para qué sirve ([Efecto de los Objetos](#efecto-de-los-objetos-e04)) y «Usar». Antes de preguntar, «Usar» comprueba en este orden: sin Carogotchi o con Huevo, «Todavía no puede usarlo»; acción no disponible, el motivo de «Teclas de cuidado». En los dos casos no se envía ni se gasta nada y la ficha sigue abierta |
+| Usar desde la Mochila | Con la acción disponible, «Usar» sustituye la ficha por un diálogo con la pregunta de [la tabla](#efecto-de-los-objetos-e04), «Usar» y «No», este enfocado. «No», Esc y «Atrás» vuelven a la ficha. «Usar» queda hundido y «No» desactivado hasta la respuesta. Se aplica al Carogotchi mostrado en Casa. Al confirmar el servidor, se cierra, se sigue en la Mochila y un `toast` dice el resultado: «Ha comido», «Ha jugado» o «¡Ya está bien!» (D-E04-06) |
+| Hoja de cuidado | Al tocar «Comer», «Jugar» o «Curar» con la acción disponible y algún Objeto de ese tipo. Títulos: «¿Qué le das?», «¿Con qué jugáis?» y «¿Con qué lo curas?». Primera opción, siempre, la gratis: «Comida de casa», «Jugar sin nada» o «Cuidados de casa». Debajo, cada Objeto del tipo con su cantidad. Tocar una opción la envía y cierra la hoja, sin otra pregunta; la animación es la de la acción y empieza al confirmar el servidor. «Cerrar», Esc y «Atrás» no hacen nada más. Sin Objetos del tipo, o si la lista aún no se ha podido leer, la tecla actúa directamente como en E02. Con la acción no disponible no se abre: la tecla dice su motivo |
+| Ganar un Objeto | Solo tras confirmarlo el servidor: `toast` «¡Has ganado {Objeto con artículo}!», por ejemplo «¡Has ganado una pelota!». Con dos, dos `toast` seguidos, uno detrás de otro y sin solaparse, 3 s cada uno. Van después del resultado de la acción y, al nacer o crecer, después de su pantalla o saludo. La pestaña Mochila muestra el punto de regalo hasta que se abre; si ya está abierta, no se enciende y la lista se vuelve a leer. El punto vive en memoria del dispositivo (D-E04-07) |
 | Interacciones (Visita) | Ayuda (Dar comida, Limpiar, Animar), Regalo, Cita y Emote. Cada botón muestra los usos restantes como cuadritos; agotado, sigue visible con una luna y «Mañana» (INV-8). No existen teclas que cambien nada más (INV-7) |
 | Regalo | Elegir Objeto, confirmar. La comida y la medicina se aplican al Carogotchi visitado; los juguetes van a la Mochila de su dueño. La medicina solo se ofrece si está enfermo. [ASSUMPTION: A-UX-5] |
 | Cita | Elegir un Carogotchi propio (no huevo), confirmar, y ver a los dos en la misma pantalla con los corazones subiendo. Se resuelve al momento |
@@ -144,6 +148,26 @@ Una animación de acción se ve una vez, dura 2 s como máximo y empieza solo cu
 
 Con movimiento reducido, cada acción aceptada se dice además con su `toast`, el de la última columna.
 
+### Efecto de los Objetos (E04)
+
+Un Objeto mejora el cuidado y se gasta; lo básico sigue gratis. **La disponibilidad de una acción no depende del Objeto:** «Jugar» con cualquier juguete no se puede exactamente cuando no se puede jugar sin nada, «Está cansado» incluido (la peonza también). El Objeto solo cambia el efecto.
+
+La ficha dice para qué sirve con el icono del medidor, su nombre y «+n», el valor del efecto entre 1440 redondeado hacia arriba, con la cifra en Atkinson Hyperlegible negrita. Una medicina muestra el icono `key-heal` y «Cura». El coste de Energía no se muestra.
+
+| Objeto | Tecla | Para qué sirve | Pregunta al usarlo desde la Mochila |
+|---|---|---|---|
+| Baya | Comer | «Comida +3» | «¿Usar la baya con {nombre}?» |
+| Galleta | Comer | «Comida +2» y «Alegría +1» | «¿Usar la galleta con {nombre}?» |
+| Sopa | Comer | «Comida +5» | «¿Usar la sopa con {nombre}?» |
+| Pelota | Jugar | «Alegría +3» | «¿Usar la pelota con {nombre}?» |
+| Peonza | Jugar | «Alegría +2» | «¿Usar la peonza con {nombre}?» |
+| Cometa | Jugar | «Alegría +5» | «¿Usar la cometa con {nombre}?» |
+| Tirita | Curar | «Cura» | «¿Usar la tirita con {nombre}?» |
+| Jarabe | Curar | «Cura» | «¿Usar el jarabe con {nombre}?» |
+| Infusión | Curar | «Cura» | «¿Usar la infusión con {nombre}?» |
+
+El artículo sale del nombre con artículo del Objeto: «una» pasa a «la» y «un» a «el».
+
 ### Mientras no estabas
 
 El social es asíncrono, así que el regreso es un momento propio.
@@ -179,7 +203,14 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 | Adopción ya hecha en otro dispositivo | Casa | `already_adopted`: se lee el Huevo y se muestra, con «Ya tienes tu huevo» |
 | Tope del día (`daily_limit_reached`) | Casa y Cambiar nombre | `toast` «Por hoy ya está. Vuelve mañana»; las teclas se quedan como están y no se guarda nada. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-61).** |
 | Métricas sin semanas cerradas | Cómo va el clan | «Aún no hay semanas cerradas», sin «Anterior» ni «Siguiente» |
-| Mochila vacía | Mochila | «¡Juega y gana cosas!» y botón a Casa |
+| Mochila vacía | Mochila | «¡Juega y gana cosas!» y botón a Casa **E04:** solo con la lista leída y ningún Objeto: el texto centrado y el botón principal «Ir a Casa», sin casillas vacías |
+| Objeto ganado | Casa y Mochila | `toast` «¡Has ganado {Objeto con artículo}!», dos seguidos si son dos, y punto de regalo en la pestaña Mochila hasta abrirla ([Component Patterns](#component-patterns), «Ganar un Objeto») |
+| Objeto ya gastado en otro dispositivo (`state_changed` `no_item`) | Casa y Mochila | `toast` «Ya no te queda»; no se hace el cuidado, se cierran la hoja, la ficha o el diálogo y la lista se vuelve a leer |
+| Uso de un Objeto no disponible | Ficha de un Objeto | `toast` con el motivo, sin enviar ni gastar nada. Comida: «No tiene hambre» o «Está dormido». Juguete: «No quiere jugar más», «Está cansado», «Está malito. ¡Cúralo!» o «Está dormido». Medicina: «Está sano». Si el servidor lo rechaza porque otro dispositivo actuó antes, se vuelve a leer y se dice como en «Otro dispositivo actuó antes»; el Objeto no se gasta. Con el tope del día, «Por hoy ya está. Vuelve mañana» |
+| Sin Carogotchi o con Huevo | Ficha de un Objeto | La Mochila y la ficha se ven igual; «Usar» dice «Todavía no puede usarlo» y no envía nada |
+| Cargando la Mochila | Mochila | La primera vez, cajas `mist` con la forma de las casillas y «Un momento…» para el lector; a los 10 s, «Reintentar». Con una lista ya leída, se ve esa mientras se refresca, sin indicador |
+| La Mochila no carga | Mochila | Sin lista previa, «No ha podido ser» y «Reintentar», sin el texto de Mochila vacía. Con lista previa, se queda la que había. Sin red, además, la banda «No hay conexión» y «Usar» desactivado |
+| Error al usar un Objeto (red o `conflict`) | Casa y Mochila | Se cierran la hoja o el diálogo, «No ha podido ser» y «Reintentar», que repite el mismo comando: nunca gasta dos unidades |
 | Muro vacío | Muro | «Aún no ha pasado nada» y botón «Visitar» |
 | Carodex inicial | Carodex | 8 siluetas y contador «0 de 8» |
 | Nadie necesita ayuda | Clan | «¡Todos están bien!» |
@@ -210,7 +241,7 @@ El autor de una Interacción ve su resultado al momento. El dueño lo ve aquí; 
 ## Interaction Primitives
 
 - **Tocar** es el único gesto necesario. Deslizar solo desplaza listas; nada depende de pulsación larga, arrastre o doble toque.
-- Confirmación solo cuando se gasta algo o no hay vuelta atrás (Regalo, Cita, usar un Objeto, administración). Cuidar no confirma.
+- Confirmación solo cuando se gasta algo o no hay vuelta atrás (Regalo, Cita, usar un Objeto, administración). Cuidar no confirma. **E04:** elegir un Objeto en la hoja de cuidado ya es confirmar; «Usar» desde la Mochila pregunta, porque allí no se ve a quién (D-E04-06).
 - Animaciones de acción de 2 s como máximo; no bloquean la navegación.
 - Cambiar de pestaña conserva la mascota elegida y la posición de la lista.
 - **Movimiento en E02:** una animación de cuidado dura 2 s como máximo y empieza solo cuando el servidor confirma. La eclosión son 4 fotogramas de 300 ms, una sola vez; la evolución, igual ([Arte provisional](./DESIGN.md#arte-provisional-de-e02)). La tecla que hace falta parpadea dos veces y queda marcada. Nada parpadea más de 3 veces por segundo. **Decidido por el orquestador; pendiente de revisión del responsable de producto (UXQ-60).**
@@ -242,6 +273,11 @@ Objetivo: WCAG 2.2 AA en texto, controles y foco.
   3. Segunda vuelta, animados, en otro orden: triste, dormido, bien y enfermo, con la misma pregunta.
   4. Volver a una mascota que pueda comer y preguntar «¿Con qué botón le das de comer?».
   5. **Pasa** si nombra los cuatro estados con sus palabras (por ejemplo «contento», «triste», «malito» y «dormido») en las dos vueltas y señala «Comer» sin ayuda. Si falla, anotar qué confundió, sin ningún dato del niño.
+- **E04 – nombres:** cada casilla de la Mochila es un botón llamado «Baya, tienes 3», igual que la opción de ese Objeto en la hoja de cuidado; el dibujo y el número quedan ocultos al lector. La rejilla es una lista llamada «Mochila». La opción gratis se llama como se lee. En la ficha, cada efecto se oye como «Comida, más 3», «Alegría, más 3» o «Cura». Las pestañas son «Casa» y «Mochila»; con el punto, «Mochila, hay cosas nuevas».
+- **E04 – foco y teclado:** orden en la Mochila: «Yo», casillas por filas y barra de pestañas; en Casa la barra va detrás de las teclas. La hoja de cuidado se abre con el foco en la opción gratis; la ficha, en «Usar»; el diálogo, en «No». El foco no sale del sheet o diálogo abierto y Esc lo cierra. Al cerrar la hoja vuelve a su tecla; al cerrar la ficha, a su casilla. Del diálogo, «No» vuelve a «Usar». Tras usar, vuelve a la casilla y, si se gastó la última, a la siguiente, a la anterior o a «Ir a Casa». Todo se activa con Intro o Espacio.
+- **E04 – avisos:** los resultados, los motivos y «¡Has ganado …!» se anuncian en la región `aria-live` educada, en su orden y también con un sheet abierto. El `toast` se pinta por encima del sheet. El punto se distingue por su forma de regalo, no solo por el color.
+- **E04 – movimiento reducido:** el `toast` aparece y desaparece sin deslizarse; el punto de regalo nunca se mueve ni parpadea (tampoco sin movimiento reducido) y las hojas y el diálogo se abren sin transición.
+- **E04 – 320 px y texto al 200 %:** la Mochila va en 3 columnas a 320 y 360 px y en 4 a 420 px; con el texto al 200 %, en 2. Los nombres no se recortan. Las opciones de la hoja ocupan todo el ancho, miden 64 px como mínimo y crecen con el texto; la hoja se desplaza por dentro. Sin scroll horizontal.
 
 ## Key Flows
 
@@ -263,9 +299,9 @@ Fallos: código no válido; PIN que no coincide («No son iguales»); sin conexi
 Leo, después del colegio.
 
 1. Toca su avatar y marca el PIN. No hay novedades: va a Casa.
-2. Comida a 1 segmento con «!», la escena triste y «Comer» marcada. Toca Comer; con Objetos (E04), elige la comida básica. Cuando el servidor confirma, `eat` (en E02, dos saltitos con el icono de comida) y el medidor sube.
-3. Toca Baño: burbujas. Toca Jugar: `happy` (en E02, el icono de cada acción sobre el dibujo). Cada tecla solo actúa si su medidor no está lleno y, para Jugar, si le queda Energía.
-4. `toast` «¡Has ganado una pelota!»; la pestaña Mochila muestra el punto de regalo.
+2. Comida a 1 segmento con «!», la escena triste y «Comer» marcada. Toca Comer; como tiene una baya (E04), se abre «¿Qué le das?» y elige «Comida de casa», la primera. Cuando el servidor confirma, `eat` (en E02, dos saltitos con el icono de comida), el medidor sube y, por ser el primer cuidado del día, se lee «¡Has ganado una galleta!».
+3. Toca Baño: burbujas. Toca Jugar: sin juguetes, actúa directamente (con alguno se abriría «¿Con qué jugáis?»): `happy` (en E02, el icono de cada acción sobre el dibujo). Cada tecla solo actúa si su medidor no está lleno y, para Jugar, si le queda Energía.
+4. Por ser el primer «Jugar» del día, `toast` «¡Has ganado una pelota!»; la pestaña Mochila muestra el punto de regalo.
 5. Otro día, la racha concede un huevo: pantalla de premio y «Ver huevo».
 6. Lo cuida desde Mis Carogotchis hasta que eclosiona.
 7. **Clímax:** «¡Nueva especie!» y su silueta en el Carodex se llena de color; en «Familia» aparece el avatar de Leo.
@@ -405,6 +441,20 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 | UXQ-66 | ¿Se aprueban el aspecto y la originalidad con la [hoja de contacto](./DESIGN.md#hoja-de-contacto)? | Pendiente hasta que exista la hoja | Persona, en E03 y antes de abrir el juego |
 | UXQ-67 | ¿Se aprueban los textos del resultado de una acción con movimiento reducido? Decidido por el orquestador; pendiente de revisión del responsable de producto | «Ha comido», «Está limpio», «Ha jugado», «A dormir», «¡Arriba!», «¡Ya está bien!» y «Más calentito» ([Animaciones de la mascota](#animaciones-de-la-mascota-e03)) | Responsable de producto |
 
+**Épica E04.** UXQ-68 a UXQ-76 son decisiones de diseño de la épica: «Decidido por el orquestador; pendiente de revisión del responsable de producto».
+
+| ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
+|---|---|---|---|
+| UXQ-68 | ¿Elegir en la hoja de cuidado gasta el Objeto sin otra pregunta? (D-E04-06) | Sí; desde la Mochila, «Usar» pregunta | Responsable de producto |
+| UXQ-69 | ¿Se aprueban los títulos de las hojas y los nombres de la opción gratis? | [Component Patterns](#component-patterns), «Hoja de cuidado»; la opción gratis lleva el icono de casita | Responsable de producto |
+| UXQ-70 | ¿El punto de novedad vive solo en memoria? (D-E04-07) | Sí: se apaga al abrir la Mochila y se pierde al recargar | Responsable de producto |
+| UXQ-71 | ¿El efecto se dice con cifras? | «+n» segmentos como máximo y «Cura» en las tres medicinas; sin coste de Energía. En la hoja de cuidado, solo nombre y cantidad | Responsable de producto |
+| UXQ-72 | ¿Cómo se ordena y encabeza la Mochila? | «Yo» y «Mochila»; orden del contenido, en 3 o 4 columnas | Responsable de producto |
+| UXQ-73 | Tras usar desde la Mochila, ¿se va a Casa? | No: se sigue en la Mochila con «Ha comido», «Ha jugado» o «¡Ya está bien!» | Responsable de producto |
+| UXQ-74 | ¿Cuánto duran dos avisos seguidos? | 3 s cada uno | Responsable de producto |
+| UXQ-75 | ¿Qué hace una tecla si la Mochila no se ha podido leer? | Actúa sin Objeto, como en E02 | Responsable de producto |
+| UXQ-76 | ¿Qué iconos llevan las dos pestañas antes de E03? | Los mapas `tab-home` y `tab-backpack`, provisionales | Responsable de producto |
+
 ## Assumptions
 
 Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera confirmación.
@@ -419,7 +469,8 @@ Ni el PRD ni las respuestas del product owner lo fijaban; cada punto espera conf
 - **A-UX-8 – Visto:** «Mientras no estabas» guarda la marca de visto por Miembro en el servidor (afecta a la arquitectura).
 - **A-UX-9 – Muro:** incluye «ha enfermado», que E08 no lista pero UJ-3 necesita.
 - **A-UX-10 – Ajustes:** «Menos movimiento» propio además del ajuste del sistema; no se guarda como dato personal (INV-6): vive en el dispositivo.
-- **A-UX-11 – Recompensa de juego:** el momento y la frecuencia del Objeto ganado los fija E04.
+- **A-UX-11 – Recompensa de juego:** el momento y la frecuencia del Objeto ganado los fija E04. **Cerrada (2026-12-27):** uno con el primer cuidado del Día del Clan, un juguete con el primer «Jugar» del día, una tirita al nacer y un Objeto especial al hacerse adulto. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **A-UX-12 – Arte provisional:** tres dibujos fijos con insignia y escenario bastan hasta E03; la comprobación de lectura cero se hace con el arte de E03.
 - **A-UX-13 – Refresco:** 60 s bastan para que dos dispositivos se vean al día; no hay aviso en directo.
 - **A-UX-14 – Sin Carogotchi:** el huevo del nido es el de Musguín, porque antes de adoptar no hay Especie.
+- **A-UX-15 – Tamaño de la Mochila:** con 9 Objetos no hace falta buscar, filtrar ni paginar.

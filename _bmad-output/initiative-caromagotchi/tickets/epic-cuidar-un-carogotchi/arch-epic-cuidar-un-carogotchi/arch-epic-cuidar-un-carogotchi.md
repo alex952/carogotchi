@@ -609,7 +609,7 @@ El recibo se lee después de autorizar: quien ya no puede actuar no recupera res
 
 - **Versión guardada:** el manejador lee la fila una vez por intento y guarda con `versionIs` exactamente la versión que ha juzgado. Si la fila que leyó `loadResource` y la del manejador difieren en `version`, el manejador lanza `RetryableStoreError`.
 - **Fecha de los hechos:** todo hecho que escribe un comando lleva `occurred_at = max(now, last_updated_at)`, así una recuperación nunca queda fechada antes que su enfermedad cuando dos peticiones se cruzan. Las transiciones por falta de cuidados llevan su minuto exacto.
-- **Tope del día:** `usage` es la guarda `usageBelow { memberId, usageType: 'command', clanDay, max: dailyCommandMax }` del Miembro que actúa (cierta si la fila no existe o `count < max`) y la sentencia `INSERT INTO daily_usage (member_id, usage_type, clan_day, count) VALUES (?, ?, ?, 1) ON CONFLICT (member_id, usage_type, clan_day) DO UPDATE SET count = count + 1`.
+- **Tope del día:** `usage` es la guarda `usageBelow { memberId, usageType: 'command', clanDay, max: dailyCommandMax }` del Miembro que actúa (cierta si la fila no existe o `count < max`) y la sentencia `INSERT INTO daily_usage (member_id, usage_type, clan_day, count) VALUES (?, ?, ?, 1) ON CONFLICT (member_id, usage_type, clan_day) DO UPDATE SET count = daily_usage.count + 1`.
 
 | Comando | Guardas | Sentencias, en orden | Hechos |
 |---|---|---|---|
@@ -696,7 +696,7 @@ La numeración es la de esta épica: AD-40 a AD-49. E01 usa AD-23 a AD-31 y tien
 
 - **Binds:** 2.2 a 2.5, E06
 - **Prevents:** guardas por cada regla, adopciones dobles por una comprobación previa al lote y un Miembro que agote las escrituras del día.
-- **Rule:** E02 extiende `versionIs` a la tabla `carogotchis` y añade la guarda con nombre `usageBelow { memberId, usageType, clanDay, max }`, cierta si la fila de `daily_usage` no existe o `count < max`. El mismo lote escribe esa fila con `ON CONFLICT … DO UPDATE SET count = count + 1`: como la sentencia escribe lo que la guarda lee, un almacén con aislamiento por instantánea también detecta el conflicto. La ausencia de adopción la decide la clave única `grants.grant_key` y el lote de adopción suma 1 a la `version` del Miembro como fila ancla. Todo comando de juego lleva `memberActive` del actor; el renombrado por un administrador, además, el del dueño. Cada comando guarda la versión que ha juzgado (ver [Lotes de cada comando](#lotes-de-cada-comando)).
+- **Rule:** E02 extiende `versionIs` a la tabla `carogotchis` y añade la guarda con nombre `usageBelow { memberId, usageType, clanDay, max }`, cierta si la fila de `daily_usage` no existe o `count < max`. El mismo lote escribe esa fila con `ON CONFLICT … DO UPDATE SET count = daily_usage.count + 1`: como la sentencia escribe lo que la guarda lee, un almacén con aislamiento por instantánea también detecta el conflicto. La ausencia de adopción la decide la clave única `grants.grant_key` y el lote de adopción suma 1 a la `version` del Miembro como fila ancla. Todo comando de juego lleva `memberActive` del actor; el renombrado por un administrador, además, el del dueño. Cada comando guarda la versión que ha juzgado (ver [Lotes de cada comando](#lotes-de-cada-comando)).
 - **Why:** AD-5, AD-6 y AD-22: el límite se comprueba al leer y la guarda lo vuelve a comprobar dentro del lote.
 
 ### AD-43 – Motivo en `state_changed`

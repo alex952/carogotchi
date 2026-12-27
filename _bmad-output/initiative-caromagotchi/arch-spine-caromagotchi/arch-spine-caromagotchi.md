@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.1
+version: 1.5.2
 category: delivery
 status: final
 created: "2026-12-26"
@@ -171,6 +171,8 @@ rebase(state, deltaMs): state                               // solo al reactivar
 ```
 
 **Enmienda de E02** ([«Reglas de tiempo y decaimiento» de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#reglas-de-tiempo-y-decaimiento)): las firmas reciben además las reglas globales de cuidado y el instante; `advance` informa `hatchReady` y `evolveReady`, y `rules` exporta también `hatch`, `evolve`, `availableActions`, `metersOf` y `transitionId`. Los minutos completos se cuentan desde `last_updated_at`, no desde una rejilla absoluta.
+
+**Enmienda de E04** ([AD-63 de `arch-epic-objetos-y-mochila`](../tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/arch-epic-objetos-y-mochila.md#invariants-and-decisions)): la semilla llega por el puerto `Seed { next(): number }` (entero sin signo de 32 bits), leído una vez por petición y reutilizado en los reintentos. Todo sorteo usa la función pura `pick` de `packages/rules/src/pick.ts`; cada sorteo de una petición consume la semilla actual y la avanza con `nextSeed`, en el orden fijo Objeto del primer cuidado del día, Objeto del primer juego del día, Objeto de hito y Huevo, y un sorteo que no ocurre no la avanza. `applyCare` recibe el Objeto en su contexto.
 
 ### AD-3 – Decaimiento perezoso sin escrituras de lectura
 
@@ -540,6 +542,7 @@ Un corte puntual de Cloudflare no es motivo: migrar tarda más que casi cualquie
 | Funciones JSON en SQL | Columna propia para todo dato que se filtra o agrupa; el resto se lee en código |
 | Tipado flexible | Tablas `STRICT`; los instantes usan `INTEGER` de 64 bits, que pasa a `BIGINT` |
 | `COLLATE NOCASE`, `LIKE` sin distinguir mayúsculas | Columna normalizada por el servidor |
+| `SET col = col + 1` dentro de `ON CONFLICT … DO UPDATE` | Columna calificada con su tabla (`SET count = daily_usage.count + 1`): sin calificar es ambigua en PostgreSQL |
 | `PRAGMA`, tablas virtuales, FTS, `ATTACH`, tablas temporales | No se usan; las tablas virtuales impiden además exportar D1 |
 | `GROUP BY` con columnas sin agrupar | Agregados explícitos |
 | Disparadores | Solo los de `activity` (AD-8), en un archivo de migración propio marcado como específico de SQLite |
@@ -646,7 +649,7 @@ caromagotchi/
       public/sprites/      {species}-{stage}.png, generadas y confirmadas
   packages/
     rules/                 funciones puras
-    content/               species/, items/, limits.json
+    content/               species/, care.json, clan.json, items.json, drops.json, limits.json
     contracts/             esquemas Zod
   e2e/                     recorrido de humo
   .github/workflows/       ci, deploy y backup
@@ -798,7 +801,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Consultas de métricas | Nombres y cálculo aquí | E02; amplían E05, E06 y E07 | `apps/api/src/features/metrics/` |
 | Esquema de Especies | Reglas aquí; amplía E05 | E02 | `packages/content/src/species-schema.ts` |
 | Formato de hoja de sprites y de sus fuentes en texto | Definido en [DESIGN.md](../ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi) y en el diseño de E03 | E03 | `apps/web/src/scene/sprite.tsx`, `apps/web/src/scene/manifest.ts` (generado) y `apps/web/art/` |
-| Objetos y su efecto | Pendiente | E04 | `packages/content/src/items-schema.ts` |
+| Objetos, su efecto, sorteos y rutas de la Mochila | Definido en E04 | E04 | `packages/content/src/items-schema.ts`, `packages/contracts/src/items.ts` y `_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/contract.yaml` |
 | Concesiones (`grant_key`) | Definido aquí | E02; usan E04, E05 y E07 | `apps/api/src/features/grants/` |
 | Interacciones y Límites diarios | Reglas aquí; valores en E06 | E06 | `packages/contracts/src/interactions.ts` |
 | Progresión de Amistad | Reglas aquí; valores en E07 | E07 | `packages/rules/src/friendship.ts` |
@@ -825,7 +828,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 |---|---|---|
 | Columnas, índices y esquemas de petición de cada módulo | Cada épica | Se escribe su `arch-epic` |
 | Tasas, umbrales, tiempos por etapa y cuidados de un Huevo (OQ-5) | E02 | Decidido en el refinamiento de E02 (D-E02-01 a D-E02-09 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
-| Efecto de los Objetos y frecuencia con que se ganan | E04 | Inicio de E04 |
+| Efecto de los Objetos y frecuencia con que se ganan | E04 | Decidido en el refinamiento de E04 (D-E04-01 a D-E04-10 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Número máximo de Carogotchis (OQ-7), rachas y rareza | E05 | Inicio de E05 |
 | Efecto de la Ayuda y la medicina (OQ-6) y Límites diarios (OQ-8) | E06 | Inicio de E06 |
 | Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Inicio de E07 |
