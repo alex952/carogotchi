@@ -14,6 +14,7 @@ import {
   renameClanResponseSchema,
   type SetRoleRequest,
 } from '@caromagotchi/contracts/clan';
+import { type MetricsResponse, metricsResponseSchema } from '@caromagotchi/contracts/metrics';
 import { apiGet, apiPost } from '../../app/api-client';
 import { changeSession } from '../entry/browser-session';
 
@@ -44,3 +45,9 @@ export const setMemberRole = async (
 
 export const renameClan = async (request: RenameClanRequest): Promise<RenameClanResponse> =>
   renameClanResponseSchema.parse(await apiPost('/api/clan/rename', request));
+
+/** The figures of a closed week; without `week`, of the latest one. */
+export const readMetrics = async (week?: number): Promise<MetricsResponse> =>
+  metricsResponseSchema.parse(
+    await apiGet(week === undefined ? '/api/admin/metrics' : `/api/admin/metrics?week=${week}`),
+  );

@@ -317,6 +317,13 @@ const CALLS: Call[] = [
     caller: 'session',
     anonymous: [401, 'unauthenticated'],
   },
+  {
+    method: 'GET',
+    path: '/api/admin/metrics',
+    action: 'metrics.read',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
 ];
 
 const POSTS = CALLS.filter((c) => c.method === 'POST');

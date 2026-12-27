@@ -52,6 +52,8 @@ export interface MemberSeed {
   retired?: boolean;
   /** When that period started; `TEST_NOW` if it is left out. */
   retiredAt?: number;
+  /** `TEST_NOW` if it is left out. */
+  createdAt?: number;
 }
 
 export async function seedMember(familyId: string, seed: MemberSeed = {}) {
@@ -71,6 +73,7 @@ export async function seedMember(familyId: string, seed: MemberSeed = {}) {
     pin_temporary: seed.temporaryPin ? 1 : 0,
     pin_failed_count: seed.failedCount ?? 0,
     pin_locked_until: seed.lockedUntil ?? null,
+    created_at: seed.createdAt ?? TEST_NOW,
   });
   if (retired) await seedRetirement(id, seed.retiredAt);
   return member;

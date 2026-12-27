@@ -78,6 +78,7 @@ const MATRIX: readonly (readonly [Action, string, Resource, Row])[] = [
   ['me.changePin', 'oneself', NOTHING, ['yes', 'yes', 'yes']],
   ['clan.rename', 'the Clan', NOTHING, ONLY_CLAN_ADMIN],
   ['families.listForAdmin', 'the Clan', NOTHING, ONLY_CLAN_ADMIN],
+  ['metrics.read', 'the Clan', NOTHING, ONLY_CLAN_ADMIN],
   ['families.create', 'the Clan', NOTHING, ONLY_CLAN_ADMIN],
   ['familyCode.issue', 'their Family', OWN_FAMILY, ONLY_CLAN_ADMIN],
   ['familyCode.issue', 'another Family', OTHER_FAMILY, ONLY_CLAN_ADMIN],

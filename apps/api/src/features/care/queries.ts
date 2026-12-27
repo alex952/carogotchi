@@ -2,6 +2,7 @@
 import type { CarogotchiView, MemberCarogotchis } from '@caromagotchi/contracts/carogotchi';
 import type { Transition } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
+import { ApiError } from '../api-error';
 import {
   advanceTo,
   type Carogotchi,
@@ -49,6 +50,32 @@ export async function readCarogotchi(
 ): Promise<CarogotchiReading | null> {
   const found = await findVisibleCarogotchi(store, id);
   return found ? readingOf(found, now) : null;
+}
+
+/** What `metrics` may know of a Carogotchi. Without its name, which no figure needs. */
+export interface CarogotchiForMetrics {
+  readonly id: string;
+  readonly ownerId: string;
+  /** Null in an egg. Retiring its owner does not move it. */
+  readonly hatchedAt: number | null;
+  /** Those up to `until` that no command has saved yet, in order of `occurredAt`. */
+  readonly pendingTransitions: readonly Transition[];
+}
+
+/**
+ * Every Carogotchi of those Members, also if they are retired now: the only exception to the filter
+ * of AD-46, and only for `metrics`. It has no limit per Member, because none may be left out.
+ *
+ * `until` is the end of a closed week, and the Members are those active then. None of them can
+ * have a retirement open since before `until`, so nothing is advanced past a `retired_at`.
+ */
+export async function listCarogotchisForMetrics(
+  _store: Store,
+  _memberIds: readonly string[],
+  _until: number,
+): Promise<readonly CarogotchiForMetrics[]> {
+  // Contract step of story 2.6.
+  throw new ApiError('internal');
 }
 
 function readingOf(carogotchi: Carogotchi, now: number): CarogotchiReading {

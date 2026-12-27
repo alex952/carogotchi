@@ -213,6 +213,7 @@ const rules = {
   'carogotchi.evolve': ownerOnly,
   'carogotchi.rename': ownerOrAdministrator,
   'memberCarogotchis.list': ofAnyMember,
+  'metrics.read': administration(CLAN_ADMIN),
 } satisfies Record<string, Rule>;
 
 export type Action = keyof typeof rules;
