@@ -111,7 +111,7 @@ Es una web en español, pensada primero para el móvil y jugable en tableta y or
 flowchart LR
     NAV["Navegador con la web"] -->|"mismo origen"| WORKER["Un Worker: web y API"]
     WORKER --> DB[("Base de datos D1")]
-    SHARED["Paquetes compartidos: contratos y reglas"] -.-> NAV
+    SHARED["Paquetes compartidos: contratos, reglas y contenido"] -.-> NAV
     SHARED -.-> WORKER
 ```
 
@@ -174,7 +174,7 @@ Las pruebas de navegador modifican la base local (entre otras cosas, el PIN y el
 
 ```text
 apps/            aplicaciones: web (Preact) y api (Worker con Hono y D1)
-packages/        código compartido entre web y API
+packages/        código compartido: contratos, reglas de cuidado y contenido del juego
 e2e/             pruebas de navegador con Playwright
 docs/            proceso de trabajo y gráficos de este documento
 _bmad-output/    documentos de producto, diseño, arquitectura y tickets

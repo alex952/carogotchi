@@ -2,7 +2,7 @@
 title: "Cuidar un Carogotchi – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.0.0
+version: 1.0.1
 category: delivery
 status: final
 created: "2026-12-27"
@@ -379,7 +379,7 @@ Todo es entero y determinista. Las cuatro estadísticas (`food` Comida, `hygiene
 - Un Huevo no tiene nada que decaiga: `advance` solo mueve `last_updated_at`. Siempre está `well`.
 - `advance` nunca cambia la etapa. Informa `hatchReady` (huevo con `warmth >= warmthToHatch`) y `evolveReady` (cría con `growth_minutes >= minutesWellToEvolve`).
 - `payload` de `became_sad`: `{ "stats": [...] }`, las bajas en ese minuto en orden `food`, `hygiene`, `happiness`, `energy`.
-- **Coste:** como mucho unos 12 tramos (dos umbrales por estadística, un despertar, un paso a enfermo y un límite de crecimiento), sin depender de los días transcurridos.
+- **Coste:** como mucho unos 12 tramos (dos umbrales por estadística, un despertar, y un paso a enfermo), sin depender de los días transcurridos.
 
 ### Contenido
 
@@ -413,6 +413,8 @@ Datos de `packages/content`, validados con Zod en CI.
 
 `src/clan.json`: `{ "timeZone": "Europe/Madrid", "openingDay": "2027-01-04", "adoptionSpeciesIds": ["musguin"] }`. `openingDay` es un lunes provisional que una persona fija con un commit antes de abrir.
 
+Los esquemas están junto a los JSON (`care-schema.ts`, `clan-schema.ts` y `species-schema.ts`) y son estrictos; `src/data.ts` los aplica al importarse.
+
 Los ids son estables y se retiran con `retired: true`. El código nunca compara con un id de Especie. Un cambio de tasas se aplica al tiempo aún no guardado.
 
 ### Cuidados
@@ -427,7 +429,7 @@ Los ids son estables y se retiran con `retired: true`. El código nunca compara 
 | `play` | Jugar | `happiness += 2880`, tope 7200; `energy -= 720` | No huevo, despierto, no `sick`, medidor de Alegría < 5 y `energy - 720 > 1440` (`energy >= 2161`) | `egg`, `asleep`, `sick`, `not_needed`, `too_tired` |
 | `sleep` | Dormir | `asleep = true` | No huevo, despierto y medidor de Energía < 5 | `egg`, `asleep`, `not_needed` |
 | `wake` | Arriba | `asleep = false` | No huevo y dormido | `egg`, `awake` |
-| `heal` | Curar | Sale de `sick`; cada estadística por debajo de 2880 sube a 2880 | No huevo y `sick`, dormido o despierto; no lo despierta | `egg`, `not_sick` |
+| `heal` | Curar | Sale de `sick`; cada estadística por debajo de 2880 sube a 2880, con tope 7200 | No huevo y `sick`, dormido o despierto; no lo despierta | `egg`, `not_sick` |
 
 - **Orden de los motivos:** `egg` / `not_egg`, `asleep` / `awake`, `sick` / `not_sick`, `not_needed`, `too_tired`, `cooling`.
 - **Bienestar tras la acción:** si no está `sick`, `sad` cuando alguna estadística está baja (conserva `sad_since` si ya lo estaba; si no, `sad_since = last_updated_at` y hecho `became_sad`) o `well` cuando ninguna. Con estas cifras, una acción nunca provoca `sad`.
@@ -815,8 +817,8 @@ El módulo `metrics` solo lee.
 
 | Capa | Dónde | Qué demuestra |
 |---|---|---|
-| Reglas | `packages/rules`, `*.unit.test.ts` junto al código y aceptación en `packages/rules/test/` | Ejemplos A a F; componibilidad con cortes generados por una semilla fija; mismo resultado para el mismo instante; recuperación desde cualquier estado (INV-5: desde `sick`, «Curar» deja `well` al momento; desde `sad`, la prueba avanza el tiempo y aplica cuidados); `now` anterior; `rebase`; el resultado por tramos igual al de la regla minuto a minuto |
-| Contenido | `packages/content` | Los JSON cumplen sus esquemas y los ids son estables |
+| Reglas | `packages/rules`, `*.unit.test.ts` junto al código y aceptación en `packages/rules/test/` | Ejemplos A a F; componibilidad con cortes generados por una semilla fija; mismo resultado para el mismo instante; recuperación desde cualquier estado (INV-5: desde `sick`, «Curar» deja `well` al momento; desde `sad`, la prueba avanza el tiempo y aplica cuidados); `now` anterior; `rebase`; el resultado por tramos igual al de la regla minuto a minuto. `apps/api/test/node/care-rules-boundaries.test.ts` busca ids de Especie en el código e impurezas en `rules` |
+| Contenido | `packages/content/src/data.unit.test.ts` y `packages/rules/test/content.test.ts` | Los JSON cumplen sus esquemas y los ids son estables |
 | API | `apps/api/test/clan-day/`, `adoption/`, `care/`, `growth-names/`, `care-retirement/`, `metrics/` | Política de las ocho rutas (sin sesión, otro Miembro, otra Familia y PIN temporal), tope del día en los cinco comandos, carreras 1 a 8, 12 y 14 a 16 con el `Store` que intercala, doble entrega del mismo `commandId`, adopción desde dos dispositivos, ejemplo A con `TestClock`, ejemplo G, columnas de los hechos y disparadores de `activity` |
 | Navegador | `e2e/specs/adoption.spec.ts`, `care.spec.ts`, `growth-names.spec.ts`, `care-retirement.spec.ts`, `metrics.spec.ts` | Adoptar, dar calor y nacer con nombre (completa el recorrido de humo, UJ-1); cada tecla y sus motivos; dormir y despertar; curar con estado sembrado. Sin control de reloj: los estados se siembran en D1 |
 | CI | `pnpm test` | Puertas nuevas «pruebas de `rules`» y «validación de `content`», creadas por 2.1 |
@@ -899,9 +901,9 @@ E03, E04 y E05 pueden empezar cuando 2.3 esté construida. E05 necesita además 
 
 ## Open questions
 
-Ninguna abierta.
+Ninguna abierta en el diseño. Las de la historia 2.1 están en la épica, «Puntos abiertos de la historia 2.1».
 
-Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-cuidar-un-carogotchi.md): D-E02-01 (ritmo de decaimiento, OQ-5), D-E02-02 (enfermar), D-E02-03 (Curar), D-E02-04 (medidor lleno), D-E02-05 (dormir), D-E02-06 (Jugar, UXQ-8), D-E02-07 (cinco toques de Calor, UXQ-2), D-E02-08 (primera Especie), D-E02-09 (crecer), D-E02-10 (nombre), D-E02-11 («Cómo va el clan»), D-E02-12 (sin barra de pestañas), D-E02-13 (de triste a bien no se anota), D-E02-14 (un Huevo no enferma), D-E02-15 (tope diario de comandos), D-E02-16 (banda objetivo) y las decisiones de riesgo R-E02-01 (datos de menores) y R-E02-02 (Actividad irreversible).
+Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-cuidar-un-carogotchi.md): D-E02-01 (ritmo de decaimiento, OQ-5), D-E02-02 (enfermar), D-E02-03 (Curar), D-E02-04 (medidor lleno), D-E02-05 (dormir), D-E02-06 (Jugar, UXQ-8), D-E02-07 (cinco toques de Calor, UXQ-2), D-E02-08 (primera Especie), D-E02-09 (crecer), D-E02-10 (nombre), D-E02-11 («Cómo va el clan»), D-E02-12 (sin barra de pestañas), D-E02-13 (de triste a bien no se anota), D-E02-14 (un Huevo no enferma), D-E02-15 (tope diario de comandos), D-E02-16 (banda objetivo) y las decisiones de riesgo R-E02-01 (datos de menores) y R-E02-02 (Actividad irreversible). La historia 2.1 añadió D-E02-17 a D-E02-26 y dejó puntos abiertos, descritos también en la épica.
 
 ## Assumptions
 
