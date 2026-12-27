@@ -621,7 +621,7 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
 
 /* `ink` is not seen well on the night. */
 .device-frame .sky-night .pet-button:focus-visible {
-  outline-color: var(--cream);
+  outline-color: var(--sun);
 }
 
 /* A whole number of pixels per pixel of the drawing. */
@@ -764,7 +764,6 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   column-gap: 4px;
   overflow-wrap: anywhere;
   font: 700 0.875rem / 1rem var(--font-text);
-  font-size: min(0.875rem, 8vw);
 }
 
 .stat-level {
@@ -866,7 +865,19 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   }
 }
 
-@media (max-width: 320px) {
+/* The labels of the keys fit in a line also with the border of a marked key: the two longest get
+   their room from the other three, which stay 48 px wide. The names of the meters, at 200 %. */
+@media (max-width: 400px) {
+  .keys-care {
+    grid-template-columns: 1.055fr 1fr 1fr 1.1fr 1fr;
+  }
+
+  .stat-meter {
+    padding-inline: 4px;
+  }
+}
+
+@media (max-width: 359px) {
   .device-frame {
     padding: 4px;
   }
