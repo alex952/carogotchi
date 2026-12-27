@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { displayNameSchema, groupNameSchema } from './clan';
+import { bootstrapRequestSchema, displayNameSchema, groupNameSchema } from './clan';
 
 describe.each([
   ['a Member or Carogotchi', displayNameSchema, 12],
@@ -25,5 +25,21 @@ describe.each([
 
   it.each(['Alba!', 'Al\tba', 'Al\u3164ba', '\u115F\u1160'])('is never %j', (name) => {
     expect(schema.safeParse(name).success).toBe(false);
+  });
+});
+
+describe('the request that starts the Clan', () => {
+  const request = {
+    clanName: 'Los Olivos',
+    familyName: 'Olivo Uno',
+    adminDisplayName: 'Inventado',
+    adminAvatarId: 'avatar-1',
+  };
+
+  it('needs the name of the Clan', () => {
+    const { clanName: _, ...without } = request;
+
+    expect(bootstrapRequestSchema.safeParse(request).success).toBe(true);
+    expect(bootstrapRequestSchema.safeParse(without).success).toBe(false);
   });
 });

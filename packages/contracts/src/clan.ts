@@ -55,9 +55,7 @@ export const familyRefSchema = z.strictObject({ id: idSchema, name: groupNameSch
 
 /** `POST /api/operator/bootstrap` */
 export const bootstrapRequestSchema = z.strictObject({
-  // Temporarily optional, only between the contracts commit of story 1.8 and its implementation,
-  // which makes it required (E01-REQ-163) and removes this note.
-  clanName: groupNameSchema.optional(),
+  clanName: groupNameSchema,
   familyName: groupNameSchema,
   adminDisplayName: displayNameSchema,
   adminAvatarId: avatarIdSchema,
