@@ -173,6 +173,40 @@ test('E02-REQ-114, E02-REQ-115: the card leaves and comes back with «Sus Carogo
   await expect(petRow(back, PET)).toHaveCount(1);
 });
 
+for (const where of ['«Mi Familia»', 'Clan (administración)'] as const) {
+  test(`E02-REQ-115: in ${where}, the Carogotchis of whoever is retired are not asked for`, async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    givePet(KID, { name: PET });
+    const isClan = where !== '«Mi Familia»';
+    const phone = isClan ? page : await phoneOfFamily(browser, baseURL as string, FAMILY.code);
+    if (isClan) {
+      await atClan(phone);
+      await unfoldMembers(phone, FAMILY.name);
+    } else {
+      await enter(phone, TUTOR, PIN);
+      await openMyFamily(phone);
+    }
+    const wrong: string[] = [];
+    phone.on('console', (line) => line.type() === 'error' && wrong.push(line.text()));
+    phone.on('requestfailed', (request) => wrong.push(request.url()));
+    phone.on('response', (answer) => {
+      if (answer.status() >= 400) wrong.push(`${answer.status()} ${answer.url()}`);
+    });
+
+    await retire(phone, KID);
+
+    if (isClan) await dialogButton(phone, LABELS.notNow).click();
+    await expect(memberItem(phone, TUTOR)).toBeVisible();
+    await expect(memberItem(phone, KID)).toHaveCount(0);
+    await phone.waitForLoadState('networkidle');
+    expect(wrong).toEqual([]);
+    if (!isClan) await phone.context().close();
+  });
+}
+
 test('E02-REQ-119, E02-REQ-120: an egg comes back as an egg, not as the nest', async ({
   page,
   browser,

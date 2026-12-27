@@ -55,7 +55,10 @@ export function FamilyMembers({
   aside,
 }: FamilyMembersProps) {
   const { round, refuse, keepInView } = administration;
-  const { items, read, status } = useListing(() => listFamilyMembers(familyId), refuse);
+  const { items, read, status } = useListing(
+    async () => (await listFamilyMembers(familyId)).map((member) => ({ member, round })),
+    refuse,
+  );
 
   // Not when the functions change, which is on every render.
   useEffect(read, [familyId, round]);
@@ -67,11 +70,12 @@ export function FamilyMembers({
       <AddMember familyId={familyId} administration={administration} />
       {status}
       <ul class="list">
-        {items?.map((member) => (
+        {items?.map(({ member, round: listedIn }) => (
           <MemberItem
             key={member.id}
             me={me}
             member={member}
+            listedIn={listedIn}
             familyId={familyId}
             administration={administration}
             onRetired={onRetired}
@@ -141,6 +145,8 @@ export const roleOf = (memberId: string) => `role ${memberId}`;
 
 interface MemberItemProps extends FamilyMembersProps {
   readonly member: AdminMember;
+  /** The round of the list that says that they are an active Member. */
+  readonly listedIn: number;
   /** They are no longer an active Member: the list is an old one. */
   readonly onGone: () => void;
 }
@@ -149,6 +155,7 @@ interface MemberItemProps extends FamilyMembersProps {
 function MemberItem({
   me,
   member,
+  listedIn,
   familyId,
   administration,
   onRetired,
@@ -203,6 +210,7 @@ function MemberItem({
           )}
           <TheirPets
             member={member}
+            listedIn={listedIn}
             familyId={familyId}
             // In Clan (administración) the Family has a heading of its own.
             heading={me.role === 'clan_admin' ? 'h3' : 'h2'}
@@ -216,13 +224,20 @@ function MemberItem({
 }
 
 interface TheirPetsProps
-  extends Pick<MemberItemProps, 'member' | 'familyId' | 'administration' | 'onGone'> {
+  extends Pick<MemberItemProps, 'member' | 'listedIn' | 'familyId' | 'administration' | 'onGone'> {
   readonly heading: 'h2' | 'h3';
 }
 
 /** «Sus Carogotchis»: whoever administers a Member may change their names. */
-function TheirPets({ member, familyId, heading: Heading, administration, onGone }: TheirPetsProps) {
-  const { round, refuse, renamePet, busy, messageAt, mustSee, keepInView } = administration;
+function TheirPets({
+  member,
+  listedIn,
+  familyId,
+  heading: Heading,
+  administration,
+  onGone,
+}: TheirPetsProps) {
+  const { refuse, renamePet, busy, messageAt, mustSee, keepInView } = administration;
   const { items, read, status } = useListing(async () => {
     try {
       return (await listCarogotchisOf(member.id)).carogotchis;
@@ -236,8 +251,8 @@ function TheirPets({ member, familyId, heading: Heading, administration, onGone 
   const id = useId();
   const here = `pets ${member.id}`;
 
-  // Not when the functions change, which is on every render.
-  useEffect(read, [member.id, round]);
+  // After the list of Members and not with it: whoever has just been retired is in it no longer.
+  useEffect(read, [member.id, listedIn]);
 
   const newest = (pet: CarogotchiView): CarogotchiView => {
     const later = renamed[pet.id];
