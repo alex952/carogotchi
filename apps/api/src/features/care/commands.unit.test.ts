@@ -273,7 +273,8 @@ describe('two commands of their own', () => {
     const response = await send(phoneOn(phone, { store }), pet.id);
 
     expect(response.status).toBe(401);
-    expect(await rows('carogotchis')).toEqual(pets);
+    // Only the retirement has saved it, as it was.
+    expect(await rows('carogotchis')).toEqual(pets.map((row) => ({ ...row, version: 2 })));
     expect([await count('activity'), await count('command_receipts')]).toEqual([0, 0]);
   });
 });
@@ -398,7 +399,8 @@ describe('a new name', () => {
     const late = await renamePet(phoneOn(phone, { store }), pet.id, 'Trufa');
 
     expect(await refusal(late)).toMatchObject({ code: 'not_found' });
-    expect(await rows('carogotchis')).toMatchObject([{ name: 'Musgo', version: 2 }]);
+    // The third version is that of the retirement.
+    expect(await rows('carogotchis')).toMatchObject([{ name: 'Musgo', version: 3 }]);
     expect(
       (await rows('security_events')).filter(({ type }) => type === 'carogotchi_renamed'),
     ).toEqual(events);

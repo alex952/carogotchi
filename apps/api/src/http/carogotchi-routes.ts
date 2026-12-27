@@ -11,12 +11,12 @@ import {
   hatch,
   type JudgedCarogotchi,
   listMine,
-  type Owner,
   rename,
   takeCare,
 } from '../features/care/commands';
 import { listForAnyone } from '../features/care/queries';
 import { loadVisibleCarogotchi } from '../features/care/resources';
+import type { Owner } from '../features/care/transition-facts';
 import { loadActiveMember } from '../features/clan/resources';
 import { ApiError } from './errors';
 import type { Route } from './pipeline';
