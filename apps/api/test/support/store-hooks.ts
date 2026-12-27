@@ -14,6 +14,8 @@ export function hookedStore(hooks: {
   renewed?: () => Promise<unknown>;
   /** Once, after the first look for a receipt: the command goes on as if there were none. */
   looked?: () => Promise<unknown>;
+  /** Once, after the first query that reads Carogotchis: a `GET` has no batch of its own. */
+  read?: () => Promise<unknown>;
   before?: () => Promise<unknown>;
   after?: () => Promise<unknown>;
   /** `false` runs the hooks on every attempt. */
@@ -24,6 +26,7 @@ export function hookedStore(hooks: {
   let guarded = 0;
   let renewals = 0;
   let looks = 0;
+  let reads = 0;
   const store: Store = {
     ping: (() => real.ping()) as Store['ping'],
     query: (async (...args: Parameters<Store['query']>) => {
@@ -31,6 +34,10 @@ export function hookedStore(hooks: {
       if (/\bFROM command_receipts\b/.test(args[0])) {
         looks += 1;
         if (looks === 1) await hooks.looked?.();
+      }
+      if (/\bFROM\s+carogotchis\b/i.test(args[0])) {
+        reads += 1;
+        if (reads === 1) await hooks.read?.();
       }
       return found;
     }) as Store['query'],
