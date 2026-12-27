@@ -49,6 +49,11 @@ export interface Call<Input> {
   readonly seed: number;
   readonly store: Store;
   readonly peppered: PepperedCrypto;
+  /**
+   * If this one collides, the answer is `conflict`. Only for a command that nobody may stop by
+   * changing something else meanwhile, such as retiring a Member.
+   */
+  readonly lastAttempt: boolean;
   /** Only in an `idempotent` route: what `receiptStatement` needs. */
   readonly receipt?: ReceiptKey;
 }
@@ -112,7 +117,7 @@ export async function runRoute(
   const reserveOnce = once(async (call: Call<unknown>) => route.reserve?.(call));
 
   /** Resolves, authorises and runs as one unit, so no attempt commits on a stale permission. */
-  const attempt = async () => {
+  const attempt = async (lastAttempt: boolean) => {
     // An operator is only an operator: the cookies of that browser do not count.
     const access = isOperatorRoute ? {} : await resolveAccess(store, tokens, now);
     const actor: Actor = isOperatorRoute ? { kind: 'operator' } : toActor(access, now);
@@ -123,7 +128,7 @@ export async function runRoute(
     }
     // Only what a person does keeps a session alive (AD-14).
     if (request.headers.get('X-Refresh') !== 'auto') await renewOnce(access);
-    const call = { input, actor, resource, tokens, now, seed, store, peppered };
+    const call = { input, actor, resource, tokens, now, seed, store, peppered, lastAttempt };
     if (!route.idempotent) return route.handler({ ...call, reserved: await reserveOnce(call) });
 
     const receipt = receiptOf(actor, input, requestHash);
@@ -144,7 +149,7 @@ export async function runRoute(
     status = 200,
     body,
     cookies = {},
-  } = await (method === 'GET' ? attempt() : runWithRetry(attempt));
+  } = await (method === 'GET' ? attempt(true) : runWithRetry(attempt));
   writeCookies(context, cookies);
   return context.json(body, status);
 }
