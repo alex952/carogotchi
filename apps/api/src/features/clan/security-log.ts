@@ -12,7 +12,12 @@ export type SecurityEventType =
   | 'family_sessions_closed'
   | 'member_role_changed'
   | 'member_joined'
-  | 'clan_renamed';
+  | 'clan_renamed'
+  | 'member_added'
+  | 'member_renamed'
+  | 'member_pin_reset'
+  | 'member_retired'
+  | 'member_reactivated';
 
 /** Ids only. One that does not apply is `null`. */
 export interface SecurityEvent {

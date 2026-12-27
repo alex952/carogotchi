@@ -6,7 +6,9 @@ import {
   createFamilyRequestSchema,
   displayNameSchema,
   groupNameSchema,
+  reactivateMemberRequestSchema,
   renameClanRequestSchema,
+  retiredMemberSchema,
   setRoleRequestSchema,
 } from './clan';
 
@@ -103,5 +105,32 @@ describe('the administration of the Clan', () => {
     const member = { id, displayName: 'Bruno', avatarId: 'avatar-1', role: 'member' };
     expect(adminMemberSchema.parse(member)).toEqual(member);
     expect(adminMemberSchema.safeParse({ ...member, mustChoosePin: true }).success).toBe(false);
+  });
+});
+
+describe('a retired Member', () => {
+  const retired = {
+    id: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11',
+    displayName: 'Bruno',
+    avatarId: 'avatar-1',
+    role: 'family_admin',
+    family: { id: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c12', name: 'Olivo Uno' },
+    retiredAt: 1_798_329_600_000,
+    codeAnnulledSince: false,
+  };
+
+  it('is listed with the role that they get back, which is never clan admin', () => {
+    const { role: _, ...without } = retired;
+    expect(retiredMemberSchema.parse(retired)).toEqual(retired);
+    expect(retiredMemberSchema.safeParse(without).success).toBe(false);
+    expect(retiredMemberSchema.safeParse({ ...retired, role: 'clan_admin' }).success).toBe(false);
+  });
+
+  it('comes back with their name, or with another valid one', () => {
+    expect(reactivateMemberRequestSchema.parse({})).toEqual({});
+    expect(reactivateMemberRequestSchema.parse({ displayName: ' Leo ' })).toEqual({
+      displayName: 'Leo',
+    });
+    expect(reactivateMemberRequestSchema.safeParse({ displayName: '' }).success).toBe(false);
   });
 });

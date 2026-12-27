@@ -2,7 +2,7 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.4.2
+version: 1.5.0
 category: delivery
 status: final
 created: "2026-12-26"
@@ -121,6 +121,7 @@ Las 29 rutas están en [contract.yaml](./contract.yaml). `x-action` es el nombre
 - **Código mal formado:** `redeem` responde `family_code_invalid`, no `validation_failed`, si el texto normalizado no tiene 10 caracteres del alfabeto.
 - **Qué falta cuando llega `unauthenticated`:** en las rutas de pase (`profiles.*` y `session.login`) falta un pase vigente y la web va a «Código de Familia». En las demás falta la sesión: la web pide `GET /api/profiles` y va al PIN del último perfil si sigue en la lista, o a «Elegir perfil» si no está (E01-REQ-36, E01-REQ-137, E01-REQ-142). La web recuerda solo el id del último perfil, en memoria: tras recargar la página, a «Elegir perfil».
 - **Sesión caducada (historia 1.7):** en una ruta que exige sesión, `unauthenticated` lleva `details` `{reason: "expired"}` solo si la sesión de la cookie existe, su Miembro sigue activo y ha superado un límite de vida ([AD-14](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-14--sesiones-opacas-y-dispositivo-compartido)). La web guarda ese motivo hasta la pantalla de PIN, aunque entre medias pida `GET /api/profiles`. Solo lo enseña si la sesión que caducó es seguro la que esa pestaña confirmó por última vez: las pestañas de un navegador se avisan en memoria (`BroadcastChannel`, sin guardar nada) al pedir algo que puede cambiar la sesión (canjear un código, «Otra familia», crear un perfil, probar o cambiar un PIN, cerrar las sesiones de una Familia o salir), y si otra lo ha hecho no hay línea hasta que esta vuelva a entrar o se recargue. Desde la historia 1.2, una ventana avisada, o que recupera el foco, comprueba además de quién es la sesión y, si es de otro perfil, pasa a mostrar ese.
+- **Rol de un retirado (historia 1.3):** la lista de retirados lleva `role`, porque reactivar devuelve el mismo rol (E01-REQ-71). Si era Administrador de Familia, la confirmación lo dice. Decidido por el orquestador, pendiente de revisión del product owner.
 - **«Anular y emitir otro»:** son dos llamadas. Si falla la segunda, la Familia queda sin código y la pantalla ofrece «Emitir código».
 - **Cerrar sesiones de una Familia** incluye la del propio Administrador del Clan si es la suya.
 - **Rescate con código:** `reset-clan-admin` admite `issueFamilyCode: true` y devuelve entonces un código nuevo de la Familia del Administrador del Clan. Sin esa opción, el rescate no sirve a quien se ha quedado también sin código y sin pase: por ejemplo, tras anular el código de su propia Familia, perder el móvil o cambiar el pepper. Sustituir el código conserva los pases ya concedidos.
@@ -338,7 +339,7 @@ El número es el previsto; vale el siguiente libre al escribirla (AD-19). Si una
 | `sessions.pin_failed_count` | Fallos del PIN pedido dentro de la sesión, aparte del contador del perfil |
 | `device_passes.status` | `annulled` y `released` no dan acceso, pero la fila sirve para heredar el historial |
 | `device_pass_members` | Historial de dispositivo compartido: última entrada de cada Miembro con cada pase |
-| `family_codes.ended_at` con `annulled` | De aquí sale `codeAnnulledSince`: existe un código de la Familia anulado con `ended_at >= retired_at` |
+| `family_codes.ended_at` con `annulled` | De aquí sale `codeAnnulledSince`: existe un código de la Familia anulado con `ended_at >= retired_at`, o ninguno estaba vigente al retirar (ninguno con `created_at <= retired_at` y sin `ended_at` o con `ended_at >= retired_at`). En ese segundo caso el código que conociera el Miembro ya no daba acceso y la web no pregunta «¿Cambiar también el código?» |
 | `member_retirements_one_open` | Impide dos periodos abiertos (E01-REQ-107) |
 | `members.created_at` y los periodos | Bastan para calcular los Miembros activos de cada semana (E01-REQ-52, E01-REQ-74) |
 
@@ -659,6 +660,7 @@ La caducidad real la decide el servidor. 400 días es el [máximo que admite Chr
 | Petición desde otro sitio | `SameSite=Strict`, `Origin` exacto en todo `POST`, ningún `GET` cambia datos de juego | – |
 | Reutilizar un PIN temporal | Deja de valer al elegir otro; elegir borra las demás sesiones | No caduca por tiempo; quien lo vio puede usarlo antes que su dueño, y el dueño puede elegir el mismo número |
 | Adivinar el PIN desde una sesión robada | 5 fallos cierran la sesión | – |
+| Volver con un perfil nuevo tras ser retirado | Anular el código de la Familia, que anula también los pases (AD-12); la web lo propone al retirar y la lista de retirados avisa con «Código sin cambiar» | Mientras no se anule, quien conserve el pase o el código puede crear perfiles nuevos, también hasta llenar la Familia (`family_full`), lo que impide altas y reactivaciones. Se acepta sin regla nueva: decidido por el orquestador, pendiente de revisión del product owner |
 | Copia robada de D1 | Tokens y códigos como hash; PIN con pepper fuera de D1 | Nombres y avatares se leen |
 | Abusar del rescate | 256 bits, 404 sin configurar o erróneo, suceso anotado | El código y el PIN temporal quedan en la terminal del operador |
 
