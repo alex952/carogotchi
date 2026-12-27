@@ -196,7 +196,8 @@ describe('evolving', () => {
       hygiene: 480,
       happiness: 0,
       energy: 480,
-      growth_minutes: MINUTES_TO_GROW,
+      // It has no upper limit: the minutes that it was still well count too.
+      growth_minutes: MINUTES_TO_GROW + 1919,
       last_updated_at: now,
       evolved_at: now,
     });

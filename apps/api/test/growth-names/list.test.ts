@@ -1,6 +1,7 @@
 /** The Carogotchis of a Member, as anybody of the Clan may read them (story 2.4). */
 import { memberCarogotchisSchema } from '@caromagotchi/contracts/carogotchi';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { listed } from '../support/adoption';
 import { newBrowser } from '../support/browser';
 import { MINUTE } from '../support/care';
 import { listPetsOf, seedBaby, seedCarogotchi, seedGrownBaby } from '../support/carogotchis';
@@ -49,6 +50,8 @@ describe('the list of a Member', () => {
     const { phone } = await phoneFor(world, 'other');
     await seedGrownBaby(world.kid.id);
     phone.app.clock.advance(3360 * MINUTE);
+    // The first request after a while renews `last_used_at` of the session and of the pass.
+    await listed(phone);
     const before = await snapshotExceptRenewal();
 
     const body = await read(await listPetsOf(phone, world.kid.id));

@@ -666,6 +666,23 @@ test.describe('«Sus Carogotchis»', () => {
     });
   }
 
+  test('E02-REQ-108, E02-REQ-100: closed after coming back from the PIN, the focus goes back to its row', async ({
+    page,
+  }) => {
+    kidsPets();
+    await atMyFamily(page);
+    makePinStale(TUTOR);
+    const card = await writeName(page, KID, PET, 'Musgo');
+    await expect(headingOne(page, LABELS.writePinToGoOn)).toBeVisible();
+    await backButton(page).click();
+    await expect(sheetName(page)).toHaveValue('Musgo');
+
+    await closeButton(page).click();
+
+    await expect(sheet(page)).toHaveCount(0);
+    await expect(renameButtons(petRow(card, PET))).toBeFocused();
+  });
+
   for (const [status, code] of [
     [403, 'forbidden'],
     [404, 'not_found'],
