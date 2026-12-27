@@ -32,7 +32,11 @@ Written from the requirements, without reading the implementation.
   `packages/rules/test/content.test.ts`. Unit tests of the rules sit in
   `packages/rules/src/care.unit.test.ts`. `pnpm test` runs all of them.
 - `adoption/` is for the tests of story 2.2. Its contracts are in [CONTRACTS-2.2.md](./CONTRACTS-2.2.md)
-  and its seeds and calls in `support/carogotchis.ts`.
+  and its seeds and calls in `support/carogotchis.ts`. Its steps are in `support/adoption.ts`, and
+  `CONTRACTS-2.2.md` maps each requirement to its test. Its browser tests are in
+  `e2e/specs/adoption.spec.ts`, with their steps in `e2e/support/adoption.ts`. Each runs on the
+  Members of «Olivo Ocho», which it creates and removes. `node/activity-triggers-file.test.ts` and
+  `node/receipt-clean-up.test.ts` read files.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.
@@ -197,3 +201,14 @@ at about 40 to 60 tests.
 | ----------- | ------------------------------------------------------------ | ----------------------------------------------------- |
 | E02-REQ-27  | A pull request that breaks a test of `rules` is not deployed | Needs a real CI run; only the workflow text is tested |
 | E02-REQ-23  | No published content id is removed from the list or reused   | A test cannot stop somebody shortening its own list   |
+
+## Not automatable locally – story 2.2
+
+| Requirement    | What a person or a deployed environment must check                      | Reason                                                  |
+| -------------- | ----------------------------------------------------------------------- | ------------------------------------------------------- |
+| E02-REQ-28, 29 | The first deploy to `preview` applies the migrations, triggers included | A remote D1 needs a real deploy                         |
+| E02-REQ-60     | UJ-1 on a real phone, Safari included                                   | `__Host-` cookies do not work over plain http in WebKit |
+| E02-REQ-35     | The weekly job runs the clean-up                                        | It belongs to E01 story 1.6                             |
+| E02-REQ-57     | A screen reader announces the meter, the reasons and the greeting       | Only roles, names and the live region are checked       |
+| E02-REQ-58, 59 | The screens and the birth look like `DESIGN.md`                         | Only colours, stillness and sizes are checked           |
+| Race table     | Two batches at once on a deployed D1                                    | Local D1 is one process                                 |

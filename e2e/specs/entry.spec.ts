@@ -3,6 +3,7 @@ import { type Credentials, freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
   backButton,
+  button,
   chooseTwice,
   codeField,
   DIGITS,
@@ -252,7 +253,7 @@ test.describe('the clan admin', () => {
     await expect(home(page)).toHaveCount(0);
     await chooseTwice(page, newPin);
     await expect(home(page)).toBeVisible();
-    await expect(page.getByText(LABELS.homePlaceholder)).toBeVisible();
+    await expect(button(page, LABELS.adopt)).toBeVisible();
 
     const session = await sessionCookie(page);
     expect(session).toMatchObject({

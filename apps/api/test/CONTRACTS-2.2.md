@@ -133,10 +133,76 @@ Every test runs on a Member of its own, in a Family that it creates and removes;
 
 `@ci`: adopting, warming five times and hatching with a name, at 360 px (E02-REQ-60); and care of the Carogotchi of another through the API, which answers `forbidden`. Everything else is untagged.
 
-`entry.spec.ts` asserts `LABELS.homePlaceholder`, which goes away: the test track replaces it with `LABELS.adopt` and removes the label.
+`entry.spec.ts` asserts `LABELS.adopt` on Casa, and the label of the provisional Casa is gone. The journey of the clan admin ends on the nest, so no test may leave that profile with a Carogotchi.
+
+The browser tests of story 2.2 find things as follows. The implementation has to meet them:
+
+- A message may carry an icon hidden from assistive technology, and results and reasons are also in an element with `aria-live="polite"`, `role="status"`, `role="log"` or `<output>`.
+- The provisional drawings are inline SVG of `<rect>` with the colour variables, so that their colours can be read.
+- A control that is not available has `aria-disabled="true"`. «Listo» and «Atrás» may use it or `disabled` while the birth is sent.
+- Each lit segment of «Calor» shows the `ink` square of `DESIGN.md`: the test counts `ink` pixels of the meter.
+- «Menos movimiento» is `localStorage` `less-motion` = `true`, as in story 1.2.
+
+## Requirement → tests
+
+API files are in `apps/api/test/adoption/` unless another folder is given; «browser» is `e2e/specs/adoption.spec.ts`.
+
+| E02-REQ | Where                                                                 |
+| ------- | --------------------------------------------------------------------- |
+| 28      | `schema`                                                              |
+| 29      | `schema`, `node/activity-triggers-file`                               |
+| 30      | `store`                                                               |
+| 31      | `list-and-adopt`, `warm-and-hatch`                                    |
+| 32      | `receipts`, `warm-and-hatch` («the commandId»), `schema`              |
+| 33      | `receipts`, `daily-limit`, `races`                                    |
+| 34      | `receipts`                                                            |
+| 35      | `store`, `node/receipt-clean-up`                                      |
+| 36      | `list-and-adopt`                                                      |
+| 37      | `list-and-adopt`, `races`                                             |
+| 38      | `list-and-adopt`, `daily-limit`, `races`, browser («a second device») |
+| 39      | `list-and-adopt`                                                      |
+| 40      | `warm-and-hatch`, `races`                                             |
+| 41      | `warm-and-hatch`, `daily-limit`, `races`                              |
+| 42      | `warm-and-hatch`, `races`                                             |
+| 43      | `warm-and-hatch`, browser («a name that is not valid»)                |
+| 44      | `warm-and-hatch`, `races`                                             |
+| 45      | `warm-and-hatch`, `races`                                             |
+| 46      | `access`, browser (`@ci`)                                             |
+| 47      | `access`, `races`                                                     |
+| 48      | `access`, browser (`@ci`)                                             |
+| 49      | `list-and-adopt`, `packages/contracts/src/carogotchi.unit.test.ts`    |
+| 50      | `logs`                                                                |
+| 51      | `access`, `entry/all-routes`                                          |
+| 52      | `receipts`, `races`, browser                                          |
+| 53      | browser (journey, 320 px)                                             |
+| 54      | browser (journey, «Casa», offline, 320 px), `list-and-adopt`          |
+| 55      | browser (journey, «Atrás», offline, 320 px)                           |
+| 56      | browser («… that fails», 10 s, offline)                               |
+| 57      | browser (journey, «keyboard and screen reader»)                       |
+| 58      | browser («less motion»)                                               |
+| 59      | browser («Casa»)                                                      |
+| 60      | browser (journey, `@ci`)                                              |
+| 136     | `list-and-adopt`, `warm-and-hatch`, `store`, `daily-limit`, `races`   |
+| 137     | `daily-limit`, `races`, browser («the daily limit»)                   |
+
+## Not asserted
+
+Nothing here is settled by a document, so no test asks for one answer:
+
+- What a Member with more than 50 Carogotchis reads (OPEN above).
+- The reason that a `warm` reads when a birth happens at the same instant: `not_needed` or `not_egg`.
+- Where the focus goes after each command and on the naming screen: only that it is not lost.
+- The place of the pet screen in the focus order, and whether it takes the focus in E02.
+- The fields that `validation_failed` names for a key too many.
+- The text after `cooling`: no Species of E02 waits between two warms.
+- Which screen shows «Por hoy ya está» after «Listo».
+- The four images of the birth with motion, and its two without: only that nothing runs on with less motion.
+- `loadVisibleCarogotchi`, `listCarogotchisOf` and `readCarogotchi` directly: the routes cover the first, and the other two belong to story 2.3.
 
 ## Not testable here
 
 - E02-REQ-28 and 29 on a remote D1: the first deploy to `preview` applies the migrations.
 - UJ-1 on a real phone, Safari included: a person, on `preview`.
-- E02-REQ-35: the statement is in the design, «Limpieza», until E01 story 1.6 creates the weekly clean-up. An API test can run it over seeded receipts.
+- E02-REQ-35: the statement is in the design, «Limpieza», until E01 story 1.6 creates the weekly clean-up. An API test runs it over seeded receipts; that the weekly job runs it belongs to 1.6.
+- E02-REQ-57: what a screen reader actually says, on a real phone.
+- E02-REQ-58 and the drawings: that they look like `DESIGN.md` and that the birth reads well. A person judges it.

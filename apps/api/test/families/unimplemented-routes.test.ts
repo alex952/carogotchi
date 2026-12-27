@@ -13,13 +13,7 @@ import { registeredRoutes } from '../support/seams';
 
 beforeEach(resetDatabase);
 
-const PENDING = [
-  // Story 2.2.
-  'GET /api/carogotchis',
-  'POST /api/carogotchis/adopt',
-  'POST /api/carogotchis/:id/care',
-  'POST /api/carogotchis/:id/hatch',
-];
+const PENDING: string[] = [];
 
 describe('the routes without logic', () => {
   it('E01-REQ-93: are the pending ones and no other', async () => {
