@@ -186,3 +186,15 @@ Two tests about two tabs changed, because their first tab now follows the other 
 Recorded as product questions and not changed: when «Soy nuevo» says that a name is taken, a lost answer on «Crear familia», codes nobody saw before a reload, and names such as «-» or «123».
 
 Gates after the fixes, 2026-12-27: `pnpm lint` and `pnpm typecheck` exit 0; `pnpm test` `packages/contracts` 133/133 and `apps/api` 1693/1693; `pnpm e2e` 408/408 and `pnpm e2e:preview` 408/408, each from an empty local D1 and again without emptying it.
+
+## Documentation changes
+
+Phase 6, 2026-12-27. Documentation only.
+
+- `EXPERIENCE.md`: microcopy and behaviour of the story, marked as decided by the orchestrator and pending review; corrections to «Administración», «Casa provisional», «Acción destructiva» and «Códigos de Familia»; open questions UXQ-28 to UXQ-49.
+- `arch-spine-caromagotchi.md` (1.4.11): the repository is public (A-ARQ-2); where the weekly copy lives is open.
+- `arch-epic-entrar-en-el-clan.md` (1.4.2): tabs and windows, the exceptions of AD-25, a residual risk of story 1.4 and the A-UX-7 note. `contract.yaml` matches the 13 routes and did not change.
+- `epic-entrar-en-el-clan.md`: the source conflict about A-UX-7 is closed.
+- `apps/api/test/CONTRACTS-1.2.md` and `README.md`: in line with the final tests and code.
+- `docs/process/pasos-humanos.md`: human steps of this story and the API check of story 1.8 on `preview`.
+- `README.md` and `AGENTS.md`: «Soy nuevo» in the way in, and what the browser tests change locally.

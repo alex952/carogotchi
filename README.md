@@ -68,7 +68,7 @@ flowchart TD
 | Administrador de Familia | Un adulto que da acceso a los suyos y resuelve un PIN olvidado |
 | Miembro | Cuida, colecciona y visita |
 
-Para entrar en un dispositivo nuevo se escribe el **Código de Familia**, se elige el perfil y se marca un **PIN personal** de cuatro cifras. Nadie puede cambiar el Carogotchi de otra persona salvo mediante las interacciones del juego, y un Administrador de Familia solo gestiona a su propia Familia.
+Para entrar en un dispositivo nuevo se escribe el **Código de Familia**, se elige el perfil (o se crea uno con «Soy nuevo») y se marca un **PIN personal** de cuatro cifras. Nadie puede cambiar el Carogotchi de otra persona salvo mediante las interacciones del juego, y un Administrador de Familia solo gestiona a su propia Familia.
 
 ## Mapa del producto
 

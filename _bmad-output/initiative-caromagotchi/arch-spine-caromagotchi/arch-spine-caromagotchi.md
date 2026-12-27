@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.4.10
+version: 1.4.11
 category: delivery
 status: final
 created: "2026-12-26"
@@ -719,7 +719,7 @@ La dirección es `*.workers.dev`, sin coste. Un dominio propio es opcional y no 
 **Copias y recuperación**
 
 - Time Travel cubre los últimos 7 días, minuto a minuto.
-- Un flujo semanal de GitHub Actions ejecuta `wrangler d1 export` de madrugada, porque la exportación bloquea otras consultas. Cifra el archivo con una clave pública `age` y lo guarda 90 días como artefacto. La clave privada vive en el gestor de contraseñas.
+- Un flujo semanal de GitHub Actions ejecuta `wrangler d1 export` de madrugada, porque la exportación bloquea otras consultas. Cifra el archivo con una clave pública `age` y lo conserva 90 días. La clave privada vive en el gestor de contraseñas. **Destino de la copia, por decidir antes de la historia 1.6:** el diseño la guardaba como artefacto de Actions, pero el repositorio es público ([A-ARQ-2](#assumptions)) y la copia no puede vivir en él.
 - Los tokens de Cloudflare en CI se limitan a Workers y D1 de esta cuenta.
 - Antes de abrir el juego, quien lo mantiene restaura una copia en su D1 local, compara el número de filas por tabla y borra los datos.
 - El mismo flujo limpia recibos con más de 7 días, filas del registro de seguridad con más de 90 días y sesiones y pases caducados. La validez se comprueba siempre al usarlos: el juego es correcto aunque la limpieza no se ejecute.
@@ -827,7 +827,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 ## Assumptions
 
 - **A-ARQ-1 – Zona horaria:** `Europe/Madrid`; el PRD fija que hay una, no cuál. Afecta a AD-9.
-- **A-ARQ-2 – GitHub:** el repositorio es privado y está en GitHub, con Actions dentro de su cuota gratuita. En uno público, los flujos programados se desactivan tras 60 días sin actividad. Afecta a copias y CI.
+- **A-ARQ-2 – GitHub (corregida el 2026-12-27):** el repositorio está en GitHub y es público a propósito, igual que sus registros de CI; Actions no cuesta nada. No lleva secretos, nombres reales ni direcciones reales, y las copias de datos no pueden vivir en él: los artefactos de Actions de un repositorio público los puede descargar cualquiera con cuenta. Los flujos programados (copia, limpieza y consulta de salud) se desactivan tras 60 días sin actividad. Afecta a copias y CI.
 - **A-ARQ-3 – Umbrales de acceso:** 12 Miembros por Familia, intentos, esperas y duraciones son propuestas. Afecta a AD-12, AD-13 y AD-14.
 - **A-ARQ-4 – Dirección:** `workers.dev` es aceptable para la familia. Cloudflare recomienda un dominio propio para producción. Afecta a AD-1.
 - **A-ARQ-5 – Carga:** acciones, filas y tamaños por hecho son estimaciones sin medir. Afecta a coste y capacidad.
