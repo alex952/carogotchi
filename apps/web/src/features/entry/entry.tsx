@@ -1,6 +1,7 @@
 import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, isApiError, isSessionExpired } from '../../app/api-client';
+import { ForbiddenScreen } from '../../app/forbidden-screen';
 import type { ProfileDraft } from '../../app/profile-form';
 import { useOnline } from '../../app/use-online';
 import { useReturn } from '../../app/use-return';
@@ -108,13 +109,16 @@ export function Entry() {
   const unsettled = useRef(false);
   /** The name of a new profile whose answer was lost: there may be a profile with it. */
   const lostName = useRef<string | undefined>(undefined);
-  /** «Otra familia» waits for its confirmation, which back closes first. */
-  const [confirming, setConfirming] = useState(false);
+  /** Closes what covers the step, such as a question: back does that before it moves. */
+  const closeCover = useRef<(() => void) | undefined>(undefined);
+  const cover = useCallback((close: (() => void) | undefined) => {
+    closeCover.current = close;
+  }, []);
 
   const mayMove = (from: Step, to: Step): boolean => {
     if (loading || held.current) return false;
-    if (confirming) {
-      setConfirming(false);
+    if (closeCover.current) {
+      closeCover.current();
       return false;
     }
     if (unsettled.current && !NEW_PROFILE.includes(to.name)) {
@@ -282,6 +286,9 @@ export function Entry() {
     held.current = busy;
   }, []);
 
+  /** Every step of the session shows the new data. */
+  const update = (me: Me) => revise((past) => ('me' in past ? { ...past, me } : past));
+
   const toProfiles = () =>
     unsettled.current ? abandonLogin() : load({ find: findProfiles, show: reset });
 
@@ -311,8 +318,7 @@ export function Entry() {
       return (
         <ProfilesScreen
           profiles={step.profiles}
-          confirming={confirming}
-          onConfirming={setConfirming}
+          onCover={cover}
           onPick={(profile) => push({ name: 'pin', profile })}
           onNew={() => push({ name: 'new-profile' })}
           onReleased={() => reset({ name: 'code' })}
@@ -386,7 +392,7 @@ export function Entry() {
           pinChanged={pinChanged}
           onMovedOn={forgetPinChanged}
           onBack={back}
-          onUpdated={(me) => revise((past) => ('me' in past ? { ...past, me } : past))}
+          onUpdated={update}
           onChangePin={() => push({ name: 'change-pin', me: step.me })}
           onAdminClan={() => push({ name: 'admin-clan', me: step.me })}
           onLeft={toProfiles}
@@ -430,9 +436,20 @@ export function Entry() {
       );
     }
     case 'admin-clan':
-      return <AdminClanScreen me={step.me} onBack={back} />;
-    // Slice B of story 1.2: nothing leads here until its requests can be refused.
+      return (
+        <AdminClanScreen
+          me={step.me}
+          onHold={hold}
+          onCover={cover}
+          onBack={back}
+          onUpdated={update}
+          onForbidden={() => replace({ name: 'forbidden', me: step.me })}
+          onClosed={closed}
+          onLockedOut={toProfiles}
+        />
+      );
     case 'forbidden':
-      return null;
+      // Read again: what this person may do has changed.
+      return <ForbiddenScreen onHome={() => load({ find: findStart, show: resume })} />;
   }
 }

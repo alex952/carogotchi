@@ -2,7 +2,7 @@
 title: "Cada Familia entra desde su móvil"
 ticket: "2"
 status: blocked
-blocked_reason: "slice A converged; slice B not built"
+blocked_reason: "slice A converged; slice B implemented, awaiting convergence"
 interactive: false
 review: "none"
 baseline_revision: "586bb1276b18be245f30d8f3bb6d2b4da53e0abd"
@@ -10,7 +10,7 @@ baseline_revision: "586bb1276b18be245f30d8f3bb6d2b4da53e0abd"
 
 # Story 1.2 – build result
 
-Step 3b is built in two slices. This file covers **slice A, entry and «Yo»** (17 requirements). Slice B, administration (E01-REQ-15, 37, 42 to 46, 53, 101, 102, 103, 133, 146 and 168), is not built: its eight routes still answer `internal` to whoever the policy allows, and Clan (administración) is a placeholder with its title and «Atrás».
+Step 3b is built in two slices. **Slice A, entry and «Yo»** (17 requirements), has converged: every section up to «Slice B» is about it. **Slice B, administration** (E01-REQ-15, 37, 42 to 46, 53, 101, 102, 103, 133, 146 and 168), is implemented and has not met its acceptance tests: see [Slice B](#slice-b--administration).
 
 The two tracks of slice A have converged. No independent review has read slice A yet.
 
@@ -109,3 +109,28 @@ For slice A, after the push and the deploy to `preview`, which empties its datab
 3. On one of them, in «Yo»: change the name, the avatar and the PIN; turn on «Menos movimiento», reload and check that the egg of the loading screen is still.
 4. On a shared device: enter with two profiles, touch «Otra familia», write the code again, enter, and check that 30 minutes without use ask for the PIN.
 5. With a screen reader: the avatars, «Menos movimiento», the dialog of «Otra familia» and the messages.
+
+## Slice B – administration
+
+Implementation: the commit that adds this section. `administration.unit` is the unit test beside the code in `apps/api/src/features/clan/`. «Walk» is a scripted run in Chromium at 360×740 against the dev server, from an empty D1.
+
+| ID | Implementation | Evidence | Result |
+|---|---|---|---|
+| E01-REQ-15, E01-REQ-45 | `http/policy.ts`, since the contracts commit; `memberActive` with the role in every batch | `policy.unit`, `clan-routes.unit`; `administration.unit`: a role lost in between commits nothing | Pass |
+| E01-REQ-37, E01-REQ-53 | `setMemberRole` | `administration.unit`: role changed, sessions deleted, `state_changed` when repeated. Walk: both buttons | Pass |
+| E01-REQ-42 | `createFamily`; `code-panel.tsx` | `administration.unit`: the code works and is stored and logged nowhere. Walk: «Solo se ve ahora», «Copiar» | Pass |
+| E01-REQ-43 | `issueFamilyCode` | `administration.unit`: the passes stay; two at once | Pass |
+| E01-REQ-44 | `annulFamilyCode` | `administration.unit`: active and released passes annulled, no session closed; two at once | Pass |
+| E01-REQ-46 | `closeFamilySessions` | `administration.unit`, also in their own Family. Walk: back at their PIN, and then at the same screen | Pass |
+| E01-REQ-101 | `confirm-dialog.tsx` | Walk: the ruled sentence, focus on «No», back closes it | Pass |
+| E01-REQ-102 | `admin-clan-screen.tsx`, `confirm-pin-screen.tsx` | Walk: the pad, a wrong PIN, and the action goes on by itself | Pass |
+| E01-REQ-103 | `forbidden-screen.tsx` | Walk: from a list and from an action answered `forbidden` | Pass |
+| E01-REQ-133 | `family-card.tsx` | Walk: «Código activo»; the code is not on the page after going back or forward | Pass |
+| E01-REQ-146 | `administer`; `operator.ts` for the rescue | `administration.unit`: one event for each command, with ids only | Pass |
+| E01-REQ-168 | `renameClan` | `administration.unit`; walk: the title changes, 24 wide letters at 320 px with text at 200 % | Pass |
+
+Rulings of slice B:
+
+- Ruling: the Members of a Family open under its name, as each Family does in «Clan» (`EXPERIENCE.md`, Component Patterns) – no document says how they are reached – one component.
+- Ruling: the roles are said with the names of the PRD, «Miembro», «Administrador de Familia» and «Administrador del Clan» – no document gives other words for the screen – one table in `family-card.tsx`.
+- Ruling: `state_changed` says «Hecho» and reads the lists again – what was asked for is already so, often because of a lost answer, and no document gives a sentence.

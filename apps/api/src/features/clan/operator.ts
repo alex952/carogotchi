@@ -7,7 +7,7 @@ import type {
 import type { Guard, Statement, Store } from '../../store/store';
 import { ApiError } from '../api-error';
 import { drawTemporaryPin, newFamilyCode, type PepperedCrypto } from './crypto';
-import { formatFamilyCode } from './family-code';
+import { formatFamilyCode, insertFamilyCode, replaceFamilyCode } from './family-code';
 import { nameKey } from './names';
 import { recordSecurityEvent } from './security-log';
 
@@ -117,23 +117,18 @@ export async function resetClanAdmin(
       version: admin.family_version,
     });
     statements.push(
-      {
-        sql: `UPDATE family_codes SET status = 'replaced', ended_at = ?, version = version + 1
-              WHERE family_id = ? AND status = 'active'`,
-        params: [now, admin.family_id],
-      },
-      insertFamilyCode(admin.family_id, await peppered.hashFamilyCode(code), now),
-      { sql: 'UPDATE families SET version = version + 1 WHERE id = ?', params: [admin.family_id] },
+      ...replaceFamilyCode(admin.family_id, await peppered.hashFamilyCode(code), now),
+      recordSecurityEvent(
+        {
+          type: 'family_code_issued',
+          memberId: null,
+          familyId: admin.family_id,
+          devicePassId: null,
+        },
+        now,
+      ),
     );
   }
   await store.commitBatch({ guards, statements });
   return { temporaryPin: pin, ...(code && { familyCode: formatFamilyCode(code) }) };
-}
-
-function insertFamilyCode(familyId: string, codeHmac: string, now: number): Statement {
-  return {
-    sql: `INSERT INTO family_codes (id, family_id, code_hmac, status, created_at, version)
-          VALUES (?, ?, ?, 'active', ?, 1)`,
-    params: [crypto.randomUUID(), familyId, codeHmac, now],
-  };
 }
