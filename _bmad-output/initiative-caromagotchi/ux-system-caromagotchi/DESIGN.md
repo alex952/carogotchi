@@ -78,6 +78,7 @@ components:
   action-key-disabled: { backgroundColor: '{colors.mist}', textColor: '{colors.ink}', shadowOffset: '{rounded.none}' }
   stat-meter: { trackColor: '{colors.cream}', fillColor: '{colors.forest}', lowColor: '{colors.brick}', borderColor: '{colors.ink}' }
   heat-meter: { trackColor: '{colors.cream}', fillColor: '{colors.tangerine}', markColor: '{colors.ink}', borderColor: '{colors.ink}' }
+  limit-counter: { fillColor: '{colors.ink}', trackColor: '{colors.cream}', borderColor: '{colors.ink}', borderWidth: '{spacing.border-thin}', size: 12px }
   badge: { backgroundColor: '{colors.sun}', textColor: '{colors.ink}', borderColor: '{colors.ink}' }
   badge-sick: { backgroundColor: '{colors.brick}', textColor: '{colors.cream}', borderColor: '{colors.ink}' }
   tab-bar: { backgroundColor: '{colors.paper}', textColor: '{colors.ink}', activeColor: '{colors.sun}', height: '{spacing.touch-action}' }
@@ -174,7 +175,7 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 
 | Componente | Anatomía y estados |
 |---|---|
-| `device-frame` | Marco coral con borde `ink` de 4 px. Envuelve cabecera, pantalla y teclas en Casa y Visita |
+| `device-frame` | Marco coral con borde `ink` de 4 px. Envuelve cabecera, pantalla y teclas en Casa y Visita. **E06:** la Visita no tiene teclas de cuidado: el marco envuelve cabecera y pantalla, y las Interacciones van debajo, sobre `paper` |
 | `pet-screen` | Cuadrada. Cielo `sky`, suelo `leaf`, sprite centrado a escala entera. Variante `pet-screen-night` al dormir. Lluvia (triste) y manta con termómetro (enfermo) son capas de sprite. Desde E03, ver [Escena de la mascota](#escena-de-la-mascota-e03) |
 | `button-primary`, `button-secondary`, `button-danger` | Icono 16×16 a ×2 más etiqueta. Una sola acción primaria por vista |
 | `action-key` | Icono 16×16 a ×2 sobre etiqueta `label`. Rejilla de 5 columnas. Variante `action-key-disabled`. Estados: **reposo** (`cream`, `shadow-md`); **pulsada o en curso** (baja 4 px, sin sombra, hasta la respuesta); **no disponible pero tocable** (`action-key-disabled`: `mist`, borde discontinuo, sin sombra); **necesaria** (fondo `sun`, borde `ink` de 4 px y 2 parpadeos de 500 ms entre `sun` y `cream`; después queda marcada); **«Curar» resaltada** (enfermo: el mismo estilo que necesaria). Con un Huevo, la única tecla, «Calor», ocupa una columna, centrada |
@@ -182,7 +183,7 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | `heat-meter` | Como `stat-meter`, a todo el ancho: icono `icon-warmth`, nombre «Calor» y 5 segmentos. Lleno `tangerine` con un cuadro `ink` de 4×4 px en el centro, porque `tangerine` sobre `cream` no llega a 3:1. Sin estado bajo ni «!» |
 | Eclosión y evolución | Pantalla completa sobre `paper`, sin carcasa: título `title` arriba, `pet-screen` en el centro y abajo, al alcance del pulgar, el campo «Nombre» con «Listo» (eclosión) o «¡Vale!» (evolución). En «Cambiar nombre» y eclosión el campo mide 48 px de alto. Una sola acción primaria |
 | `badge`, `badge-sick` | Cuadro de 24 px en la esquina de una miniatura: gota o lágrima (triste), termómetro (enfermo), «Z» (dormido), huevo (huevo), regalo (novedad). En la pantalla de la mascota de E02 el cuadro mide 40 px, arriba a la izquierda, con el icono a ×2. E05: «Z» con `badge-sleep` también para quien descansa, junto a la palabra «Descansando»; no hay mapa `rest-z` |
-| `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px. Solo se pinta con 2 o más pestañas (en E02 no hay barra). Desde E04 hay dos, «Casa» y «Mochila», a partes iguales, sin huecos para las que faltan: fondo `paper`, borde superior `ink` de 4 px, 64 px de alto como mínimo e iconos 16×16 a ×2 (`tab-home` y `tab-backpack`, provisionales hasta E03). `gift-dot` va en la esquina superior derecha del icono de «Mochila». E05 añade «Carodex» (`tab-carodex`): se pintan las pestañas que existan, en el orden Casa, Mochila, Clan, Muro y Carodex |
+| `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px. Solo se pinta con 2 o más pestañas (en E02 no hay barra). Desde E04 hay dos, «Casa» y «Mochila», a partes iguales, sin huecos para las que faltan: fondo `paper`, borde superior `ink` de 4 px, 64 px de alto como mínimo e iconos 16×16 a ×2 (`tab-home` y `tab-backpack`, provisionales hasta E03). `gift-dot` va en la esquina superior derecha del icono de «Mochila». E05 añade «Carodex» (`tab-carodex`): se pintan las pestañas que existan, en el orden Casa, Mochila, Clan, Muro y Carodex. E06 añade «Clan» (`tab-clan`), tercera |
 | `card` | Fila o ficha de Miembro, Carogotchi, entrada del Muro o especie |
 | `item-card` | Casilla de la Mochila: botón `cream` con borde `ink` de 2 px, `rounded.sm` y `shadow-sm`, relleno de 8 px. De arriba abajo: `quantity-badge` a la derecha, icono del Objeto 16×16 a ×3 (48 px) centrado y nombre `label` centrado, que pasa a dos líneas si no cabe. Pulsada o en curso: baja y pierde la sombra. Rejilla con separación `spacing.2` y margen `spacing.3`: 3 columnas por debajo de 420 px de ancho y 4 desde 420; con el texto al 200 %, 2 |
 | `quantity-badge` | Cuadro `sun` con borde `ink` de 2 px, 24×24 px como mínimo, que crece con la cifra y con el texto. La cantidad, sin «×», en Atkinson Hyperlegible negrita. También a la derecha de cada Objeto en la hoja de cuidado |
@@ -208,6 +209,15 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | Hoja «Ponlo en tu pantalla» (E09) | `sheet` con el título en `title` y una lista numerada; cifras en Atkinson Hyperlegible negrita y texto `body`. Los pasos 1 y 2 llevan a la izquierda `install-share` e `install-add` a ×2; el 3, el mismo hueco vacío. Debajo, «Mejor en tu propio móvil o tableta» en `body` e `ink` y «Entendido» `button-primary` a todo el ancho |
 | Tarjeta para instalar (E09) | `card` en el flujo de Casa, debajo de las teclas, nunca encima de ellas ni flotando: «Pon el juego en tu pantalla» en Jersey 20 (`title`) y dos botones, «Ver cómo» (`button-primary`) y «Ahora no» (`button-secondary`), en fila o apilados si no caben. Sin cierre en esquina ni dibujo |
 | Línea de ayuda del código (E09) | Texto `body` `ink` debajo del campo del código, sin icono ni tarjeta |
+| `limit-counter` (E06) | Fila de cuadrados de 12×12 px con borde `ink` de 2 px, separados `spacing.1`: tantos como el Límite (3, 1 o 5). Lleno `ink` = uso que queda; vacío `cream` = gastado. Quedan llenos los de la izquierda. Agotado, en lugar de los cuadrados dentro de un botón, `moon` a ×1 y «Mañana» en `label`. En «Ayudas de hoy», texto `body` y los tres cuadrados vacíos. Se distingue por el relleno, no por el tono |
+| Tarjeta «Necesitan ayuda» (E06) | `card` que es un botón, a todo el ancho y 80 px de alto como mínimo: miniatura ×2 (64 px) con `badge-sick` o `badge-sad` en la esquina, nombre en Jersey 20 (`title`) y «de {dueño}» en `body`. Sin nada en rojo fuera de la insignia. Vacía, «¡Todos están bien!» en `body`, centrado |
+| Familia y Miembro en Clan (E06) | Encabezado de sección en `title`. Familia: `card` botón de 48 px como mínimo, con el nombre en Jersey 20, hasta dos líneas, y una flecha que mira abajo al desplegarse. Miembro: fila de 48 px como mínimo con avatar y nombre, sangrada `spacing.3`. Sus Carogotchis: botones como los de la tira de Mis Carogotchis, que pasan de línea. Sin mascotas: avatares en fila y «Aún sin Carogotchi» en `body` |
+| Visita (E06) | De arriba abajo: `device-frame` con la cabecera («Atrás», avatar del dueño, nombre en `title` y «de {dueño} – {Familia}» en `body`, `ink` sobre `coral`) y `pet-screen` con su escena; sobre `paper`, encabezado «Ayudar» en `title`, fila «Ayudas de hoy», tres botones de Ayuda y la fila «Regalo» y «Emote»; abajo, la `tab-bar` |
+| Botón de Ayuda (E06) | `button-secondary` de 64 px de alto como mínimo, icono a ×2 (`help-feed`, `help-clean` o `help-cheer`) sobre su etiqueta. Tres columnas con separación `spacing.2`; 1 si la etiqueta no cabe. No disponible o agotado: estilo de `action-key-disabled` (`mist`, borde discontinuo, sin sombra) y tocable; agotado añade `moon` y «Mañana» |
+| Botones «Regalo» y «Emote» (E06) | `button-secondary` de 64 px como mínimo, icono a ×2 (`gift` o `emote`), palabra y su `limit-counter` debajo. Dos columnas, o 1 si no caben. En un Huevo, «Emote» solo, a todo el ancho |
+| Hoja «Elige un regalo» (E06) | `sheet`: título y «Cerrar»; una columna de `button-secondary` de 64 px como mínimo con icono del Objeto a ×2, nombre y `quantity-badge` a la derecha. No disponible: estilo desactivado, tocable, con el motivo en `body` debajo del nombre. Sin Objetos, el texto centrado. El diálogo lleva «Regalar» (`button-primary`) y «No» (`button-secondary`) |
+| Hoja «Envía un emote» (E06) | `sheet`: título y «Cerrar»; rejilla de 3 columnas (2 con el texto al 200 %) de `button-secondary` de 64 px como mínimo, icono a ×3 sobre su nombre, que pasa a dos líneas. Orden: «Hola», «Corazón», «¡Ánimo!», «Risa», «¡Bien!» y «Te echo de menos» |
+| Hoja de un Objeto, «Regalar» (E06) | `button-secondary` «Regalar» a todo el ancho debajo de «Usar». Al tocarlo, en su sitio, «Visita a alguien para regalar» en `body` y «Ir al Clan» `button-primary`; «Usar» pasa a `button-secondary` para que haya una sola acción primaria |
 
 ### Sprites de Carogotchi
 
@@ -1855,6 +1865,262 @@ Pictogramas propios, a ×2 junto a su paso y ocultos al lector de pantalla. Repr
 .KCCCCCCCCCCCCK.
 .KCCCCCCCCCCCCK.
 ..KKKKKKKKKKKK..
+................
+```
+
+### Visitar y ayudar (E06)
+
+Doce dibujos originales de 16×16 con la [leyenda única](#fuente-en-texto-y-leyenda), contorno `K` y 4 colores como máximo cada uno, contorno incluido. Un carácter es un píxel. Son decorativos para el lector de pantalla. Los de Ayuda, «Regalo» y «Emote» se ven a ×2 en sus botones, los Emotes a ×3 en su hoja y `moon` a ×1. No sustituyen a `key-sleep`, que sigue siendo «Dormir».
+
+**`help-feed`** – «Dar comida»: un cuenco con comida.
+
+```text
+................
+......K.........
+......KK........
+....KKLKKKK.....
+...KGGKGGGGK....
+..KGGGGGGGGGK...
+..KGGGGGGGGGK...
+KKKKKKKKKKKKKKKK
+KRRRRRRRRRRRRRRK
+KRRRRRRRRRRRRRRK
+.KRRRRRRRRRRRRK.
+.KRRRRRRRRRRRRK.
+..KRRRRRRRRRRK..
+...KKRRRRRRKK...
+.....KKKKKK.....
+................
+```
+
+**`help-clean`** – «Limpiar»: una esponja con pompas.
+
+```text
+................
+..KKK......KK...
+.KSSCK....KSCK..
+.KSSSK....KSSK..
+..KKK.KKK..KK...
+.....KSCSK......
+.....KSSSK......
+......KKK.......
+.KKKKKKKKKKKKKK.
+KYYYYYYYYYYYYYYK
+KYYKYYYYYKYYYYYK
+KYYYYYKYYYYYKYYK
+KYYYYYYYYYYYYYYK
+KSSSSSSSSSSSSSSK
+.KKKKKKKKKKKKKK.
+................
+```
+
+**`help-cheer`** – «Animar»: un globo.
+
+```text
+.....KKKKKK.....
+...KKRRRRRRKK...
+..KRRCCRRRRRRK..
+..KRCCRRRRRRRK..
+.KRRCRRRRRRRRRK.
+.KRRRRRRRRRRRRK.
+.KRRRRRRRRRRRRK.
+..KRRRRRRRRRRK..
+..KRRRRRRRRRRK..
+...KRRRRRRRRK...
+....KKRRRRKK....
+......KRRK......
+.......KK.......
+......K.........
+.......K........
+......K.........
+```
+
+**`gift`** – «Regalo»: una caja con lazo.
+
+```text
+................
+...KKK....KKK...
+..KYYYK..KYYYK..
+..KYKYYKKYYKYK..
+...KYYYYYYYYK...
+.KKKKKKYYKKKKKK.
+.KRRRRKYYKRRRRK.
+.KRRRRKYYKRRRRK.
+.KKKKKKYYKKKKKK.
+..KRRRKYYKRRRK..
+..KRRRKYYKRRRK..
+..KRRRKYYKRRRK..
+..KRRRKYYKRRRK..
+..KRRRKYYKRRRK..
+..KKKKKKKKKKKK..
+................
+```
+
+**`emote`** – «Emote»: un bocadillo con una cara.
+
+```text
+................
+..KKKKKKKKKKKK..
+.KCCCCCCCCCCCCK.
+KCCCCCCCCCCCCCCK
+KCCKKCCCCCCKKCCK
+KCCKKCCCCCCKKCCK
+KCCCCCCCCCCCCCCK
+KCHHCCCCCCCCHHCK
+KCCCCKCCCCKCCCCK
+KCCCCCKKKKCCCCCK
+.KCCCCCCCCCCCCK.
+..KKKKCCCKKKKK..
+.....KCCK.......
+.....KCK........
+.....KK.........
+................
+```
+
+**`moon`** – Límite agotado: una luna creciente, junto a «Mañana».
+
+```text
+................
+.......KKKK.....
+.....KKYYYK.....
+....KYYYYK......
+...KYYYYK.......
+..KYYYYK........
+..KYYYYK........
+..KYYYYK........
+..KYYYYK........
+..KYYYYYK.......
+..KYYYYYYKK..KK.
+...KYYYYYYYKKYK.
+....KYYYYYYYYK..
+.....KKYYYYKK...
+.......KKKK.....
+................
+```
+
+**`emote-hola`** – «Hola»: una mano abierta.
+
+```text
+................
+.......KK.......
+....KKKYYKKK....
+...KYYKYYKYYK...
+...KYYKYYKYYKKK.
+...KYYKYYKYYKYYK
+...KYYKYYKYYKYYK
+KK.KYYYYYYYYKYYK
+KYKKYYYYYYYYYYYK
+KYYKYYYYYYYYYYYK
+.KYYYYYYYYYYYYK.
+..KYYYYYYYYYYYK.
+...KYYYYYYYYYK..
+....KYYYYYYYK...
+....KGGGGGGGK...
+....KKKKKKKKK...
+```
+
+**`emote-corazon`** – «Corazón»: un corazón con brillo.
+
+```text
+................
+................
+..KKKK....KKKK..
+.KRRRRK..KRRRRK.
+KRCCRRRKKRRRRRRK
+KRCRRRRRRRRRRRRK
+KRRRRRRRRRRRRRRK
+KRRRRRRRRRRRRRRK
+.KRRRRRRRRRRRRK.
+..KRRRRRRRRRRK..
+...KRRRRRRRRK...
+....KRRRRRRK....
+.....KRRRRK.....
+......KRRK......
+.......KK.......
+................
+```
+
+**`emote-animo`** – «¡Ánimo!»: un brazo flexionado.
+
+```text
+................
+..KKKKK.........
+.KYYYYYK........
+.KYKYKYK........
+.KYYYYYK........
+..KYYYK.........
+..KYYYK.........
+..KYYYK..KKKK...
+..KYYYK.KYYYYK..
+..KYYYKKYYYYYYK.
+..KYYYYKYYYYYYKK
+..KYYYYYKKKYYKEK
+..KYYYYYYYYYYKEK
+..KYYYYYYYYYYKEK
+...KKYYYYYYYYKEK
+.....KKKKKKKKKKK
+```
+
+**`emote-risa`** – «Risa»: una cara que ríe.
+
+```text
+................
+.....KKKKKK.....
+...KKYYYYYYKK...
+..KYYYYYYYYYYK..
+..KYYKYYYYKYYK..
+.KYYKYKYYKYKYYK.
+.KYYYYYYYYYYYYK.
+.KYKKKKKKKKKKYK.
+.KYKCCCCCCCCKYK.
+.KYKKKKKKKKKKYK.
+.KYYKRRRRRRKYYK.
+..KYYKRRRRKYYK..
+..KYYYKKKKYYYK..
+...KKYYYYYYKK...
+.....KKKKKK.....
+................
+```
+
+**`emote-bien`** – «¡Bien!»: una estrella contenta, distinta de `rarity-star`. No es un pulgar.
+
+```text
+.......KK.......
+..K....KK....K..
+.......KK.......
+......KYYK......
+......KYYK......
+.KKKKKKYYKKKKKK.
+.KYYYYYYYYYYYYK.
+..KYYKYYYYKYYK..
+...KYKYYYYKYK...
+...KYYYYYYYYK...
+...KYKYYYYKYK...
+...KYYKKKKYYK...
+..KYYYYYYYYYYK..
+..KYYYKKKKYYYK..
+.KYYKK....KKYYK.
+.KKK........KKK.
+```
+
+**`emote-te-echo-de-menos`** – «Te echo de menos»: un sobre con un corazón.
+
+```text
+................
+................
+KKKKKKKKKKKKKKKK
+KKCCCCCCCCCCCCKK
+KCKCCCCCCCCCCKCK
+KCCKCCCCCCCCKCCK
+KCCCKKKCCKKKCCCK
+KCCKRRRKKRRRKCCK
+KCCKRRRRRRRRKCCK
+KCCCKRRRRRRKCCCK
+KCCCCKRRRRKCCCCK
+KCCCCCKRRKCCCCCK
+KCCCCCCKKCCCCCCK
+KKKKKKKKKKKKKKKK
+................
 ................
 ```
 

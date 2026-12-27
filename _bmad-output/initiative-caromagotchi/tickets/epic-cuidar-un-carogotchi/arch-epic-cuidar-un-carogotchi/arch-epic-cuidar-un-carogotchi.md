@@ -194,7 +194,7 @@ erDiagram
     CAROGOTCHIS |o--o{ ACTIVITY : protagoniza
 ```
 
-E02 usa tres migraciones, todas de la historia 2.2 y en este orden, porque `activity` y `grants` referencian a `carogotchis`. El número es el previsto: si otra épica fusiona antes, la segunda renumera (AD-19). Una prueba existente (`apps/api/test/node/sql-and-migrations.test.ts`) exige números sin huecos y el patrón `^\d{4}_[a-z0-9_-]+\.sql$`; por eso 2.2 espera a la 1.3, que añade `0004_member_retirements.sql`.
+E02 usa tres migraciones, todas de la historia 2.2 y en este orden, porque `activity` y `grants` referencian a `carogotchis`. El número es el previsto: si otra épica fusiona antes, la segunda renumera (AD-19). Una prueba existente (`apps/api/test/node/sql-and-migrations.test.ts`) exige números sin huecos y el patrón `^\d{4}_[a-z0-9_-]+\.sql$`; por eso 2.2 espera a la 1.3, que añade `0004_member_retirements.sql`. Esa misma prueba separa las sentencias de cada migración con una expresión que solo reconoce un disparador completo si la coincidencia empieza justo en `CREATE TRIGGER`: con un salto de línea o un comentario delante, corta el cuerpo del disparador en su `;` interior y deja un `END` suelto, así que fallaría con `0007`. El paso 0 de la historia 2.2 ajusta ese separador en la pista de tests (saltar espacios y comentarios antes de cada sentencia) antes de añadir el archivo de disparadores.
 
 **`0005_carogotchis.sql`**
 
