@@ -1,5 +1,5 @@
 /** Every generated file, from the sources already read and judged. */
-import { composeRows, gridOfFrames, silhouetteOf } from './compose.ts';
+import { composeRows, gridOfFrames, RECIPES, silhouetteOf } from './compose.ts';
 import { spritesCss } from './css.ts';
 import { LAYERS, SCENES } from './layout.ts';
 import { emptyGrid, SIDE } from './legend.ts';
@@ -11,11 +11,13 @@ import type { ArtSources, Grid, Stage } from './types.ts';
 export const SPRITES = 'public/sprites';
 export const MANIFEST = 'src/scene/manifest.ts';
 
+const PET_CELLS = Object.values(RECIPES).map((row) => row.length);
+
 /** How many cells of each row of a sheet are used. */
 const CELLS: Readonly<Record<Stage, readonly number[]>> = {
   egg: [4, 4],
-  baby: [2, 4, 2, 4, 2, 2],
-  adult: [2, 4, 2, 4, 2, 2],
+  baby: PET_CELLS,
+  adult: PET_CELLS,
 };
 
 export function generate(sources: ArtSources): ReadonlyMap<string, string | Uint8Array> {

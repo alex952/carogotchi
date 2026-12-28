@@ -1,10 +1,10 @@
 /** The contact sheet, on which a person approves the art (E03-REQ-72 and 75). Never deployed. */
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { composeRows, overlay, silhouetteOf } from './compose.ts';
-import { buildArt, difference, loadSources } from './files.ts';
+import { soundSources, writeIfChanged } from './files.ts';
 import { LAYERS, SCENES } from './layout.ts';
 import { emptyGrid, SIDE } from './legend.ts';
+import { STAGES } from './parse.ts';
 import { encodePng } from './png.ts';
 import type { ArtSources, Grid } from './types.ts';
 
@@ -23,9 +23,11 @@ const BLANK = emptyGrid(SIDE, SIDE);
 
 /** Three lines: the egg with the three silhouettes, the baby and the adult. */
 function speciesLines(sources: ArtSources, id: string): Grid[][] {
-  const [egg, baby, adult] = (['egg', 'baby', 'adult'] as const).map((stage) =>
-    composeRows(sources, id, stage).flat(),
-  ) as [Grid[], Grid[], Grid[]];
+  const [egg, baby, adult] = STAGES.map((stage) => composeRows(sources, id, stage).flat()) as [
+    Grid[],
+    Grid[],
+    Grid[],
+  ];
   const silhouettes = [egg, baby, adult].map(([first]) => silhouetteOf(first as Grid));
   return [[...egg, ...silhouettes], baby, adult];
 }
@@ -72,13 +74,7 @@ const enlarge = (grid: Grid): Grid =>
  * it wrote from the root of that repository, or nothing if the pixels were already those.
  */
 export function writeContactSheet(webDir: string, icons: readonly Grid[]): readonly string[] {
-  const artDir = path.join(webDir, 'art');
-  // Only to judge the sources as `art:build` does: it throws if a rule is broken.
-  buildArt(artDir);
-  const png = encodePng(enlarge(contactSheet(loadSources(artDir), icons)));
-  const file = path.join(webDir, '../..', CONTACT_SHEET);
-  if (existsSync(file) && !difference(file, png)) return [];
-  mkdirSync(path.dirname(file), { recursive: true });
-  writeFileSync(file, png);
-  return [CONTACT_SHEET];
+  const sources = soundSources(path.join(webDir, 'art'));
+  const png = encodePng(enlarge(contactSheet(sources, icons)));
+  return writeIfChanged(path.join(webDir, '../..', CONTACT_SHEET), png) ? [CONTACT_SHEET] : [];
 }
