@@ -96,7 +96,7 @@ CREATE TABLE item_stacks (
 
 ### `GET /api/items`
 
-In `apps/api/src/http/item-routes.ts`, with the policy `'items.listMine': withSession`. 200 `{ serverNow, items: [{ itemId, quantity }] }`: the stacks of the Member of the session with `quantity` over 0, of items that exist and are not retired, in the order of the content. `unauthenticated` without a session, `forbidden` with a temporary PIN. It writes nothing but the renewal of the session, and not that with `X-Refresh: auto`. It takes no `id`: nobody reads the backpack of another.
+In `apps/api/src/http/item-routes.ts`, with the policy `'items.listMine': withSession`. 200 `{ serverNow, memberId, items: [{ itemId, quantity }] }`: the id of the Member of the session, as `GET /api/carogotchis` has it (D-E04-26, «Decidido por el orquestador; pendiente de revisión del responsable de producto»), so that the web can drop a list that belongs to another profile, and the stacks of that Member with `quantity` over 0, of items that exist and are not retired, in the order of the content. `unauthenticated` without a session, `forbidden` with a temporary PIN. It writes nothing but the renewal of the session, and not that with `X-Refresh: auto`. It takes no `id`: nobody reads the backpack of another.
 
 ### What is granted
 

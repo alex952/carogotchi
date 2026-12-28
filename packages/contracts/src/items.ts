@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { idSchema } from './clan';
 
 /** Of the content of the game. Which ones exist is not part of the contract (AD-10). */
 export const itemIdSchema = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/);
@@ -10,6 +11,8 @@ export type ItemStack = z.infer<typeof itemStackSchema>;
 /** `GET /api/items` */
 export const itemsResponseSchema = z.object({
   serverNow: z.int(),
+  /** Whose list it is: an empty one says nothing else about it. */
+  memberId: idSchema,
   /** In the order of the content, without those of which none is left. */
   items: z.array(itemStackSchema).max(50),
 });
