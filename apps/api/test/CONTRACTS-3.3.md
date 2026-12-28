@@ -144,13 +144,13 @@ In `apps/api/test/node/art/`, importing only `../../../../web/scripts/art/index.
 
 The test track completes the last column.
 
-| E03-REQ  | What is checked                                                                                     | Where      |
-| -------- | --------------------------------------------------------------------------------------------------- | ---------- |
-| 59       | The 30 PNG with their sizes, the manifest and the content that still knows only Musguín; the weight | `species`  |
-| 60       | Silhouette, letters and single drawing of each egg                                                  | `species`  |
-| 61       | Boxes, holes and anchors; that the frames carry the shared glyphs                                   | `species`  |
-| 62 to 66 | The tables of «Each one»                                                                            | `species`  |
-| 67       | 15 and 16, 29 and 30; the place; the order; three Species; the eggs; Nubelo over Rocalín            | `distinct` |
+| E03-REQ  | What is checked                                                                                     | Where                                                                                                 |
+| -------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 59       | The 30 PNG with their sizes, the manifest and the content that still knows only Musguín; the weight | `species`: «the sheets»; `checkArt` on a copy of the real folder is there too                         |
+| 60       | Silhouette, letters and single drawing of each egg                                                  | `species`: «inside, the egg…», the silhouette, «the drawing of … is central»; `shapes` measures first |
+| 61       | Boxes, holes and anchors; that the frames carry the shared glyphs                                   | `species`: for each of the five, the rules, holes, boxes, one piece and every frame                   |
+| 62 to 66 | The tables of «Each one»                                                                            | `species`: palette, «the eggs», «what tells the baby and the adult»; `shapes.ts`                      |
+| 67       | 15 and 16, 29 and 30; the place; the order; three Species; the eggs; Nubelo over Rocalín            | `distinct`; `build` and `rules` give their second Species bodies of its own                           |
 
 ## Not testable here
 
