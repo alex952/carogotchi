@@ -180,6 +180,10 @@ La historia no añade pantallas ni rutas, así que no tiene paso en un móvil. E
 
 Vale para las cinco historias. Los pasos de cada una están en sus secciones, debajo.
 
+Comprobación automática en `preview` del 2026-12-28, con un navegador en Chromium y en WebKit y solo con datos inventados, del bloque de las historias 2.2 a 2.6 (pull request #5). Todo pasó, sin defectos: la entrada; adoptar, dar calor, poner nombre y ver nacer; «Comer», «Baño» y «Jugar», con los motivos que se muestran cuando no se puede; cambiar el nombre como dueño, como Administrador de Familia con su PIN y como Administrador del Clan; «Sus Carogotchis»; retirar y reactivar a un Miembro, que recupera el mismo huevo; «Cómo va el clan» sin semanas cerradas y sus rechazos; las cabeceras de seguridad y las cookies; y las pantallas a 320 px.
+
+No se puede comprobar allí, porque el tiempo no se puede mover: «Dormir», «Arriba» y «Curar»; los estados triste, enfermo y dormido; el paso a adulto; y las métricas con semanas cerradas. El token de operador se borró. Esta comprobación no sustituye a los pasos en móviles reales ni con lector de pantalla de las tablas de abajo.
+
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
 | 1. Revisión de seguridad. Confirmar que se acepta: (a) el suceso `carogotchi_renamed` anota el dueño y el pase del dispositivo, pero no quién actuó ni qué Carogotchi; (b) el dueño puede deshacer al momento el cambio de nombre de un administrador; (c) un Administrador de Familia puede renombrar el Carogotchi de otro administrador de su Familia, el Administrador del Clan incluido | `apps/api/test/CONTRACTS-2.4.md` | Cerrar la revisión de seguridad | pendiente |
