@@ -302,6 +302,15 @@ export const answeredAt = (page: Page, ending: string) =>
     ending,
   );
 
+/** When the page asked for that sheet for the first time, in ms of the page. */
+export const askedAt = (page: Page, png: string) =>
+  page.evaluate(
+    (name) =>
+      performance.getEntriesByType('resource').find((entry) => entry.name.includes(`/${name}?`))
+        ?.startTime ?? Number.NaN,
+    png,
+  );
+
 export const answerOf = (page: Page, ending: string) =>
   page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(ending));
 
@@ -333,9 +342,10 @@ export async function holdOne(page: Page, path: string, { server = false } = {})
 
 /**
  * Comes back to the app and keeps the answers of the server to that refresh until `release`. What
- * is played is short: the news is ready before it starts, and comes in the middle for sure.
+ * is played is short: the news is ready before it starts, and comes in the middle for sure. Without
+ * `me` only the list of Carogotchis can tell that the session is not what it was.
  */
-export async function holdNews(page: Page) {
+export async function holdNews(page: Page, { me = true } = {}) {
   let release = () => {};
   const released = new Promise<void>((resolve) => {
     release = resolve;
@@ -346,6 +356,7 @@ export async function holdNews(page: Page) {
   for (const path of paths) {
     await page.route(path, async (route) => {
       // The one in flight when the connection goes and comes has nobody waiting.
+      if (path !== paths[0] && !me) return route.abort();
       const response = await route.fetch().catch(() => null);
       if (path === paths[0]) ready += 1;
       await released;
@@ -358,7 +369,9 @@ export async function holdNews(page: Page) {
   return {
     release: () => {
       release();
-      return Promise.all(paths.map((path) => page.unroute(path)));
+      return Promise.all(
+        paths.filter((path) => me || path === paths[0]).map((p) => page.unroute(p)),
+      );
     },
   };
 }

@@ -2,7 +2,7 @@
  * Story 3.2: how it is, seen without reading. Screens in `apps/api/test/CONTRACTS-3.2.md`; texts in
  * `support/labels.ts`.
  */
-import { expect, type Page, test } from '@playwright/test';
+import { type Browser, expect, type Page, test } from '@playwright/test';
 import {
   CARE,
   commands,
@@ -73,6 +73,7 @@ import {
 import {
   answeredAt,
   answerOf,
+  askedAt,
   asSeen,
   expectRoom,
   expectSound,
@@ -859,16 +860,58 @@ test.describe('only after the right answer', () => {
     expect(watched.errors).toEqual([]);
   });
 
+  /** The cookies of the other profile, as when it enters in another tab of this browser. */
+  async function cookiesOfTheOther(browser: Browser, baseURL: string) {
+    const elsewhere = await browser.newContext({ baseURL });
+    await useOwnAddress(elsewhere, baseURL);
+    await enter(await elsewhere.newPage(), TUTOR);
+    const cookies = await elsewhere.cookies();
+    await elsewhere.close();
+    return cookies;
+  }
+
+  for (const [who, isOver] of [
+    ['that is over', true],
+    ['of another profile', false],
+  ] as const) {
+    test(`E03-REQ-45, INV-10: a session ${who}, told only by the list, takes Casa away at once`, async ({
+      page,
+      browser,
+      baseURL,
+    }) => {
+      const cookies = isOver ? [] : await cookiesOfTheOther(browser, baseURL as string);
+      await atHome(page, HUNGRY);
+      const held = await holdOne(page, CARE, { server: true });
+      const seen = await watchScene(page);
+      await careKey(page, 'feed').click();
+      await held.reached;
+
+      if (isOver) await page.context().clearCookies();
+      else await page.context().addCookies(cookies);
+      const news = await holdNews(page, { me: false });
+      held.release();
+      await expect(layer(page, 'crumbs')).toBeVisible();
+      news.release();
+
+      await expect(screen(page)).toHaveCount(0);
+      await page.waitForTimeout(2000);
+      await expect(screen(page)).toHaveCount(0);
+      const segments = await seen();
+      expect(segments.map((segment) => segment.stage && shape(segment))).toEqual([
+        ...FED.slice(0, 2),
+        undefined,
+        ...segments.slice(3).map(() => undefined),
+      ]);
+      expect(lasted(segments, 1), 'control: before the end').toBeLessThan(1600);
+    });
+  }
+
   test('E03-REQ-45, INV-10: a session of another profile in the middle takes Casa away, and nothing goes on', async ({
     page,
     browser,
     baseURL,
   }) => {
-    const elsewhere = await browser.newContext({ baseURL: baseURL as string });
-    await useOwnAddress(elsewhere, baseURL as string);
-    await enter(await elsewhere.newPage(), TUTOR);
-    const cookies = await elsewhere.cookies();
-    await elsewhere.close();
+    const cookies = await cookiesOfTheOther(browser, baseURL as string);
     await atHome(page, HUNGRY);
     const held = await holdOne(page, CARE, { server: true });
     const seen = await watchScene(page);
@@ -1495,6 +1538,8 @@ test.describe('what is asked for', () => {
 
     await expect(home(page)).toBeVisible();
     await expect.poll(() => times(sent, `${ID}-baby.png`)).toBe(1);
+    const asked = await askedAt(page, `${ID}-baby.png`);
+    expectTook(asked - (await answeredAt(page, '/hatch')), 0, 'the wait after the answer');
     expect(sent.filter((name) => /silhouette|unknown|adult/.test(name))).toEqual([]);
   });
 
@@ -1510,6 +1555,8 @@ test.describe('what is asked for', () => {
     await expect(grownHeading(page)).toBeVisible();
 
     await expect.poll(() => times(sent, `${ID}-adult.png`)).toBe(1);
+    const asked = await askedAt(page, `${ID}-adult.png`);
+    expectTook(asked - (await answeredAt(page, '/evolve')), 0, 'the wait after the answer');
     expect(times(sent, `${ID}-baby.png`)).toBe(1);
     expect(sent.filter((name) => /silhouette|unknown/.test(name))).toEqual([]);
   });
