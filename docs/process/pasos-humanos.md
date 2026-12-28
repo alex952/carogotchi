@@ -246,3 +246,15 @@ La historia no añade migraciones. Ninguna semana cierra hasta el lunes siguient
 | 2. Tras cerrar la primera semana, abrir «Cómo va el clan» en un móvil y comprobar que las dos cifras son creíbles | Yo → «Administrar el clan» → «Cómo va el clan» | E02-REQ-132 en real | pendiente |
 | 3. Leer la CPU de `GET /api/admin/metrics` con una semana cerrada: 10 ms como máximo. Si no cabe, la contramétrica de enfermedad pasa a otra ruta | Panel de Cloudflare, métricas del Worker | E02-REQ-131 en real | pendiente |
 | 4. Revisar las decisiones D-E02-30 (Familias de un solo Miembro), D-E02-31 (quién cuenta), D-E02-32 (qué es mucho tiempo enfermo) y D-E02-33 (qué no enseña la pantalla). Decidido por el orquestador; pendiente de revisión del responsable de producto | `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/epic-cuidar-un-carogotchi.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |
+
+## Épica E03 – Escena pixel art
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/epic-escena-pixel-art.md`. Las cuatro historias van en una sola pull request. Los pasos 2 a 5 se hacen cuando esté desplegada en `preview`; el push vacía su D1, así que antes hay que arrancar de nuevo el Clan (pasos 1 a 3 de la historia 1.5) y borrar después el secreto de operador.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Revisar las decisiones D-E03-01 a D-E03-17 y R-E03-01. Las nuevas son: el huevo de la carga (D-E03-11), la señal de un cuidado (D-E03-12), tocar durante una acción (D-E03-13), el final de la evolución (D-E03-14), qué enseña la hoja de contacto (D-E03-15), cuándo sale «¡Ya está bien!» (D-E03-16) y el dibujo en las listas (D-E03-17). Decidido por el orquestador; pendiente de revisión del responsable de producto. | `epic-escena-pixel-art.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |
+| 2. Historia 3.1: comprobar que `/sprites/sprites.css` lleva `Cache-Control: no-cache` y una hoja PNG, `public, max-age=86400` | `curl -I "$PREVIEW_ORIGIN/sprites/sprites.css"` y `curl -I "$PREVIEW_ORIGIN/sprites/musguin-baby.png"` | E03-REQ-31 en real | pendiente |
+| 3. Historia 3.2: con un niño de unos 6 años y las etiquetas tapadas, ver si distingue bien, triste, enfermo y dormido y encuentra la tecla de comer | `EXPERIENCE.md`, «Comprobación de lectura cero (E03)» | E03-REQ-58; mientras no se haga, la historia queda `built` | pendiente |
+| 4. Historia 3.2: ver la escena en dos móviles reales, uno con Safari: píxeles nítidos y animación fluida | La URL de `preview` | La verificación real de la escena | pendiente |
+| 5. Historia 3.4: aprobar el aspecto y la originalidad de las 8 Especies, las capas y los fondos, y los cinco iconos de pestaña. **Antes de abrir el juego:** lo publicado en un repositorio público no se puede retirar del todo | `docs/art/hoja-de-contacto.png`, cuando exista, y `DESIGN.md`, «Iconos de pestaña» | E03-REQ-75 y R-E03-01 | pendiente |
