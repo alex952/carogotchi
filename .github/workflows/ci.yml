@@ -33,6 +33,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # The committed art is what the sources say, and they keep the rules of drawing.
+      - run: pnpm art:check
 
   # Browser tests against the built output, in shards. Each shard is a runner of its own with its
   # own empty local D1. A pull request runs the tests tagged `@ci`; a run by hand with `full` runs
