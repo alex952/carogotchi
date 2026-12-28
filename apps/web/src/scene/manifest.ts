@@ -51,53 +51,200 @@ export interface Manifest {
   readonly scenes: { readonly src: string; readonly columns: Record<SceneName, number> };
 }
 
-const PET_ANIMATIONS: Partial<Record<Animation, AnimationSpec>> = {
-  idle: { row: 0, frames: 2, msPerFrame: 500, iterations: 'infinite' },
-  eat: { row: 1, frames: 4, msPerFrame: 200, iterations: 2 },
-  sleep: { row: 2, frames: 2, msPerFrame: 800, iterations: 'infinite' },
-  happy: { row: 3, frames: 4, msPerFrame: 150, iterations: 2 },
-  sad: { row: 4, frames: 2, msPerFrame: 700, iterations: 'infinite' },
-  ill: { row: 5, frames: 2, msPerFrame: 600, iterations: 'infinite' },
-};
-
 export const manifest: Manifest = {
   stages: {
     egg: {
       width: 128,
       height: 64,
       animations: {
-        wobble: { row: 0, frames: 4, msPerFrame: 200, iterations: 'infinite', pauseMs: 1000 },
-        hatch: { row: 1, frames: 4, msPerFrame: 300, iterations: 1 },
+        wobble: {
+          row: 0,
+          frames: 4,
+          msPerFrame: 200,
+          iterations: 'infinite',
+          pauseMs: 1000,
+        },
+        hatch: {
+          row: 1,
+          frames: 4,
+          msPerFrame: 300,
+          iterations: 1,
+        },
       },
     },
-    baby: { width: 128, height: 192, animations: PET_ANIMATIONS },
-    adult: { width: 128, height: 192, animations: PET_ANIMATIONS },
+    baby: {
+      width: 128,
+      height: 192,
+      animations: {
+        idle: {
+          row: 0,
+          frames: 2,
+          msPerFrame: 500,
+          iterations: 'infinite',
+        },
+        eat: {
+          row: 1,
+          frames: 4,
+          msPerFrame: 200,
+          iterations: 2,
+        },
+        sleep: {
+          row: 2,
+          frames: 2,
+          msPerFrame: 800,
+          iterations: 'infinite',
+        },
+        happy: {
+          row: 3,
+          frames: 4,
+          msPerFrame: 150,
+          iterations: 2,
+        },
+        sad: {
+          row: 4,
+          frames: 2,
+          msPerFrame: 700,
+          iterations: 'infinite',
+        },
+        ill: {
+          row: 5,
+          frames: 2,
+          msPerFrame: 600,
+          iterations: 'infinite',
+        },
+      },
+    },
+    adult: {
+      width: 128,
+      height: 192,
+      animations: {
+        idle: {
+          row: 0,
+          frames: 2,
+          msPerFrame: 500,
+          iterations: 'infinite',
+        },
+        eat: {
+          row: 1,
+          frames: 4,
+          msPerFrame: 200,
+          iterations: 2,
+        },
+        sleep: {
+          row: 2,
+          frames: 2,
+          msPerFrame: 800,
+          iterations: 'infinite',
+        },
+        happy: {
+          row: 3,
+          frames: 4,
+          msPerFrame: 150,
+          iterations: 2,
+        },
+        sad: {
+          row: 4,
+          frames: 2,
+          msPerFrame: 700,
+          iterations: 'infinite',
+        },
+        ill: {
+          row: 5,
+          frames: 2,
+          msPerFrame: 600,
+          iterations: 'infinite',
+        },
+      },
+    },
   },
-  species: {},
+  species: {
+    musguin: {
+      egg: {
+        src: '/sprites/musguin-egg.png?v=b6ad0b0b',
+        silhouette: '/sprites/musguin-egg-silhouette.png?v=b195c4e5',
+      },
+      baby: {
+        src: '/sprites/musguin-baby.png?v=fd075919',
+        silhouette: '/sprites/musguin-baby-silhouette.png?v=a6cb26a4',
+      },
+      adult: {
+        src: '/sprites/musguin-adult.png?v=e58278d5',
+        silhouette: '/sprites/musguin-adult-silhouette.png?v=3457340e',
+      },
+    },
+  },
   nestSpecies: 'musguin',
   unknown: {
-    egg: '/sprites/unknown-egg.png?v=00000000',
-    baby: '/sprites/unknown-baby.png?v=00000000',
-    adult: '/sprites/unknown-adult.png?v=00000000',
+    egg: '/sprites/unknown-egg.png?v=0ce4bdc9',
+    baby: '/sprites/unknown-baby.png?v=7078a2b8',
+    adult: '/sprites/unknown-adult.png?v=944e5b29',
   },
   layers: {
-    src: '/sprites/layers.png?v=00000000',
+    src: '/sprites/layers.png?v=4e833438',
     rows: {
-      rain: { row: 0, frames: 2, msPerFrame: 400 },
-      blanket: { row: 1, frames: 1, msPerFrame: 200 },
-      thermometer: { row: 2, frames: 1, msPerFrame: 200 },
-      zzz: { row: 3, frames: 2, msPerFrame: 600 },
-      bubbles: { row: 4, frames: 2, msPerFrame: 300 },
-      bandage: { row: 5, frames: 1, msPerFrame: 200 },
-      crumbs: { row: 6, frames: 2, msPerFrame: 200 },
-      sparkle: { row: 7, frames: 4, msPerFrame: 200 },
-      crack: { row: 8, frames: 3, msPerFrame: 300 },
-      nest: { row: 9, frames: 1, msPerFrame: 200 },
-      gift: { row: 10, frames: 1, msPerFrame: 200 },
+      rain: {
+        row: 0,
+        frames: 2,
+        msPerFrame: 400,
+      },
+      blanket: {
+        row: 1,
+        frames: 1,
+        msPerFrame: 200,
+      },
+      thermometer: {
+        row: 2,
+        frames: 1,
+        msPerFrame: 200,
+      },
+      zzz: {
+        row: 3,
+        frames: 2,
+        msPerFrame: 600,
+      },
+      bubbles: {
+        row: 4,
+        frames: 2,
+        msPerFrame: 300,
+      },
+      bandage: {
+        row: 5,
+        frames: 1,
+        msPerFrame: 200,
+      },
+      crumbs: {
+        row: 6,
+        frames: 2,
+        msPerFrame: 200,
+      },
+      sparkle: {
+        row: 7,
+        frames: 4,
+        msPerFrame: 200,
+      },
+      crack: {
+        row: 8,
+        frames: 3,
+        msPerFrame: 300,
+      },
+      nest: {
+        row: 9,
+        frames: 1,
+        msPerFrame: 200,
+      },
+      gift: {
+        row: 10,
+        frames: 1,
+        msPerFrame: 200,
+      },
     },
   },
   scenes: {
-    src: '/sprites/scenes.png?v=00000000',
-    columns: { 'sky-day': 0, 'sky-rain': 1, 'sky-night': 2 },
+    src: '/sprites/scenes.png?v=d364cd56',
+    columns: {
+      'sky-day': 0,
+      'sky-rain': 1,
+      'sky-night': 2,
+    },
   },
 };
