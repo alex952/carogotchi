@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Caromagotchi – API de E02
-  version: 1.0.0
+  version: 1.1.0
   description: 'Contrato legible por máquina de arch-epic-cuidar-un-carogotchi.md; las reglas que un esquema no expresa
     están allí. Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es otro, forbidden. Toda respuesta de /api lleva
     Cache-Control: no-store. Una sesión con PIN temporal recibe forbidden en todas estas rutas. x-action es el nombre en
@@ -11,7 +11,7 @@ info:
     (AD-44), también Error, como ya hace su esquema Zod. Los ejemplos de petición son válidos: el recorrido de todas las
     rutas los usa.'
 x-status: final
-x-updated: '2026-12-27'
+x-updated: '2026-12-28'
 servers:
 - url: /
 paths:
@@ -579,7 +579,8 @@ paths:
       operationId: carogotchi_rename
       summary: Cambiar el nombre de un Carogotchi
       description: Un Huevo responde state_changed egg. Renombrar uno ajeno exige cargo, alcance y PIN reciente, y anota
-        el suceso de seguridad carogotchi_renamed.
+        el suceso de seguridad carogotchi_renamed. memberId es el perfil que muestra la pantalla (quien actúa); si la
+        sesión es de otro, forbidden sin guardar nada. Decidido por el orquestador; pendiente de revisión del responsable de producto.
       x-action: carogotchi.rename
       x-story: '2.4'
       x-caller: dueño o administrador
@@ -600,11 +601,16 @@ paths:
               type: object
               additionalProperties: false
               required:
+              - memberId
               - name
               properties:
+                memberId:
+                  $ref: '#/components/schemas/Id'
+                  description: El perfil que muestra la pantalla, sea o no el dueño. Si no es el de la sesión, forbidden y no se guarda nada.
                 name:
                   $ref: '#/components/schemas/DisplayName'
             example:
+              memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
               name: Brote
       responses:
         '200':
@@ -772,7 +778,9 @@ paths:
       operationId: metrics_read
       summary: OKR-1 y OKR-2 de una semana cerrada
       description: 'Sin week, la última semana cerrada; si no hay ninguna, week y latestClosedWeek nulos. Una week no cerrada, menor que 1 o
-        mal formada: validation_failed con details.fields ["week"]. No escribe.'
+        mal formada: validation_failed con details.fields ["week"]. Cualquier otro parámetro, validation_failed con su nombre. La forma
+        de la consulta se comprueba antes que la sesión; que la semana esté cerrada, después. Una consulta que alcanza 20 000 filas responde
+        internal. No escribe.'
       x-action: metrics.read
       x-story: '2.6'
       x-caller: Administrador del Clan

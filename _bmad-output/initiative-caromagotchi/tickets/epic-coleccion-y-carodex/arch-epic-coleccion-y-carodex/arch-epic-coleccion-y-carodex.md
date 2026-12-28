@@ -559,6 +559,13 @@ Rango de esta épica: AD-70 a AD-79. Usados: AD-70 a AD-78.
 - **Rule:** El número de consultas de una petición no depende del tiempo ni del número de Carogotchis, salvo retirada y reactivación, que escriben una sentencia por Carogotchi afectado dentro de un solo lote. `advance` de quien descansa no hace trabajo. El percentil 95 de CPU de `care` no pasa de 5 ms (AD-49). `listMine` corta en 200.
 - **Why:** AD-1. Cifras estimadas sin medir (D1 cuenta filas de tabla y de índice).
 
+**Notas de E02 al construirse (2026-12-28).** Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- Todo comando de juego nuevo (`rest`, `come-home`, `claim` y los demás) debe exigir `memberActive` del dueño: `versionIs` del Carogotchi solo no basta, porque una retirada en el tercer intento no escribe los Carogotchis (D-E02-27). Esto corrige la idea de que la retirada siempre escribe el Carogotchi que avanza.
+- El lote de retirada y reactivación crece con N Carogotchis: como mucho 7 + 4N y 9 + 4N sentencias. Se estima un límite seguro de 200 Carogotchis por Miembro, sin medir en un D1 desplegado. Un lote demasiado grande haría imposible retirar a un Miembro.
+- Una Especie que el contenido no conozca hace que Casa, «Sus Carogotchis» y las métricas respondan `internal`.
+- AD-49 estima ahora unas 21 filas por cuidado y no 20 (cinco índices en `activity`): las cifras de esta tabla suben en la misma fila.
+
 | Comando | Filas escritas estimadas |
 |---|---|
 | Cuidado sin día nuevo | 20 (AD-49) |
