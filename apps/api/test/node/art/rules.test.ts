@@ -23,6 +23,7 @@ import {
   blank,
   boundingBox,
   box,
+  CRACK,
   differences,
   FACES,
   facesText,
@@ -165,6 +166,7 @@ describe('rule 1: the grammar of every file', () => {
     ['a key that is unknown', 'mouth = 13,22\n', 'mouth = 13,22\ntail = 1,1\n', 'baby'],
     ['a key that is repeated', 'eyes = 10,18\n', 'eyes = 10,18\neyes = 10,18\n', 'baby'],
     ['a key that is not valid', 'eyes = 10,18', 'eyes = ten,18', 'baby'],
+    ['a hole that does not fit in the map', 'eyes = 10,18', 'eyes = 21,18', 'baby'],
   ])('E03-REQ-03, E03-REQ-14: %s', (_, from, to, section) => {
     const files = edited(SPECIES_FILE, from, to);
 
@@ -236,6 +238,34 @@ describe('rule 1: the grammar of every file', () => {
     expect(error.message.split('\n')).toEqual(found.map(problemLine));
   });
 
+  it.each(['rainn', 'sky-dusk'])(
+    'E03-REQ-14: a layer that no sheet has a place for, `%s`, is an orphan',
+    (name) => {
+      const files = { ...artFiles(), [`layers/${name}.art.txt`]: layerText(200, [SKY_DAY]) };
+
+      expect(only(grammar(files))).toEqual([place(`layers/${name}.art.txt`, 'header', 0, 0, 1)]);
+      expect(checkArt(webDir(files))).toEqual([
+        expect.stringContaining(`apps/web/art/layers/${name}.art.txt [header]`),
+      ]);
+    },
+  );
+
+  it.each(['species/musguin.art.txt', 'faces.art.txt', 'layers/crack.art.txt', 'unknown.art.txt'])(
+    'E03-REQ-14: with an error of rule 1 in %s, the other files are still judged',
+    (name) => {
+      const bad = { ...MUSGUIN, baby: { body: paint(BABY_MAP, [23, 8, 'L']) } };
+      const files = artFiles({ musguin: MUSGUIN, nubelo: bad });
+      files[name] = `${files[name]}[teen]\n`;
+
+      const lines = checkArt(webDir(files));
+
+      expect(lines).toEqual([
+        expect.stringContaining(`apps/web/art/${name} [teen] row 0, column 0: R1 `),
+        expect.stringContaining('species/nubelo.art.txt [baby] row 23, column 8: R3 '),
+      ]);
+    },
+  );
+
   it('E03-REQ-14: a file with an error of rule 1 is not judged by the others', () => {
     let files = rows(SPECIES_FILE, 'baby', (map) => paint(map, [23, 8, 'L']));
     files = rows(SPECIES_FILE, 'egg', (map) => paint(map, [0, 0, 'x']), files);
@@ -272,6 +302,17 @@ describe('rule 3: the outline', () => {
     const files = species({ baby: { body: paint(BABY_MAP, [23, 8, 'L'], [24, 8, 'L']) } });
 
     expect(of(files, 3, 'baby')).toEqual([musguin('baby', 23, 8, 3), musguin('baby', 24, 8, 3)]);
+  });
+
+  it.each([
+    ['above', 13, 16],
+    ['below', 28, 16],
+    ['on the left', 20, 9],
+    ['on the right', 20, 22],
+  ])('E03-REQ-16: with only the pixel %s transparent', (_, row, column) => {
+    const body = paint(box(14, 16), [row, column, 'L']);
+
+    expect(of(species({ baby: { body } }), 3)).toEqual([musguin('baby', row, column, 3)]);
   });
 
   it('E03-REQ-16: in the egg too', () => {
@@ -322,6 +363,52 @@ describe('rule 5: air around the body', () => {
   });
 });
 
+describe('what the frames and the reserve add to the rules of pixels (PINNED)', () => {
+  it('E03-REQ-16: an outline that the base map breaks is not said again for each frame', () => {
+    const files = species({ egg: paint(EGG_MAP, [9, 14, 'C']) });
+
+    expect(of(files, 3)).toEqual([musguin('egg', 9, 14, 3)]);
+  });
+
+  it('E03-REQ-16: a crack that breaks the outline of the egg is seen in its frame', () => {
+    const crack = CRACK.with(1, paint(CRACK[1] as string[], [9, 14, 'C']));
+    const files = { ...artFiles(), 'layers/crack.art.txt': layerText(300, crack) };
+
+    expect(judged(files)).toEqual([musguin('egg hatch#1', 9, 14, 3)]);
+  });
+
+  it('E03-REQ-18: columns 0, 1, 30 and 31 of a base map are not said again for each frame', () => {
+    for (const column of [0, 1, 30, 31]) {
+      const files = species({ adult: { body: paint(ADULT_MAP, [20, column, 'K']) } });
+
+      expect(of(files, 5)).toEqual([musguin('adult', 20, column, 5)]);
+    }
+  });
+
+  it('E03-REQ-18: a pixel in a column and in a row without air is one problem', () => {
+    const files = species({ egg: paint(EGG_MAP, [3, 2, 'K']) });
+
+    expect(of(files, 5)).toEqual([musguin('egg', 3, 2, 5)]);
+  });
+
+  it('E03-REQ-17, E03-REQ-18: `unknown` keeps rules 4 and 5, and no other', () => {
+    const files = rows('unknown.art.txt', 'baby', (map) =>
+      paint([...map.slice(1), ...blank(32, 1)], [15, 2, 'T']),
+    );
+
+    expect(judged(files)).toEqual([
+      place('unknown.art.txt', 'baby', 12, 2, 4),
+      place('unknown.art.txt', 'baby', 15, 2, 5),
+    ]);
+  });
+
+  it('E03-REQ-13: with a broken rule the generated files are not compared', () => {
+    const lines = checkArt(webDir(species({ egg: paint(EGG_MAP, [9, 14, 'C']) })));
+
+    expect(lines).toEqual([expect.stringContaining('[egg] row 9, column 14: R3 ')]);
+  });
+});
+
 describe('rule 6: the holes of the face', () => {
   const baby = (changes: Partial<SpeciesFixture['baby']>): ArtFiles => {
     const fixture = boxes();
@@ -342,6 +429,14 @@ describe('rule 6: the holes of the face', () => {
     ['the eyes ending on row 25', { eyes: { x: 10, y: 22 }, mouth: { x: 13, y: 17 } }, 25, 10],
   ])('E03-REQ-19: %s', (_, changes, row, column) => {
     expect(of(baby(changes), 6, 'baby')).toEqual([musguin('baby', row, column, 6)]);
+  });
+
+  it('E03-REQ-19: over an outline of the colour of the hole, which only rule 3 forbids', () => {
+    const body = rectangle(box(14, 16), 18, 9, 4, 1, 'L');
+
+    expect(of(baby({ body, eyes: { x: 9, y: 18 } }), 6, 'baby')).toEqual([
+      musguin('baby', 18, 9, 6),
+    ]);
   });
 
   it.each([...'CPMYGLSHR'])('E03-REQ-76: holes all of %s pass', (letter) => {
@@ -430,6 +525,26 @@ describe('rule 9: the first frames tell the states apart', () => {
         return musguin(`${stage} sad#0`, top, left, 9);
       }),
     );
+  });
+});
+
+describe('rule 9: `ill` counts too', () => {
+  it('E03-REQ-21: a body so low that leaning changes fewer than 12 pixels', () => {
+    const empty = (glyphs: Readonly<Record<string, readonly string[]>>) =>
+      Object.fromEntries(
+        Object.entries(glyphs).map(([name, glyph]) => [
+          name,
+          glyph.map((line) => '.'.repeat(line.length)),
+        ]),
+      );
+    const faces = { eyes: empty(FACES.eyes), mouths: empty(FACES.mouths) } as typeof FACES;
+    const files = {
+      ...species({ baby: { body: box(14, 5, 'K') } }),
+      'faces.art.txt': facesText(faces),
+    };
+
+    // Rows 25 to 28, one pixel to the left.
+    expect(of(files, 9, 'baby ill#0')).toContainEqual(musguin('baby ill#0', 25, 8, 9));
   });
 });
 

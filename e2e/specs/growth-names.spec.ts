@@ -677,8 +677,8 @@ test.describe('«Sus Carogotchis»', () => {
       await expect(baby).toHaveCount(1);
       await expect(egg).toHaveCount(1);
       expect((await baby.boundingBox())?.y).toBeLessThan((await egg.boundingBox())?.y ?? 0);
-      await expect(baby.locator('svg, img').first()).toBeVisible();
-      await expect(egg.locator('svg, img').first()).toBeVisible();
+      await expect(baby.getByRole('img')).toBeVisible();
+      await expect(egg.getByRole('img')).toBeVisible();
       await expect(renameButtons(baby)).toHaveAccessibleDescription(PET);
       await expect(renameButtons(egg)).toHaveCount(0);
       await expect(renameButtons(card)).toHaveCount(1);
