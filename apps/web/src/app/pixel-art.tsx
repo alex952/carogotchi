@@ -25,6 +25,8 @@ const PALETTE: Record<string, string> = {
   Y: 'var(--sky)',
   R: 'var(--brick)',
   F: 'var(--forest)',
+  // Not of E02: the tab icons need it.
+  Z: 'var(--stone)',
 };
 
 interface PixelArtProps {
