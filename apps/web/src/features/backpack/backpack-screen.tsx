@@ -20,6 +20,8 @@ export interface BackpackScreenProps {
   readonly tabs: readonly Tab[];
   /** What was last known of this Member, to show it at once. */
   readonly known: ItemsResponse | undefined;
+  /** How many times something has been won: with another one, the list is read again. */
+  readonly wins: number;
   /** Whoever keeps it drops an answer with an earlier `serverNow` than the one it has. */
   readonly onKnown: (answer: ItemsResponse) => void;
   /** To «Yo». */
@@ -42,6 +44,7 @@ export function BackpackScreen({
   me,
   tabs,
   known,
+  wins,
   onKnown,
   onMe,
   onHome,
@@ -58,10 +61,9 @@ export function BackpackScreen({
   /** Throws what says nothing about the session. */
   const read = async (get: () => Promise<ItemsResponse>): Promise<void> => {
     try {
-      const answer: ItemsResponse & { readonly memberId?: string } = await get();
+      const answer = await get();
       if (!alive.current) return;
-      // D-E04-26: a server that does not say whose it is yet has only the session to go by.
-      if ((answer.memberId ?? me.id) !== me.id) return onSomebodyElse();
+      if (answer.memberId !== me.id) return onSomebodyElse();
       onKnown(answer);
     } catch (error) {
       if (!alive.current) return;
@@ -79,9 +81,16 @@ export function BackpackScreen({
     };
   }, []);
   // A read that fails here changes nothing.
-  useReturn(() => {
+  const refresh = () => {
     read(refreshMyItems).catch(() => {});
-  });
+  };
+  useReturn(refresh);
+  const seenWins = useRef(wins);
+  useEffect(() => {
+    if (wins === seenWins.current) return;
+    seenWins.current = wins;
+    refresh();
+  }, [wins]);
 
   // This page can be older than the server: an item that its content does not have is not shown.
   const stacks = known?.items.flatMap(({ itemId, quantity }) => {

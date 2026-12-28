@@ -208,6 +208,12 @@ export function Entry() {
 
   /** Who has won something that they have not seen in their backpack. In memory only. */
   const [winnerId, setWinnerId] = useState<string>();
+  /** Each win answered in this page, for a Mochila that is already open. */
+  const [wins, setWins] = useState(0);
+  const haveWon = (me: Me) => {
+    setWinnerId(me.id);
+    setWins((count) => count + 1);
+  };
   const isBackpack = step.name === 'backpack';
   useLayoutEffect(() => {
     // The next one to use this browser forgets it too, also for when the first one comes back.
@@ -224,7 +230,7 @@ export function Entry() {
   const arrive = (me: Me, message?: Message, granted?: Parameters<typeof winsOf>[0]) => {
     const wins = winsOf(granted);
     setArrival({ memberId: me.id, queue: win(say(NOTHING_TO_SAY, message), wins) });
-    if (wins.length) setWinnerId(me.id);
+    if (wins.length) haveWon(me);
   };
 
   /** Where the session of a Member ended, for when they write their PIN (E01-REQ-36). */
@@ -494,7 +500,7 @@ export function Entry() {
             arrive(step.me, undefined, answer.granted);
             push({ name: 'grown', me: step.me, pet: answer.carogotchi });
           }}
-          onWon={() => setWinnerId(step.me.id)}
+          onWon={() => haveWon(step.me)}
           onHold={hold}
           onCover={cover}
           onSomebodyElse={startAgain}
@@ -508,6 +514,7 @@ export function Entry() {
           me={step.me}
           tabs={tabsFor(step.me)}
           known={backpackHere}
+          wins={wins}
           onKnown={keepBackpack}
           onMe={() => toMe(step.me)}
           onHome={() => toHome(step.me)}
