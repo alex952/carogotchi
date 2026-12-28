@@ -950,8 +950,11 @@ button.pet-scene {
   gap: 8px;
 }
 
+/* At 320 px a fifth of the row is less than what a finger needs. */
 .keys > :only-child {
   grid-column: 3;
+  justify-self: center;
+  width: max(100%, 48px);
 }
 
 .button-action {
