@@ -1,0 +1,529 @@
+/**
+ * Story 3.4: «The contact sheet» of CONTRACTS-3.4.md. `expected` is a second, independent reading of
+ * «What it shows, and where», to compare the generator with, on invented sources and on those of the
+ * repository. The committed sheet is only checked to exist: that it is up to date is not asserted.
+ */
+import { spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import path from 'node:path';
+import { crc32, deflateSync } from 'node:zlib';
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+  ArtSourceError,
+  type ArtSources,
+  CONTACT_SHEET,
+  composeSheet,
+  contactSheet,
+  type Grid,
+  type LayerArt,
+  loadSources,
+  problemLine,
+  validate,
+  writeContactSheet,
+} from '../../../../web/scripts/art/index.ts';
+import { TAB_ICONS } from '../../../../web/src/app/tab-icon-maps.ts';
+import { exists, ROOT, read, walk } from '../../support/repo';
+import {
+  type ArtFiles,
+  artDir,
+  artFiles,
+  blank,
+  box,
+  CRACK,
+  cell,
+  decodePng,
+  layerText,
+  MUSGUIN,
+  paint,
+  RECIPES,
+  ROWS,
+  realWebCopy,
+  rectangle,
+  removeTempDirs,
+  SPECIES_FILE,
+  silhouette,
+  speciesText,
+  WEB,
+  webDir,
+} from './support';
+
+afterAll(removeTempDirs);
+
+/** Some of these encode or decode a sheet of nine million pixels, or run the command. */
+const SLOW = 60_000;
+
+const SHEET = 'docs/art/hoja-de-contacto.png';
+const SKIES = ['sky-day', 'sky-rain', 'sky-night'] as const;
+/** The layers in the order of `layers.png`, with how many frames the invented ones have. */
+const LAYERS = {
+  rain: 2,
+  blanket: 1,
+  thermometer: 1,
+  zzz: 2,
+  bubbles: 2,
+  bandage: 1,
+  crumbs: 2,
+  sparkle: 4,
+  crack: 3,
+  nest: 1,
+  gift: 1,
+} as const;
+
+/* ---------- «What it shows, and where» ---------- */
+
+/** The opaque pixels of `drawing`, over `under` from that corner. */
+function over(under: Grid, drawing: Grid, top = 0, left = 0): string[] {
+  const rows = [...under];
+  drawing.forEach((line, r) => {
+    const old = rows[top + r] as string;
+    const drawn = [...line].map((letter, c) => (letter === '.' ? old[left + c] : letter)).join('');
+    rows[top + r] = old.slice(0, left) + drawn + old.slice(left + line.length);
+  });
+  return rows;
+}
+
+function speciesLines(sources: ArtSources, id: string): Grid[][] {
+  const [egg, baby, adult] = (['egg', 'baby', 'adult'] as const).map((stage) =>
+    composeSheet(sources, id, stage),
+  ) as [string[], string[], string[]];
+  const grown = (sheet: Grid) =>
+    ROWS.flatMap((row, at) => RECIPES[row].map((_, column) => cell(sheet, at, column)));
+  return [
+    [
+      ...[0, 1].flatMap((row) => [0, 1, 2, 3].map((column) => cell(egg, row, column))),
+      ...[egg, baby, adult].map((sheet) => silhouette(cell(sheet, 0, 0))),
+    ],
+    grown(baby),
+    grown(adult),
+  ];
+}
+
+function skyLines(sources: ArtSources, name: string): Grid[][] {
+  const sky = sources.layers.get(name)?.frames[0];
+  if (!sky) return [];
+  const cells = [
+    sky,
+    ...Object.keys(LAYERS).flatMap((layer) =>
+      (sources.layers.get(layer)?.frames ?? []).map((frame) => over(sky, frame)),
+    ),
+  ];
+  return Array.from({ length: Math.ceil(cells.length / 16) }, (_, at) =>
+    cells.slice(at * 16, at * 16 + 16),
+  );
+}
+
+function expected(sources: ArtSources, icons: readonly Grid[]): string[] {
+  const lines = [
+    ...[...sources.species.keys()].sort().flatMap((id) => speciesLines(sources, id)),
+    ...SKIES.flatMap((name) => skyLines(sources, name)),
+    [
+      sources.unknown.egg,
+      sources.unknown.baby,
+      sources.unknown.adult,
+      ...icons.map((icon) => over(blank(), icon, 8, 8)),
+    ],
+  ];
+  let sheet: string[] = Array(2 + 34 * lines.length).fill('P'.repeat(546));
+  lines.forEach((cells, line) => {
+    cells.forEach((drawing, at) => {
+      sheet = over(sheet, drawing, 2 + 34 * line, 2 + 34 * at);
+    });
+  });
+  return sheet;
+}
+
+const enlarged = (grid: Grid): string[] =>
+  grid.flatMap((line) => {
+    const wide = [...line].map((letter) => letter.repeat(4)).join('');
+    return [wide, wide, wide, wide];
+  });
+
+/** Compares without printing millions of pixels: the size, and then the first pixel at fault. */
+function expectGrid(actual: Grid, wanted: Grid) {
+  expect([actual.length, actual[0]?.length]).toEqual([wanted.length, wanted[0]?.length]);
+  const row = wanted.findIndex((line, at) => line !== actual[at]);
+  const column = [...(wanted[row] ?? '')].findIndex((letter, at) => letter !== actual[row]?.[at]);
+  expect(row < 0 ? 'the same' : `differs at row ${row}, column ${column}`).toBe('the same');
+}
+
+/* ---------- Invented sources ---------- */
+
+/** Five icons that cannot be taken for one another: a frame of `.`, a mark and a number of pixels. */
+const ICONS: Grid[] = ['K', 'R', 'S', 'L', 'V'].map((letter, at) =>
+  rectangle(rectangle(blank(16, 16), 0, 0, 1, 1, letter), 3, 2, 2, at + 3, letter),
+);
+
+/** Three Species that pass every rule, the eleven layers and the three skies, all told apart. */
+function inventedFiles(): ArtFiles {
+  const marked = (column: number) => paint(MUSGUIN.egg, [15, column, 'H']);
+  return {
+    ...artFiles({
+      zarza: { egg: marked(12), baby: { body: box(18, 12) }, adult: { body: box(24, 18) } },
+      musguin: MUSGUIN,
+      abeto: { egg: marked(19), baby: { body: box(16, 14) }, adult: { body: box(20, 20) } },
+    }),
+    ...Object.fromEntries(
+      Object.entries(LAYERS).map(([name, count], row) => [
+        `layers/${name}.art.txt`,
+        layerText(
+          200,
+          // `crack` goes over the egg in `hatch`, so it has to stay inside its contour.
+          name === 'crack'
+            ? CRACK
+            : Array.from({ length: count }, (_, frame) =>
+                rectangle(blank(), row, frame * 3, 2, frame + 1, 'E'),
+              ),
+        ),
+      ]),
+    ),
+    'layers/sky-rain.art.txt': layerText(200, [rectangle(blank(), 0, 0, 32, 32, 'M')]),
+    'layers/sky-night.art.txt': layerText(200, [rectangle(blank(), 0, 0, 32, 32, 'N')]),
+  };
+}
+
+const invented = (): ArtSources => loadSources(artDir(inventedFiles()));
+
+/** The same sources without those layers or skies. */
+const without = (sources: ArtSources, ...names: string[]): ArtSources => ({
+  ...sources,
+  layers: new Map<string, LayerArt>([...sources.layers].filter(([name]) => !names.includes(name))),
+});
+
+/* ---------- Folders ---------- */
+
+const rootOf = (web: string) => path.resolve(web, '../..');
+const sheetOf = (web: string) => path.join(rootOf(web), SHEET);
+const written = (web: string) => statSync(sheetOf(web), { bigint: true }).mtimeNs;
+
+/** Every file under `dir`, with its bytes and its time of writing, but not those of `docs/`. */
+function snapshot(dir: string) {
+  return readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name))
+    .filter((file) => !path.relative(dir, file).startsWith(`docs${path.sep}`))
+    .sort()
+    .map((file) => ({
+      file,
+      bytes: readFileSync(file),
+      written: statSync(file, { bigint: true }).mtimeNs,
+    }));
+}
+
+/** The sheet of a folder compressed again: the same pixels in other bytes. */
+function recompress(web: string) {
+  const png = decodePng(readFileSync(sheetOf(web)));
+  const chunk = (type: string, body: Buffer) => {
+    const covered = Buffer.concat([Buffer.from(type, 'latin1'), body]);
+    const [length, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    length.writeUInt32BE(body.length);
+    sum.writeUInt32BE(crc32(covered));
+    return Buffer.concat([length, covered, sum]);
+  };
+  const chunks = png.chunks.map(({ type, body }) =>
+    chunk(type, type === 'IDAT' ? deflateSync(png.raw, { level: 1 }) : body),
+  );
+  writeFileSync(sheetOf(web), Buffer.concat([Buffer.from(png.signature, 'hex'), ...chunks]));
+}
+
+function thrown(run: () => unknown): unknown {
+  try {
+    run();
+  } catch (error) {
+    return error;
+  }
+  return undefined;
+}
+
+/* ---------- Tests ---------- */
+
+describe('the layout, at ×1', () => {
+  it('E03-REQ-72: the path of the sheet', () => {
+    expect(CONTACT_SHEET).toBe(SHEET);
+  });
+
+  it('E03-REQ-72: with all the art, 31 lines of cells on `P`, 546×1056, in their order', () => {
+    const sources = invented();
+    expect(validate(sources), 'control').toEqual([]);
+
+    const sheet = contactSheet(sources, ICONS);
+
+    expect([sheet[0]?.length, sheet.length]).toEqual([546, 2 + 34 * (3 * 3 + 6 + 1)]);
+    expectGrid(sheet, expected(sources, ICONS));
+    expect(sheet.some((line) => line.includes('.'))).toBe(false);
+  });
+
+  it('E03-REQ-72: the order is that of the ids and of `layers.png`, not that of the maps', () => {
+    const sources = invented();
+    const reversed: ArtSources = {
+      ...sources,
+      species: new Map([...sources.species].reverse()),
+      layers: new Map([...sources.layers].reverse()),
+    };
+
+    expectGrid(contactSheet(reversed, ICONS), expected(sources, ICONS));
+  });
+
+  it.each([
+    ['some layers', ['blanket', 'sparkle', 'crack', 'gift']],
+    ['every layer, so each sky is alone', Object.keys(LAYERS)],
+    ['a sky, which has no line', ['sky-rain']],
+    ['every sky', [...SKIES]],
+  ])('E03-REQ-72: what has no source takes no cell: without %s', (_, names) => {
+    const sources = without(invented(), ...names);
+
+    expectGrid(contactSheet(sources, ICONS), expected(sources, ICONS));
+  });
+
+  it('E03-REQ-72: the icons are those given, each 8 px from the sides of its cell', () => {
+    const sources = invented();
+    const two = ICONS.slice(3);
+
+    expectGrid(contactSheet(sources, two), expected(sources, two));
+  });
+
+  it('E03-REQ-72: with the art of the repository', () => {
+    const sources = loadSources(path.join(WEB, 'art'));
+    const icons = Object.values(TAB_ICONS);
+
+    expectGrid(contactSheet(sources, icons), expected(sources, icons));
+  });
+});
+
+describe('`writeContactSheet`', () => {
+  it(
+    'E03-REQ-72: writes the sheet ×4 as a PNG in `docs/art/`, with the folder, and nothing else',
+    () => {
+      const web = webDir(inventedFiles());
+      const before = snapshot(rootOf(web));
+      expect(existsSync(path.join(rootOf(web), 'docs')), 'control').toBe(false);
+
+      expect(writeContactSheet(web, ICONS)).toEqual([SHEET]);
+
+      const png = decodePng(readFileSync(sheetOf(web)));
+      expect([png.width, png.height]).toEqual([2184, 4 * (2 + 34 * 16)]);
+      expect([png.bitDepth, png.colourType, png.filters]).toEqual([8, 3, [0]]);
+      expect(new Set(png.chunks.map(({ type }) => type))).toEqual(
+        new Set(['IHDR', 'PLTE', 'tRNS', 'IDAT', 'IEND']),
+      );
+      expectGrid(png.grid, enlarged(expected(invented(), ICONS)));
+      expect(snapshot(rootOf(web))).toEqual(before);
+    },
+    SLOW,
+  );
+
+  it(
+    'E03-REQ-72: a second time writes nothing, also with the pixels compressed otherwise',
+    () => {
+      const web = webDir(inventedFiles());
+      writeContactSheet(web, ICONS);
+      const [bytes, time] = [readFileSync(sheetOf(web)), written(web)];
+
+      expect(writeContactSheet(web, ICONS)).toEqual([]);
+      expect([readFileSync(sheetOf(web)), written(web)]).toEqual([bytes, time]);
+
+      recompress(web);
+      const other = readFileSync(sheetOf(web));
+      expect(other.equals(bytes), 'control: other bytes').toBe(false);
+      expect(writeContactSheet(web, ICONS)).toEqual([]);
+      expect(readFileSync(sheetOf(web)).equals(other)).toBe(true);
+    },
+    SLOW,
+  );
+
+  it(
+    'E03-REQ-72: writes it again when a drawing changes',
+    () => {
+      const web = webDir(inventedFiles());
+      writeContactSheet(web, ICONS);
+      const changed = [paint(ICONS[0] as Grid, [15, 15, 'R']), ...ICONS.slice(1)];
+
+      expect(writeContactSheet(web, changed)).toEqual([SHEET]);
+      expectGrid(
+        decodePng(readFileSync(sheetOf(web))).grid,
+        enlarged(expected(invented(), changed)),
+      );
+    },
+    SLOW,
+  );
+
+  it(
+    'E03-REQ-72: neither reads nor needs `public/sprites/` or `manifest.ts`',
+    () => {
+      const web = webDir(inventedFiles());
+      rmSync(path.join(web, 'public'), { recursive: true });
+      rmSync(path.join(web, 'src'), { recursive: true });
+
+      expect(writeContactSheet(web, ICONS)).toEqual([SHEET]);
+      expect(existsSync(path.join(web, 'public'))).toBe(false);
+      expect(existsSync(path.join(web, 'src'))).toBe(false);
+    },
+    SLOW,
+  );
+
+  it.each([
+    ['of the grammar', speciesText({ ...MUSGUIN, egg: MUSGUIN.egg.slice(1) })],
+    [
+      'of the outline',
+      speciesText({ ...MUSGUIN, baby: { body: paint(box(16, 16), [13, 10, 'L']) } }),
+    ],
+    [
+      'of two equal silhouettes',
+      // Musguín takes the bodies of another Species.
+      speciesText({ ...MUSGUIN, baby: { body: box(16, 14) }, adult: { body: box(20, 20) } }),
+    ],
+  ])(
+    'E03-REQ-72: with a broken rule %s it throws, and writes nothing',
+    (_, text) => {
+      const web = webDir(inventedFiles());
+      writeContactSheet(web, ICONS);
+      const [bytes, time] = [readFileSync(sheetOf(web)), written(web)];
+      writeFileSync(path.join(web, 'art', SPECIES_FILE), text);
+      const fresh = webDir({ ...inventedFiles(), [SPECIES_FILE]: text });
+
+      expect(thrown(() => writeContactSheet(web, ICONS))).toBeInstanceOf(ArtSourceError);
+      expect(thrown(() => writeContactSheet(fresh, ICONS))).toBeInstanceOf(ArtSourceError);
+
+      expect([readFileSync(sheetOf(web)), written(web)]).toEqual([bytes, time]);
+      expect(existsSync(path.join(rootOf(fresh), 'docs'))).toBe(false);
+    },
+    SLOW,
+  );
+});
+
+describe('the command', () => {
+  /** `pnpm art:sheet`, `art:check` or `art:build` as the root script runs it. */
+  const run = (root: string, ...flags: string[]) => {
+    const done = spawnSync(process.execPath, ['apps/web/scripts/build-art.ts', ...flags], {
+      cwd: root,
+      encoding: 'utf8',
+    });
+    return { status: done.status, output: done.stdout + done.stderr };
+  };
+
+  /** A copy of what the commands read, with the maps of the icons only if asked for. */
+  function repositoryCopy({ icons = true } = {}) {
+    const web = realWebCopy();
+    const names = ['scripts', 'package.json', ...(icons ? ['src/app/tab-icon-maps.ts'] : [])];
+    for (const name of names) {
+      mkdirSync(path.dirname(path.join(web, name)), { recursive: true });
+      cpSync(path.join(WEB, name), path.join(web, name), { recursive: true });
+    }
+    return { web, root: rootOf(web) };
+  }
+
+  it('E03-REQ-72: the root script is `art:sheet`, with `--sheet`', () => {
+    const { scripts } = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+
+    expect(scripts['art:sheet']).toBe('node apps/web/scripts/build-art.ts --sheet');
+  });
+
+  it(
+    'E03-REQ-72: `--sheet` writes the sheet of the art and the icons, and only that, once',
+    () => {
+      const { web, root } = repositoryCopy();
+      // The sheet does not read what is generated: without these it is the same.
+      rmSync(path.join(web, 'src/scene'), { recursive: true });
+      rmSync(path.join(web, 'public'), { recursive: true });
+      const before = snapshot(root);
+
+      const first = run(root, '--sheet');
+
+      expect(first.status, first.output).toBe(0);
+      expect(existsSync(sheetOf(web)), SHEET).toBe(true);
+      const sources = loadSources(path.join(web, 'art'));
+      expectGrid(
+        decodePng(readFileSync(sheetOf(web))).grid,
+        enlarged(expected(sources, Object.values(TAB_ICONS))),
+      );
+      expect(snapshot(root)).toEqual(before);
+
+      const time = written(web);
+      const second = run(root, '--sheet');
+      expect(second.status, second.output).toBe(0);
+      expect(written(web)).toBe(time);
+    },
+    SLOW,
+  );
+
+  it(
+    'E03-REQ-72: `--sheet` with a broken rule prints its lines, ends with 1 and writes nothing',
+    () => {
+      const { web, root } = repositoryCopy();
+      const file = path.join(web, 'art', SPECIES_FILE);
+      // A pixel alone at the top left is not outlined.
+      const lines = readFileSync(file, 'utf8').split('\n');
+      const top = lines.indexOf('[egg]') + 1;
+      lines[top] = `.....L${(lines[top] as string).slice(6)}`;
+      writeFileSync(file, lines.join('\n'));
+      const problems = validate(loadSources(path.join(web, 'art'))).map(problemLine);
+      expect(problems.length, 'control').toBeGreaterThan(0);
+
+      const broken = run(root, '--sheet');
+
+      expect(broken.status, broken.output).toBe(1);
+      for (const line of problems) expect(broken.output).toContain(line);
+      expect(existsSync(path.join(root, 'docs'))).toBe(false);
+    },
+    SLOW,
+  );
+
+  it(
+    'E03-REQ-73: `art:check` and `art:build` need neither the maps of the icons nor the sheet',
+    () => {
+      const { web, root } = repositoryCopy({ icons: false });
+
+      for (const flags of [['--check'], []]) {
+        const done = run(root, ...flags);
+        expect(done.status, done.output).toBe(0);
+      }
+      expect(existsSync(path.join(web, 'src/app'))).toBe(false);
+      expect(existsSync(path.join(root, 'docs'))).toBe(false);
+    },
+    SLOW,
+  );
+
+  it(
+    'E03-REQ-73: `art:check` neither compares nor touches the sheet: it is not a gate',
+    () => {
+      const { web, root } = repositoryCopy({ icons: false });
+      mkdirSync(path.dirname(sheetOf(web)), { recursive: true });
+      writeFileSync(sheetOf(web), 'not the sheet of these sources');
+      const time = written(web);
+
+      const done = run(root, '--check');
+
+      expect(done.status, done.output).toBe(0);
+      expect([readFileSync(sheetOf(web), 'utf8'), written(web)]).toEqual([
+        'not the sheet of these sources',
+        time,
+      ]);
+    },
+    SLOW,
+  );
+});
+
+describe('the sheet of the repository', () => {
+  it('E03-REQ-73: nothing of `apps/web/public` or `index.html` names it', () => {
+    const published = [...walk('apps/web/public'), 'apps/web/index.html'];
+
+    expect(published.filter((file) => file.includes('contacto'))).toEqual([]);
+    expect(published.filter((file) => read(file).includes('hoja-de-contacto'))).toEqual([]);
+  });
+
+  it('E03-REQ-72: is committed, a PNG of 2184×4224', () => {
+    expect(exists(SHEET), SHEET).toBe(true);
+    const bytes = readFileSync(path.join(ROOT, SHEET));
+
+    expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([2184, 4224]);
+  });
+});

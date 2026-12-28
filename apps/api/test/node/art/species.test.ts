@@ -52,6 +52,8 @@ const IDS = ['nubelo', 'rocalin', 'chispin', 'caracola', 'lunilla'] as const;
 type Id = (typeof IDS)[number];
 const STAGES = ['egg', 'baby', 'adult'] as const;
 const GROWN = ['baby', 'adult'] as const;
+/** Every Species of the repository: those here, Musguín and, from story 3.4, those of friendship. */
+const ALL = [...IDS, 'musguin', 'trenzo', 'farolete'].sort();
 
 interface Card {
   readonly palette: string;
@@ -193,18 +195,18 @@ describe('the sheets', () => {
       expect(decodePng(shadow).grid, name).toEqual(silhouette(sheet));
     }
     const files = [...built.keys()].filter((file) => file.startsWith('public/sprites/'));
-    expect(files.filter((file) => file.endsWith('.png'))).toHaveLength(41);
-    expect(files).toHaveLength(42);
+    expect(files.filter((file) => file.endsWith('.png'))).toHaveLength(53);
+    expect(files).toHaveLength(54);
   });
 
-  it('E03-REQ-59: the manifest has the six Species and the nest is still of Musguín', async () => {
+  it('E03-REQ-59: the manifest has the eight Species and the nest is still of Musguín', async () => {
     const written = path.join(tempDir(), 'manifest.ts');
     writeFileSync(written, buildArt(path.join(WEB, 'art')).get('src/scene/manifest.ts') as string);
     const { manifest } = (await import(/* @vite-ignore */ pathToFileURL(written).href)) as {
       manifest: { nestSpecies: string; species: Record<string, unknown> };
     };
 
-    expect(Object.keys(manifest.species).sort()).toEqual([...IDS, 'musguin'].sort());
+    expect(Object.keys(manifest.species).sort()).toEqual(ALL);
     expect(manifest.nestSpecies).toBe('musguin');
   });
 
@@ -214,7 +216,7 @@ describe('the sheets', () => {
 
   it('E03-REQ-59: what is committed is what the sources give, with no problem', () => {
     expect(validate(sources())).toEqual([]);
-    expect([...sources().species.keys()].sort()).toEqual([...IDS, 'musguin'].sort());
+    expect([...sources().species.keys()].sort()).toEqual(ALL);
     expect(checkArt(realWebCopy())).toEqual([]);
   });
 
@@ -224,7 +226,7 @@ describe('the sheets', () => {
       .filter((name) => name.startsWith('public/sprites/'))
       .map((name) => ({ name, bytes: statSync(path.join(WEB, name)).size }));
 
-    expect(sizes).toHaveLength(42);
+    expect(sizes).toHaveLength(54);
     expect(sizes.filter(({ name, bytes }) => name.endsWith('.png') && bytes > 4096)).toEqual([]);
     expect(sizes.reduce((total, { bytes }) => total + bytes, 0)).toBeLessThanOrEqual(153_600);
     // Read, so that an empty file does not pass for a light one.

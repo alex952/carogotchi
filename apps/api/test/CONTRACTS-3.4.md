@@ -160,14 +160,14 @@ To run the command in a copy, copy also `apps/web/src/app/tab-icon-maps.ts`. The
 
 The test track completes the last column.
 
-| E03-REQ | What is checked                                                                                  | Where                          |
-| ------- | ------------------------------------------------------------------------------------------------ | ------------------------------ |
-| 68, 69  | The two tables of «Trenzo and Farolete», the 12 PNG, every frame with the shared glyphs          | `friendship`                   |
-| 70      | «The layer `gift`»                                                                               | `gift`                         |
-| 71      | The five maps, their size, letters and order, and that no two are the same                       | `tab-icons`                    |
-| 72      | «The contact sheet»                                                                              | `contact-sheet`                |
-| 73      | The path, that nothing of `apps/web/public` or `index.html` names it, and `art:check` without it | `contact-sheet`, and the build |
-| 74, 75  | –                                                                                                | A person                       |
+| E03-REQ | What is checked                                                                                  | Where                                                                                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 68, 69  | The two tables of «Trenzo and Farolete», the 12 PNG, every frame with the shared glyphs          | `friendship`: «the sheets», each Species, «the eggs», «what tells the baby and the adult», with the measures first (`shapes.ts`). `species`: the counts |
+| 70      | «The layer `gift`»                                                                               | `gift`: the source, the cell of `layers.png`, the row of the manifest and no other module naming it                                                     |
+| 71      | The five maps, their size, letters and order, and that no two are the same                       | `tab-icons`, which reads the maps from `DESIGN.md`                                                                                                      |
+| 72      | «The contact sheet»                                                                              | `contact-sheet`: «the layout», «`writeContactSheet`», «the command» and the committed sheet                                                             |
+| 73      | The path, that nothing of `apps/web/public` or `index.html` names it, and `art:check` without it | `contact-sheet`: «the command», `art:check` and `art:build`, and «the sheet of the repository»; and the build                                           |
+| 74, 75  | –                                                                                                | A person                                                                                                                                                |
 
 ## Not testable here
 
