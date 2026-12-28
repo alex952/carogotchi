@@ -27,6 +27,13 @@ Estas decisiones cierran OQ-2 y la parte de E03 de OQ-1 para que la épica se pu
 - **D-E03-07:** Comprobación con un niño: la comprobación de lectura cero del PRD la hace una persona con un niño de unos 6 años (paso humano de la historia 3.2) y, mientras no se haga, la historia queda `built`, no `done`. Alternativas: darla por hecha con pruebas automáticas. Motivo: ninguna prueba sustituye a un niño que no lee. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E03-09:** Distinción de siluetas: la regla 8 solo compara crías y adultos (los huevos comparten silueta) y exige 16 píxeles de diferencia simétrica entre crías y 30 entre adultos, en lugar de un umbral único de 60. Alternativas: mantener 60 píxeles. Motivo: los huecos de cara obligan a unos 100 píxeles idénticos y 60 no era alcanzable. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E03-10:** Texto del resultado sin movimiento: los textos del resultado de una acción con movimiento reducido son «Ha comido», «Está limpio», «Ha jugado», «A dormir», «¡Arriba!», «¡Ya está bien!» y «Más calentito». Alternativas: dejar solo la capa quieta y los medidores, o un único «Hecho» para todas. Motivo: EXPERIENCE.md pide un icono fijo y texto, y cada frase dice qué ha pasado. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E03-11:** Huevo de la pantalla de carga: «Un momento…» conserva el huevo liso de E02, dibujado en la propia página, y no usa la hoja de Musguín. Alternativas: pintarlo con `Sprite`. Motivo: es lo primero que se ve y no debe esperar a otra descarga ni quedarse vacío si esta falla. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E03-12:** Señal de un cuidado: desde la 3.2, la animación y su capa sustituyen a los dos saltitos y al icono de la acción que E02 ponía junto al dibujo. Alternativas: conservar además el icono. Motivo: la capa ya dice qué ha pasado y dos señales a la vez confunden a quien no lee. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E03-13:** Tocar durante una acción: un toque a la mascota no interrumpe la animación de un cuidado confirmado; al terminar, vuelve a responder. Alternativas: que el toque la sustituya, como hace otro cuidado. Motivo: un niño toca muchas veces y perdería la respuesta de lo que ha hecho. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E03-14:** Final de la evolución: tras el adulto quieto se ve la animación de su estado, que puede ser triste, enfermo o dormido, porque E02 deja crecer con cualquier bienestar (D-E02-21). Alternativas: terminar siempre en `idle`. Motivo: la escena no debe decir que está bien si no lo está (AD-54). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E03-15:** Hoja de contacto: además de Especies, etapas y filas, enseña al final las capas y los tres fondos; los cinco iconos de pestaña, que no se ven en ninguna pantalla hasta E04, se aprueban en los mapas de DESIGN.md. Alternativas: dejar solo las Especies. Motivo: la originalidad (E03-REQ-74) también se aprueba para capas, escenas e iconos. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E03-16:** «¡Ya está bien!» sale siempre al curar, también con movimiento, como en E02; los demás textos del resultado, solo con movimiento reducido. Alternativas: limitarlo también al movimiento reducido. Motivo: los textos de E02 no cambian y curarse es la noticia que más importa. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E03-17:** Dibujo en listas: en «Sus Carogotchis» el sprite va quieto a ×2, sin fondo ni capas, y desde la 3.2 con la pose de su estado. Alternativas: siempre `idle`, o animado. Motivo: varias mascotas moviéndose distraen, y la pose basta para ver cómo está. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ### Decisiones de riesgo
 
@@ -249,6 +256,21 @@ En un desplazamiento positivo `d`, las 2 filas inferiores del cuerpo se quedan e
 - **Dentro de la épica:** 3.2 y 3.3 pueden ir a la vez tras 3.1: la 3.2 toca `art/layers/`, `pet-scene.tsx` y Casa; la 3.3 solo `art/species/` y lo generado.
 - **Punto de choque:** los archivos generados (`public/sprites/*.png`, `manifest.ts` y `sprites.css`) cambian en las dos. Quien fusiona segundo regenera con `pnpm art:build`, nunca resuelve a mano.
 - **Con otras épicas:** E03 no toca API, migraciones, política ni contratos. Choca solo en `apps/web/src/features/home/` (Casa) con E04 (teclas que abren la Mochila) y E05 (tira de Mis Carogotchis) y en `styles.css`.
+
+### Revisión de las fases 1 y 2 antes de construir (2026-12-28)
+
+Hecha con E02 ya en `main`. Las cuatro historias van en una sola pull request, en el orden 3.1, 3.2, 3.3 y 3.4. Los contratos de la 3.1 están en `apps/api/test/CONTRACTS-3.1.md`.
+
+| Historia | Ya existe | Falta | Depende de | Riesgo y modelo |
+| --- | --- | --- | --- | --- |
+| 3.1 | Casa, eclosión, evolución y «Sus Carogotchis» con `ProvisionalPet`; insignias, textos y estados; los mapas de Musguín, caras, `crack` y `nest` en DESIGN.md | Generador, reglas 1 a 7 y 9, `unknown`, `sky-day`, componentes, `_headers` y puerta de CI | 2.4, hecha | Medio; Sonnet |
+| 3.2 | Prioridad de estados, toque, textos del resultado salvo «Más calentito» | 10 capas y fondos, animaciones tras la respuesta, movimiento reducido y tope de peso | 3.1 | Medio; Opus, por los temporizadores y las respuestas tardías en Casa |
+| 3.3 | Solo las fichas de DESIGN.md | 15 cuerpos y la regla 8 | 3.1 | Medio; Opus dibuja, por la originalidad |
+| 3.4 | Fichas, `gift` e iconos en DESIGN.md | 6 cuerpos, `gift`, iconos y hoja de contacto | 3.3 | Medio; Opus dibuja, Sonnet el resto |
+
+- **Datos y API:** ninguna historia tiene migraciones, rutas, permisos ni contenido nuevo, y ninguna es solo de API. No hace falta revisión de seguridad propia: basta mirar en el diff `_headers`, la CI y que no entre ningún estilo o imagen que la CSP rechace.
+- **Tamaño:** la 3.1 tiene 35 requisitos, por encima de los 30 orientativos. No se parte, porque sin pantalla el generador no se puede ver; se construye en dos commits, generador y web.
+- **Otras épicas:** E04 y E05 chocan en Casa y en `styles.css`. E05 usa las siluetas; E06, `gift` y `PetScene`; E07, dos `Sprite`, y E09, el generador para su icono.
 
 ## Boundaries
 
