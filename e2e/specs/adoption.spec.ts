@@ -718,8 +718,9 @@ test.describe('less motion', () => {
 
   /** DESIGN.md, «Movimiento»: three images of the egg and the baby, 300 ms each, or two still ones. */
   for (const { name, reducedMotion, eggMs, babyMs } of [
-    { name: 'with motion', reducedMotion: 'no-preference', eggMs: 900, babyMs: 300 },
-    { name: 'with less motion', reducedMotion: 'reduce', eggMs: 300, babyMs: 1000 },
+    // E03: with motion the baby comes at the end of `hatch`, already in Casa.
+    { name: 'with motion', reducedMotion: 'no-preference', eggMs: 1200, babyMs: 0 },
+    { name: 'with less motion', reducedMotion: 'reduce', eggMs: 1000, babyMs: 1000 },
   ] as const) {
     test(`E02-REQ-58: ${name}, the egg is seen for ${eggMs} ms after the answer and the baby for ${babyMs} ms`, async ({
       page,

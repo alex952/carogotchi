@@ -158,46 +158,6 @@ export async function badgeShape(page: Page): Promise<string> {
   return (await pixelsOf(page, png, 'ink')).join(',');
 }
 
-/**
- * Follows the drawing for `ms` from now and says what it did: how many times it went up from where
- * it ends, and when it last moved. Start it before the touch that should move it.
- */
-export async function followDrawing(page: Page, ms = 3000) {
-  await expect(scene(page).getByRole('img')).toHaveCount(1);
-  const seen = page.evaluate(
-    (duration) =>
-      new Promise<{ rises: number; movedFor: number }>((resolve) => {
-        const tops: [number, number][] = [];
-        const start = performance.now();
-        const look = () => {
-          const at = performance.now() - start;
-          // Looked up each time: a hop may put a new element in the place of the drawing.
-          const drawing = document.querySelector('.pet-screen [role="img"]');
-          if (drawing) tops.push([at, drawing.getBoundingClientRect().top]);
-          if (at < duration) return requestAnimationFrame(look);
-          const rest = tops.at(-1)?.[1] ?? 0;
-          let rises = 0;
-          let up = false;
-          let first: number | undefined;
-          let last = 0;
-          for (const [time, top] of tops) {
-            const high = top < rest - 1;
-            if (high && !up) rises += 1;
-            up = high;
-            if (Math.abs(top - rest) > 1) {
-              first ??= time;
-              last = time;
-            }
-          }
-          resolve({ rises, movedFor: first === undefined ? 0 : last - first });
-        };
-        requestAnimationFrame(look);
-      }),
-    ms,
-  );
-  return () => seen;
-}
-
 /** The list as the server gives it now, to answer it again later or changed. */
 export const readList = (page: Page) =>
   page.evaluate(async (path) => {
