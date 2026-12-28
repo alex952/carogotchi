@@ -15,6 +15,7 @@ import {
   artDir,
   artFiles,
   blank,
+  box,
   CRACK,
   cell,
   decodePng,
@@ -221,7 +222,9 @@ describe('manifest.ts', () => {
   });
 
   it('E03-REQ-30: a Species that is in `art/` has its sheets, by the name of its file', async () => {
-    const two = buildArt(artDir(artFiles({ musguin: MUSGUIN, nubelo: MUSGUIN })));
+    // Bodies of its own: two Species with the same silhouettes break rule 8.
+    const other = { egg: MUSGUIN.egg, baby: { body: box(16, 14) }, adult: { body: box(18, 20) } };
+    const two = buildArt(artDir(artFiles({ musguin: MUSGUIN, nubelo: other })));
 
     expect([...two.keys()]).toEqual(
       expect.arrayContaining(['public/sprites/nubelo-baby.png', 'public/sprites/musguin-baby.png']),
