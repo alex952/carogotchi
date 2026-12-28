@@ -10,7 +10,7 @@ context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md
 after: [1]
 refined: true
 hitl: true
-risk: medium
+risk: high
 ---
 
 # Cada Miembro usa sus Objetos con sus Carogotchis
@@ -92,4 +92,5 @@ Verify: En `preview`, desde un móvil, se gana un Objeto, se usa sobre el propio
 - Puede ir en paralelo con historias de E03 y E05; no con la 4.1.
 - Choca en `packages/contracts/src/carogotchi.ts`, el manejador de `carogotchi.care` (también E05 y E06), `packages/rules/src/care.ts`, `apps/web/src/features/home/`, `policy.ts` y `e2e/support/labels.ts`.
 - Adapta las pruebas de navegador de E02 que pulsan Jugar, Comer o Curar cuando ya hay Objetos: ahora se abre la hoja.
+- Va en la misma pull request que la 4.1 (D-E04-13).
 - Paso de persona: probar en un móvil sobre `preview` que se gana, se usa y se ve el efecto.
