@@ -54,7 +54,15 @@ A test that breaks something copies `art/`, `public/sprites/` and `src/scene/man
 | 6    | The colour of a hole (E03-REQ-76)                                                   | The first pixel that is not allowed or, if all are, the first that differs from the first one                 |
 | 9    | Two first frames that are too alike                                                 | `baby sad#0`, the later of the two in the order `idle`, `sleep`, `sad`, `ill`; the top left corner of its box |
 
-A file with an error of rule 1 is not judged by the others.
+A file with an error of rule 1 is not judged by the others. The other files are, in the same run.
+
+What the convergence fixed besides (PINNED):
+
+- **A layer with an unknown name**, one that has neither a row in `layers.png` nor a column in `scenes.png`, is an orphan: a problem of rule 1 in `header`, 0, 0.
+- **Rules 3 and 5 in the frames.** What the base map already breaks is not said again for each frame: rule 3 if its outline is wrong, and rule 5 if it has pixels in columns 0, 1, 30 or 31. A pixel in column 2 or 29 is a problem of the map and, in the frames that take it to column 1 or 30, of each of them too (E03-REQ-18).
+- **Rule 5** gives one problem for each pixel, also when its column and its row are both at fault.
+- **`unknown.art.txt`** keeps rules 4 and 5, and none of the others from 2 to 9.
+- **With any broken rule,** `checkArt` does not compare the generated files.
 
 ### The format, where the design leaves a doubt (PINNED)
 
@@ -109,6 +117,13 @@ Both stories go in one pull request, and nobody plays between them.
 - **Hatching** shows the egg for 900 ms and the baby for 300 ms. **Growing** shows the baby for 900 ms and then the adult. With less motion, the egg 300 ms and the baby 1000 ms, and the baby 300 ms before the adult. Every image is still. The images moved by one pixel go with `ProvisionalPet`.
 - **The state** is told by the badge, the name and the marked keys. The sky is that of the day in every state, as the notes of the story say, and the ring of the focus is `ink`.
 
+### Decided by the orchestrator
+
+«Decidido por el orquestador; pendiente de revisión del responsable de producto»:
+
+- Until story 3.2, the hop moves the whole element with `role="img"`, the sky included.
+- Until story 3.2, a touch plays as `play` does, without the icon of the action.
+
 ## Layout
 
 Everything is in px and depends on the inner width of `.pet-screen`, which is `container: pet / inline-size`. No JavaScript.
@@ -152,6 +167,7 @@ The test track changes these, and nothing else of them:
 | `care.spec.ts`, «four states told by the sky, the badge and the name» and the three of the priority | The sky is `sky` in the four until story 3.2, which gives each its own                           |
 | `care.spec.ts`, «the focus is seen on the night»                                                    | The ring is `ink` until story 3.2                                                                |
 | `ci-workflow.test.ts`                                                                               | It gains the step `art:check` (E03-REQ-22)                                                       |
+| `growth-names.spec.ts`, «one row for each»                                                          | The drawing is a `span` with `role="img"`, neither `svg` nor `img`: find it by its role          |
 
 `followDrawing`, `hasIconOf`, `watchBirth`, `watchGrowth` and the egg of the loading screen stay as they are.
 
