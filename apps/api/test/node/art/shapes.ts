@@ -1,6 +1,7 @@
 /**
- * What the tests of the Species measure on a drawing: peaks, runs, components and lines of shell, as
- * CONTRACTS-3.3.md defines them.
+ * What the tests of the Species measure on a drawing: peaks, runs, components, lines of shell, holes
+ * and crossings, as
+ * CONTRACTS-3.3.md and CONTRACTS-3.4.md define them.
  */
 import type { Grid } from '../../../../web/scripts/art/index.ts';
 import { boundingBox } from './support';
@@ -102,4 +103,53 @@ export function shellLines(body: Grid): number {
       (line.match(/[RK]+(?:P+[RK]+)*/g) ?? []).map((chain) => runs(chain, 'RK')),
     ),
   );
+}
+
+/**
+ * Holes of the drawing (CONTRACTS-3.4.md, «Handle»): groups of transparent pixels, joined by their
+ * sides, from which the outside of the drawing cannot be reached by sides.
+ */
+export function enclosed(grid: Grid): Pixel[][] {
+  const left = new Map(pixelsOf(grid, '.').map((pixel) => [pixel.join(), pixel]));
+  const found: Pixel[][] = [];
+  for (const [key, first] of left) {
+    left.delete(key);
+    const group = [first];
+    let outside = false;
+    // The group grows while it is walked.
+    for (const [row, column] of group) {
+      for (const [r, c] of [
+        [row - 1, column],
+        [row + 1, column],
+        [row, column - 1],
+        [row, column + 1],
+      ] as const) {
+        if (grid[r]?.[c] === undefined) outside = true;
+        const pixel = left.get(`${r},${c}`);
+        if (!pixel) continue;
+        left.delete(`${r},${c}`);
+        group.push(pixel);
+      }
+    }
+    if (!outside) found.push(group);
+  }
+  return found;
+}
+
+/** How many times the order of `H` and `V` changes from one line with an order to the next one. */
+function changes(lines: readonly string[]): number {
+  const orders = lines.flatMap((line) => {
+    if (!line.includes('H') || !line.includes('V')) return [];
+    if (line.lastIndexOf('H') < line.indexOf('V')) return ['HV'];
+    return line.lastIndexOf('V') < line.indexOf('H') ? ['VH'] : [];
+  });
+  return orders.filter((order, at) => at > 0 && order !== orders[at - 1]).length;
+}
+
+/** «Crossings» of CONTRACTS-3.4.md: the greater of those across and those down. */
+export function crossings(body: Grid): number {
+  const columns = [...(body[0] ?? '')].map((_, column) =>
+    body.map((line) => line[column]).join(''),
+  );
+  return Math.max(changes(columns), changes(body));
 }
