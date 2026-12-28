@@ -170,24 +170,24 @@ export const ITEM_ICONS: Readonly<Record<string, readonly string[]>> = {
   ],
 };
 
-/** An item of the content without a drawing yet: a box with «?». Not in DESIGN.md. */
+/** An item of the content without a drawing yet: a tied sack with a tag. Not in DESIGN.md. */
 export const UNKNOWN_ITEM: readonly string[] = [
   '................',
-  '...KKKKKKKKKK...',
-  '..KTTTTTTTTTTK..',
-  '..KTTTCCCCTTTK..',
-  '..KTTCCTTCCTTK..',
-  '..KTTTTTTCCTTK..',
-  '..KTTTTTCCTTTK..',
-  '..KTTTTCCTTTTK..',
-  '..KTTTTCCTTTTK..',
-  '..KTTTTTTTTTTK..',
-  '..KTTTTCCTTTTK..',
-  '..KTTTTCCTTTTK..',
-  '..KTTTTTTTTTTK..',
-  '...KKKKKKKKKK...',
-  '................',
-  '................',
+  '....KK....KK....',
+  '...KSSK..KSSK...',
+  '...KSSSKKSSSK...',
+  '....KKSSSSKK....',
+  '......KEEK......',
+  '....KKSSSSKK....',
+  '..KKSSSSSSSSKK..',
+  '.KSSKKKKKKKSSSK.',
+  'KSSSKCCCCCKSSSSK',
+  'KSSSKCKKCCKSSSSK',
+  'KSSSKCCCKCKSSSEK',
+  'KSSSKCCKCCKSSSEK',
+  'KESSKCCCCCKSSEEK',
+  '.KESKCCKCCKSEEK.',
+  '..KKKKKKKKKKKK..',
 ];
 
 /** What is new in the backpack, of 8×8. A gift and not a dot, to be told without its colour. */
