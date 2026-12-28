@@ -243,6 +243,22 @@ describe('the eggs', () => {
   it('E03-REQ-69: the egg of Farolete has one central window `Y`', () => {
     expectCentral(art('farolete').egg, 'Y');
   });
+
+  it('E03-REQ-69: that window has no bars: no `B` strictly inside the box of its `Y`', () => {
+    const { egg } = art('farolete');
+    const window = pixelsOf(egg, 'Y');
+    const rows = rowsOf(window);
+    const columns = window.map(([, column]) => column);
+    const bars = pixelsOf(egg, 'B').filter(
+      ([row, column]) =>
+        row > Math.min(...rows) &&
+        row < Math.max(...rows) &&
+        column > Math.min(...columns) &&
+        column < Math.max(...columns),
+    );
+
+    expect(bars).toEqual([]);
+  });
 });
 
 describe('what tells the baby and the adult', () => {

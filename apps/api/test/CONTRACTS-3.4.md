@@ -46,6 +46,17 @@ What tells the baby and the adult (D-E03-27):
 - **Handle.** A group of transparent pixels, joined by their sides, from which the outside of the drawing cannot be reached by sides. It is above the first row of the hole of the eyes.
 - **Light.** `Y` is one component in each stage and holds both holes of the face. The paper around it is `B`.
 
+### Decided by the orchestrator
+
+«Decidido por el orquestador; pendiente de revisión del responsable de producto»:
+
+- **Light of Farolete:** what shares a side with a `Y` and is not `Y` is `B` or `K`, and there is at least one `B`. So the shine `C` does not touch the light. The paper over the face of the baby is one row high, so only the adult has the shine.
+- **Handle:** exactly one group in the whole body, all of it above the first row of the hole of the eyes.
+- **Crossings:** a column or a row without an order is skipped, and the count goes on from the last one with an order.
+- **Egg of Trenzo:** apart from `K` and `C`, all is `H` up to column 15 and `V` from column 16.
+- **Window of the egg of Farolete:** «without bars» means that no `B` is strictly inside the box of its `Y`. Only the edges of that box may have some, to round the window.
+- **Tails of the baby of Trenzo:** one tip stands apart from the body, with transparent pixels between them, and the other comes out along the floor, so that the silhouette shows two tails. By eye and not by a test.
+
 ### Where it is tight
 
 A throwaway sketch with blocks, not kept, met every line above and the nine rules with the six Species of today. What it showed:
@@ -160,14 +171,14 @@ To run the command in a copy, copy also `apps/web/src/app/tab-icon-maps.ts`. The
 
 The test track completes the last column.
 
-| E03-REQ | What is checked                                                                                  | Where                                                                                                                                                   |
-| ------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 68, 69  | The two tables of «Trenzo and Farolete», the 12 PNG, every frame with the shared glyphs          | `friendship`: «the sheets», each Species, «the eggs», «what tells the baby and the adult», with the measures first (`shapes.ts`). `species`: the counts |
-| 70      | «The layer `gift`»                                                                               | `gift`: the source, the cell of `layers.png`, the row of the manifest and no other module naming it                                                     |
-| 71      | The five maps, their size, letters and order, and that no two are the same                       | `tab-icons`, which reads the maps from `DESIGN.md`                                                                                                      |
-| 72      | «The contact sheet»                                                                              | `contact-sheet`: «the layout», «`writeContactSheet`», «the command» and the committed sheet                                                             |
-| 73      | The path, that nothing of `apps/web/public` or `index.html` names it, and `art:check` without it | `contact-sheet`: «the command», `art:check` and `art:build`, and «the sheet of the repository»; and the build                                           |
-| 74, 75  | –                                                                                                | A person                                                                                                                                                |
+| E03-REQ | What is checked                                                                                                  | Where                                                                                                                                                   |
+| ------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 68, 69  | The two tables of «Trenzo and Farolete», the 12 PNG, every frame with the shared glyphs                          | `friendship`: «the sheets», each Species, «the eggs», «what tells the baby and the adult», with the measures first (`shapes.ts`). `species`: the counts |
+| 70      | «The layer `gift`»                                                                                               | `gift`: the source, the cell of `layers.png`, the row of the manifest and no other module naming it                                                     |
+| 71      | The five maps, their size, letters and order, and that no two are the same                                       | `tab-icons`, which reads the maps from `DESIGN.md`                                                                                                      |
+| 72      | «The contact sheet»                                                                                              | `contact-sheet`: «the layout», «`writeContactSheet`», «the command» and the committed sheet                                                             |
+| 73      | The path, that nothing of `apps/web/public`, `apps/web/src` or `index.html` names it, and `art:check` without it | `contact-sheet`: «the command», `art:check` and `art:build`, and «the sheet of the repository»; and the build                                           |
+| 74, 75  | –                                                                                                                | A person                                                                                                                                                |
 
 ## Not testable here
 
