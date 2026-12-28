@@ -158,6 +158,48 @@ export const manifest: Manifest = {
     },
   },
   species: {
+    caracola: {
+      egg: {
+        src: '/sprites/caracola-egg.png?v=f2cee1bf',
+        silhouette: '/sprites/caracola-egg-silhouette.png?v=42fce6db',
+      },
+      baby: {
+        src: '/sprites/caracola-baby.png?v=4b57d7f4',
+        silhouette: '/sprites/caracola-baby-silhouette.png?v=8faa0bc9',
+      },
+      adult: {
+        src: '/sprites/caracola-adult.png?v=abea2f74',
+        silhouette: '/sprites/caracola-adult-silhouette.png?v=54340cdf',
+      },
+    },
+    chispin: {
+      egg: {
+        src: '/sprites/chispin-egg.png?v=f29cebf6',
+        silhouette: '/sprites/chispin-egg-silhouette.png?v=260b3734',
+      },
+      baby: {
+        src: '/sprites/chispin-baby.png?v=b35bb835',
+        silhouette: '/sprites/chispin-baby-silhouette.png?v=ca276a02',
+      },
+      adult: {
+        src: '/sprites/chispin-adult.png?v=75702d40',
+        silhouette: '/sprites/chispin-adult-silhouette.png?v=77de273c',
+      },
+    },
+    lunilla: {
+      egg: {
+        src: '/sprites/lunilla-egg.png?v=d8a333f5',
+        silhouette: '/sprites/lunilla-egg-silhouette.png?v=e7c02d6c',
+      },
+      baby: {
+        src: '/sprites/lunilla-baby.png?v=69930549',
+        silhouette: '/sprites/lunilla-baby-silhouette.png?v=2778a30d',
+      },
+      adult: {
+        src: '/sprites/lunilla-adult.png?v=74958fc6',
+        silhouette: '/sprites/lunilla-adult-silhouette.png?v=23549422',
+      },
+    },
     musguin: {
       egg: {
         src: '/sprites/musguin-egg.png?v=b6ad0b0b',
