@@ -15,7 +15,8 @@ interface ButtonProps {
     | 'avatar'
     | 'fold'
     | 'action'
-    | 'name';
+    | 'name'
+    | 'item';
   readonly disabled?: boolean;
   /** Stays sunken and does not work: what it sent has no answer yet. */
   readonly pressed?: boolean;

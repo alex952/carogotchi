@@ -1,10 +1,9 @@
 import type { CarogotchiResponse, CarogotchiView } from '@caromagotchi/contracts/carogotchi';
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
-import { Button } from '../../app/button';
+import { Sheet } from '../../app/sheet';
 import { useAction } from '../../app/use-action';
 import { useHold } from '../../app/use-hold';
-import { useKeptFocus } from '../../app/use-kept-focus';
 import { renameCarogotchi } from './home-api';
 import { type NameRefusal, PetNameForm } from './pet-name-form';
 
@@ -49,28 +48,9 @@ export function RenameSheet({
   const action = useAction({ givesUp: true });
   const [refusal, setRefusal] = useState<NameRefusal>();
   const [answer, setAnswer] = useState<CarogotchiResponse>();
-  const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef(document.activeElement);
-  const titleId = useId();
+  const field = useRef<HTMLInputElement>(null);
   const busy = action.busy || !!answer;
-  const open = !covered && !answer;
   useHold(busy, onHold);
-  useKeptFocus(dialog);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, [open]);
-
-  // After the one above, so that on leaving the dialog has closed and the page takes the focus.
-  useLayoutEffect(() => {
-    dialog.current?.querySelector('input')?.focus();
-    return () => {
-      if (opener.current instanceof HTMLElement) opener.current.focus();
-    };
-  }, []);
 
   const confirmed = useRef(onRenamed);
   confirmed.current = onRenamed;
@@ -108,30 +88,15 @@ export function RenameSheet({
   };
 
   return (
-    <dialog
-      ref={dialog}
-      class="dialog sheet"
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!busy) onClose();
-      }}
-      // A browser may close it all the same the second time that it is asked to.
-      onClose={() => {
-        if (!open || dialog.current?.open) return;
-        if (busy) dialog.current?.showModal();
-        else onClose();
-      }}
+    <Sheet
+      title="Cambiar nombre"
+      initialFocus={field}
+      hidden={covered || !!answer}
+      busy={busy}
+      onClose={onClose}
     >
-      <div class="row">
-        <h2 id={titleId} class="title">
-          Cambiar nombre
-        </h2>
-        <Button worksOffline disabled={busy} onClick={onClose}>
-          Cerrar
-        </Button>
-      </div>
       <PetNameForm
+        field={field}
         initial={pet.name ?? ''}
         submitLabel="Guardar"
         action={action}
@@ -141,6 +106,6 @@ export function RenameSheet({
         onEdit={() => setRefusal(undefined)}
         onSubmit={save}
       />
-    </dialog>
+    </Sheet>
   );
 }
