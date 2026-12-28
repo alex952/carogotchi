@@ -704,6 +704,8 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   border: 4px solid var(--ink);
   background: var(--sky);
   container: pet / inline-size;
+  /* It is a picture: with forced colours it keeps its own. */
+  forced-color-adjust: none;
 }
 
 /* Beside the background of the scene, down from the top of its row 29: 3 pixels of the drawing. */
@@ -929,6 +931,18 @@ button.pet-scene {
 
 .stat-low .stat-segment-on {
   background: var(--brick);
+}
+
+/* Forced colours take every background away, and with it what tells a filled segment. */
+@media (forced-colors: active) {
+  .heat-segment-on,
+  .heat-segment-on::before,
+  .stat-segment-on,
+  .stat-low .stat-segment-on {
+    border-color: CanvasText;
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
 }
 
 /* The button beside a meter covers its card. */

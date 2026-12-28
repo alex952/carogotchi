@@ -461,6 +461,19 @@ test.describe('sizes', () => {
   });
 });
 
+test('with forced colours, the scene keeps those of the drawing', async ({ page }) => {
+  await atHome(page);
+  const parts = [
+    [screen(page), await tokenColour(page, 'sky')],
+    [screen(page).locator('.pet-screen__ground'), await tokenColour(page, 'leaf')],
+    [screen(page).locator('.pet-shadow'), await tokenColour(page, 'forest')],
+  ] as const;
+
+  await page.emulateMedia({ forcedColors: 'active' });
+
+  for (const [part, colour] of parts) await expect(part).toHaveCSS('background-color', colour);
+});
+
 test.describe('focus', () => {
   test('E03-REQ-28: «Yo», the name, the drawing, the meters and the keys', async ({ page }) => {
     await atHome(page);

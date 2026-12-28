@@ -42,6 +42,7 @@ import {
   readList,
   STATS,
   scene,
+  segmentColours,
   statMeter,
   storedCare,
   thickKeys,
@@ -212,6 +213,43 @@ test.describe('the meters and the keys', () => {
     expect(await countInMeter(page, 'hygiene', 'brick')).toBe(0);
     expect(await countInMeter(page, 'energy', 'brick')).toBe(0);
     expect(await countInMeter(page, 'energy', 'forest')).toBeGreaterThan(0);
+  });
+
+  for (const [what, meter, filled, seed] of [
+    ['stat', LABELS.meters.hygiene, 2, { stats: { ...MIDDLE, hygiene: 2000 } }],
+    ['low stat', LABELS.meters.food, 1, { stats: { ...MIDDLE, food: 1000 }, wellbeing: 'sad' }],
+  ] as const) {
+    test(`E02-REQ-82: with forced colours, the filled segments of a ${what} differ from the empty ones`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ forcedColors: 'active' });
+      give(seed);
+      await enter(page);
+
+      const colours = await segmentColours(page, meter);
+
+      expect(new Set(colours.slice(0, filled)).size).toBe(1);
+      expect(new Set(colours.slice(filled)).size).toBe(1);
+      expect(colours[0]).not.toBe(colours.at(-1));
+    });
+  }
+
+  test('E02-REQ-82: with forced colours, the filled segments of the warmth differ from the empty ones', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    givePet(NOA, { warmth: 2 });
+    await page.goto('/');
+    await redeemCode(page, FAMILY.code);
+    await profile(page, NOA).click();
+    await typePin(page, PIN);
+    await expect(page.getByRole('meter', { name: LABELS.warmth, exact: true })).toBeVisible();
+
+    const colours = await segmentColours(page, LABELS.warmth);
+
+    expect(new Set(colours.slice(0, 2)).size).toBe(1);
+    expect(new Set(colours.slice(2)).size).toBe(1);
+    expect(colours[0]).not.toBe(colours.at(-1));
   });
 
   const PAIRS = { food: 'feed', hygiene: 'clean', happiness: 'play', energy: 'sleep' } as const;
