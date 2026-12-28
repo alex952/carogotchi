@@ -123,7 +123,7 @@ Both stories go in one pull request, and nobody plays between them.
 
 - Until story 3.2, the hop moves the whole element with `role="img"`, the sky included.
 - Until story 3.2, a touch plays as `play` does, without the icon of the action.
-- **A sheet that failed is asked for again on the `online` event of the window,** if it is needed then or later. `unknown` stays until it loads, and then the real sprite takes its place without a reload. The rule of the style sheet keeps the image that failed, so from then on that sprite, and no other, has its `background-image` in `style`. If it fails again, it waits for the next `online`. Before, it did not try again while the page lasted.
+- **A sheet that failed is asked for again on the `online` event of the window,** if it is needed then or later. `unknown` stays until it loads, and then the real sprite takes its place without a reload. The rule of the style sheet keeps the image that failed, so the web sets its `background-image` again; the sprite still has no `style`. If it fails again, it waits for the next `online`. Before, it did not try again while the page lasted.
 
 ## Layout
 
