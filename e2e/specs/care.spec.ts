@@ -450,14 +450,15 @@ test.describe('what each key can do comes only from the server', () => {
 });
 
 test.describe('the scene', () => {
+  // E03: the sky is that of the day in every state until story 3.2 gives each its own.
   const SCENES: [PetState, string, PetSeed][] = [
     ['está bien', 'sky', { stats: MIDDLE }],
-    ['está triste', 'mist', { stats: { ...MIDDLE, food: 1000 }, wellbeing: 'sad' }],
-    ['está malito', 'paper', { stats: { ...MIDDLE, food: 0 }, wellbeing: 'sick' }],
-    ['está dormido', 'night', { stats: MIDDLE, asleep: true }],
+    ['está triste', 'sky', { stats: { ...MIDDLE, food: 1000 }, wellbeing: 'sad' }],
+    ['está malito', 'sky', { stats: { ...MIDDLE, food: 0 }, wellbeing: 'sick' }],
+    ['está dormido', 'sky', { stats: MIDDLE, asleep: true }],
   ];
 
-  test('E02-REQ-87, E02-REQ-89: four states told by the sky, the badge and the name', async ({
+  test('E02-REQ-87, E02-REQ-89: four states told by the badge and the name, under one sky', async ({
     page,
   }) => {
     give(SCENES[0]?.[2]);
@@ -484,19 +485,19 @@ test.describe('the scene', () => {
     [
       'asleep and sad',
       'está dormido',
-      'night',
+      'sky',
       { stats: { ...MIDDLE, food: 0 }, asleep: true, wellbeing: 'sad' },
     ],
     [
       'asleep and sick',
       'está dormido',
-      'night',
+      'sky',
       { stats: { ...MIDDLE, food: 0 }, asleep: true, wellbeing: 'sick' },
     ],
     [
       'sick with low stats',
       'está malito',
-      'paper',
+      'sky',
       { stats: { food: 0, hygiene: 0, happiness: 0, energy: 0 }, wellbeing: 'sick' },
     ],
   ];
@@ -993,14 +994,16 @@ test.describe('less motion', () => {
 });
 
 test.describe('keyboard and screen reader', () => {
-  test('the focus is seen on the night: `sun`, as DESIGN.md asks', async ({ page }) => {
+  test('E03: the focus is seen over the sky of a sleeper: `ink` until story 3.2', async ({
+    page,
+  }) => {
     give({ stats: MIDDLE, asleep: true });
     await enter(page);
 
     await tabTo(page, petButton(page, 'está dormido'));
 
     const ring = petButton(page, 'está dormido');
-    await expect(ring).toHaveCSS('outline-color', await tokenColour(page, 'sun'));
+    await expect(ring).toHaveCSS('outline-color', await tokenColour(page, 'ink'));
     await expect(ring).toHaveCSS('outline-width', '4px');
   });
 
