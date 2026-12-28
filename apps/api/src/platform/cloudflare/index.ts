@@ -10,6 +10,7 @@ const app = createApp({
   config: loadAppConfig(env),
   store: createD1Store(env.DB),
   clock: { now: () => Date.now() },
+  seed: { next: () => crypto.getRandomValues(new Uint32Array(1))[0] as number },
   limiter: createRateLimiter(env.ENTRY_LIMITER),
   clientKey,
 });

@@ -2,11 +2,11 @@
 title: "Caromagotchi – Sistema UX"
 template: ux-system
 label: "System UX Design"
-version: 1.0.1
+version: 1.0.2
 category: ux-product
 status: final
 created: "2026-12-26"
-updated: "2026-12-27"
+updated: "2026-12-28"
 sources:
   - ../prd-caromagotchi/prd-caromagotchi.md
   - ../initiative-caromagotchi.md

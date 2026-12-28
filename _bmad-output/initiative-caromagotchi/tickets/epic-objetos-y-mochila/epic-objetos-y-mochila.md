@@ -250,3 +250,4 @@ Migración: `0008_item_stacks.sql`, en 4.1. El número es orientativo: una prueb
 - Assumption: la pregunta al usar desde la Mochila toma el artículo definido de `nameWithArticle` («una» pasa a «la» y «un» a «el») seguido del nombre en minúscula, sin campo nuevo en el contenido.
 - Assumption: con dos Objetos a la vez, `granted` y los `toast` van en el orden `careDay` y después `playDay` (con los hitos y los huevos detrás).
 - Assumption: las filas «Comer» y «Curar abren la Mochila» de EXPERIENCE.md se amplían a Jugar y «Regalar» queda para E06.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: todo comando de juego nuevo debe exigir en su lote `memberActive` del dueño de cada Carogotchi que escribe: `versionIs` del Carogotchi solo no basta, porque una retirada en el tercer intento no los toca (D-E02-27, AD-47 de E02).

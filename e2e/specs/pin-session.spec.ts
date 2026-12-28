@@ -33,6 +33,7 @@ import { LABELS } from '../support/labels';
 import {
   answerPinLocked,
   attemptPin,
+  CASA_CLOSED,
   comeBackToTheApp,
   expectIcon,
   expectInView,
@@ -205,9 +206,9 @@ test.describe('blocked until the PIN is reset', () => {
     ['a member', BLOCKED.family, LABELS.blockedFamilyHelp],
     ['a family admin', BLOCKED.clan, LABELS.blockedAdmin],
   ] as const) {
-    test(`E01-REQ-29, E01-REQ-87, E01-REQ-97: ${who} reads the message and who can help`, {
-      tag: '@ci',
-    }, async ({ page }) => {
+    test(`E01-REQ-29, E01-REQ-87, E01-REQ-97: ${who} reads the message and who can help`, async ({
+      page,
+    }) => {
       const watch = watchAnswers(page);
       await page.clock.install();
       watch.expect(...NOBODY_YET);
@@ -334,9 +335,9 @@ test.describe('too many requests', () => {
 });
 
 test.describe('a weak PIN', () => {
-  test('E01-REQ-25, E01-REQ-97, E01-REQ-157: says so at the first writing, with the focus on the pad', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-25, E01-REQ-97, E01-REQ-157: says so at the first writing, with the focus on the pad', async ({
+    page,
+  }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await reachPinPad(page, credentials);
@@ -415,16 +416,16 @@ test.describe('an expired session', () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test('E01-REQ-36: an expired session on Casa asks for the same PIN and returns to Casa', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-36: an expired session on Casa asks for the same PIN and returns to Casa', async ({
+    page,
+  }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await page.clock.install();
     const pin = await reachHome(page);
     expireClanAdminSessions();
 
-    watch.expect('401 /api/me');
+    watch.expect(...CASA_CLOSED);
     await comeBackToTheApp(page);
     await expectPinOfTheSameProfile(page);
     expect(await storage(page)).not.toContain(credentials.adminName);
@@ -455,6 +456,7 @@ test.describe('an expired session', () => {
 });
 
 test.describe('a login whose answer is lost', () => {
+  // The only check in CI that the server does not count an attempt twice.
   test('E01-REQ-32, E01-REQ-99: only a PIN that a person writes counts as an attempt', {
     tag: '@ci',
   }, async ({ page }) => {

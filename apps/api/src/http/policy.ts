@@ -25,11 +25,16 @@ interface MemberActor {
   readonly pinFresh: boolean;
 }
 
-/** What the `{id}` of a route points to: a Family or a Member. Empty when there is no such one. */
+/**
+ * What the `{id}` of a route points to: a Family, a Member or a Carogotchi. Empty when there is no
+ * such one.
+ */
 export interface Resource {
   /** The Family, or that of the Member. */
   readonly familyId?: string;
+  /** The Member, or the owner of the Carogotchi. */
   readonly memberId?: string;
+  readonly carogotchiId?: string;
   /** Of the Member. */
   readonly role?: Role;
   /** Of the Member. */
@@ -71,6 +76,17 @@ const withSession: Rule = {
   denial: (actor) => {
     if (actor.kind !== 'member') return 'unauthenticated';
     return actor.mustChoosePin ? 'forbidden' : null;
+  },
+};
+
+/** Each one takes care of their own, whatever their role (INV-7). */
+const ownerOnly: Rule = {
+  caller: 'session',
+  denial: (actor, resource) => {
+    const denial = withSession.denial(actor, resource);
+    if (denial || actor.kind !== 'member') return denial;
+    if (!resource.carogotchiId) return 'not_found';
+    return actor.memberId === resource.memberId ? null : 'forbidden';
   },
 };
 
@@ -123,6 +139,29 @@ const administration = (roles: readonly Role[], ...checks: readonly Check[]): Ru
 const CLAN_ADMIN: readonly Role[] = ['clan_admin'];
 const ADMINS: readonly Role[] = ['family_admin', 'clan_admin'];
 
+/**
+ * The name of a Carogotchi. Its owner changes it at any time; that of another is administration, also
+ * when the owner is an administrator, and asks for the recent PIN last.
+ */
+const ownerOrAdministrator: Rule = {
+  caller: 'session',
+  denial: (actor, resource) => {
+    const denial = withSession.denial(actor, resource);
+    if (denial || actor.kind !== 'member') return denial;
+    if (!resource.carogotchiId) return 'not_found';
+    if (actor.memberId === resource.memberId) return null;
+    if (!ADMINS.includes(actor.role)) return 'forbidden';
+    return withinReach(actor, resource) ?? recentPin(actor, resource);
+  },
+};
+
+/** What anybody of the Clan may see of a Member, while there is such a Member. */
+const ofAnyMember: Rule = {
+  caller: 'session',
+  denial: (actor, resource) =>
+    withSession.denial(actor, resource) ?? (resource.memberId ? null : 'not_found'),
+};
+
 /** The exception to `withSession`: what the web needs in order to ask for the new PIN. */
 const withSessionOfAnyPin: Rule = {
   caller: 'session',
@@ -167,6 +206,14 @@ const rules = {
   'retiredMembers.list': administration(CLAN_ADMIN, recentPin),
   // Whether they are retired is for the command to say, once the PIN is recent.
   'member.reactivate': administration(CLAN_ADMIN, memberExists, recentPin),
+  'carogotchis.listMine': withSession,
+  'carogotchi.adopt': withSession,
+  'carogotchi.care': ownerOnly,
+  'carogotchi.hatch': ownerOnly,
+  'carogotchi.evolve': ownerOnly,
+  'carogotchi.rename': ownerOrAdministrator,
+  'memberCarogotchis.list': ofAnyMember,
+  'metrics.read': administration(CLAN_ADMIN),
 } satisfies Record<string, Rule>;
 
 export type Action = keyof typeof rules;

@@ -1,6 +1,10 @@
-/** No route is left without logic: a new one that answers `internal` goes in `PENDING`. */
+/**
+ * No route is left without logic, except those of a story that is being built: whoever gives one its
+ * logic takes it out of `PENDING`.
+ */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newBrowser } from '../support/browser';
+import { seedCarogotchi } from '../support/carogotchis';
 import { captureConsole } from '../support/console';
 import { resetDatabase } from '../support/database';
 import { exampleBody } from '../support/examples';
@@ -23,7 +27,12 @@ describe('the routes without logic', () => {
       const world = await seedRoles();
       const phone = newBrowser();
       await signInAs(phone, world.admin, world.codeA.id);
-      const id = path.startsWith('/api/members') ? world.kid.id : world.familyB.id;
+      const own = await seedCarogotchi(world.admin.id);
+      const id = path.startsWith('/api/members')
+        ? world.kid.id
+        : path.startsWith('/api/carogotchis')
+          ? own.id
+          : world.familyB.id;
       const url = path.replace(':id', id);
       const response =
         method === 'GET' ? await phone.get(url) : await phone.post(url, exampleBody(path));

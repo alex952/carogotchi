@@ -57,7 +57,8 @@ function nearestHome(path: readonly Held[], root: Element): HTMLElement {
 
 /**
  * An action can take its own control away, and the browser then leaves the focus at the start of
- * the page. It goes to the nearest `FOCUS_HOME` instead, once nothing covers the screen.
+ * the page. It goes to the nearest `FOCUS_HOME` instead, once nothing covers the screen, and from
+ * there to another one if that one is left empty.
  */
 export function useKeptFocus(screen: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
@@ -72,7 +73,12 @@ export function useKeptFocus(screen: RefObject<HTMLElement | null>): void {
     };
     const recover = (changes: readonly MutationRecord[]) => {
       const control = path[0]?.element;
-      if (!control || document.activeElement !== document.body || root.closest('[hidden]')) return;
+      if (!control || root.closest('[hidden]')) return;
+      // What took the focus says nothing any more, such as a notice whose answer has come.
+      if (document.activeElement === control && control.matches(HOME) && !control.textContent) {
+        return nearestHome(path, root).focus({ preventScroll: true });
+      }
+      if (document.activeElement !== document.body) return;
       if (!control.isConnected) return nearestHome(path, root).focus({ preventScroll: true });
       // An item that changes its place in a list loses the focus, and nothing else is wrong.
       const hasMoved = changes.some(({ removedNodes }) =>

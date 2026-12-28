@@ -70,8 +70,6 @@ export const LABELS = {
    * header of the provisional Casa (rulings 1.2).
    */
   signOut: 'Salir',
-  /** Not in EXPERIENCE.md – implementation's wording, flagged for UX. Body of the provisional Casa. */
-  homePlaceholder: 'Estamos preparando el juego. Vuelve pronto.',
   /** State Patterns, «Carga inicial». */
   loading: 'Un momento…',
   retry: 'Reintentar',
@@ -206,4 +204,114 @@ export const LABELS = {
   mustEnterFirst: 'Primero tiene que entrar y elegir su PIN.',
   /** Fix phase of story 1.3: on the Family of whoever was reactivated, while it has no code. */
   needsCode: 'No tiene código. Emite uno para que pueda entrar.',
+  // Story 2.2. The section is of EXPERIENCE.md. PINNED: fixed by CONTRACTS-2.2.md.
+
+  /** State Patterns, «Sin Carogotchi». */
+  adopt: 'Adoptar mi huevo',
+  /** Information Architecture, «cabecera de Casa»: the name in the header, with an egg. */
+  egg: 'Huevo',
+  /** Component Patterns, «Huevo»: the name of the meter and that of the key. */
+  warmth: 'Calor',
+  /** Accessibility Floor, «texto alternativo vivo»: the egg is an image. */
+  eggAlt: (warmth: number) => `Huevo, calor ${warmth} de 5`,
+  /** The same, for the newborn. */
+  babyAlt: (name: string) => `${name}, cría, está bien`,
+  /** PINNED: the egg in its nest, before anybody adopts it. */
+  nestAlt: 'Huevo en un nido',
+  /** Component Patterns, «Eclosión»: the main button of Casa, and then the full screen. */
+  aboutToHatch: '¡Va a nacer!',
+  nameIt: 'Ponle nombre',
+  petName: 'Nombre',
+  ready: 'Listo',
+  hello: (name: string) => `¡Hola, ${name}!`,
+  /** Component Patterns, «Teclas de cuidado»: «Calor» with the meter full. */
+  alreadyWarm: 'Ya está calentito',
+  /** State Patterns, «Adopción ya hecha en otro dispositivo». */
+  alreadyAdopted: 'Ya tienes tu huevo',
+  /** State Patterns, «Otro dispositivo actuó antes»: `not_egg`, and `egg` or `not_ready`. */
+  alreadyBorn: '¡Ya ha nacido!',
+  hasChanged: 'Ha cambiado. Mira otra vez',
+  /** State Patterns, «Tope del día». */
+  dailyLimit: 'Por hoy ya está. Vuelve mañana',
+
+  // Story 2.3. The section is of EXPERIENCE.md. PINNED: fixed by CONTRACTS-2.3.md.
+
+  /** Component Patterns, «Medidores»: their names, in this order. */
+  meters: { food: 'Comida', hygiene: 'Limpieza', happiness: 'Alegría', energy: 'Energía' },
+  /** Accessibility Floor, «E02 – medidores»: the button beside each one, which marks its key. */
+  raiseWith: {
+    food: 'Comida: Comer',
+    hygiene: 'Limpieza: Baño',
+    happiness: 'Alegría: Jugar',
+    energy: 'Energía: Dormir',
+  },
+  /** Component Patterns, «Teclas de cuidado». «Arriba» takes the place of «Dormir». */
+  keys: {
+    feed: 'Comer',
+    clean: 'Baño',
+    play: 'Jugar',
+    sleep: 'Dormir',
+    wake: 'Arriba',
+    heal: 'Curar',
+  },
+  /** The same row: why a key cannot be used now. */
+  notHungry: 'No tiene hambre',
+  alreadyClean: 'Ya está limpio',
+  enoughPlay: 'No quiere jugar más',
+  notSleepy: 'No tiene sueño',
+  isAsleep: 'Está dormido',
+  isTired: 'Está cansado',
+  isSick: 'Está malito. ¡Cúralo!',
+  isHealthy: 'Está sano',
+  /** State Patterns, «Otro dispositivo actuó antes»: `awake`. */
+  alreadyAwake: 'Ya está despierto',
+  /** Accessibility Floor, «texto alternativo vivo». */
+  petAlt: (
+    name: string,
+    stage: 'cría' | 'adulto',
+    state: 'está bien' | 'está triste' | 'está malito' | 'está dormido',
+  ) => `${name}, ${stage}, ${state}`,
+  /** Key Flows, UX-5: healing always says so. */
+  healed: '¡Ya está bien!',
+  /** «Animaciones de la mascota», last column: only with less motion (PINNED for E02). */
+  results: {
+    feed: 'Ha comido',
+    clean: 'Está limpio',
+    play: 'Ha jugado',
+    sleep: 'A dormir',
+    wake: '¡Arriba!',
+  },
+  /** PINNED: what a screen reader hears when a meter changes. */
+  meterChange: (name: string, segments: number) => `${name}, ${segments} de 5`,
+
+  // Story 2.4. The section is of EXPERIENCE.md. PINNED: fixed by CONTRACTS-2.4.md.
+
+  /** Component Patterns, «Evolución»: the main button of Casa, the full screen and its button. */
+  growing: '¡Está creciendo!',
+  grown: (name: string) => `¡${name} ha crecido!`,
+  okay: '¡Vale!',
+  /** State Patterns, «Otro dispositivo actuó antes»: `not_baby`. */
+  alreadyGrown: '¡Ya ha crecido!',
+  /** Component Patterns, «Cambiar nombre»: the sheet, and the button of each row that opens it. */
+  renamePet: 'Cambiar nombre',
+  /** Component Patterns, «Sus Carogotchis»: the heading, and a Member without any. */
+  theirPets: 'Sus Carogotchis',
+  noPetYet: 'Aún sin Carogotchi',
+
+  // Story 2.6. Component Patterns, «Cómo va el clan», unless it says otherwise.
+
+  /** The button of Clan (administración) and the title of the screen. */
+  clanProgress: 'Cómo va el clan',
+  week: (number: number) => `Semana ${number}`,
+  previousWeek: 'Anterior',
+  nextWeek: 'Siguiente',
+  activeFamilies: (active: number, families: number) =>
+    `Familias activas: ${active} de ${families}`,
+  constantMembers: (constant: number, members: number) =>
+    `Cuidan 3 días o más: ${constant} de ${members}`,
+  /** The two warnings, in this order. A «!» goes before each one. */
+  singleMemberFamilies: 'Ojo: una sola persona mueve a muchas familias',
+  longSick: 'Ojo: muchos llevan días malitos',
+  /** State Patterns, «Métricas sin semanas cerradas». */
+  noClosedWeeks: 'Aún no hay semanas cerradas',
 } as const;

@@ -1,4 +1,4 @@
-import { TestClock } from './clock';
+import { TestClock, TestSeed } from './clock';
 import { testEnv } from './env';
 import { FakeLimiter } from './limiter';
 import { createApp, createD1Store, loadAppConfig, type Route, type Store } from './seams';
@@ -13,6 +13,7 @@ export interface AppOptions {
   routes?: Route[];
   store?: Store;
   clock?: TestClock;
+  seed?: TestSeed;
   limiter?: FakeLimiter;
   /** Changes the environment: `{ OPERATOR_TOKEN: undefined }` leaves the operator without one. */
   env?: Record<string, string | undefined>;
@@ -22,6 +23,7 @@ export function buildApp({
   routes = [],
   store = createD1Store(testEnv.DB),
   clock = new TestClock(),
+  seed = new TestSeed(),
   limiter = new FakeLimiter(),
   env = {},
 }: AppOptions = {}) {
@@ -29,6 +31,7 @@ export function buildApp({
     config: loadAppConfig({ PUBLIC_ORIGIN: ORIGIN, ...TEST_SECRETS, ...env }),
     store,
     clock,
+    seed,
     limiter,
     clientKey: (request) => request.headers.get(CLIENT_HEADER) ?? 'test-client',
     routes,
@@ -37,6 +40,7 @@ export function buildApp({
     app.fetch(new Request(new URL(path, ORIGIN), init));
   return {
     clock,
+    seed,
     limiter,
     /** Sends exactly what it is given: no `Origin` unless `init` has it. */
     request,

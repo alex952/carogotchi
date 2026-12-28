@@ -7,14 +7,28 @@ interface ButtonProps {
   readonly children: ComponentChildren;
   readonly onClick?: () => void;
   readonly type?: 'button' | 'submit';
-  readonly variant?: 'primary' | 'danger' | 'key' | 'profile' | 'avatar' | 'fold';
+  readonly variant?:
+    | 'primary'
+    | 'danger'
+    | 'key'
+    | 'profile'
+    | 'avatar'
+    | 'fold'
+    | 'action'
+    | 'name';
   readonly disabled?: boolean;
+  /** Stays sunken and does not work: what it sent has no answer yet. */
+  readonly pressed?: boolean;
+  /** Looks disabled but takes the touch, to say why it cannot be done. Not without connection. */
+  readonly unavailable?: boolean;
   /** Whether what the button opens and closes is open. */
   readonly expanded?: boolean;
   /** The id of what tells this button from others with the same text. */
   readonly describedBy?: string;
   /** Takes the focus of a control beside it that goes away. */
   readonly focusHome?: boolean;
+  /** Besides those of its variant. */
+  readonly class?: string;
   /** Only for what changes nothing outside the screen. */
   readonly worksOffline?: boolean;
 }
@@ -29,18 +43,22 @@ export function Button({
   type = 'button',
   variant,
   disabled = false,
+  pressed = false,
+  unavailable = false,
   expanded,
   describedBy,
   focusHome = false,
+  class: extra,
   worksOffline = false,
 }: ButtonProps) {
   const online = useOnline();
-  const blocked = disabled || !(online || worksOffline);
+  const blocked = disabled || pressed || !(online || worksOffline);
+  const classes = ['button', variant && `button-${variant}`, pressed && 'button-pressed', extra];
   return (
     <button
       type={type}
-      class={variant ? `button button-${variant}` : 'button'}
-      aria-disabled={blocked}
+      class={classes.filter(Boolean).join(' ')}
+      aria-disabled={blocked || unavailable}
       aria-expanded={expanded}
       aria-describedby={describedBy}
       {...(focusHome && FOCUS_HOME)}

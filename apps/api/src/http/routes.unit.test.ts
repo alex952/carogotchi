@@ -26,6 +26,7 @@ const send = (route: Pick<Route, 'method' | 'handler'>) =>
     config,
     store,
     clock: { now: () => 0 },
+    seed: { next: () => 0 },
     limiter: { limit: async () => ({ success: true }) },
     clientKey: () => 'client',
     routes: [{ ...route, path: '/api/test', action: 'health.read' }],

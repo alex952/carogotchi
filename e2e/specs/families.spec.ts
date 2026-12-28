@@ -581,9 +581,9 @@ test.describe('«Yo»', () => {
     expect(await whoAmI(page)).toMatchObject({ displayName: 'Dora' });
   });
 
-  test('E01-REQ-36: a session that expires on «Yo» returns there after the PIN', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-36: a session that expires on «Yo» returns there after the PIN', async ({
+    page,
+  }) => {
     await page.clock.install();
     await reachPinPad(page, credentials);
     await typePin(page, credentials.temporaryPin);
@@ -748,9 +748,9 @@ test.describe('«Yo»', () => {
     expect(await sessionCookie(page)).toBeUndefined();
   });
 
-  test('E01-REQ-58: the clan admin sees «Administrar el clan», a family admin does not', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-58: the clan admin sees «Administrar el clan», a family admin does not', async ({
+    page,
+  }) => {
     await onMe(page);
     makeFamilyAdmin('Dora');
     await page.reload();

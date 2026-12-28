@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { readLocalPorts } from '../apps/web/local-ports';
 
 // Set E2E_BASE_URL to run against a deployed environment; no local server is then started.
 const externalUrl = process.env.E2E_BASE_URL;
@@ -7,7 +8,8 @@ const externalUrl = process.env.E2E_BASE_URL;
 const builtOutput = process.env.E2E_TARGET === 'preview';
 // `e2e:ci` sets it: the tests tagged `@ci`, on the desktop only those of the platform.
 const ciSubset = !!process.env.E2E_CI_SUBSET;
-const baseURL = externalUrl ?? `http://localhost:${builtOutput ? 4173 : 5173}`;
+const ports = readLocalPorts();
+const baseURL = externalUrl ?? `http://localhost:${builtOutput ? ports.preview : ports.dev}`;
 
 export default defineConfig({
   testDir: './specs',

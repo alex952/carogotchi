@@ -55,12 +55,12 @@ The 8 left:
 
 | ID | Implementation | Evidence | Result |
 |---|---|---|---|
-| E02-REQ-01, 02 | `metersOf`, `lowStats` | `rules/care-actions`, `rules/advance` | Pass |
-| E02-REQ-03, 04 | `advance` | `rules/advance`: 59 s and 30 s left over, `now` before | Pass |
-| E02-REQ-05, 06, 08 | `changePerMinute`, `applyMinute` | `rules/advance`: A, C and adult; `rules/properties` | Pass |
+| E02-REQ-01, E02-REQ-02 | `metersOf`, `lowStats` | `rules/care-actions`, `rules/advance` | Pass |
+| E02-REQ-03, E02-REQ-04 | `advance` | `rules/advance`: 59 s and 30 s left over, `now` before | Pass |
+| E02-REQ-05, E02-REQ-06, E02-REQ-08 | `changePerMinute`, `applyMinute` | `rules/advance`: A, C and adult; `rules/properties` | Pass |
 | E02-REQ-07 | `clip` | `rules/advance`, `rules/care-actions`, `rules/properties` | Pass, after the fix |
-| E02-REQ-09, 10, 11, 12 | `applyMinute`, `settled` | `rules/advance`: B, C and D; `rules/care-actions` | Pass |
-| E02-REQ-13, 14, 15 | `applyMinute`, `advance`, `hatch`, `evolve` | `rules/advance`, `rules/care-actions` | Pass |
+| E02-REQ-09, E02-REQ-10, E02-REQ-11, E02-REQ-12 | `applyMinute`, `settled` | `rules/advance`: B, C and D; `rules/care-actions` | Pass |
+| E02-REQ-13, E02-REQ-14, E02-REQ-15 | `applyMinute`, `advance`, `hatch`, `evolve` | `rules/advance`, `rules/care-actions` | Pass |
 | E02-REQ-16 | `transitionId` | `rules/advance` | Pass |
 | E02-REQ-17 | `advance` | `rules/properties`: reference and cuts with two seeds; probe above | Pass |
 | E02-REQ-18 | `minutesToNextChange` | `rules/properties`: 10^11 minutes at once. The number of segments is not measured | Pass |
@@ -70,7 +70,7 @@ The 8 left:
 | E02-REQ-22 | Schemas in `packages/content/src` | `rules/content`, `data.unit.test` | Pass |
 | E02-REQ-23 | `retired`, list of published ids | `data.unit.test`; that nobody shortens the list is a matter of review | Pass |
 | E02-REQ-24 | `SpeciesRules` has no id | `rules/content`, `api/node/care-rules-boundaries` | Pass |
-| E02-REQ-25, 26 | `apps/api/src/features/activity/clan-day.ts` | `api/clan-day`: G and every day of 2027 | Pass |
+| E02-REQ-25, E02-REQ-26 | `apps/api/src/features/activity/clan-day.ts` | `api/clan-day`: G and every day of 2027 | Pass |
 | E02-REQ-27 | `pnpm test` | The suites above; `api/node/ci-workflow` | Pass in local; see below |
 | INV-9 | `advance` | E02-REQ-17 and 27 | Pass |
 

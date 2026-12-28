@@ -38,8 +38,29 @@ Written from the requirements, without reading the implementation.
 - The content of `packages/content` is checked by `packages/content/src/data.unit.test.ts` and
   `packages/rules/test/content.test.ts`. Unit tests of the rules sit in
   `packages/rules/src/care.unit.test.ts`. `pnpm test` runs all of them.
+- `adoption/` is for the tests of story 2.2. Its contracts are in [CONTRACTS-2.2.md](./CONTRACTS-2.2.md)
+  and its seeds and calls in `support/carogotchis.ts`. Its steps are in `support/adoption.ts`, and
+  `CONTRACTS-2.2.md` maps each requirement to its test. Its browser tests are in
+  `e2e/specs/adoption.spec.ts`, with their steps in `e2e/support/adoption.ts`. Each runs on the
+  Members of «Olivo Ocho», which it creates and removes. `node/activity-triggers-file.test.ts` and
+  `node/receipt-clean-up.test.ts` read files.
+- `care/` is for the tests of story 2.3. Its contracts are in [CONTRACTS-2.3.md](./CONTRACTS-2.3.md),
+  with the map from requirement to test, and its steps in `support/care.ts`. Its browser tests are in
+  `e2e/specs/care.spec.ts`, with their steps in `e2e/support/care.ts`. Each runs on the Members of
+  «Olivo Diez», which it creates and removes.
+- `growth-names/` is for the tests of story 2.4. Its contracts are in
+  [CONTRACTS-2.4.md](./CONTRACTS-2.4.md) and its seeds and calls in `support/carogotchis.ts`. Its
+  browser tests are in `e2e/specs/growth-names.spec.ts`, with the Family «Olivo Once».
+- `care-retirement/` is for the tests of story 2.5. Its contracts are in
+  [CONTRACTS-2.5.md](./CONTRACTS-2.5.md) and its calls in `support/retirement.ts` and
+  `support/carogotchis.ts`. Its browser tests are in `e2e/specs/care-retirement.spec.ts`, with the
+  Family «Olivo Trece».
+- `metrics/` is for the tests of story 2.6. Its contracts are in [CONTRACTS-2.6.md](./CONTRACTS-2.6.md)
+  and its weeks, seeds and calls in `support/metrics.ts`. Its browser tests are in
+  `e2e/specs/metrics.spec.ts`, with the Family «Olivo Catorce».
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
+- `support/sql.ts` splits a migration into its statements, triggers included.
 - `support/database.ts` empties the domain tables and `support/seed.ts` inserts invented rows.
 - `support/secrets.ts` holds the invented secrets, also used by `vitest.config.ts`.
 - `support/browser.ts` keeps cookies between requests, `support/world.ts` seeds invented Families,
@@ -148,11 +169,11 @@ at about 40 to 60 tests.
 | ----------------------------------------------------- | ----- | ---------------------------------------- |
 | E01-REQ-161, a session deleted by the weekly clean-up | 1.6   | Only the deleted row it leaves is tested |
 
-## Deferred to a later story – story 1.8
+## Covered later – story 1.8
 
-| Requirement or behaviour                              | Story | Reason                                                   |
-| ----------------------------------------------------- | ----- | -------------------------------------------------------- |
-| E01-REQ-166, the name of a Carogotchi through a route | E02   | No route takes one yet; only the shared schema is tested |
+| Requirement or behaviour                              | Where | How                                                                       |
+| ----------------------------------------------------- | ----- | ------------------------------------------------------------------------- |
+| E01-REQ-166, the name of a Carogotchi through a route | E02   | `hatch` and `rename` use the shared schema of names (stories 2.2 and 2.4) |
 
 ## Not automatable locally – story 1.8
 
@@ -202,15 +223,14 @@ at about 40 to 60 tests.
 
 ## Not automatable locally – story 1.3, slice B
 
-| Requirement      | What a person or a deployed environment must check                                        | Reason                                            |
-| ---------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| E01-REQ-137      | A real phone of a retired Member goes to «Elegir perfil» when it comes back to the game   | The browser tests simulate the return to the app  |
-| E01-REQ-71, 106  | On two real phones on `preview`: reactivate, and the Member enters with the temporary PIN | `__Host-` cookies do not work over plain http     |
-| E01-REQ-135, 136 | Retiring against an entry, and two reactivations, at the same instant on a deployed D1    | Local D1 is one process                           |
-| E01-REQ-74       | The periods give the active Members of each week                                          | No command reads them yet; only the rows are read |
-| E01-REQ-147      | Workers Logs of `preview` hold no name or PIN                                             | Only the console of the test Worker is read       |
-| E01-REQ-96       | A screen reader announces the question about the code, the list and the new messages      | Only roles, names, states and focus are tested    |
-| E01-REQ-95, 113  | The list and the avatars of the retired Members look like `DESIGN.md`                     | The drawing of each avatar is not checked         |
+| Requirement      | What a person or a deployed environment must check                                        | Reason                                           |
+| ---------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| E01-REQ-137      | A real phone of a retired Member goes to «Elegir perfil» when it comes back to the game   | The browser tests simulate the return to the app |
+| E01-REQ-71, 106  | On two real phones on `preview`: reactivate, and the Member enters with the temporary PIN | `__Host-` cookies do not work over plain http    |
+| E01-REQ-135, 136 | Retiring against an entry, and two reactivations, at the same instant on a deployed D1    | Local D1 is one process                          |
+| E01-REQ-147      | Workers Logs of `preview` hold no name or PIN                                             | Only the console of the test Worker is read      |
+| E01-REQ-96       | A screen reader announces the question about the code, the list and the new messages      | Only roles, names, states and focus are tested   |
+| E01-REQ-95, 113  | The list and the avatars of the retired Members look like `DESIGN.md`                     | The drawing of each avatar is not checked        |
 
 ## Not automatable locally – story 2.1
 
@@ -218,3 +238,47 @@ at about 40 to 60 tests.
 | ----------- | ------------------------------------------------------------ | ----------------------------------------------------- |
 | E02-REQ-27  | A pull request that breaks a test of `rules` is not deployed | Needs a real CI run; only the workflow text is tested |
 | E02-REQ-23  | No published content id is removed from the list or reused   | A test cannot stop somebody shortening its own list   |
+
+## Not automatable locally – story 2.2
+
+| Requirement    | What a person or a deployed environment must check                      | Reason                                                  |
+| -------------- | ----------------------------------------------------------------------- | ------------------------------------------------------- |
+| E02-REQ-28, 29 | The first deploy to `preview` applies the migrations, triggers included | A remote D1 needs a real deploy                         |
+| E02-REQ-60     | UJ-1 on a real phone, Safari included                                   | `__Host-` cookies do not work over plain http in WebKit |
+| E02-REQ-35     | The weekly job runs the clean-up                                        | It belongs to E01 story 1.6                             |
+| E02-REQ-57     | A screen reader announces the meter, the reasons and the greeting       | Only roles, names and the live region are checked       |
+| E02-REQ-58, 59 | The screens and the birth look like `DESIGN.md`                         | Only colours, stillness and sizes are checked           |
+| Race table     | Two batches at once on a deployed D1                                    | Local D1 is one process                                 |
+
+## Not automatable locally – story 2.3
+
+| Requirement | What a person or a deployed environment must check                  | Reason                                               |
+| ----------- | ------------------------------------------------------------------- | ---------------------------------------------------- |
+| E02-REQ-79  | A day without a visit on `preview` lowers 4320, 2880, 4320 and 2880 | Needs 24 real hours                                  |
+| E02-REQ-84  | The icon of the action beside the drawing                           | No document gives it a name                          |
+| E02-REQ-87  | A child tells the four states apart                                 | A person judges the drawing                          |
+| E02-REQ-89  | A screen reader announces the meters, reasons and results           | Only roles, names and the live region are checked    |
+| E02-REQ-93  | No text blames anybody                                              | Only a list of expressions is searched on one screen |
+
+## Not automatable locally – story 2.4
+
+| Requirement        | What a person or a deployed environment must check            | Reason                                     |
+| ------------------ | ------------------------------------------------------------- | ------------------------------------------ |
+| E02-REQ-106        | The growth reads well and the adult looks grown               | A person judges the drawing                |
+| E02-REQ-107 to 109 | The bottom sheet on a real phone with its on-screen keyboard  | No keyboard covers the window in the tests |
+| E02-REQ-104 to 109 | A screen reader announces the sheet, the list and the results | Only roles, names and focus are tested     |
+
+## Not automatable locally – story 2.5
+
+| Requirement | What a person or a deployed environment must check | Reason                  |
+| ----------- | -------------------------------------------------- | ----------------------- |
+| E02-REQ-121 | A real batch at the same instant on a deployed D1  | Local D1 is one process |
+
+## Not automatable locally – story 2.6
+
+| Requirement      | What a person or a deployed environment must check                                 | Reason                                                                      |
+| ---------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| E02-REQ-132      | The figures of a closed week of the real server in a browser                       | No week has closed yet and no browser test controls the clock of the server |
+| E02-REQ-131      | A request takes at most 10 ms of CPU                                               | Only the panel of Cloudflare says it                                        |
+| E02-REQ-134      | A person sets `openingDay` before the game opens                                   | A step of a person                                                          |
+| E02-REQ-132, 133 | A screen reader says the new week, and the screen on a real phone, Safari included | Only the live region, the roles and the layout in Chromium are tested       |

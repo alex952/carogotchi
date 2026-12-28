@@ -16,6 +16,23 @@ const BODIES: Record<string, object> = {
   '/api/members/:id/role': { role: 'family_admin' },
   '/api/families/:id/members': { displayName: 'Peque', avatarId: 'avatar-4' },
   '/api/members/:id/rename': { displayName: 'Otro' },
+  '/api/carogotchis/adopt': {
+    commandId: '0d9e7c1a-5b34-4a8e-9f62-1c7a3e5b8d20',
+    memberId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11',
+  },
+  '/api/carogotchis/:id/care': {
+    commandId: 'a4c2f8e6-1d3b-4f70-b95a-6e0c2a8d4f13',
+    action: 'feed',
+  },
+  '/api/carogotchis/:id/hatch': {
+    commandId: 'c7e1a3b5-8d2f-4c96-a041-5f7b9d1e3a68',
+    name: 'Musgo',
+  },
+  '/api/carogotchis/:id/evolve': { commandId: 'e3b7d9f1-2a4c-4e85-8b16-9c0d2f4a6e57' },
+  '/api/carogotchis/:id/rename': {
+    memberId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11',
+    name: 'Brote',
+  },
 };
 
 /** The routes that take no data receive an empty object. */

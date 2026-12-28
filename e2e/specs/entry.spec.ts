@@ -3,6 +3,7 @@ import { type Credentials, freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
   backButton,
+  button,
   chooseTwice,
   codeField,
   DIGITS,
@@ -91,7 +92,9 @@ async function expectPadSpacing(page: Page) {
 async function expectNothingCut(page: Page) {
   const cut = await page.evaluate(() => {
     const root = document.documentElement;
-    const wide = [...document.querySelectorAll<HTMLElement>('h1, .title, button, input')].filter(
+    // The heading of Casa is only for screen readers, so nobody can see it cut.
+    const seen = 'h1:not(.visually-hidden), .title, button, input';
+    const wide = [...document.querySelectorAll<HTMLElement>(seen)].filter(
       (e) => e.scrollWidth > e.clientWidth || e.getBoundingClientRect().right > root.clientWidth,
     );
     const page = root.scrollWidth > root.clientWidth ? ['the page'] : [];
@@ -102,7 +105,9 @@ async function expectNothingCut(page: Page) {
   /** Words split between two lines although they fit in a line of their own. */
   const broken = await page.evaluate(() => {
     const words: string[] = [];
-    for (const element of document.querySelectorAll<HTMLElement>('h1, .title')) {
+    for (const element of document.querySelectorAll<HTMLElement>(
+      'h1:not(.visually-hidden), .title',
+    )) {
       const text = element.firstChild as Text;
       const parent = element.parentElement as HTMLElement;
       const { paddingLeft, paddingRight } = getComputedStyle(parent);
@@ -252,7 +257,7 @@ test.describe('the clan admin', () => {
     await expect(home(page)).toHaveCount(0);
     await chooseTwice(page, newPin);
     await expect(home(page)).toBeVisible();
-    await expect(page.getByText(LABELS.homePlaceholder)).toBeVisible();
+    await expect(button(page, LABELS.adopt)).toBeVisible();
 
     const session = await sessionCookie(page);
     expect(session).toMatchObject({
@@ -460,7 +465,8 @@ test.describe('the clan admin', () => {
     ['the browser', (page: Page) => page.evaluate(() => history.back())],
   ] as const) {
     test(`E01-REQ-23, AD-14: a login given up with ${how} opens nothing for the next person`, {
-      tag: '@ci',
+      // «Atrás» is a variant of the same refusal: the browser one stays in CI.
+      tag: how === 'the browser' ? '@ci' : [],
     }, async ({ page }) => {
       await page.clock.install();
       await addNeighbour(page);
@@ -592,9 +598,7 @@ test.describe('the clan admin', () => {
     await expect(home(page)).toBeVisible();
   });
 
-  test('from Casa no move of the browser opens an earlier step', { tag: '@ci' }, async ({
-    page,
-  }) => {
+  test('from Casa no move of the browser opens an earlier step', async ({ page }) => {
     await reachPinPad(page, credentials);
     await typePin(page, credentials.temporaryPin);
     await chooseTwice(page, pinOtherThan(credentials.temporaryPin));

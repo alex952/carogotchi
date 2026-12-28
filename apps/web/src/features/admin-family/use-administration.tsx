@@ -1,4 +1,5 @@
 import type { Me } from '@caromagotchi/contracts/auth';
+import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError, isSessionExpired } from '../../app/api-client';
@@ -8,6 +9,7 @@ import { SeenOnceScreen } from '../../app/seen-once-screen';
 import { useAction } from '../../app/use-action';
 import { useCover } from '../../app/use-cover';
 import { useHold } from '../../app/use-hold';
+import { type RenameRefusal, RenameSheet } from '../home/rename-sheet';
 import { ConfirmPinScreen } from '../me/confirm-pin-screen';
 
 /** What an administration screen receives from whoever moves between screens. */
@@ -28,7 +30,7 @@ export interface AdministrationProps {
 
 type Command = (signal: AbortSignal) => Promise<unknown>;
 
-type Result = 'done' | 'retired' | 'taken' | 'invalid' | 'full' | 'failed' | 'must_enter';
+type Result = 'done' | 'saved' | 'retired' | 'taken' | 'invalid' | 'full' | 'failed' | 'must_enter';
 
 /** What the refusals of a name or of a place say, where it is not the usual. */
 interface Refusals {
@@ -53,6 +55,18 @@ interface Question {
   readonly no?: string;
   readonly danger?: boolean;
   readonly onYes: () => void;
+}
+
+/** «Cambiar nombre», over the screen. */
+interface Renaming {
+  readonly pet: CarogotchiView;
+  /** Where «Guardado» goes. */
+  readonly here: string;
+  /** Where the message goes when it can never be done, because `here` may go away. */
+  readonly lasting: string;
+  /** The id of the element with the name, which stays in view. */
+  readonly keep: string;
+  readonly onRenamed: (pet: CarogotchiView) => void;
 }
 
 interface AdministrationOptions extends AdministrationProps {
@@ -87,17 +101,20 @@ export function useAdministration({
   const kept = useRef<string | undefined>(undefined);
   const [question, setQuestion] = useState<Question>();
   const [cover, setCover] = useState<Cover>();
+  const [renaming, setRenaming] = useState<Renaming>();
 
   // An answer can bring something that is seen only once.
   const held = action.busy && !action.slow;
   useHold(held, onHold);
 
   const uncover = () => {
+    // The sheet is under the PIN that it needs, and stays with what was written.
+    if (!cover) setRenaming(undefined);
     setQuestion(undefined);
     setCover(undefined);
     if (cover?.name === 'pin') cover.onLeft?.();
   };
-  useCover(!!question || !!cover, uncover, onCover);
+  useCover(!!question || !!cover || !!renaming, uncover, onCover);
 
   /** The focus goes back to what opened the cover, and a cover opens at its top. */
   const behind = useRef<HTMLDivElement>(null);
@@ -222,6 +239,29 @@ export function useAdministration({
     });
   };
 
+  /** Opens «Cambiar nombre», which sends by itself and asks here for what it needs. */
+  const renamePet = (next: Renaming) => {
+    forget();
+    home.current = next.lasting;
+    setRenaming(next);
+  };
+
+  const renamed = ({ here, keep, onRenamed }: Renaming, pet: CarogotchiView) => {
+    setRenaming(undefined);
+    onRenamed(pet);
+    kept.current = keep;
+    setPlace(here);
+    setResult('saved');
+  };
+
+  const refuseName = async ({ error, again, signal }: RenameRefusal) => {
+    if (isApiError(error, 'unauthenticated')) return onClosed(error);
+    if (isApiError(error, 'pin_required')) return show({ name: 'pin', onConfirmed: again });
+    if (isApiError(error, 'forbidden')) await checkAccess(signal);
+    else fail();
+    if (!signal.aborted) setRenaming(undefined);
+  };
+
   const messageAt = (
     here: string,
     { taken = 'Ese nombre ya está', full = 'La familia está completa' }: Refusals = {},
@@ -232,6 +272,8 @@ export function useAdministration({
     switch (result) {
       case 'done':
         return <DoneCard>Hecho</DoneCard>;
+      case 'saved':
+        return <DoneCard>Guardado</DoneCard>;
       case 'retired':
         return <WarningCard>Avisa a quien lleva el clan</WarningCard>;
       case 'taken':
@@ -265,6 +307,18 @@ export function useAdministration({
       <div ref={behind} class="behind" hidden={hidden}>
         {screen}
       </div>
+      {/* Before the PIN, so that its dialog has closed when that screen takes the focus. */}
+      {renaming && (
+        <RenameSheet
+          memberId={me.id}
+          pet={renaming.pet}
+          covered={hidden}
+          onHold={onHold}
+          onClose={() => setRenaming(undefined)}
+          onRenamed={({ carogotchi }) => renamed(renaming, carogotchi)}
+          onRefused={refuseName}
+        />
+      )}
       {question && (
         <ConfirmDialog
           question={question.text}
@@ -301,6 +355,7 @@ export function useAdministration({
     held,
     act,
     ask,
+    renamePet,
     succeed,
     sendToEnter,
     keepInView,

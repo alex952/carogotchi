@@ -312,3 +312,4 @@ No hay control de reloj en el navegador: los estados se siembran en D1.
 - Assumption: el Regalo de juguete a un Huevo se rechaza con `egg`, porque D-E06-06 solo admite visita y Emotes.
 - Assumption: un Huevo, que aún no tiene nombre, se muestra como «Huevo».
 - Assumption: «Cómo va el clan» no pinta `okr3`; E06 solo lo entrega en la ruta.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: todo comando de juego nuevo debe exigir en su lote `memberActive` del dueño de cada Carogotchi que escribe: `versionIs` del Carogotchi solo no basta, porque una retirada en el tercer intento no los toca (D-E02-27, AD-47 de E02).

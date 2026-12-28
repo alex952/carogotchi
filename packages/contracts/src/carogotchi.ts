@@ -1,0 +1,179 @@
+import { z } from 'zod';
+import { displayNameSchema, idSchema } from './clan';
+
+/**
+ * Requests are strict. Responses ignore the keys that they do not know, so that a page left open
+ * with an older web still reads them (AD-44).
+ */
+
+/** One per intention of the person, and the same one in every retry (AD-6, AD-41). */
+export const commandIdSchema = idSchema;
+
+/** Of the content of the game. Which ones exist is not part of the contract (AD-10). */
+export const speciesIdSchema = z.string().min(1);
+
+export const stageSchema = z.enum(['egg', 'baby', 'adult']);
+
+export const wellbeingSchema = z.enum(['well', 'sad', 'sick']);
+
+export const statNameSchema = z.enum(['food', 'hygiene', 'happiness', 'energy']);
+
+export const careActionSchema = z.enum(['warm', 'feed', 'clean', 'play', 'sleep', 'wake', 'heal']);
+
+export type CareAction = z.infer<typeof careActionSchema>;
+
+/** Why an action is not available, in the order in which the reasons are checked. */
+export const careRefusalSchema = z.enum([
+  'egg',
+  'not_egg',
+  'asleep',
+  'awake',
+  'sick',
+  'not_sick',
+  'not_needed',
+  'too_tired',
+  'cooling',
+]);
+
+export type CareRefusal = z.infer<typeof careRefusalSchema>;
+
+/** `details` of `state_changed` in the routes of the game (AD-43). */
+export const stateChangedDetailsSchema = z.object({
+  reason: z.enum([...careRefusalSchema.options, 'not_baby', 'not_ready', 'already_adopted']),
+});
+
+export type StateChangedDetails = z.infer<typeof stateChangedDetailsSchema>;
+
+export type StateChangedReason = StateChangedDetails['reason'];
+
+const instantSchema = z.int();
+
+const statsUpTo = (max: number) => {
+  const stat = z.int().min(0).max(max);
+  return z.object({ food: stat, hygiene: stat, happiness: stat, energy: stat });
+};
+
+/** For each action, `ok` or why not. */
+export const actionsSchema = z.record(
+  careActionSchema,
+  z.enum(['ok', ...careRefusalSchema.options]),
+);
+
+export type Actions = z.infer<typeof actionsSchema>;
+
+/** A Carogotchi as it is at the `serverNow` of its response (AD-45). */
+export const carogotchiViewSchema = z.object({
+  id: idSchema,
+  ownerId: idSchema,
+  speciesId: speciesIdSchema,
+  stage: stageSchema,
+  /** Null only in an egg. */
+  name: displayNameSchema.nullable(),
+  wellbeing: wellbeingSchema,
+  asleep: z.boolean(),
+  stats: statsUpTo(7200),
+  /** Filled segments. */
+  meters: statsUpTo(5),
+  /** Null unless it is an egg. */
+  egg: z.object({ warmth: z.int().min(0), warmthToHatch: z.int().min(1) }).nullable(),
+  hatchReady: z.boolean(),
+  evolveReady: z.boolean(),
+  /** Only for its owner. */
+  actions: actionsSchema.optional(),
+  version: z.int().min(1),
+});
+
+export type CarogotchiView = z.infer<typeof carogotchiViewSchema>;
+
+/** A change of wellbeing that a command has saved. */
+export const transitionSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('carogotchi.became_sad'),
+    occurredAt: instantSchema,
+    stats: z.array(statNameSchema).min(1),
+  }),
+  z.object({ type: z.literal('carogotchi.became_sick'), occurredAt: instantSchema }),
+  z.object({
+    type: z.literal('carogotchi.recovered'),
+    occurredAt: instantSchema,
+    by: z.literal('owner'),
+  }),
+]);
+
+export type Transition = z.infer<typeof transitionSchema>;
+
+/** `GET /api/carogotchis` */
+export const myCarogotchisSchema = z.object({
+  serverNow: instantSchema,
+  /** Whose list it is: an empty one says nothing else about it. */
+  memberId: idSchema,
+  /** The Member has never adopted. */
+  canAdopt: z.boolean(),
+  /** From the oldest to the newest. */
+  carogotchis: z.array(carogotchiViewSchema).max(50),
+});
+
+export type MyCarogotchis = z.infer<typeof myCarogotchisSchema>;
+
+/** `POST /api/carogotchis/adopt` */
+export const adoptRequestSchema = z.strictObject({
+  commandId: commandIdSchema,
+  /** The profile that the screen shows. The browser may have the session of another by now. */
+  memberId: idSchema,
+});
+
+export type AdoptRequest = z.infer<typeof adoptRequestSchema>;
+
+/** Answer of adopting, hatching, growing and renaming. */
+export const carogotchiResponseSchema = z.object({
+  serverNow: instantSchema,
+  carogotchi: carogotchiViewSchema,
+});
+
+export type CarogotchiResponse = z.infer<typeof carogotchiResponseSchema>;
+
+/** `POST /api/carogotchis/{id}/care` */
+export const careRequestSchema = z.strictObject({
+  commandId: commandIdSchema,
+  action: careActionSchema,
+});
+
+export type CareRequest = z.infer<typeof careRequestSchema>;
+
+export const careResponseSchema = carogotchiResponseSchema.extend({
+  /** Those that this command has saved, in order of `occurredAt`. */
+  transitions: z.array(transitionSchema),
+});
+
+export type CareResponse = z.infer<typeof careResponseSchema>;
+
+/** `POST /api/carogotchis/{id}/hatch` */
+export const hatchRequestSchema = z.strictObject({
+  commandId: commandIdSchema,
+  name: displayNameSchema,
+});
+
+export type HatchRequest = z.infer<typeof hatchRequestSchema>;
+
+/** `POST /api/carogotchis/{id}/evolve` */
+export const evolveRequestSchema = z.strictObject({ commandId: commandIdSchema });
+
+export type EvolveRequest = z.infer<typeof evolveRequestSchema>;
+
+/** `POST /api/carogotchis/{id}/rename`. No `commandId`: repeating it changes nothing. */
+export const renameCarogotchiRequestSchema = z.strictObject({
+  /** The profile that the screen shows, whoever the owner is. As in `adoptRequestSchema`. */
+  memberId: idSchema,
+  name: displayNameSchema,
+});
+
+export type RenameCarogotchiRequest = z.infer<typeof renameCarogotchiRequestSchema>;
+
+/** `GET /api/members/{id}/carogotchis` */
+export const memberCarogotchisSchema = z.object({
+  serverNow: instantSchema,
+  /** From the oldest to the newest. Without `actions`, whoever asks. */
+  carogotchis: z.array(carogotchiViewSchema).max(50),
+});
+
+export type MemberCarogotchis = z.infer<typeof memberCarogotchisSchema>;

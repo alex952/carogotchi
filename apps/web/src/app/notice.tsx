@@ -81,6 +81,15 @@ export function RetryButton({ onRetry }: { readonly onRetry: () => void }) {
   );
 }
 
+/** The Member has already saved every game command of the day. */
+export const DAILY_LIMIT = 'Por hoy ya está. Vuelve mañana';
+
+export const DailyLimitToast = () => (
+  <p class="toast">
+    <span aria-hidden="true">!</span> {DAILY_LIMIT}
+  </p>
+);
+
 /** `error` is what the action threw. */
 export function FailureToast({ error }: { readonly error?: unknown }) {
   if (isApiError(error, 'rate_limited')) return <RateLimitedCard />;
