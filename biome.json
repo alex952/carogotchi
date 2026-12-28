@@ -1,7 +1,16 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["apps/**", "packages/**", "e2e/**", "*.json"] },
+  "files": {
+    "includes": [
+      "apps/**",
+      "packages/**",
+      "e2e/**",
+      "*.json",
+      "!apps/web/public/sprites",
+      "!apps/web/src/scene/manifest.ts"
+    ]
+  },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "javascript": { "formatter": { "quoteStyle": "single" } },
   "linter": {

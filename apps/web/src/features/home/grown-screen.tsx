@@ -4,8 +4,9 @@ import { Button } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
 import { Screen } from '../../app/screen';
 import { useFrames } from '../../app/use-frames';
-import { ProvisionalPet, petText } from './provisional-pet';
-import { sceneOf } from './scene';
+import { petText } from '../../scene/pet-text';
+import { sceneOf } from '../../scene/state';
+import { ProvisionalPet } from './provisional-pet';
 
 interface GrownScreenProps {
   /** The adult that the server has confirmed. */

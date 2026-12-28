@@ -20,14 +20,15 @@ import { useCover } from '../../app/use-cover';
 import { useExpiry } from '../../app/use-expiry';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
+import { eggText, petText } from '../../scene/pet-text';
+import { sceneOf } from '../../scene/state';
 import { LoadingScreen } from '../entry/loading-screen';
 import { changedText, HAS_CHANGED, refusalText } from './changed-text';
 import { type Known, keepNewest } from './freshness';
 import { adopt, evolve, listMyCarogotchis, refreshMyCarogotchis, takeCare } from './home-api';
 import { ACTION_ICONS, METERS, PetCare } from './pet-care';
-import { EggBadge, eggText, ProvisionalPet, petText, WarmthIcon } from './provisional-pet';
+import { EggBadge, ProvisionalPet, WarmthIcon } from './provisional-pet';
 import { type RenameRefusal, RenameSheet } from './rename-sheet';
-import { sceneOf } from './scene';
 
 const REFRESH_MS = 60_000;
 /** How long the sign of a confirmed care stays, and the most that a hop takes. */
