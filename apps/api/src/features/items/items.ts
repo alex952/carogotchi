@@ -61,4 +61,8 @@ export async function listStacks(store: Store, memberId: string): Promise<ItemSt
 export const listMyItems = async (
   { store, now }: { readonly store: Store; readonly now: number },
   memberId: string,
-): Promise<ItemsResponse> => ({ serverNow: now, items: await listStacks(store, memberId) });
+): Promise<ItemsResponse> => ({
+  serverNow: now,
+  memberId,
+  items: await listStacks(store, memberId),
+});
