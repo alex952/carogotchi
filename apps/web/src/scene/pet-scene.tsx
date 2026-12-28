@@ -1,12 +1,11 @@
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
+import { lookOf, type Playing } from './look';
 import { manifest } from './manifest';
 import { eggText, NEST_TEXT, petText } from './pet-text';
 import { SheetLayer, Sprite } from './sprite';
 import { sceneOf } from './state';
-
-export type Playing = 'feed' | 'clean' | 'play' | 'heal' | 'warm' | 'hatch' | 'evolve';
 
 export interface PetSceneProps {
   /** Null is «Sin Carogotchi»: an egg in a nest. */
@@ -44,7 +43,7 @@ export function PetScene({ carogotchi, playing, still, onTouch, children }: PetS
     played.current = { last: playing, count: played.current.count + 1 };
   }
 
-  const stage = carogotchi?.stage ?? 'egg';
+  const look = lookOf(carogotchi);
   const image = (
     <span
       key={played.current.count}
@@ -52,16 +51,18 @@ export function PetScene({ carogotchi, playing, still, onTouch, children }: PetS
       role="img"
       aria-label={textOf(carogotchi)}
     >
-      <span class="scene scene-sky-day" data-scene="sky-day" />
+      <span class={`scene scene-${look.scene}`} data-scene={look.scene} />
       <span class="pet-shadow" />
       <Sprite
         species={carogotchi?.speciesId ?? manifest.nestSpecies}
-        stage={stage}
-        animation={stage === 'egg' ? 'wobble' : 'idle'}
+        stage={look.stage}
+        animation={look.animation}
         scale="home"
-        still={still || !carogotchi}
+        still={still || look.still}
       />
-      {!carogotchi && <SheetLayer name="nest" scale="home" still />}
+      {look.stateLayers.map((layer) => (
+        <SheetLayer key={layer.name} name={layer.name} scale="home" still={layer.still} />
+      ))}
     </span>
   );
   const isWell = !!carogotchi && !carogotchi.egg && sceneOf(carogotchi).state === 'well';

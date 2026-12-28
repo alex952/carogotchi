@@ -273,13 +273,17 @@ export const LABELS = {
   ) => `${name}, ${stage}, ${state}`,
   /** Key Flows, UX-5: healing always says so. */
   healed: '¡Ya está bien!',
-  /** «Animaciones de la mascota», last column: only with less motion (PINNED for E02). */
+  /**
+   * «Animaciones de la mascota», last column: only with less motion (PINNED for E02). «Calor» says
+   * its own since story 3.2.
+   */
   results: {
     feed: 'Ha comido',
     clean: 'Está limpio',
     play: 'Ha jugado',
     sleep: 'A dormir',
     wake: '¡Arriba!',
+    warm: 'Más calentito',
   },
   /** PINNED: what a screen reader hears when a meter changes. */
   meterChange: (name: string, segments: number) => `${name}, ${segments} de 5`,

@@ -5,7 +5,6 @@ export type StatePhrase = 'está bien' | 'está triste' | 'está malito' | 'est�
 export interface Scene {
   readonly state: 'asleep' | 'sick' | 'sad' | 'well';
   readonly phrase: StatePhrase;
-  readonly sky: 'night' | 'paper' | 'mist' | 'sky';
   readonly badge?: 'sleep' | 'sick' | 'sad';
   /** The keys that are marked as needed. */
   readonly needed: readonly CareAction[];
@@ -40,22 +39,20 @@ export function sceneOf(pet: CarogotchiView): Scene {
     return {
       state: 'asleep',
       phrase: 'está dormido',
-      sky: 'night',
       badge: 'sleep',
       needed: sick ? ['heal'] : [],
     };
   }
   if (sick) {
-    return { state: 'sick', phrase: 'está malito', sky: 'paper', badge: 'sick', needed: ['heal'] };
+    return { state: 'sick', phrase: 'está malito', badge: 'sick', needed: ['heal'] };
   }
   if (pet.wellbeing === 'sad') {
     return {
       state: 'sad',
       phrase: 'está triste',
-      sky: 'mist',
       badge: 'sad',
       needed: neededBySad(pet),
     };
   }
-  return { state: 'well', phrase: 'está bien', sky: 'sky', needed: [] };
+  return { state: 'well', phrase: 'está bien', needed: [] };
 }
