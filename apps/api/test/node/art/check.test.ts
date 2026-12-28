@@ -94,7 +94,8 @@ describe('two runs with the same sources', () => {
     const web = webDir();
     writeArt(web);
     const original = readFileSync(path.join(web, PNG));
-    rewritten(path.join(web, PNG), 0);
+    // Level 0 would leave it over the weight limit of story 3.2.
+    rewritten(path.join(web, PNG), 1);
     const other = readFileSync(path.join(web, PNG));
     expect(other, 'control: other bytes').not.toEqual(original);
 

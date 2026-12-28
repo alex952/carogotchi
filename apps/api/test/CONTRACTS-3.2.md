@@ -236,17 +236,42 @@ Those of the generator go in `apps/api/test/node/art/`: `weight.test.ts` and `la
 
 The test track completes the third column.
 
-| E03-REQ            | What is checked                                                                                        | Where    |
-| ------------------ | ------------------------------------------------------------------------------------------------------ | -------- |
-| 33, 35, 36, 37, 55 | The table of «The scene at rest», asleep and sick and asleep and sad included, for a baby and an adult | Browser  |
-| 34, 54             | The order of the DOM, one image, one button, everything else hidden                                    | Browser  |
-| 38                 | `crack` still over `wobble-pause`                                                                      | Browser  |
-| 39 to 44           | Each action: animation, iterations, layer, time and return                                             | Browser  |
-| 45, 46             | Slow, refused, failed and late answers; 2 s at most; «Yo» works meanwhile                              | Browser  |
-| 47, 48, 52         | Hatching and growing, with motion and with less; growing asleep, sick and sad                          | Browser  |
-| 49                 | A touch, twice in a row, during a care, in each state, with the keyboard                               | Browser  |
-| 50, 51, 82         | Less motion by the system and by «Menos movimiento»: each state, action and text                       | Browser  |
-| 53, 56, 79         | Zones, letters and loops of each layer                                                                 | Node     |
-| 57                 | 4096 and 4097 bytes, 153 600 and 153 601, and `checkArt` on a heavy sheet                              | Node     |
-| 58                 | –                                                                                                      | A person |
-| 80, 81             | The resulting scene, a second action during the first, two `happy` in a row                            | Browser  |
+| E03-REQ            | What is checked                                                                                        | Where                                                                                        |
+| ------------------ | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| 33, 35, 36, 37, 55 | The table of «The scene at rest», asleep and sick and asleep and sad included, for a baby and an adult | Browser: `scene-states` («at rest», «the ring of the focus»), `care`, `scene`, `layers.test` |
+| 34, 54             | The order of the DOM, one image, one button, everything else hidden                                    | Browser: `scene-states` («at rest», every playing, keyboard touch)                           |
+| 38                 | `crack` still over `wobble-pause`                                                                      | Browser: `scene-states` («at rest»)                                                          |
+| 39 to 44           | Each action: animation, iterations, layer, time and return                                             | Browser: `scene-states` («each action with motion»), `care` («the drawing»)                  |
+| 45, 46             | Slow, refused, failed and late answers; 2 s at most; «Yo» works meanwhile                              | Browser: `scene-states` («only after the right answer», «what is asked for», «layout»)       |
+| 47, 48, 52         | Hatching and growing, with motion and with less; growing asleep, sick and sad                          | Browser: `scene-states` («hatching», «growing»), `scene`, `adoption`, `growth-names`         |
+| 49                 | A touch, twice in a row, during a care, in each state, with the keyboard                               | Browser: `scene-states` («touching», «a second action and touches»), `care`                  |
+| 50, 51, 82         | Less motion by the system and by «Menos movimiento»: each state, action and text                       | Browser: `scene-states` («less motion», «layout»), `care` («less motion»)                    |
+| 53, 56, 79         | Zones, letters and loops of each layer                                                                 | Node: `layers.test`                                                                          |
+| 57                 | 4096 and 4097 bytes, 153 600 and 153 601, and `checkArt` on a heavy sheet                              | Node: `weight.test`                                                                          |
+| 58                 | –                                                                                                      | A person                                                                                     |
+| 80, 81             | The resulting scene, a second action during the first, two `happy` in a row                            | Browser: `scene-states` («each action», «another device», «a second action»)                 |
+
+## What these tests take for granted
+
+Nothing above says it, or not in these words. If one is wrong, the test is to be changed, not loosened.
+
+**Generator**
+
+- `overweight` takes a `Map` from path to bytes and gives an array of lines.
+- The layers of the repository are exactly the ten of «The art to draw» and `sky-day`, `crack` and `nest`, and each uses all the letters of its row and no other.
+- «Turns on» is a pixel that goes from transparent to opaque, the last frame before the first included. A change of colour is not counted.
+- «One moon» is one group of `C` pixels that touch, also by a corner. Every other pixel of the sky of the night is `N` or `F`.
+- In `zzz` 0 the big letter is rows 0 to 6 and the small one, rows 7 to 10.
+
+**Screens**
+
+- One commit of the page paints the whole of a change: between the rest scene and what is played there is no other scene, and the text is there with the first frame.
+- A `heal` with motion that is over asleep or awake ends in the rest scene. Its sprite has 2 iterations awake and loops while asleep.
+- In a playing that is replaced, the new sprite and the new action layer are other elements. A refresh keeps both.
+- The button of a baby or an adult is around the element with `role="img"`, which holds `[data-scene]`, `.pet-shadow`, the sprite and the layers; each has `aria-hidden` on itself or on an ancestor inside the image.
+- The buttons that are off while it hatches say so with `disabled` or `aria-disabled`, and are named «Listo» and «Atrás» by their text or their `aria-label`.
+- The «1000 ms» of the egg with less motion count from the answer of `hatch`.
+- «¡Vale!» and the heading of the grown screen are there in under 2 s of the touch.
+- A sheet is asked for once a page.
+
+**Not covered:** the badge of each state is told apart only in `care.spec.ts`, which reads pixels as in E02; that no layer covers the badge; the profile of another person found by a refresh in the middle of a playing; the loops of the one-frame layers in the browser.
