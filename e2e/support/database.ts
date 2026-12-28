@@ -159,7 +159,7 @@ const APPEND_ONLY = readFileSync(
  * `members` is a query for their ids.
  */
 function forgetGame(members: string): string {
-  const own = ['command_receipts', 'daily_usage', 'grants', 'carogotchis'];
+  const own = ['command_receipts', 'daily_usage', 'grants', 'item_stacks', 'carogotchis'];
   return (
     'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
     `DELETE FROM activity WHERE owner_member_id IN (${members}) ` +
@@ -187,6 +187,11 @@ export interface PetSeed {
   readonly wellbeing?: 'well' | 'sad' | 'sick';
   /** Minutes since the last command: the server works out what has happened in them. */
   readonly minutesAlone?: number;
+  /**
+   * Its Member can still win the items of today and those of its milestones (E04). Without it they
+   * have been won, so that a test of anything else hears of none.
+   */
+  readonly canWin?: boolean;
 }
 
 /**
@@ -215,7 +220,40 @@ export function givePet(displayName: string, seed: PetSeed = {}): void {
       'carogotchi_id, clan_day, created_at, delivered_at, version) ' +
       `SELECT '${crypto.randomUUID()}', 'adoption:' || id, id, 'egg', '${SPECIES.id}', ` +
       `'adoption', 'delivered', '${id}', '${clanDay(now)}', ${now}, ${now}, 1 ` +
-      `FROM members WHERE display_name = '${displayName}'`,
+      `FROM members WHERE display_name = '${displayName}'` +
+      (seed.canWin ? '' : `; ${itemsWon(member, id, now)}`),
+  );
+}
+
+/** As `seedItemGrants` of the API tests. `member` is a query for the id of one Member. */
+function itemsWon(member: string, petId: string, now: number): string {
+  const day = clanDay(now);
+  const rows = [
+    ['care_day', `'care-day:' || id || ':${day}'`],
+    ['play_day', `'play-day:' || id || ':${day}'`],
+    ['hatch', `'hatch-item:${petId}'`],
+    ['evolve', `'evolve-item:${petId}'`],
+  ].map(
+    ([reason, key]) =>
+      `SELECT '${crypto.randomUUID()}', ${key}, id, 'item', 'invented', '${reason}', ` +
+      `'delivered', '${petId}', '${day}', ${now}, ${now}, 1 FROM members WHERE id = (${member})`,
+  );
+  return (
+    'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
+    `carogotchi_id, clan_day, created_at, delivered_at, version) ${rows.join(' UNION ALL ')}`
+  );
+}
+
+/** What the only Member of that name has in the backpack, in place of what they had. */
+export function giveItems(displayName: string, quantities: Readonly<Record<string, number>>): void {
+  const member = `(SELECT id FROM members WHERE display_name = '${displayName}')`;
+  const rows = Object.entries(quantities).map(
+    ([itemId, quantity]) => `(${member}, '${itemId}', ${quantity}, 1)`,
+  );
+  const insert = 'INSERT INTO item_stacks (member_id, item_id, quantity, version) VALUES';
+  localSql(
+    `DELETE FROM item_stacks WHERE member_id = ${member}` +
+      (rows.length ? `; ${insert} ${rows.join(', ')}` : ''),
   );
 }
 

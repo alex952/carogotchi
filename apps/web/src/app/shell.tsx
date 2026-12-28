@@ -1,7 +1,11 @@
 import type { ComponentChildren } from 'preact';
+import type { TabIconName } from './tab-icon-maps';
 
 export interface Tab {
   readonly label: string;
+  readonly icon: TabIconName;
+  /** There is something new behind it: `news` is what its name adds, such as «hay cosas nuevas». */
+  readonly news?: string;
   readonly current: boolean;
   readonly onSelect: () => void;
 }

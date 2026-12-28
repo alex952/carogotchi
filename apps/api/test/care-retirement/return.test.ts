@@ -11,6 +11,7 @@ import {
   seedBaby,
   seedCarogotchi,
   seedGrownBaby,
+  seedItemGrants,
   seedReadyEgg,
   takeCare,
 } from '../support/carogotchis';
@@ -151,6 +152,7 @@ it('E02-REQ-119: the facts of a care after coming back have nothing dated while 
   clock.advance(AWAY);
   const phone = await comeBack();
   clock.advance(3360 * MINUTE);
+  await seedItemGrants(world.kid.id, pet.id, clock.now());
 
   await success(await takeCare(phone, pet.id, 'feed'));
 

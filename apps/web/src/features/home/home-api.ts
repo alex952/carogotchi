@@ -6,6 +6,8 @@ import {
   careResponseSchema,
   carogotchiResponseSchema,
   type EvolveRequest,
+  type GrantingCarogotchiResponse,
+  grantingCarogotchiResponseSchema,
   type HatchRequest,
   type MemberCarogotchis,
   type MyCarogotchis,
@@ -41,15 +43,19 @@ export const hatch = async (
   id: string,
   request: HatchRequest,
   signal: AbortSignal,
-): Promise<CarogotchiResponse> =>
-  carogotchiResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/hatch`, request, signal));
+): Promise<GrantingCarogotchiResponse> =>
+  grantingCarogotchiResponseSchema.parse(
+    await apiPost(`/api/carogotchis/${id}/hatch`, request, signal),
+  );
 
 export const evolve = async (
   id: string,
   request: EvolveRequest,
   signal: AbortSignal,
-): Promise<CarogotchiResponse> =>
-  carogotchiResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/evolve`, request, signal));
+): Promise<GrantingCarogotchiResponse> =>
+  grantingCarogotchiResponseSchema.parse(
+    await apiPost(`/api/carogotchis/${id}/evolve`, request, signal),
+  );
 
 /** One's own, or that of another for an administrator, which can answer `pin_required`. */
 export const renameCarogotchi = async (

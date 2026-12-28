@@ -18,6 +18,7 @@ import {
   hatch,
   SPECIES,
   seedCarogotchi,
+  seedItemGrants,
   seedReadyEgg,
   takeCare,
 } from '../support/carogotchis';
@@ -88,6 +89,7 @@ describe('warming an egg', () => {
     const context = await kidAtHome();
     const { phone, kid } = context;
     const { carogotchi } = await adopted(await adopt(phone));
+    await seedItemGrants(kid.id, carogotchi.id);
 
     for (let warmth = 1; warmth <= FULL; warmth += 1) {
       const body = await cared(await takeCare(phone, carogotchi.id));

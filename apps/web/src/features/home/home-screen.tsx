@@ -15,6 +15,7 @@ import { PixelArt } from '../../app/pixel-art';
 import { BADGE_SAD, BADGE_SICK, BADGE_SLEEP } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
+import type { Message } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { useCover } from '../../app/use-cover';
 import { useReturn } from '../../app/use-return';
@@ -46,15 +47,11 @@ const RESULTS: Partial<Record<CareAction, string>> = {
 };
 
 // Casa is the only one so far: the bar comes with the second.
-const TABS: readonly Tab[] = [{ label: 'Casa', current: true, onSelect: () => {} }];
+const TABS: readonly Tab[] = [
+  { label: 'Casa', icon: 'tab-home', current: true, onSelect: () => {} },
+];
 
 type Command = 'adopt' | 'evolve' | CareAction;
-
-/** What a toast of Casa says. `done` is for good news: it changes the icon. */
-export interface Message {
-  readonly text: string;
-  readonly done?: boolean;
-}
 
 interface HomeScreenProps {
   readonly me: Me;
