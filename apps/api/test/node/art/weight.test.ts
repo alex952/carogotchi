@@ -138,6 +138,14 @@ describe('art:check on a folder', () => {
     expect(lines[1]).toBe(tooMuch(total(web)));
   });
 
+  it('E03-REQ-57: only the files of `public/sprites/` are weighed', () => {
+    const web = webDir();
+    writeArt(web);
+    writeFileSync(path.join(web, 'public/other.png'), Buffer.alloc(200_000));
+
+    expect(checkArt(web)).toEqual([]);
+  });
+
   it('E03-REQ-57: with a broken rule it does not weigh', () => {
     const files = heavy();
     const web = webDir(files);

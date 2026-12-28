@@ -48,7 +48,7 @@ Only after the right answer of the server (E03-REQ-45), or a touch. «Once» is 
 | `clean`        | `happy` twice, `bubbles`                                                                                               | 1200 ms | The state, and `bubbles` for 2000 ms                                                          | `results.clean`       |
 | `play`         | `happy` twice, `sparkle`                                                                                               | 1200 ms | The state, and `sparkle` for 2000 ms                                                          | `results.play`        |
 | `heal`         | `happy` twice, `bandage`                                                                                               | 1200 ms | The state, and `bandage` for 2000 ms                                                          | `healed`              |
-| `heal`, asleep | `sleep` goes on, `bandage`                                                                                             | 1200 ms | The same as `heal`                                                                            | `healed`              |
+| `heal`, asleep | `sleep` goes on, `bandage` in the place of `zzz`                                                                       | 1200 ms | The same as `heal`                                                                            | `healed`              |
 | `warm`         | `wobble` once                                                                                                          | 800 ms  | Nothing: the meter and the text                                                               | `results.warm`        |
 | `sleep`        | Nothing: the scene changes                                                                                             | –       | Nothing                                                                                       | `results.sleep`       |
 | `wake`         | Nothing: the scene changes                                                                                             | –       | Nothing                                                                                       | `results.wake`        |
@@ -56,7 +56,7 @@ Only after the right answer of the server (E03-REQ-45), or a touch. «Once» is 
 | Hatching       | `hatch` of the egg                                                                                                     | 1200 ms | The egg with `crack` for 1000 ms, and the baby for 1000 ms, both still                        | None                  |
 | Growing        | The baby in `idle`, still, 600 ms; the same with `sparkle`, 800 ms; the adult in `idle`, still, 600 ms; then its state | 2000 ms | The baby in `idle`, still, 1000 ms; the adult in the first frame of its state, still, 1000 ms | None                  |
 
-**The scene of an action.** The background, the state layers, the badge, the meters and the name are, from its first frame, those of the newest view that the web has, which is normally that of the answer (E03-REQ-80). A Carogotchi that was sad and is well after eating eats under `sky-day`, without `rain`; one that is still sad eats under the rain.
+**The scene of an action.** The background, the state layers, the badge, the meters and the name are, from its first frame, those of the newest view that the web has, which is normally that of the answer (E03-REQ-80). A Carogotchi that was sad and is well after eating eats under `sky-day`, without `rain`; one that is still sad eats under the rain. There is one exception: `zzz` is not painted while `bandage` is (see «Decided by the orchestrator»).
 
 **The text.** It appears together with the first frame, not at the end. With motion only «¡Ya está bien!» does (D-E03-16), also asleep. It does not go with the layer: like every message of Casa, it stays until the next thing that the person does.
 
@@ -138,7 +138,7 @@ Files of `apps/web/art/layers/`, with the grammar of story 3.1, which already ac
 - **`rain` 1 (PINNED):** the same cloud, and every drop 2 pixels lower. `DESIGN.md` would take the middle drop of column 22 to row 12, over the body: what leaves the zone is not drawn.
 - **`zzz` 1 (PINNED):** both letters 1 pixel higher, and the small one also 1 to the left. The top row of the big one leaves the grid.
 - **No flashing** (E03-REQ-53): in no layer does a pixel turn on more than 3 times a second, counting its loop. One turn on per loop is always within that.
-- `bandage` lies over `zzz` when it heals asleep, and over the body of a tall adult that jumps. It is meant.
+- `bandage` takes the place of `zzz` when it heals asleep: both are in the same corner. It lies over the body of a tall adult that jumps, and that is meant.
 - No skull, tombstone, ghost, cross or countdown (E03-REQ-56).
 
 `layers.png` still measures 128×352 and `scenes.png`, 96×32. The row of `gift` stays empty until story 3.4. The number of files does not change.
@@ -185,6 +185,18 @@ No test compares pixels.
 - **D-E03-19:** growing happens in the scene of the resulting state, with both still images in `idle`; with less motion the adult is already in its state.
 - **D-E03-20:** the birth ends in Casa, without an image more, and the egg shows its crack while it is given a name.
 - **D-E03-21:** an animation never wakes one that is asleep, and «Dormir» and «Arriba» end what is played.
+
+Settled in the convergence and not in the epic yet. «Decidido por el orquestador; pendiente de revisión del responsable de producto»:
+
+- **`zzz` goes while `bandage` is seen.** The plaster covered most of both letters and left loose cream pieces around it, which looked like a broken drawing. `zzz` comes back when the step ends. The pet stays asleep (D-E03-21): `sleep`, the night, `badge-sleep` and the name do not change. It is the same if it falls asleep on another device while it is healed. The other action layers do not hide `zzz`.
+- **A pixel «turns on» only when it goes from transparent to opaque.** A change of colour is not a flash.
+- **«Letters» are exactly those:** a layer uses all the letters of its row and no other.
+- **With less motion `warm` plays nothing at all:** the sprite is not replaced either.
+
+What it does and no test asserts (PINNED as built):
+
+- `sleep` during a `heal` does not have `anim-once`: it goes on in its loop.
+- When a playing ends, the sprite is not replaced. The same element goes back to the animation of the state.
 
 ## Where the documents disagree (PINNED)
 
@@ -257,7 +269,7 @@ Nothing above says it, or not in these words. If one is wrong, the test is to be
 
 **Generator**
 
-- `overweight` takes a `Map` from path to bytes and gives an array of lines.
+- `overweight` takes a `Map` from path to bytes and gives an array of lines. The map has only the files of `public/sprites/`: `checkArt` gives it no other.
 - The layers of the repository are exactly the ten of «The art to draw» and `sky-day`, `crack` and `nest`, and each uses all the letters of its row and no other.
 - «Turns on» is a pixel that goes from transparent to opaque, the last frame before the first included. A change of colour is not counted.
 - «One moon» is one group of `C` pixels that touch, also by a corner. Every other pixel of the sky of the night is `N` or `F`.
@@ -272,6 +284,10 @@ Nothing above says it, or not in these words. If one is wrong, the test is to be
 - The buttons that are off while it hatches say so with `disabled` or `aria-disabled`, and are named «Listo» and «Atrás» by their text or their `aria-label`.
 - The «1000 ms» of the egg with less motion count from the answer of `hatch`.
 - «¡Vale!» and the heading of the grown screen are there in under 2 s of the touch.
-- A sheet is asked for once a page.
+- A sheet comes from the server once a page. When a layer is painted again the browser may look in its own cache, or ask the dev server whether the file has changed (it answers `no-cache`): no byte of it comes, so it does not count.
+- Casa says nothing in its first 100 ms, so that a live region announces it. «¡Hola, {nombre}!» comes then and not with the first frame, and the tests touch nothing before.
+- With less motion a new sprite, or one that loses `sprite-still`, looks the same: what is counted is what a person can tell apart.
+- A session that is of another profile in the middle of a playing is as one that is over: the page goes, with its timers, and nothing is played afterwards.
+- No layer covers the badge: their boxes do not touch, in any state or action.
 
-**Not covered:** the badge of each state is told apart only in `care.spec.ts`, which reads pixels as in E02; that no layer covers the badge; the profile of another person found by a refresh in the middle of a playing; the loops of the one-frame layers in the browser.
+**Not covered:** the loops of the one-frame layers in the browser.
