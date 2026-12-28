@@ -1,4 +1,5 @@
 import type { ItemGrantReason } from '@caromagotchi/contracts/items';
+import { marksFor } from '../../store/read-whole';
 import type { Statement, Store } from '../../store/store';
 import { clanDay } from '../activity/clan-day';
 
@@ -37,22 +38,43 @@ export function grantAdoption(
 
 /** Which of those keys have been granted already. */
 export async function grantedKeys(
-  _store: Store,
-  _keys: readonly string[],
+  store: Store,
+  keys: readonly string[],
 ): Promise<ReadonlySet<string>> {
-  throw new Error('not implemented');
+  if (keys.length === 0) return new Set();
+  const found = await store.query<{ grant_key: string }>(
+    `SELECT grant_key FROM grants WHERE grant_key IN (${marksFor(keys)})`,
+    keys,
+  );
+  return new Set(found.map(({ grant_key: key }) => key));
 }
 
 /** The key of a grant of an item: that of a day for the Member, that of a milestone for the pet. */
 export function itemGrantKey(
-  _reason: ItemGrantReason,
-  _of: { readonly memberId: string; readonly carogotchiId: string; readonly clanDay: string },
+  reason: ItemGrantReason,
+  of: { readonly memberId: string; readonly carogotchiId: string; readonly clanDay: string },
 ): string {
-  throw new Error('not implemented');
+  switch (reason) {
+    case 'care_day':
+      return `care-day:${of.memberId}:${of.clanDay}`;
+    case 'play_day':
+      return `play-day:${of.memberId}:${of.clanDay}`;
+    case 'hatch':
+      return `hatch-item:${of.carogotchiId}`;
+    case 'evolve':
+      return `evolve-item:${of.carogotchiId}`;
+  }
 }
 
 /** An item delivered at once: its stack and its fact go in the same batch (AD-60). */
-export function grantItem(_grant: {
+export function grantItem({
+  key,
+  memberId,
+  carogotchiId,
+  itemId,
+  reason,
+  now,
+}: {
   readonly key: string;
   readonly memberId: string;
   readonly carogotchiId: string;
@@ -60,5 +82,20 @@ export function grantItem(_grant: {
   readonly reason: ItemGrantReason;
   readonly now: number;
 }): Statement {
-  throw new Error('not implemented');
+  return {
+    sql: `INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status,
+            carogotchi_id, clan_day, created_at, delivered_at, version)
+          VALUES (?, ?, ?, 'item', ?, ?, 'delivered', ?, ?, ?, ?, 1)`,
+    params: [
+      crypto.randomUUID(),
+      key,
+      memberId,
+      itemId,
+      reason,
+      carogotchiId,
+      clanDay(now),
+      now,
+      now,
+    ],
+  };
 }
