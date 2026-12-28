@@ -58,6 +58,9 @@ Written from the requirements, without reading the implementation.
 - `metrics/` is for the tests of story 2.6. Its contracts are in [CONTRACTS-2.6.md](./CONTRACTS-2.6.md)
   and its weeks, seeds and calls in `support/metrics.ts`. Its browser tests are in
   `e2e/specs/metrics.spec.ts`, with the Family «Olivo Catorce».
+- `node/art/` is for the tests of the generator of sprite sheets of story 3.1. Its contracts are in
+  [CONTRACTS-3.1.md](./CONTRACTS-3.1.md). They import only `apps/web/scripts/art/index.ts`. Its
+  browser tests are in `e2e/specs/scene.spec.ts`, with the Family «Olivo Diecisiete».
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.

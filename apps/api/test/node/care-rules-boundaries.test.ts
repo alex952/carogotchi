@@ -5,6 +5,8 @@ import { read, sources, stripComments, walk } from '../support/repo';
 const SPECIES_FILES = walk('packages/content/src/species').filter((file) => file.endsWith('.json'));
 const SPECIES_IDS = SPECIES_FILES.map((file) => (JSON.parse(read(file)) as { id: string }).id);
 const DATA = 'packages/content/src/data.ts';
+/** Generated: it lists the sheets by id, as the content lists the Species (CONTRACTS-3.1.md). */
+const MANIFEST = 'apps/web/src/scene/manifest.ts';
 
 /** `data.ts` may import the JSON file of each Species and use what it imported. */
 function withoutSpeciesImports(code: string): string {
@@ -25,7 +27,8 @@ describe('no Species id in code (E02-REQ-24)', () => {
   });
 
   it('no production source names a Species', () => {
-    const offenders = sources().flatMap((file) => {
+    const scannedFiles = sources().filter((file) => file !== MANIFEST);
+    const offenders = scannedFiles.flatMap((file) => {
       const code = stripComments(read(file));
       const scanned = (file === DATA ? withoutSpeciesImports(code) : code).toLowerCase();
       return SPECIES_IDS.filter((id) => scanned.includes(id)).map((id) => `${file}: ${id}`);

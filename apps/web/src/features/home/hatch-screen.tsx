@@ -8,9 +8,10 @@ import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
 import { useFrames } from '../../app/use-frames';
 import { useHold } from '../../app/use-hold';
+import { eggText, petText } from '../../scene/pet-text';
 import { hatch } from './home-api';
 import { type NameRefusal, PetNameForm } from './pet-name-form';
-import { eggText, ProvisionalPet, petText } from './provisional-pet';
+import { ProvisionalPet } from './provisional-pet';
 
 interface HatchScreenProps {
   /** The egg, with `hatchReady`. */

@@ -1,7 +1,6 @@
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import { PixelArt } from '../../app/pixel-art';
 import { ADULT, BABY, BADGE_EGG, EGG, WARMTH } from '../../app/provisional-art';
-import type { StatePhrase } from './scene';
 
 /** A strip of the nest, from its first and last column, counted from 1 as DESIGN.md does. */
 const strip = (row: string, first: number, last: number, inside: string): string => {
@@ -18,17 +17,6 @@ const EGG_IN_NEST = EGG.map((row, index) => {
   if (number === 30) return strip(row, 6, 27, 'K');
   return row;
 });
-
-/** What the drawing of an egg says to a screen reader. */
-export const eggText = (egg: CarogotchiView['egg']): string =>
-  egg ? `Huevo, calor ${egg.warmth} de ${egg.warmthToHatch}` : 'Huevo';
-
-/** What the drawing of a baby or an adult says to a screen reader. */
-export const petText = (
-  name: CarogotchiView['name'],
-  stage: CarogotchiView['stage'],
-  state: StatePhrase,
-): string => `${name}, ${stage === 'adult' ? 'adulto' : 'cría'}, ${state}`;
 
 interface ProvisionalPetProps {
   readonly stage: CarogotchiView['stage'];
