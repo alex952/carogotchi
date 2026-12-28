@@ -1,4 +1,4 @@
-/** Rules 2 to 7 and 9 of the design. Rule 8 comes with story 3.3. */
+/** Rules 2 to 9 of the design. Rule 8 is still without logic: story 3.3 writes it. */
 import { composeFrame, composeRows, type PetRow, RECIPES } from './compose.ts';
 import { isAtEdge, pixelAt } from './legend.ts';
 import { EYE_HOLE, MOUTH_HOLE, type ReadSources, STAGES } from './parse.ts';
@@ -211,6 +211,17 @@ function checkStillStates(
   });
 }
 
+/**
+ * Rule 8: between two Species, 16 pixels at least that are opaque in only one of the babies, and 30
+ * between the adults. Each pair at fault is a problem of the later id. CONTRACTS-3.3.md.
+ */
+function checkDistinct(
+  _species: ArtSources['species'],
+  _reportOf: (speciesId: string) => Report,
+): void {
+  // Story 3.3 has yet to write it. It does not throw, because `judge` already calls it.
+}
+
 /** The rules of pixels of every generated frame; one that its base map breaks is not judged again. */
 function checkFrames(
   sources: FrameSources,
@@ -268,6 +279,8 @@ export function judge(sources: ReadSources): ArtProblem[] {
       checkStillStates(art, stage, complete, report);
     }
   }
+
+  checkDistinct(sources.species, (id) => reporter(`species/${id}.art.txt`));
 
   if (unknown) {
     const report = reporter('unknown.art.txt');
