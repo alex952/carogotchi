@@ -104,7 +104,7 @@ With Musguín alone, 12 files in `public/sprites/`: `musguin-{egg,baby,adult}.pn
 | «Sus Carogotchis»     | `wobble` or `idle`, still | Its Species             | None                  |
 
 - There is one `img` inside `.pet-screen`, as in E02, and its name is that of E02 and changes with the state. Everything inside it is hidden from a screen reader.
-- **The image that fails.** Without a sheet in the manifest, or if the sheet does not load, `sheet-unknown-{stage}`. Everything else works the same, and it does not try again. The API answers `internal` to a Species that the content does not know, and the only one that it knows has a sheet. So a browser test changes the `speciesId` in the answer of `GET /api/carogotchis`, or aborts `**/musguin-baby.png*`.
+- **The image that fails.** Without a sheet in the manifest, or if the sheet does not load, `sheet-unknown-{stage}`. Everything else works the same. It does not try again by itself, nor with a refresh: only when the connection comes back (see «Decided by the orchestrator»). The API answers `internal` to a Species that the content does not know, and the only one that it knows has a sheet. So a browser test changes the `speciesId` in the answer of `GET /api/carogotchis`, or aborts `**/musguin-baby.png*`.
 - **Requests.** Only what is seen and is in the manifest, always with `?v=` and 8 hexadecimal figures. `unknown` and the silhouettes are not requested unless needed. `layers.png` may be requested without a nest: no test forbids it, and story 3.2 does it on purpose.
 - **Loading.** The screen «Un momento…» keeps its plain egg of E02 as an `svg`, without any sheet (D-E03-11). So the map of that egg stays in `provisional-art.ts`, and those of the baby and the adult go with `ProvisionalPet`.
 - **Icons and badges** stay as they are, with the letters that they have in `pixel-art.tsx`. «La leyenda provisional» of E03-REQ-28 is that of the creatures (PINNED: the story also says that the icons of E02 do not change).
@@ -123,6 +123,7 @@ Both stories go in one pull request, and nobody plays between them.
 
 - Until story 3.2, the hop moves the whole element with `role="img"`, the sky included.
 - Until story 3.2, a touch plays as `play` does, without the icon of the action.
+- **A sheet that failed is asked for again on the `online` event of the window,** if it is needed then or later. `unknown` stays until it loads, and then the real sprite takes its place without a reload. The rule of the style sheet keeps the image that failed, so from then on that sprite, and no other, has its `background-image` in `style`. If it fails again, it waits for the next `online`. Before, it did not try again while the page lasted.
 
 ## Layout
 

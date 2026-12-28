@@ -17,7 +17,15 @@ import {
   readyButton,
   warmKey,
 } from '../support/adoption';
-import { careKey, expectMeters, MIDDLE, petButton, petImage, tokenColour } from '../support/care';
+import {
+  careKey,
+  countOf,
+  expectMeters,
+  MIDDLE,
+  petButton,
+  petImage,
+  tokenColour,
+} from '../support/care';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import { parseCsp } from '../support/csp';
@@ -575,16 +583,56 @@ test.describe('a Species without a sheet', () => {
     await page.waitForTimeout(1000);
     const tried = asked;
     const read = page.waitForResponse((response) => new URL(response.url()).pathname === LIST);
-    await comeBackToTheApp(page);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await read;
     await page.waitForTimeout(500);
-    expect(asked, 'it does not try again').toBe(tried);
+    expect(asked, 'a refresh does not try again').toBe(tried);
     await expectMeters(page, { food: 2 });
     await careKey(page, 'feed').click();
     await expect(page.getByRole('meter', { name: LABELS.meters.food })).not.toHaveAttribute(
       'aria-valuenow',
       '2',
     );
+  });
+
+  test('E03-REQ-30: when the connection comes back, the sheet that failed is asked for again', async ({
+    page,
+  }) => {
+    let [asked, works] = [0, false];
+    let arrive = () => {};
+    const arrived = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    await page.route(`**/${ID}-baby.png*`, async (route) => {
+      asked += 1;
+      if (!works) return route.abort();
+      await arrived;
+      await route.continue();
+    });
+    await atHome(page);
+    const drawing = sprite(screen(page));
+    await expect(drawing).toContainClass('sheet-unknown-baby');
+    const moss = await countOf(page, drawing, 'leaf');
+    const reconnect = async () => {
+      const tried = asked;
+      await page.context().setOffline(true);
+      await page.context().setOffline(false);
+      await expect.poll(() => asked).toBeGreaterThan(tried);
+    };
+
+    await reconnect();
+    await page.waitForTimeout(500);
+    await expect(drawing, 'it fails again').toContainClass('sheet-unknown-baby');
+
+    works = true;
+    await reconnect();
+    await page.waitForTimeout(300);
+    await expect(drawing, 'until it comes').toContainClass('sheet-unknown-baby');
+    arrive();
+    await expectSprite(drawing, ID, 'baby', 'idle');
+    await expect(drawing).not.toContainClass('sheet-unknown-baby');
+    // The class alone does not say that the browser paints it.
+    await expect.poll(() => countOf(page, drawing, 'leaf')).toBeGreaterThan(moss);
   });
 
   test('E03-REQ-30: the change to `unknown` does not move the focus', async ({ page }) => {

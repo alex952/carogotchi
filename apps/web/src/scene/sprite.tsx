@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { asksLessMotion } from '../app/less-motion';
 import type { Animation, LayerName, Stage } from './manifest';
-import { askForSheet, hasFailed, sheetOf } from './sheets';
+import { askForSheet, hasFailed, hasRecovered, sheetOf } from './sheets';
 
 /** Whole CSS pixels per pixel of the drawing, or whatever fits in the `pet-screen` around it. */
 export type Scale = 2 | 3 | 4 | 5 | 6 | 8 | 'home';
@@ -25,25 +25,39 @@ export interface SpriteProps {
 const STILL_MS = 2000;
 
 /**
- * The class of the sheet to paint: that of `unknown` if there is none for the Species or if it does
- * not load. A background does not say that it failed, so an image asks for the same address.
+ * How to paint the sheet. Its class is that of `unknown` if there is none for the Species or if it
+ * does not load. A background does not say that it failed, so an image asks for the same address. It
+ * asks again when the connection comes back, and `unknown` stays until the sheet loads.
  */
-function useSheet(species: string, stage: Stage, silhouette: boolean): string {
+function useSheet(species: string, stage: Stage, silhouette: boolean) {
   const url = sheetOf(species, stage, silhouette);
-  const [, setFailedHere] = useState<string>();
+  const [, setSettled] = useState({});
 
   useEffect(() => {
     if (!url) return;
-    const image = askForSheet(url);
-    const fail = () => setFailedHere(url);
+    let image: HTMLImageElement;
+    const paint = () => setSettled({});
+    const follow = () => {
+      image = askForSheet(url);
+      image.addEventListener('load', paint);
+      image.addEventListener('error', paint);
+    };
+    follow();
     // It may have failed since it was painted.
-    if (hasFailed(url)) return fail();
-    image.addEventListener('error', fail);
-    return () => image.removeEventListener('error', fail);
+    if (hasFailed(url)) paint();
+    window.addEventListener('online', follow);
+    return () => {
+      window.removeEventListener('online', follow);
+      image.removeEventListener('load', paint);
+      image.removeEventListener('error', paint);
+    };
   }, [url]);
 
-  if (!url || hasFailed(url)) return `sheet-unknown-${stage}`;
-  return `sheet-${species}-${stage}${silhouette ? '-silhouette' : ''}`;
+  if (!url || hasFailed(url)) return { sheet: `sheet-unknown-${stage}` };
+  return {
+    sheet: `sheet-${species}-${stage}${silhouette ? '-silhouette' : ''}`,
+    style: hasRecovered(url) ? { backgroundImage: `url("${url}")` } : undefined,
+  };
 }
 
 const classes = (...names: readonly (string | false | undefined)[]) =>
@@ -65,7 +79,7 @@ export function Sprite({
   silhouette = false,
   still,
 }: SpriteProps) {
-  const sheet = useSheet(species, stage, silhouette);
+  const { sheet, style } = useSheet(species, stage, silhouette);
   const latest = useRef(onEnd);
   latest.current = onEnd;
   const ends = !!onEnd;
@@ -88,6 +102,7 @@ export function Sprite({
         still && 'sprite-still',
         scaleClass(scale),
       )}
+      style={style}
       data-testid="pet-sprite"
       data-species={species}
       data-stage={stage}
