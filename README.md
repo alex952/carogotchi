@@ -1,6 +1,6 @@
 # Caromagotchi
 
-<img src="docs/assets/carogotchis.svg" width="656" alt="Ocho Carogotchis en pixel art. Arriba: Musguín, una bola de musgo con dos brotes; Nubelo, una nube con patitas; Rocalín, un canto rodado con flequillo de hierba; y Chispín, una gota de brasa con cresta. Abajo: Caracola, que asoma de su concha; Lunilla, una polilla con antenas de media luna; Trenzo, con dos colas entrelazadas; y Farolete, un farolillo con luz dentro.">
+<img src="docs/assets/carogotchis.svg" width="656" alt="Ocho Carogotchis adultos en pixel art, con su nombre debajo. Arriba: Musguín, una mata de musgo con brotes; Nubelo, una nube con patitas y una gota; Rocalín, un canto rodado con hierba encima; y Chispín, una llama. Abajo: Caracola, que asoma de su concha; Lunilla, con antenas curvas y alas rosas; Trenzo, junto a su cola trenzada; y Farolete, un farolillo con patas.">
 
 Caromagotchi es un juego web de mascotas virtuales para una familia extensa repartida en varias casas, desde los niños hasta los mayores. Cada Miembro adopta, cuida y colecciona Carogotchis, y los de Familias distintas se visitan, se ayudan y se hacen amigos sin necesidad de coincidir a la vez. Algunas especies solo nacen de esa amistad.
 
@@ -12,11 +12,11 @@ Es un juego privado, con criaturas, nombres y arte originales: no está pensado 
 
 **Crecer y coleccionar.** Un Carogotchi nace como huevo, eclosiona en cría y con buenos cuidados llega a adulto. Cada Especie descubierta queda en el Carodex de quien la consigue, y la Familia ve su colección reunida.
 
-<img src="docs/assets/ciclo-de-vida.svg" width="492" alt="Las tres etapas de Musguín, de izquierda a derecha: el huevo, la cría y el adulto.">
+<img src="docs/assets/ciclo-de-vida.svg" width="492" alt="La vida de Musguín, de izquierda a derecha: el huevo, el huevo que se rompe, la cría y el adulto.">
 
 **Estar bien, triste, enfermo o dormido.** El estado se reconoce sin leer, por la postura, la cara y lo que rodea a la mascota, no solo por el color.
 
-<img src="docs/assets/estados.svg" width="492" alt="Musguín en cuatro estados: bien, erguido y sonriente; triste, con los brotes caídos bajo una nube de lluvia; enfermo, con manta y termómetro; y dormido, de noche y con los ojos cerrados.">
+<img src="docs/assets/estados.svg" width="492" alt="Musguín adulto en cuatro estados: bien, de día y con los ojos abiertos; triste, con gesto caído bajo una nube de lluvia; enfermo, con manta y termómetro; y dormido, de noche, con los ojos cerrados y unas zetas.">
 
 **Entre casas.** Ahí está el corazón del juego:
 
