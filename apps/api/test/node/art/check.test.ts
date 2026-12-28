@@ -56,16 +56,29 @@ function chunk(type: string, body: Buffer): Buffer {
   return Buffer.concat([length, covered, sum]);
 }
 
-/** The same PNG put together again: compressed in another way, or with a chunk more. */
-function rewritten(file: string, level: number, extra?: [string, Buffer]): void {
+/** Bytes that no pixel needs, in a chunk that every PNG has. */
+interface Hidden {
+  readonly afterLines?: Buffer;
+  readonly inEnd?: Buffer;
+}
+
+/** The same PNG put together again: compressed in another way, with a chunk more or hiding bytes. */
+function rewritten(
+  file: string,
+  level: number,
+  extra?: [string, Buffer],
+  { afterLines = Buffer.alloc(0), inEnd = Buffer.alloc(0) }: Hidden = {},
+): void {
   const png = decodePng(readFileSync(file));
   const chunks = png.chunks
     .filter(({ type }) => type !== 'IEND')
     .map(({ type, body }) =>
-      type === 'IDAT' ? chunk(type, deflateSync(png.raw, { level })) : chunk(type, body),
+      type === 'IDAT'
+        ? chunk(type, Buffer.concat([deflateSync(png.raw, { level }), afterLines]))
+        : chunk(type, body),
     );
   if (extra) chunks.push(chunk(...extra));
-  chunks.push(chunk('IEND', Buffer.alloc(0)));
+  chunks.push(chunk('IEND', inEnd));
   writeFileSync(file, Buffer.concat([Buffer.from(png.signature, 'hex'), ...chunks]));
 }
 
@@ -179,6 +192,16 @@ describe('what is committed is what is generated', () => {
   ])('E03-REQ-77: a PNG with a `%s` chunk is named', (type, body) => {
     const web = realWebCopy();
     rewritten(path.join(web, PNG), 9, [type, body]);
+
+    expect(checkArt(web)).toEqual(one('musguin-baby.png'));
+  });
+
+  it.each([
+    ['in `IEND`', { inEnd: Buffer.from('invented') }],
+    ['after the lines in `IDAT`', { afterLines: Buffer.from('invented') }],
+  ])('E03-REQ-77: a PNG with bytes hidden %s is named', (_, hidden) => {
+    const web = realWebCopy();
+    rewritten(path.join(web, PNG), 9, undefined, hidden);
 
     expect(checkArt(web)).toEqual(one('musguin-baby.png'));
   });
