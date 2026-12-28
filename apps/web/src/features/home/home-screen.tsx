@@ -17,31 +17,32 @@ import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { useAction } from '../../app/use-action';
 import { useCover } from '../../app/use-cover';
-import { useExpiry } from '../../app/use-expiry';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
+import type { Playing } from '../../scene/look';
+import { PetScene } from '../../scene/pet-scene';
+import { sceneOf } from '../../scene/state';
+import { type Played, stepsOf } from '../../scene/use-playing';
 import { LoadingScreen } from '../entry/loading-screen';
 import { changedText, HAS_CHANGED, refusalText } from './changed-text';
+import { EggBadge, WarmthIcon } from './egg-icons';
 import { type Known, keepNewest } from './freshness';
 import { adopt, evolve, listMyCarogotchis, refreshMyCarogotchis, takeCare } from './home-api';
-import { ACTION_ICONS, METERS, PetCare } from './pet-care';
-import { EggBadge, eggText, ProvisionalPet, petText, WarmthIcon } from './provisional-pet';
+import { METERS, PetCare } from './pet-care';
 import { type RenameRefusal, RenameSheet } from './rename-sheet';
-import { sceneOf } from './scene';
 
 const REFRESH_MS = 60_000;
-/** How long the sign of a confirmed care stays, and the most that a hop takes. */
-const CARE_MS = 2000;
 
 const BADGES = { sad: BADGE_SAD, sick: BADGE_SICK, sleep: BADGE_SLEEP };
 
-/** What is said of an accepted care when nothing moves. `warm` has its meter. */
+/** What is said of an accepted care when nothing moves. «Curar» always says its own. */
 const RESULTS: Partial<Record<CareAction, string>> = {
   feed: 'Ha comido',
   clean: 'Está limpio',
   play: 'Ha jugado',
   sleep: 'A dormir',
   wake: '¡Arriba!',
+  warm: 'Más calentito',
 };
 
 // Casa is the only one so far: the bar comes with the second.
@@ -103,10 +104,16 @@ export function HomeScreen({
   }>({ attempt: 0, failed: false });
   const [message, setMessage] = useState(arrival);
   const [pending, setPending] = useState<Command>();
-  /** The confirmed care whose icon is shown. */
-  const [cared, setCared] = useState<{ readonly action: CareAction }>();
-  /** Counts the hops of the drawing; zero when it is still. */
-  const [hop, setHop] = useState(0);
+  /** What the drawing is playing. A new object each time, so that it starts again. */
+  const [playing, setPlaying] = useState<Played>();
+  /** Takes the place of what is played, also when there is nothing to play. */
+  const play = (action: Playing) => {
+    const next: Played = {
+      action,
+      onEnd: () => setPlaying((now) => (now === next ? undefined : now)),
+    };
+    setPlaying(stepsOf(action).length ? next : undefined);
+  };
   /** One line for each meter that has just changed. */
   const [announced, setAnnounced] = useState<readonly string[]>([]);
   /** The one whose name is being changed, as it was when the sheet opened. */
@@ -178,9 +185,6 @@ export function HomeScreen({
     if (known) onKnown(known);
   }, [known, onKnown]);
 
-  useExpiry(cared, () => setCared(undefined), CARE_MS);
-  useExpiry(hop, () => setHop(0), CARE_MS);
-
   const pet = known?.carogotchis[0];
   const egg = pet?.egg;
 
@@ -227,8 +231,9 @@ export function HomeScreen({
       }
       if (signal.aborted || !take(answer) || name === 'adopt') return;
       if (name === 'evolve') return onGrown(answer);
-      setCared({ action: name });
-      if (!answer.carogotchi.asleep) setHop((count) => count + 1);
+      // «Dormir» and «Arriba» only change the scene (E03-REQ-44).
+      if (name === 'sleep' || name === 'wake') setPlaying(undefined);
+      else play(name);
       const result = asksLessMotion() ? RESULTS[name] : undefined;
       const text = name === 'heal' ? '¡Ya está bien!' : result;
       if (text) setMessage({ text, done: true });
@@ -284,7 +289,7 @@ export function HomeScreen({
   /** Calls nobody, so a «Reintentar» on offer stays. */
   const touchDrawing = () => {
     setMessage(undefined);
-    if (!asksLessMotion()) setHop((count) => count + 1);
+    play('touch');
   };
 
   if (!known) {
@@ -317,51 +322,14 @@ export function HomeScreen({
               <span class="title">{pet ? 'Huevo' : me.displayName}</span>
             )}
           </header>
-          <div
-            class={['pet-screen', scene && `sky-${scene.sky}`, hop > 0 && 'pet-cared']
-              .filter(Boolean)
-              .join(' ')}
-          >
-            {!pet ? (
-              <ProvisionalPet stage="egg" nest label="Huevo en un nido" />
-            ) : egg ? (
-              <>
-                <EggBadge />
-                <ProvisionalPet
-                  // A new element each time, so that the movement starts again.
-                  key={hop}
-                  stage="egg"
-                  label={eggText(egg)}
-                />
-              </>
-            ) : (
-              scene && (
-                <>
-                  {scene.badge && (
-                    <span class={scene.badge === 'sick' ? 'badge badge-sick' : 'badge'}>
-                      <PixelArt rows={BADGES[scene.badge]} scale={2} />
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    class="pet-button"
-                    onClick={scene.state === 'well' ? touchDrawing : undefined}
-                  >
-                    <ProvisionalPet
-                      key={hop}
-                      stage={pet.stage}
-                      label={petText(pet.name, pet.stage, scene.phrase)}
-                    />
-                  </button>
-                </>
-              )
-            )}
-            {cared && (
-              <span class="care-mark">
-                <PixelArt rows={ACTION_ICONS[cared.action]} scale={2} />
+          <PetScene carogotchi={pet ?? null} playing={playing} onTouch={touchDrawing}>
+            {egg && <EggBadge />}
+            {scene?.badge && (
+              <span class={scene.badge === 'sick' ? 'badge badge-sick' : 'badge'}>
+                <PixelArt rows={BADGES[scene.badge]} scale={2} />
               </span>
             )}
-          </div>
+          </PetScene>
           {pet && scene && (
             <PetCare
               key={pet.id}

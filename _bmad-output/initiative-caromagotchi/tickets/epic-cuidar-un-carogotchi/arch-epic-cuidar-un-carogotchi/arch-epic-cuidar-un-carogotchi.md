@@ -682,7 +682,7 @@ El detalle de textos y aspecto es de `EXPERIENCE.md` y `DESIGN.md`. Aquí, lo qu
 - `apps/web/src/app/shell.tsx` registra pestañas y solo pinta la barra con 2 o más; en E02 solo existe Casa.
 - `features/home/` tiene los estados sin Carogotchi, Huevo, eclosión, cría o adulto y evolución lista.
 - Una tecla no disponible lleva `aria-disabled`, se puede tocar y explica `actions[acción]` en un aviso. El texto se elige por `reason`.
-- `ProvisionalPet` pinta tres SVG de 32×32 (huevo, cría y adulto) hasta que E03 traiga `Sprite`.
+- `ProvisionalPet` pinta tres SVG de 32×32 (huevo, cría y adulto) hasta que E03 traiga `Sprite`. E03 ya lo ha sustituido por `PetScene` y `Sprite`.
 
 ## Invariants and decisions
 

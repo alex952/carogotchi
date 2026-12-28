@@ -451,7 +451,7 @@ Tras 3 intentos fallidos, `conflict`, como en E02.
 
 Textos y aspecto son de `EXPERIENCE.md` y `DESIGN.md`. Aquí, lo que condiciona el código.
 
-- **Pestañas:** `apps/web/src/features/backpack/` se registra en `shell.tsx` como la 2.ª pestaña. Con dos pestañas se pinta la `tab-bar`, con iconos provisionales hasta E03 (D-E04-08).
+- **Pestañas:** `apps/web/src/features/backpack/` se registra en `shell.tsx` como la 2.ª pestaña. Con dos pestañas se pinta la `tab-bar`, con los iconos `tab-home` y `tab-backpack` de E03 (`TabIcon`, D-E04-08).
 - **Mochila:** rejilla de iconos 16×16 a ×3 con el nombre y la cantidad en Atkinson Hyperlegible negrita. Cada Objeto es un botón con nombre accesible «Baya, tienes 3». Vacía: «¡Juega y gana cosas!» y «Ir a Casa».
 - **Ficha de un Objeto:** `sheet` con su nombre, «Cerrar», su dibujo, «Tienes 3» y para qué sirve con iconos de medidor, un segmento por cada 1440 (`ceil(valor / 1440)`): baya «Comida +3», galleta «Comida +2» y «Alegría +1», sopa «Comida +5», pelota «Alegría +3», peonza «Alegría +2», cometa «Alegría +5» y tirita, jarabe e infusión «Cura». En la 4.1 no tiene botón «Usar»; lo añade la 4.2.
 - **Usar desde la Mochila (4.2):** diálogo «¿Usar la baya con {nombre}?» con «Usar» y «No», «No» enfocado. El artículo sale de `nameWithArticle` cambiando «una » por «la » y «un » por «el ». Se aplica al Carogotchi mostrado en Casa. Sin Carogotchi o con Huevo: «Todavía no puede usarlo». Si la acción básica no está disponible, el `toast` del motivo de E02 y no se envía nada, con cualquier Objeto.

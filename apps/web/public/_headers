@@ -2,3 +2,11 @@
   Content-Security-Policy: default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
   Referrer-Policy: same-origin
   X-Content-Type-Options: nosniff
+
+# The sheets carry ?v= in their address. Not immutable: a path that does not exist gets the page.
+/sprites/*
+  Cache-Control: public, max-age=86400
+# No version in its name, and it must change with each deploy.
+/sprites/sprites.css
+  ! Cache-Control
+  Cache-Control: no-cache

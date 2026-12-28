@@ -2,10 +2,11 @@ import type { CareAction, CarogotchiView } from '@caromagotchi/contracts/carogot
 
 export type StatePhrase = 'está bien' | 'está triste' | 'está malito' | 'está dormido';
 
+export type PetState = 'asleep' | 'sick' | 'sad' | 'well';
+
 export interface Scene {
-  readonly state: 'asleep' | 'sick' | 'sad' | 'well';
+  readonly state: PetState;
   readonly phrase: StatePhrase;
-  readonly sky: 'night' | 'paper' | 'mist' | 'sky';
   readonly badge?: 'sleep' | 'sick' | 'sad';
   /** The keys that are marked as needed. */
   readonly needed: readonly CareAction[];
@@ -33,29 +34,35 @@ function neededBySad({ meters, actions }: CarogotchiView): readonly CareAction[]
   return low.map((stat) => RAISES[stat]).filter((action) => actions?.[action] === 'ok');
 }
 
+/** The one state that is shown when there are several. */
+export function stateOf({
+  asleep,
+  wellbeing,
+}: Pick<CarogotchiView, 'asleep' | 'wellbeing'>): PetState {
+  return asleep ? 'asleep' : wellbeing;
+}
+
 /** How a Carogotchi that is not an egg is shown. */
 export function sceneOf(pet: CarogotchiView): Scene {
-  const sick = pet.wellbeing === 'sick';
-  if (pet.asleep) {
+  const state = stateOf(pet);
+  if (state === 'asleep') {
     return {
-      state: 'asleep',
+      state,
       phrase: 'está dormido',
-      sky: 'night',
       badge: 'sleep',
-      needed: sick ? ['heal'] : [],
+      needed: pet.wellbeing === 'sick' ? ['heal'] : [],
     };
   }
-  if (sick) {
-    return { state: 'sick', phrase: 'está malito', sky: 'paper', badge: 'sick', needed: ['heal'] };
+  if (state === 'sick') {
+    return { state, phrase: 'está malito', badge: 'sick', needed: ['heal'] };
   }
-  if (pet.wellbeing === 'sad') {
+  if (state === 'sad') {
     return {
-      state: 'sad',
+      state,
       phrase: 'está triste',
-      sky: 'mist',
       badge: 'sad',
       needed: neededBySad(pet),
     };
   }
-  return { state: 'well', phrase: 'está bien', sky: 'sky', needed: [] };
+  return { state, phrase: 'está bien', needed: [] };
 }
