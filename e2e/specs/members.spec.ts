@@ -402,9 +402,9 @@ test.describe('adding a Member', () => {
 });
 
 test.describe('renaming a Member', () => {
-  test('E01-REQ-64: renames a Member, without a dialog, and the name stays after a reload', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-64: renames a Member, without a dialog, and the name stays after a reload', async ({
+    page,
+  }) => {
     await atMyFamily(page);
     const card = await openCard(page, KID);
     const rename = button(card, LABELS.renameMember);

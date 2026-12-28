@@ -25,6 +25,12 @@ describe('CI workflow', () => {
     );
   });
 
+  it('E03-REQ-22: the job `checks` runs `art:check` as a step of its own', () => {
+    expect(rootScripts()['art:check']).toBe('node apps/web/scripts/build-art.ts --check');
+    const checks = jobs().find((job) => job.startsWith('  checks:'));
+    expect(checks).toMatch(/^ {6}- run: pnpm art:check$|^ {8}run: pnpm art:check$/m);
+  });
+
   it('E01-REQ-03: runs on pull requests', () => {
     expect(workflow()).toMatch(/\bpull_request\b/);
   });
