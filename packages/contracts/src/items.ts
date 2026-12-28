@@ -1,0 +1,38 @@
+import { z } from 'zod';
+
+/** Of the content of the game. Which ones exist is not part of the contract (AD-10). */
+export const itemIdSchema = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/);
+
+export const itemStackSchema = z.object({ itemId: itemIdSchema, quantity: z.int().min(1) });
+
+export type ItemStack = z.infer<typeof itemStackSchema>;
+
+/** `GET /api/items` */
+export const itemsResponseSchema = z.object({
+  serverNow: z.int(),
+  /** In the order of the content, without those of which none is left. */
+  items: z.array(itemStackSchema).max(50),
+});
+
+export type ItemsResponse = z.infer<typeof itemsResponseSchema>;
+
+/** Why an item was given. */
+export const itemGrantReasonSchema = z.enum(['care_day', 'play_day', 'hatch', 'evolve']);
+
+export type ItemGrantReason = z.infer<typeof itemGrantReasonSchema>;
+
+const grantedItemSchema = z.object({ kind: z.literal('item'), itemId: itemIdSchema });
+
+/** Something that a command has given. E05 and E07 add another kind. */
+export type Granted = z.infer<typeof grantedItemSchema>;
+
+/**
+ * What a command has given, in order: the item of the day of care, that of the day of play, that of
+ * the milestone and then the eggs. Reading it leaves out the kinds that this web does not know, so
+ * that a page left open goes on (AD-44). An item without a valid `itemId` is still a fault.
+ */
+export const grantedSchema = z
+  .array(
+    z.union([grantedItemSchema, z.object({ kind: z.string().refine((kind) => kind !== 'item') })]),
+  )
+  .transform((entries) => entries.filter((entry): entry is Granted => entry.kind === 'item'));

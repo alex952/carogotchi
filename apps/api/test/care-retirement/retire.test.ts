@@ -86,12 +86,13 @@ describe('retiring a Member with two Carogotchis', () => {
 
   it('E02-REQ-112: is not a command of the day: no receipt, no use and no grant', async () => {
     const { retire } = await twoPets();
+    const grants = await rows('grants');
 
     await retire();
 
     expect(await rows('command_receipts')).toEqual([]);
     expect(await rows('daily_usage')).toEqual([]);
-    expect(await rows('grants')).toEqual([]);
+    expect(await rows('grants')).toEqual(grants);
   });
 
   it('E02-REQ-112, E02-REQ-113: leaves the Carogotchis of everybody else as they were', async () => {

@@ -1,3 +1,4 @@
+import type { ItemGrantReason } from '@caromagotchi/contracts/items';
 import type { Statement, Store } from '../../store/store';
 import { clanDay } from '../activity/clan-day';
 
@@ -32,4 +33,32 @@ export function grantAdoption(
       now,
     ],
   };
+}
+
+/** Which of those keys have been granted already. */
+export async function grantedKeys(
+  _store: Store,
+  _keys: readonly string[],
+): Promise<ReadonlySet<string>> {
+  throw new Error('not implemented');
+}
+
+/** The key of a grant of an item: that of a day for the Member, that of a milestone for the pet. */
+export function itemGrantKey(
+  _reason: ItemGrantReason,
+  _of: { readonly memberId: string; readonly carogotchiId: string; readonly clanDay: string },
+): string {
+  throw new Error('not implemented');
+}
+
+/** An item delivered at once: its stack and its fact go in the same batch (AD-60). */
+export function grantItem(_grant: {
+  readonly key: string;
+  readonly memberId: string;
+  readonly carogotchiId: string;
+  readonly itemId: string;
+  readonly reason: ItemGrantReason;
+  readonly now: number;
+}): Statement {
+  throw new Error('not implemented');
 }

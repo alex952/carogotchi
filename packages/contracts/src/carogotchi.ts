@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { displayNameSchema, idSchema } from './clan';
+import { grantedSchema } from './items';
 
 /**
  * Requests are strict. Responses ignore the keys that they do not know, so that a page left open
@@ -124,13 +125,21 @@ export const adoptRequestSchema = z.strictObject({
 
 export type AdoptRequest = z.infer<typeof adoptRequestSchema>;
 
-/** Answer of adopting, hatching, growing and renaming. */
+/** Answer of adopting and renaming. */
 export const carogotchiResponseSchema = z.object({
   serverNow: instantSchema,
   carogotchi: carogotchiViewSchema,
 });
 
 export type CarogotchiResponse = z.infer<typeof carogotchiResponseSchema>;
+
+/** Answer of hatching and growing, which can give something. */
+export const grantingCarogotchiResponseSchema = carogotchiResponseSchema.extend({
+  /** Always sent, empty when nothing is won. Absent only in a receipt older than E04. */
+  granted: grantedSchema.optional(),
+});
+
+export type GrantingCarogotchiResponse = z.infer<typeof grantingCarogotchiResponseSchema>;
 
 /** `POST /api/carogotchis/{id}/care` */
 export const careRequestSchema = z.strictObject({
@@ -140,7 +149,7 @@ export const careRequestSchema = z.strictObject({
 
 export type CareRequest = z.infer<typeof careRequestSchema>;
 
-export const careResponseSchema = carogotchiResponseSchema.extend({
+export const careResponseSchema = grantingCarogotchiResponseSchema.extend({
   /** Those that this command has saved, in order of `occurredAt`. */
   transitions: z.array(transitionSchema),
 });

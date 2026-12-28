@@ -213,6 +213,7 @@ const rules = {
   'carogotchi.evolve': ownerOnly,
   'carogotchi.rename': ownerOrAdministrator,
   'memberCarogotchis.list': ofAnyMember,
+  'items.listMine': withSession,
   'metrics.read': administration(CLAN_ADMIN),
 } satisfies Record<string, Rule>;
 

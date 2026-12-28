@@ -318,4 +318,23 @@ export const LABELS = {
   longSick: 'Ojo: muchos llevan días malitos',
   /** State Patterns, «Métricas sin semanas cerradas». */
   noClosedWeeks: 'Aún no hay semanas cerradas',
+
+  // Story 4.1. The section is of EXPERIENCE.md. PINNED: fixed by CONTRACTS-4.1.md.
+
+  /** Accessibility Floor, «E04 – nombres»: the tab, the title of the screen and its list. */
+  backpack: 'Mochila',
+  /** The same: the name of the tab while something won has not been seen. */
+  backpackNews: 'Mochila, hay cosas nuevas',
+  /** State Patterns, «Mochila vacía». */
+  emptyBackpack: '¡Juega y gana cosas!',
+  goHome: 'Ir a Casa',
+  /** Accessibility Floor, «E04 – nombres»: an item in the backpack. */
+  itemTile: (name: string, quantity: number) => `${name}, tienes ${quantity}`,
+  /** DESIGN.md, «Hoja de un Objeto». */
+  youHave: (quantity: number) => `Tienes ${quantity}`,
+  /** Accessibility Floor, «E04 – nombres»: how an effect is heard. It is seen as «+3». */
+  itemRaises: (meter: 'Comida' | 'Alegría', segments: number) => `${meter}, más ${segments}`,
+  itemHeals: 'Cura',
+  /** Component Patterns, «Ganar un Objeto». */
+  won: (itemWithArticle: string) => `¡Has ganado ${itemWithArticle}!`,
 } as const;

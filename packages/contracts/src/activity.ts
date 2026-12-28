@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { careActionSchema, speciesIdSchema, statNameSchema } from './carogotchi';
+import { itemGrantReasonSchema, itemIdSchema } from './items';
 
 /** Where a Species comes from. A column of its own in the Activity, because a goal filters by it. */
 export const originSchema = z.enum(['normal', 'friendship']);
@@ -22,6 +23,7 @@ export const activityPayloadSchemas = {
   'carogotchi.became_sad': z.strictObject({ stats: z.array(statNameSchema).min(1) }),
   'carogotchi.became_sick': nothing,
   'carogotchi.recovered': z.strictObject({ by: z.literal('owner') }),
+  'item.granted': z.strictObject({ itemId: itemIdSchema, reason: itemGrantReasonSchema }),
 } as const;
 
 export type ActivityType = keyof typeof activityPayloadSchemas;

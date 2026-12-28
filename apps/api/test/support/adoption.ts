@@ -50,6 +50,7 @@ export async function gameRows() {
   return {
     carogotchis: await rows('carogotchis'),
     grants: await rows('grants'),
+    stacks: await rows('item_stacks'),
     activity: await facts(),
     receipts: await rows('command_receipts'),
     usage: await rows('daily_usage'),
