@@ -64,7 +64,7 @@
   display: block;
   image-rendering: pixelated;
   background-repeat: no-repeat;
-  background-image: url("/sprites/layers.png?v=4e833438");
+  background-image: url("/sprites/layers.png?v=3c9cc9a9");
   background-size: 400% 1100%;
   background-position: 0% 0%;
 }
@@ -105,7 +105,7 @@
   display: block;
   image-rendering: pixelated;
   background-repeat: no-repeat;
-  background-image: url("/sprites/scenes.png?v=d364cd56");
+  background-image: url("/sprites/scenes.png?v=6da320fb");
   background-size: 300% 100%;
 }
 .scene-sky-day {

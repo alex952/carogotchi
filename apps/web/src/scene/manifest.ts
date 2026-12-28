@@ -180,7 +180,7 @@ export const manifest: Manifest = {
     adult: '/sprites/unknown-adult.png?v=944e5b29',
   },
   layers: {
-    src: '/sprites/layers.png?v=4e833438',
+    src: '/sprites/layers.png?v=3c9cc9a9',
     rows: {
       rain: {
         row: 0,
@@ -240,7 +240,7 @@ export const manifest: Manifest = {
     },
   },
   scenes: {
-    src: '/sprites/scenes.png?v=d364cd56',
+    src: '/sprites/scenes.png?v=6da320fb',
     columns: {
       'sky-day': 0,
       'sky-rain': 1,

@@ -1,5 +1,5 @@
 /** `art:build` and `art:check` on a folder with the layout of `apps/web`. */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { generate, SPRITES } from './build.ts';
 import { type ReadSources, readSources } from './parse.ts';
@@ -7,6 +7,7 @@ import { readPng } from './png.ts';
 import { ArtSourceError, problemLine } from './problem.ts';
 import type { ArtProblem, ArtSources } from './types.ts';
 import { judge } from './validate.ts';
+import { overweight } from './weight.ts';
 
 const isComplete = (sources: ReadSources): sources is ArtSources =>
   !!sources.faces && !!sources.unknown;
@@ -86,8 +87,8 @@ export function checkArt(webDir: string): readonly string[] {
     const found = existsSync(file) ? difference(file, content) : 'is missing';
     if (found) say(name, found);
   }
-  for (const name of committedSprites(webDir).filter((one) => !files.has(one))) {
-    say(name, 'is not generated');
-  }
-  return lines;
+  const committed = committedSprites(webDir);
+  for (const name of committed.filter((one) => !files.has(one))) say(name, 'is not generated');
+  const sizes = committed.map((name) => [name, statSync(path.join(webDir, name)).size] as const);
+  return [...lines, ...overweight(new Map(sizes))];
 }
