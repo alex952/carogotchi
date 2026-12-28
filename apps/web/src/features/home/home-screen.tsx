@@ -3,6 +3,7 @@ import type {
   CareAction,
   CarogotchiResponse,
   CarogotchiView,
+  GrantingCarogotchiResponse,
   MyCarogotchis,
 } from '@caromagotchi/contracts/carogotchi';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -15,15 +16,27 @@ import { PixelArt } from '../../app/pixel-art';
 import { BADGE_SAD, BADGE_SICK, BADGE_SLEEP } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
-import type { Message } from '../../app/toast-queue';
+import {
+  type Message,
+  NOTHING_TO_SAY,
+  next,
+  passes,
+  say,
+  shown,
+  TOAST_MS,
+  type ToastQueue,
+  win,
+} from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { useCover } from '../../app/use-cover';
+import { useExpiry } from '../../app/use-expiry';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
 import type { Playing } from '../../scene/look';
 import { PetScene } from '../../scene/pet-scene';
 import { sceneOf } from '../../scene/state';
 import { type Played, stepsOf } from '../../scene/use-playing';
+import { winsOf } from '../backpack/items';
 import { LoadingScreen } from '../entry/loading-screen';
 import { changedText, HAS_CHANGED, refusalText } from './changed-text';
 import { EggBadge, WarmthIcon } from './egg-icons';
@@ -46,20 +59,16 @@ const RESULTS: Partial<Record<CareAction, string>> = {
   warm: 'Más calentito',
 };
 
-// Casa is the only one so far: the bar comes with the second.
-const TABS: readonly Tab[] = [
-  { label: 'Casa', icon: 'tab-home', current: true, onSelect: () => {} },
-];
-
 type Command = 'adopt' | 'evolve' | CareAction;
 
 interface HomeScreenProps {
   readonly me: Me;
+  readonly tabs: readonly Tab[];
   /** What was last known of this Member, to show it at once. */
   readonly known: Known | undefined;
   readonly onKnown: (known: Known) => void;
   /** What Casa says as it opens. */
-  readonly arrival: Message | undefined;
+  readonly arrival: ToastQueue | undefined;
   /** `arrival` has been taken: it is not said again. */
   readonly onArrived: () => void;
   /** To «Yo». */
@@ -67,7 +76,9 @@ interface HomeScreenProps {
   /** «¡Va a nacer!» */
   readonly onHatch: (egg: CarogotchiView) => void;
   /** The server has confirmed that it is an adult. */
-  readonly onGrown: (answer: CarogotchiResponse) => void;
+  readonly onGrown: (answer: GrantingCarogotchiResponse) => void;
+  /** A care has given an item. */
+  readonly onWon: () => void;
   /** Whether what covers Casa waits for an answer: leaving has to wait too. */
   readonly onHold: (held: boolean) => void;
   /** What back closes before it leaves Casa, while there is something. */
@@ -80,6 +91,7 @@ interface HomeScreenProps {
 
 export function HomeScreen({
   me,
+  tabs,
   known: initial,
   onKnown,
   arrival,
@@ -87,6 +99,7 @@ export function HomeScreen({
   onMe,
   onHatch,
   onGrown,
+  onWon,
   onHold,
   onCover,
   onSomebodyElse,
@@ -99,7 +112,9 @@ export function HomeScreen({
     failed: boolean;
     error?: unknown;
   }>({ attempt: 0, failed: false });
-  const [message, setMessage] = useState(arrival);
+  const [queue, setQueue] = useState(arrival ?? NOTHING_TO_SAY);
+  /** In the place of what was said; without a message, that goes away. No item won does. */
+  const tell = (message?: Message) => setQueue((now) => say(now, message));
   const [pending, setPending] = useState<Command>();
   /** What the drawing is playing. A new object each time, so that it starts again. */
   const [playing, setPlaying] = useState<Played>();
@@ -204,11 +219,14 @@ export function HomeScreen({
   }, [pet]);
 
   /** One per touch: «Reintentar» runs the same closure, so it sends the same request. */
-  const command = (name: Command, send: (signal: AbortSignal) => Promise<CarogotchiResponse>) =>
+  const command = (
+    name: Command,
+    send: (signal: AbortSignal) => Promise<GrantingCarogotchiResponse>,
+  ) =>
     action.run(async (signal) => {
       setPending(name);
-      setMessage(undefined);
-      let answer: CarogotchiResponse;
+      tell();
+      let answer: GrantingCarogotchiResponse;
       try {
         answer = await send(signal);
       } catch (error) {
@@ -216,13 +234,13 @@ export function HomeScreen({
         if (isApiError(error, 'unauthenticated')) return onClosed(error);
         if (isApiError(error, 'forbidden')) return onSomebodyElse();
         if (isApiError(error, 'daily_limit_reached')) {
-          return setMessage({ text: DAILY_LIMIT });
+          return tell({ text: DAILY_LIMIT });
         }
         if (!isApiError(error, 'state_changed', 'not_found')) throw error;
         await refresh();
         if (!signal.aborted) {
           const key = name === 'adopt' || name === 'evolve' ? undefined : name;
-          setMessage({ text: changedText(error, key) });
+          tell({ text: changedText(error, key) });
         }
         return;
       }
@@ -233,7 +251,11 @@ export function HomeScreen({
       else play(name);
       const result = asksLessMotion() ? RESULTS[name] : undefined;
       const text = name === 'heal' ? '¡Ya está bien!' : result;
-      if (text) setMessage({ text, done: true });
+      if (text) tell({ text, done: true });
+      const wins = winsOf(answer.granted);
+      if (!wins.length) return;
+      setQueue((now) => win(now, wins));
+      onWon();
     });
 
   const adoptEgg = () => {
@@ -249,7 +271,7 @@ export function HomeScreen({
   const startRenaming = (named: CarogotchiView) => {
     // Its answer opens another screen, and the sheet would be left over it.
     if (isSending('evolve')) return;
-    setMessage(undefined);
+    tell();
     setRenaming(named);
   };
 
@@ -257,7 +279,7 @@ export function HomeScreen({
     stopRenaming();
     if (!take(answer)) return;
     action.dismiss();
-    setMessage({ text: 'Guardado', done: true });
+    tell({ text: 'Guardado', done: true });
   };
 
   const refuseName = async ({ error }: RenameRefusal) => {
@@ -266,7 +288,7 @@ export function HomeScreen({
     if (isApiError(error, 'forbidden', 'pin_required')) return onSomebodyElse();
     stopRenaming();
     await refresh();
-    if (alive.current) setMessage({ text: changedText(error) });
+    if (alive.current) tell({ text: changedText(error) });
   };
 
   const isSending = (name: Command) => action.busy && pending === name;
@@ -277,7 +299,7 @@ export function HomeScreen({
     const can = actions?.[name];
     if (can !== 'ok') {
       action.dismiss();
-      return setMessage({ text: refusalText(name, can) ?? HAS_CHANGED });
+      return tell({ text: refusalText(name, can) ?? HAS_CHANGED });
     }
     const commandId = crypto.randomUUID();
     command(name, (signal) => takeCare(id, { commandId, action: name }, signal));
@@ -285,9 +307,19 @@ export function HomeScreen({
 
   /** Calls nobody, so a «Reintentar» on offer stays. */
   const touchDrawing = () => {
-    setMessage(undefined);
+    tell();
     play('touch');
   };
+
+  /** Something takes the place of the message, or covers it: nobody would see it go by. */
+  const isAway = !known || !settled || !!renaming || isSending('adopt') || action.failed;
+  const told = isAway ? undefined : shown(queue);
+  useExpiry(
+    passes(queue) ? told : undefined,
+    // Something else may have been said since this render.
+    () => setQueue((now) => (shown(now) === told ? next(now) : now)),
+    TOAST_MS,
+  );
 
   if (!known) {
     return (
@@ -300,10 +332,8 @@ export function HomeScreen({
     );
   }
 
-  const said = settled ? message : undefined;
-
   return (
-    <Shell tabs={TABS}>
+    <Shell tabs={tabs}>
       <Screen title="Casa" hideTitle>
         <div class="device-frame">
           <header class="row">
@@ -333,7 +363,7 @@ export function HomeScreen({
               pet={pet}
               needed={scene.needed}
               sending={action.busy ? pending : undefined}
-              onMeter={() => setMessage(undefined)}
+              onMeter={() => tell()}
               onKey={(name) => care(pet, name)}
             >
               {pet.evolveReady && (
@@ -398,15 +428,16 @@ export function HomeScreen({
             <p key={line}>{line}</p>
           ))}
         </div>
-        <Notice reveal={action.failed ? 'failed' : (said?.text ?? false)}>
+        <Notice reveal={action.failed ? 'failed' : (told?.text ?? false)}>
           {isSending('adopt') ? (
             <p>Un momento…</p>
           ) : action.failed ? (
             <FailureToast error={action.error} />
           ) : (
-            said && (
-              <p class="toast">
-                <span aria-hidden="true">{said.done ? '✓' : '!'}</span> {said.text}
+            told && (
+              // Each item won is an element of its own, so that two of the same are announced twice.
+              <p key={told === queue.said ? 'said' : told} class="toast">
+                <span aria-hidden="true">{told.done ? '✓' : '!'}</span> {told.text}
               </p>
             )
           )}
