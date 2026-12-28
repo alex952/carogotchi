@@ -110,6 +110,24 @@ export const measure = (page: Page) =>
     };
   });
 
+/** Whether there is a badge, and the layers of the screen of the pet whose box touches it. */
+export const overBadge = (page: Page) =>
+  screen(page).evaluate((element) => {
+    const badge = element.querySelector('.badge')?.getBoundingClientRect();
+    const touches = (layer: Element) => {
+      const box = layer.getBoundingClientRect();
+      return (
+        !!badge &&
+        box.left < badge.right &&
+        badge.left < box.right &&
+        box.top < badge.bottom &&
+        badge.top < box.bottom
+      );
+    };
+    const over = [...element.querySelectorAll<HTMLElement>('[data-layer]')].filter(touches);
+    return { badge: !!badge, over: over.map(({ dataset }) => dataset.layer) };
+  });
+
 /** E03-REQ-25, E03-REQ-26: the side that an inner width and a window give. */
 export function sideFor(inner: number, window: number): number {
   if (window >= 600 && inner >= 320) return 256;

@@ -62,7 +62,9 @@ import {
   layers,
   measure,
   NO_SHEET,
+  overBadge,
   screen,
+  sideFor,
   sprite,
   styleOf,
   timingOf,
@@ -71,9 +73,12 @@ import {
 import {
   answeredAt,
   answerOf,
+  asSeen,
+  expectRoom,
   expectSound,
   expectTook,
   FAMILY,
+  holdNews,
   holdOne,
   KID,
   lasted,
@@ -82,7 +87,7 @@ import {
   PIN,
   placesOfControls,
   plain,
-  pngRequests,
+  pngDownloads,
   type RestState,
   type Segment,
   STATES,
@@ -110,6 +115,8 @@ async function enter(page: Page, name = KID) {
   await profile(page, name).click();
   await typePin(page, PIN);
   await expect(home(page)).toBeVisible();
+  // Casa says nothing in its first 100 ms, so that a live region announces it. Nobody touches so soon.
+  await page.waitForTimeout(150);
 }
 
 const give = (seed: PetSeed = {}) => givePet(KID, { name: PET, ...seed });
@@ -417,11 +424,11 @@ const ACTIONS: Action[] = [
     after: 'baby:sleep sky-night [zzz]',
     said: LABELS.healed,
     played: {
-      shape: 'baby:sleep sky-night [zzz bandage]',
+      shape: 'baby:sleep sky-night [bandage]',
       ms: 1200,
       sprite: { duration: 1600, iterations: Infinity },
     },
-    stillShape: 'baby:sleep sky-night [zzz bandage]',
+    stillShape: 'baby:sleep sky-night [bandage]',
   },
   {
     what: '`sleep`',
@@ -483,9 +490,6 @@ test.describe('each action with motion', () => {
       expect(during.ids.image).toBe(before.ids.image);
       expect(during.ids.scene).toBe(before.ids.scene);
       expect(during.ids.button).toBe(before.ids.button);
-      if (action.before === action.after) {
-        expect(during.ids.layers.slice(0, -1)).toEqual(before.ids.layers);
-      }
     });
   }
 
@@ -525,6 +529,9 @@ test.describe('each action with motion', () => {
         ? 'baby:eat sky-rain [rain crumbs]'
         : 'baby:eat sky-day [crumbs]';
       expect(segments.map(shape)).toEqual(['baby:sad sky-rain [rain]', eating, after]);
+      if (!after.includes('rain')) return;
+      const rain = segments.map(({ ids }) => ids.layers[0]);
+      expect(new Set(rain).size, 'the layer of the state is not replaced').toBe(1);
     });
   }
 
@@ -818,8 +825,9 @@ test.describe('only after the right answer', () => {
   test('E03-REQ-45: a session closed in the middle leaves nothing over the PIN, and coming back plays nothing', async ({
     page,
   }) => {
-    const watched = watchConsole(page);
     await atHome(page, HUNGRY);
+    // From here on: the first visit asks who it is before there is a session.
+    const watched = watchConsole(page);
     const held = await holdOne(page, CARE, { server: true });
     const seen = await watchScene(page);
     await careKey(page, 'feed').click();
@@ -830,9 +838,10 @@ test.describe('only after the right answer', () => {
     );
 
     watched.expect401('/api/me', '/api/carogotchis', '/api/profiles');
+    const news = await holdNews(page);
     held.release();
     await expect(layer(page, 'crumbs')).toBeVisible();
-    await comeBackToTheApp(page);
+    news.release();
 
     await expect(screen(page)).toHaveCount(0);
     await page.waitForTimeout(2000);
@@ -849,21 +858,53 @@ test.describe('only after the right answer', () => {
     expect(again.map(shape)).toEqual(AT_REST);
     expect(watched.errors).toEqual([]);
   });
-});
 
-test.describe('another device in the middle of what is played', () => {
-  /** Feeds, lets the answer through and reads the change of the other device while it eats. */
-  async function eatingWhile(page: Page, change: string) {
+  test('E03-REQ-45, INV-10: a session of another profile in the middle takes Casa away, and nothing goes on', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const elsewhere = await browser.newContext({ baseURL: baseURL as string });
+    await useOwnAddress(elsewhere, baseURL as string);
+    await enter(await elsewhere.newPage(), TUTOR);
+    const cookies = await elsewhere.cookies();
+    await elsewhere.close();
+    await atHome(page, HUNGRY);
     const held = await holdOne(page, CARE, { server: true });
     const seen = await watchScene(page);
     await careKey(page, 'feed').click();
     await held.reached;
-    // Written before the answer is let go: the page reads it while it plays.
-    changePet(KID, change);
+
+    // As when the other one enters in another tab.
+    await page.context().addCookies(cookies);
+    const news = await holdNews(page);
     held.release();
     await expect(layer(page, 'crumbs')).toBeVisible();
-    await comeBackToTheApp(page);
-    await expect(layer(page, 'crumbs')).toHaveCount(0);
+    news.release();
+
+    await expect(layer(page, 'nest')).toBeVisible();
+    await page.waitForTimeout(2000);
+    const segments = (await seen()).filter((segment) => segment.stage);
+    expect(segments.map(shape)).toEqual([...FED.slice(0, 2), 'egg:wobble:still sky-day [nest]']);
+    const [, eating, nest] = segments as [Segment, Segment, Segment];
+    expect(nest.at - eating.at, 'control: before the end').toBeLessThan(1600);
+    await expect(page.getByText(PET)).toHaveCount(0);
+  });
+});
+
+test.describe('another device in the middle of what is played', () => {
+  /** Cares, and reads the change of the other device while that is played. */
+  async function caringWhile(page: Page, key: 'feed' | 'heal', added: string, change: string) {
+    const held = await holdOne(page, CARE, { server: true });
+    const seen = await watchScene(page);
+    await careKey(page, key).click();
+    await held.reached;
+    changePet(KID, change);
+    const news = await holdNews(page);
+    held.release();
+    await expect(layer(page, added)).toBeVisible();
+    news.release();
+    await expect(layer(page, added)).toHaveCount(0);
     await page.waitForTimeout(500);
     const segments = await seen();
     expectSound(segments);
@@ -875,8 +916,10 @@ test.describe('another device in the middle of what is played', () => {
   }) => {
     await atHome(page, HUNGRY);
 
-    const segments = await eatingWhile(
+    const segments = await caringWhile(
       page,
+      'feed',
+      'crumbs',
       "hygiene = 1000, wellbeing = 'sad', sad_since = last_updated_at",
     );
 
@@ -897,7 +940,7 @@ test.describe('another device in the middle of what is played', () => {
   }) => {
     await atHome(page, HUNGRY);
 
-    const segments = await eatingWhile(page, 'asleep = 1');
+    const segments = await caringWhile(page, 'feed', 'crumbs', 'asleep = 1');
 
     expect(segments.map(shape)).toEqual([
       'baby:idle sky-day []',
@@ -907,6 +950,23 @@ test.describe('another device in the middle of what is played', () => {
     ]);
     const [, first, , rest] = segments as [Segment, Segment, Segment, Segment];
     expectTook(rest.at - first.at, 1600, 'all of it');
+  });
+
+  test('E03-REQ-42: healed and asleep there, `bandage` has the place of `zzz` until it ends', async ({
+    page,
+  }) => {
+    await atHome(page, STATES.sick.seed);
+
+    const segments = await caringWhile(page, 'heal', 'bandage', 'asleep = 1');
+
+    expect(segments.map(shape)).toEqual([
+      'baby:ill sky-day [blanket thermometer]',
+      'baby:happy sky-day [bandage]',
+      'baby:sleep sky-night [bandage]',
+      'baby:sleep sky-night [zzz]',
+    ]);
+    const [, first, , rest] = segments as [Segment, Segment, Segment, Segment];
+    expectTook(rest.at - first.at, 1200, 'all of it');
   });
 
   test('E03-REQ-43, E03-REQ-80: an egg born there while it is warmed shows the baby, without the action', async ({
@@ -920,10 +980,11 @@ test.describe('another device in the middle of what is played', () => {
     await button(page, LABELS.warmth).click();
     await held.reached;
     changePet(KID, `stage = 'baby', name = '${PET}', hatched_at = last_updated_at`);
+    const news = await holdNews(page);
     held.release();
     await expect(sprite(screen(page))).toContainClass('anim-once');
 
-    await comeBackToTheApp(page);
+    news.release();
     await expect(petImage(page, 'está bien')).toBeVisible();
     await page.waitForTimeout(1300);
 
@@ -1021,7 +1082,7 @@ test.describe('a second action and touches during an action', () => {
     const woken = await twice(page, 'heal', 'wake', 1200);
     expect(woken.map(shape)).toEqual([
       'baby:sleep sky-night [zzz]',
-      'baby:sleep sky-night [zzz bandage]',
+      'baby:sleep sky-night [bandage]',
       'baby:idle sky-day []',
     ]);
   });
@@ -1225,7 +1286,8 @@ test.describe('hatching', () => {
     expect(born.heading).toBe(LABELS.home);
     expect(born.names[0]).toBe(LABELS.babyAlt(PET));
     expect(hatching.said).toEqual([]);
-    expect(born.said).toEqual([LABELS.hello(PET)]);
+    // Not with the first frame: what Casa opens with waits 100 ms, so that it is announced.
+    await expect(said(page, LABELS.hello(PET))).toBeVisible();
     expectTook(lasted(segments, 1), 1200, '`hatch`');
     expectTook(hatching.at - (await answeredAt(page, '/hatch')), 0, 'the wait after the answer');
   });
@@ -1244,12 +1306,13 @@ test.describe('hatching', () => {
 
       const segments = await seen();
       expectSound(segments);
-      expect(segments.map((segment) => `${segment.heading}: ${plain(segment)}`)).toEqual([
+      const images = asSeen(segments);
+      expect(images.map((image) => `${image.heading}: ${plain(image)}`)).toEqual([
         `${LABELS.nameIt}: egg:wobble sky-day [crack]`,
         `${LABELS.nameIt}: baby:idle sky-day []`,
         `${LABELS.home}: baby:idle sky-day []`,
       ]);
-      const [before, after, casa] = segments as [Segment, Segment, Segment];
+      const [before, after, casa] = images as [Segment, Segment, Segment];
       segments.forEach(expectNothingMoves);
       expect([before.still, after.still]).toEqual([true, true]);
       expect(before.names.at(-1)).toBe(LABELS.egg);
@@ -1343,17 +1406,20 @@ test.describe('growing', () => {
 
         const segments = await seen();
         expectSound(segments);
+        // At the end the adult loses `sprite-still`, and it looks the same.
         expect(segments.map(plain)).toEqual([
           `baby:${state.animation} ${state.scene} ${layered()}`,
           `baby:idle ${state.scene} ${layered()}`,
           `adult:${state.animation} ${state.scene} ${layered()}`,
+          `adult:${state.animation} ${state.scene} ${layered()}`,
         ]);
-        const [, baby, adult] = segments as [Segment, Segment, Segment];
+        const [, baby, adult, end] = segments as [Segment, Segment, Segment, Segment];
         segments.forEach(expectNothingMoves);
-        expect(baby.still).toBe(true);
+        expect([baby.still, adult.still, end.still]).toEqual([true, true, false]);
         const answered = await answeredAt(page, '/evolve');
         expectTook(baby.at - answered, 0, 'the wait after the answer');
         expectTook(adult.at - baby.at, 1000, 'the baby');
+        expectTook(end.at - adult.at, 1000, 'the adult');
       });
     }
   }
@@ -1396,7 +1462,7 @@ test.describe('what is asked for', () => {
   test('E03-REQ-45: `layers.png` is there before the first action, once a page', async ({
     page,
   }) => {
-    const sent = pngRequests(page);
+    const sent = pngDownloads(page);
     await atHome(page, HUNGRY);
     await expect.poll(() => times(sent, 'layers.png')).toBe(1);
     await page.waitForTimeout(500);
@@ -1410,14 +1476,14 @@ test.describe('what is asked for', () => {
     await read;
     await page.waitForTimeout(500);
 
-    expect(sent, 'neither an action nor a refresh asks for a PNG again').toEqual(before);
+    expect(sent, 'neither an action nor a refresh brings a PNG again').toEqual(before);
   });
 
   test('E03-REQ-47: the sheet of the baby is asked for when hatching starts, not before', async ({
     page,
   }) => {
     givePet(KID, { warmth: SPECIES.egg.warmthToHatch });
-    const sent = pngRequests(page);
+    const sent = pngDownloads(page);
     await enter(page);
     await openNaming(page);
     await expect.poll(() => times(sent, 'layers.png')).toBe(1);
@@ -1435,7 +1501,7 @@ test.describe('what is asked for', () => {
   test('E03-REQ-48: the sheet of the adult is asked for when growing starts, not before', async ({
     page,
   }) => {
-    const sent = pngRequests(page);
+    const sent = pngDownloads(page);
     await atHome(page, { growthMinutes: MINUTES_TO_GROW, name: PET });
     await page.waitForTimeout(500);
     expect(sent).not.toContain(`${ID}-adult.png`);
@@ -1552,6 +1618,85 @@ test.describe('layout', () => {
 
       await expect(said(page, LABELS.results.warm)).toBeVisible();
       await expectSquare(page, side);
+    });
+  }
+
+  const EGGS = [
+    ['«Sin Carogotchi»', null],
+    ['an egg', { warmth: 2 }],
+    ['an egg about to hatch', { warmth: SPECIES.egg.warmthToHatch }],
+  ] as const;
+  const EVERY: readonly (readonly [string, PetSeed | null])[] = [
+    ...EGGS,
+    ...Object.entries(STATES).map(([name, { seed }]) => [name, { name: PET, ...seed }] as const),
+  ];
+
+  for (const [name, seed] of EVERY) {
+    test(`E03-REQ-33, E03-REQ-34: ${name}, at 320 px with text at 200 %, has room for all`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 740 });
+      await doubleTextSize(page);
+      if (seed) givePet(KID, seed);
+      await enter(page);
+      await expect(sprite(screen(page))).toBeVisible();
+
+      await expectSquare(page, sideFor((await measure(page)).inner, 320));
+      await expectRoom(page);
+    });
+
+    test(`E03-REQ-34, E03-REQ-55: ${name}, no layer is over the badge at any width`, async ({
+      page,
+    }) => {
+      if (seed) givePet(KID, seed);
+      await enter(page);
+      await expect(sprite(screen(page))).toBeVisible();
+
+      const badge = !!seed && name !== 'well';
+      for (const width of [320, 360, 420, 599, 600, 1280]) {
+        await page.setViewportSize({ width, height: 740 });
+        expect(await overBadge(page), `at ${width} px`).toEqual({ badge, over: [] });
+      }
+    });
+  }
+
+  const SHOWN = [
+    ...ACTIONS.filter(({ stillShape }) => stillShape).map(
+      ({ what, key, seed, stillShape }) => [what, key, seed, stillShape as string] as const,
+    ),
+    [
+      '`feed`, still sad,',
+      'feed',
+      { stats: { ...MIDDLE, food: 1000, hygiene: 1000 }, wellbeing: 'sad' },
+      'baby:sad sky-rain [rain crumbs]',
+    ],
+    [
+      '`clean`, still sick,',
+      'clean',
+      { stats: { ...MIDDLE, food: 0, hygiene: 2000 }, wellbeing: 'sick' },
+      'baby:ill sky-day [blanket thermometer bubbles]',
+    ],
+  ] as const;
+  for (const [what, key, seed, wanted] of SHOWN) {
+    test(`E03-REQ-34, E03-REQ-51: ${what} at 320 px with text at 200 %, has room and leaves the badge clear`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 740 });
+      await doubleTextSize(page);
+      // Its layer is then seen for 2 s, and its text too.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await atHome(page, seed);
+      const seen = await watchScene(page);
+
+      await careKey(page, key).click();
+      await expect(layers(page).last()).toHaveAttribute(
+        'data-layer',
+        /crumbs|bubbles|sparkle|bandage/,
+      );
+
+      const [found] = await Promise.all([overBadge(page), expectRoom(page)]);
+      expect((await seen()).map(plain).at(-1), 'control: still seen').toBe(wanted);
+      expect(found).toEqual({ badge: !wanted.includes(':idle'), over: [] });
     });
   }
 });

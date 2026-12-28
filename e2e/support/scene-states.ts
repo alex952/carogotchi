@@ -4,8 +4,10 @@
  * No test compares pixels.
  */
 import { expect, type Page } from '@playwright/test';
+import { LIST } from './adoption';
 import { MIDDLE, PET, type PetState } from './care';
 import type { PetSeed } from './database';
+import { comeBackToTheApp } from './pin-session';
 
 export { PET };
 
@@ -259,6 +261,13 @@ export async function watchScene(page: Page, texts: string[] = [], buttons: stri
   };
 }
 
+/** What a person can tell apart: a new sprite, or `sprite-still`, changes nothing that is still. */
+export const asSeen = (segments: readonly Segment[]) =>
+  segments.filter((segment, at) => {
+    const before = segments[at - 1];
+    return before?.heading !== segment.heading || plain(before) !== plain(segment);
+  });
+
 /** What holds at every moment: one image, one sprite, one background, in order and hidden. */
 export function expectSound(segments: readonly Segment[]) {
   for (const segment of segments) {
@@ -317,14 +326,87 @@ export async function holdOne(page: Page, path: string, { server = false } = {})
   return { release, reached };
 }
 
-/** Each `GET` of a PNG of `/sprites/` from now on, by file name, one entry for each request. */
-export function pngRequests(page: Page) {
-  const sent: string[] = [];
-  page.on('request', (request) => {
-    const { pathname } = new URL(request.url());
-    if (pathname.startsWith('/sprites/') && pathname.endsWith('.png')) {
-      sent.push(pathname.slice('/sprites/'.length));
+/**
+ * Comes back to the app and keeps the answers of the server to that refresh until `release`. What
+ * is played is short: the news is ready before it starts, and comes in the middle for sure.
+ */
+export async function holdNews(page: Page) {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let ready = 0;
+  // Coming back also asks who it is, and that closes Casa too.
+  const paths = [`**${LIST}`, '**/api/me'];
+  for (const path of paths) {
+    await page.route(path, async (route) => {
+      // The one in flight when the connection goes and comes has nobody waiting.
+      const response = await route.fetch().catch(() => null);
+      if (path === paths[0]) ready += 1;
+      await released;
+      await (response ? route.fulfill({ response }) : route.abort()).catch(() => {});
+    });
+  }
+  await comeBackToTheApp(page);
+  // One for each way of coming back: seen, with the focus, and with a connection.
+  await expect.poll(() => ready).toBeGreaterThanOrEqual(3);
+  return {
+    release: () => {
+      release();
+      return Promise.all(paths.map((path) => page.unroute(path)));
+    },
+  };
+}
+
+/** Nothing scrolls sideways, no text is cut or leaves its button, and each target has 48 px. */
+export async function expectRoom(page: Page) {
+  const wrong = await page.evaluate(() => {
+    const found: string[] = [];
+    const width = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth > width) found.push('the page scrolls sideways');
+    for (const target of document.querySelectorAll('button')) {
+      const box = target.getBoundingClientRect();
+      const name = target.getAttribute('aria-label') ?? target.textContent;
+      if (Math.min(box.width, box.height) < 48) {
+        found.push(`«${name}» is ${box.width} × ${box.height}`);
+      }
     }
+    const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (words.nextNode()) {
+      const text = words.currentNode;
+      const parent = text.parentElement;
+      if (!text.nodeValue?.trim() || !parent || parent.closest('.visually-hidden, script'))
+        continue;
+      const range = document.createRange();
+      range.selectNode(text);
+      const box = range.getBoundingClientRect();
+      if (!box.width) continue;
+      const button = parent.closest('button')?.getBoundingClientRect();
+      const [left, right] = [button?.left ?? 0, button?.right ?? width];
+      if (box.left < left || box.right > right) found.push(`«${text.nodeValue}» goes out`);
+      for (let at: Element | null = parent; at; at = at.parentElement) {
+        const { overflowX } = getComputedStyle(at);
+        const clips = overflowX === 'hidden' || overflowX === 'clip';
+        if (clips && at.scrollWidth > at.clientWidth) found.push(`«${text.nodeValue}» is cut`);
+      }
+    }
+    return found;
+  });
+  expect(wrong).toEqual([]);
+}
+
+/**
+ * Each PNG of `/sprites/` that comes from the server from now on, by file name. A browser that
+ * paints one again may look for it in its cache, or ask the dev server, which answers `no-cache`,
+ * whether it has changed: neither brings a byte of it, so neither counts.
+ */
+export function pngDownloads(page: Page) {
+  const sent: string[] = [];
+  page.on('requestfinished', async (request) => {
+    const { pathname } = new URL(request.url());
+    if (!pathname.startsWith('/sprites/') || !pathname.endsWith('.png')) return;
+    const { responseBodySize } = await request.sizes();
+    if (responseBodySize > 0) sent.push(pathname.slice('/sprites/'.length));
   });
   return sent;
 }
