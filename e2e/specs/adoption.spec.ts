@@ -47,6 +47,7 @@ import {
   watchBirth,
   writePinOf,
 } from '../support/adoption';
+import { backpackTab, expectBar, homeTab } from '../support/backpack';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
@@ -194,12 +195,14 @@ test.describe('the journey', () => {
 });
 
 test.describe('Casa', () => {
-  test('E02-REQ-59: has no tab bar, the 16 colour variables and a heading for screen readers', async ({
+  test('E02-REQ-59, E04-REQ-21: has the bar with its two tabs, the 16 colour variables and a heading for screen readers', async ({
     page,
   }) => {
     await enterAs(page, LEO);
     await expect(nest(page)).toBeVisible();
 
+    // Until E04 there was no bar: Casa was the only tab.
+    await expectBar(page, 'Casa');
     await expect(page.getByRole('tablist')).toHaveCount(0);
     await expect(page.getByRole('tab')).toHaveCount(0);
     const missing = await page.evaluate((names) => {
@@ -833,13 +836,20 @@ test.describe('keyboard and screen reader', () => {
     await expectBorn(page, 'Brote');
   });
 
-  test('Tab goes through «Yo», the main button and the key in the order in which they are seen', async ({
+  test('Tab goes through «Yo», the main button, the key and the tabs in the order in which they are seen', async ({
     page,
   }) => {
     givePet(LEO, { warmth: 5 });
     await enterAs(page, LEO);
     await expect(hatchButton(page)).toBeVisible();
-    const controls = [meButton(page), hatchButton(page), warmKey(page)];
+    // The two tabs come last (E04-REQ-26).
+    const controls = [
+      meButton(page),
+      hatchButton(page),
+      warmKey(page),
+      homeTab(page),
+      backpackTab(page),
+    ];
 
     await tabTo(page, controls[0] as ReturnType<typeof meButton>);
     for (const next of controls.slice(1)) {
