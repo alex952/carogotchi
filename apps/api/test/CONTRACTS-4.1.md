@@ -1,10 +1,23 @@
 # Contracts for the three tracks – story 4.1
 
-What the tracks of story 4.1 share: «Cada Miembro gana Objetos al cuidar y los guarda en su Mochila», E04-REQ-01 to 29 and 58 to 60. The design is `arch-epic-objetos-y-mochila.md` (AD-60 to AD-65), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the drawings in `DESIGN.md`, «Objetos y Mochila (E04)». The decisions D-E04-11 to D-E04-25 of the epic hold here. [CONTRACTS-2.2.md](./CONTRACTS-2.2.md) to [CONTRACTS-2.6.md](./CONTRACTS-2.6.md) and [CONTRACTS-3.1.md](./CONTRACTS-3.1.md) to [CONTRACTS-3.4.md](./CONTRACTS-3.4.md) still hold except for «What changes of earlier stories». The test track does not read `apps/*/src`, `packages/rules/src` or `apps/web/scripts` beyond what this file names.
+What the tracks of story 4.1 share: «Cada Miembro gana Objetos al cuidar y los guarda en su Mochila», E04-REQ-01 to 29 and 58 to 60. The design is `arch-epic-objetos-y-mochila.md` (AD-60 to AD-65), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the drawings in `DESIGN.md`, «Objetos y Mochila (E04)». The decisions D-E04-11 to D-E04-26 of the epic hold here. [CONTRACTS-2.2.md](./CONTRACTS-2.2.md) to [CONTRACTS-2.6.md](./CONTRACTS-2.6.md) and [CONTRACTS-3.1.md](./CONTRACTS-3.1.md) to [CONTRACTS-3.4.md](./CONTRACTS-3.4.md) still hold except for «What changes of earlier stories». The test track does not read `apps/*/src`, `packages/rules/src` or `apps/web/scripts` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. It was decided during the build and the product owner has yet to review it.
 
 Nothing can be used yet: `itemId` in a care, `no_item`, `item.used`, `itemQuantityAtLeast`, `spend`, «Usar» and the care sheets of Casa are of story 4.2.
+
+## Ruled when the tracks met
+
+Each of these is «Decidido por el orquestador; pendiente de revisión del responsable de producto».
+
+- **Whose list it is.** `GET /api/items` carries `memberId` (D-E04-26). The web drops a list of another Member, and has no fallback for an answer without it, which is a fault.
+- **An item that this web does not know** is not shown. The «?» of `UNKNOWN_ITEM` is for an item of the content without a drawing. A list with only unknown items shows `emptyBackpack`.
+- **A win answered while Mochila is open** does not turn the dot on: Mochila reads its list again, with `X-Refresh: auto`. For that, leaving Casa no longer cancels the request of a care or of a growth; its answer moves nothing and is not told. In any other screen that answer turns the dot on, as the rule of the dot says.
+- **A tab left open on the session of another Member** offers «Reintentar» in Mochila, as in Casa.
+- **The 3 s of a win** do not pass while «Cambiar nombre» is open: they start when the message can be seen.
+- **Signing out and in again as the same Member** keeps the dot. It goes off when another Member enters.
+- **The name of the tab with news** is exactly «Mochila, hay cosas nuevas», without a space before the comma.
+- **`UNKNOWN_ITEM`** is a tied sack with a small tag with «?», and not a box: it must not recall the block of another game.
 
 ## Who writes what
 
@@ -252,7 +265,7 @@ The list is read on entering Mochila (`GET /api/items`, which keeps the session 
 - 3 columns at 320 and 360 px and 4 at 420; with text at 200 %, 2 at those three. No name is cut or broken: with large text it may grow only as far as it fits, as other labels do. `repeat(auto-fill, minmax(min(5.5rem, 50% - 4px), 1fr))` gives those figures.
 - **Empty**, only once read: `emptyBackpack` and the main button `goHome`.
 - **First read:** boxes `mist` with the shape of the tiles and `loading` for a screen reader; from 10 s, `retry`. **If it fails** with nothing to show, `actionFailed` and `retry`, and not the text of empty. With a list, it stays and nothing is said.
-- An item that the content of this web does not have is not shown, nor told if it is won (PINNED: a page older than the server). One without a drawing has `UNKNOWN_ITEM`, a box with «?».
+- An item that the content of this web does not have is not shown, nor told if it is won (PINNED: a page older than the server). One without a drawing has `UNKNOWN_ITEM`, a tied sack with a tag with «?».
 
 ### The sheet of an item
 
@@ -318,7 +331,7 @@ The test track completes it. Names of files are fixed; `items/` is `apps/api/tes
 | 07, 08             | `items/schema-and-stacks.test.ts`                                                                                                               |
 | 09, 10, 11, 13, 16 | `items/day-grants.test.ts`, with the change of day of the design                                                                                |
 | 12, 13, 16         | `items/milestones.test.ts`                                                                                                                      |
-| 14, 15, 17         | `items/refusals-and-receipts.test.ts`; 14 also in `items/races.test.ts`                                                                         |
+| 14, 15, 17         | `items/refusals-and-receipts.test.ts`; 14 also in `items/races.test.ts` and `items/batch.test.ts`, which has the order of the batch             |
 | 18, 19             | `items/list.test.ts`, with a retired item by replacing `@caromagotchi/content/data`, as `metrics/` does                                         |
 | 20                 | `items/only-by-playing.test.ts`: the walk of every route, for each role and the operator, and the log of a request without any `itemId` (AD-64) |
 | 21 to 26, 59, 60   | `e2e/specs/backpack.spec.ts`; 21 also in `adoption.spec.ts`; 24 also in `node/toast-queue.test.ts`                                              |
