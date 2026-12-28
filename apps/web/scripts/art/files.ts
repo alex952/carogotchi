@@ -54,7 +54,7 @@ const committedSprites = (webDir: string): string[] => {
 };
 
 /** How a committed file differs from the generated one, if it does. */
-function difference(file: string, wanted: string | Uint8Array): string | undefined {
+export function difference(file: string, wanted: string | Uint8Array): string | undefined {
   const found = readFileSync(file);
   if (typeof wanted === 'string') {
     return found.equals(Buffer.from(wanted)) ? undefined : 'differs from what is generated';
