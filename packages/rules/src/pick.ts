@@ -24,6 +24,6 @@ export function pick<T>(entries: readonly Weighted<T>[], seed: number): T {
 
 /** The seed of the next draw of the same request: `(seed × 1664525 + 1013904223) mod 2^32`. */
 export function nextSeed(seed: number): number {
-  // A plain product would go over the integers that a number holds exactly.
+  // The product of integers of 32 bits, modulo 2^32: exact whatever the figures.
   return (Math.imul(seed, 1664525) + 1013904223) >>> 0;
 }
