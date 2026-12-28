@@ -1,5 +1,6 @@
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import { manifest } from './manifest';
 import { eggText, NEST_TEXT, petText } from './pet-text';
 import { SheetLayer, Sprite } from './sprite';
@@ -20,16 +21,37 @@ export interface PetSceneProps {
   readonly children?: ComponentChildren;
 }
 
+/** How long what is played lasts, until story 3.2 gives each action its animation. */
+const PLAY_MS = 2000;
+
 const textOf = (pet: CarogotchiView | null): string => {
   if (!pet) return NEST_TEXT;
   return pet.egg ? eggText(pet.egg) : petText(pet.name, pet.stage, sceneOf(pet).phrase);
 };
 
 /** The square with the background, the shadow and the pet, from back to front (AD-54). */
-export function PetScene({ carogotchi, still, onTouch, children }: PetSceneProps) {
+export function PetScene({ carogotchi, playing, still, onTouch, children }: PetSceneProps) {
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setTimeout(playing.onEnd, PLAY_MS);
+    return () => clearTimeout(timer);
+  }, [playing]);
+
+  // A new image for each thing played, so that the hop starts again. Only the image: the button
+  // around it keeps the focus.
+  const played = useRef({ last: playing, count: 0 });
+  if (playing && playing !== played.current.last) {
+    played.current = { last: playing, count: played.current.count + 1 };
+  }
+
   const stage = carogotchi?.stage ?? 'egg';
   const image = (
-    <span class="pet-image" role="img" aria-label={textOf(carogotchi)}>
+    <span
+      key={played.current.count}
+      class={playing && !carogotchi?.asleep ? 'pet-image pet-hop' : 'pet-image'}
+      role="img"
+      aria-label={textOf(carogotchi)}
+    >
       <span class="scene scene-sky-day" data-scene="sky-day" />
       <span class="pet-shadow" />
       <Sprite
@@ -39,7 +61,7 @@ export function PetScene({ carogotchi, still, onTouch, children }: PetSceneProps
         scale="home"
         still={still || !carogotchi}
       />
-      {!carogotchi && <SheetLayer name="nest" scale="home" />}
+      {!carogotchi && <SheetLayer name="nest" scale="home" still />}
     </span>
   );
   const isWell = !!carogotchi && !carogotchi.egg && sceneOf(carogotchi).state === 'well';

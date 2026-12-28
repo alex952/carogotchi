@@ -4,9 +4,7 @@ import { Button } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
 import { Screen } from '../../app/screen';
 import { useFrames } from '../../app/use-frames';
-import { petText } from '../../scene/pet-text';
-import { sceneOf } from '../../scene/state';
-import { ProvisionalPet } from './provisional-pet';
+import { PetScene } from '../../scene/pet-scene';
 
 interface GrownScreenProps {
   /** The adult that the server has confirmed. */
@@ -17,15 +15,12 @@ interface GrownScreenProps {
 
 interface Frame {
   readonly stage: 'baby' | 'adult';
-  readonly shift?: 'up';
   readonly ms: number;
 }
 
 /** The adult stays. */
 const MOTION: readonly Frame[] = [
-  { stage: 'baby', ms: 300 },
-  { stage: 'baby', shift: 'up', ms: 300 },
-  { stage: 'baby', ms: 300 },
+  { stage: 'baby', ms: 900 },
   { stage: 'adult', ms: 300 },
 ];
 
@@ -37,16 +32,10 @@ const STILL: readonly Frame[] = [
 /** «¡{nombre} ha crecido!» */
 export function GrownScreen({ pet, onClose }: GrownScreenProps) {
   const [frames] = useState(() => (asksLessMotion() ? STILL : MOTION));
-  const { stage, shift } = useFrames(frames) ?? { stage: 'adult' };
+  const { stage } = useFrames(frames) ?? { stage: 'adult' };
   return (
     <Screen title={`¡${pet.name} ha crecido!`}>
-      <div class="pet-screen">
-        <ProvisionalPet
-          stage={stage}
-          shift={shift}
-          label={petText(pet.name, stage, sceneOf(pet).phrase)}
-        />
-      </div>
+      <PetScene still carogotchi={{ ...pet, stage }} />
       <Button variant="primary" worksOffline onClick={onClose}>
         ¡Vale!
       </Button>
