@@ -81,7 +81,11 @@ interface ReadPng {
 
 /** Nothing if there are bytes after the lines, where no viewer would show them. */
 function inflateWhole(data: Buffer): Buffer | undefined {
-  const { buffer, engine } = inflateSync(data, { info: true });
+  // `@types/node` does not know what `info` changes in the result.
+  const { buffer, engine } = inflateSync(data, { info: true }) as unknown as {
+    readonly buffer: Buffer;
+    readonly engine: { readonly bytesWritten: number };
+  };
   return engine.bytesWritten === data.length ? buffer : undefined;
 }
 
