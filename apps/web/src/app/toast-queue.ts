@@ -25,26 +25,26 @@ export const NOTHING_TO_SAY: ToastQueue = { wins: [] };
  * `message` goes first, in the place of the last one that was said; without it, that one goes away.
  * The wins stay: one that was on the screen is seen again from its start.
  */
-export function say(_queue: ToastQueue, _message?: Message): ToastQueue {
-  throw new Error('not implemented');
+export function say({ wins }: ToastQueue, message?: Message): ToastQueue {
+  return message ? { said: message, wins } : { wins };
 }
 
 /** Behind everything that waits. */
-export function win(_queue: ToastQueue, _wins: readonly Message[]): ToastQueue {
-  throw new Error('not implemented');
+export function win(queue: ToastQueue, wins: readonly Message[]): ToastQueue {
+  return { ...queue, wins: [...queue.wins, ...wins] };
 }
 
 /** The one on the screen. */
-export function shown(_queue: ToastQueue): Message | undefined {
-  throw new Error('not implemented');
+export function shown({ said, wins }: ToastQueue): Message | undefined {
+  return said ?? wins[0];
 }
 
 /** Whether the one on the screen goes away by itself: a win, or anything with a win behind it. */
-export function passes(_queue: ToastQueue): boolean {
-  throw new Error('not implemented');
+export function passes({ wins }: ToastQueue): boolean {
+  return wins.length > 0;
 }
 
 /** Without the one on the screen, whose time is over. */
-export function next(_queue: ToastQueue): ToastQueue {
-  throw new Error('not implemented');
+export function next({ said, wins }: ToastQueue): ToastQueue {
+  return { wins: said ? wins : wins.slice(1) };
 }

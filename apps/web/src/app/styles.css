@@ -45,6 +45,10 @@
   /* What `.pin-dock` measures: its digits, its four rows of keys and the space around them. */
   --pin-dock: calc(8px + 1.5rem + 12px + 4 * var(--pin-key) + 3 * 8px + var(--pin-dock-end));
   --screen-max: 26.25rem;
+  /* 64 px, or more if its word needs it: the icon, the word and the space around them. */
+  --tab: max(64px, 1rem + 48px);
+  /* What `.tab-bar` measures, with its border and the lower safe area. */
+  --tab-bar: calc(4px + var(--tab) + env(safe-area-inset-bottom, 0px));
 }
 
 * {
@@ -436,7 +440,8 @@ main:focus {
 }
 
 /* Its padding is the room of the focus ring and of the shadow of a button, which it would cut. */
-.sheet .name-form-body {
+.sheet .name-form-body,
+.sheet-body {
   min-height: 96px;
   margin: -6px;
   padding: 6px;
@@ -529,6 +534,11 @@ html:has(.band) {
   scroll-padding-top: var(--band);
 }
 
+/* Nor under the bar of the tabs. A notice is brought into view with this too. */
+html:has(.tab-bar) {
+  scroll-padding-bottom: var(--tab-bar);
+}
+
 /* The band is no taller with its icon than without it. */
 .band > svg {
   margin-block: -4px;
@@ -550,6 +560,7 @@ html:has(.band) {
 
 /* Out of the flow, so that it leaves no gap either. */
 .notice-compact:empty,
+.notice-compact:has(> .visually-hidden),
 .pets > :empty {
   position: absolute;
   min-height: 0;
@@ -635,6 +646,12 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
 @media (max-height: 479px) {
   :root {
     --pin-dock: 0px;
+    --tab-bar: 0px;
+  }
+
+  /* After the rule of the bar itself, which is the same for both heights. */
+  nav.tab-bar {
+    position: static;
   }
 
   .pin-dock {
@@ -1042,21 +1059,130 @@ button.pet-scene {
   }
 }
 
-/* The bar of the tabs, from the second one on. */
+/* The bar of the tabs, from the second one on: at the bottom of the window, over what scrolls behind
+   it, badge of the pet included. The tabs share the width of the app. */
 .tab-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
   display: flex;
+  flex: none;
+  padding: 0 max(env(safe-area-inset-right), 50% - var(--screen-max) / 2)
+    env(safe-area-inset-bottom) max(env(safe-area-inset-left), 50% - var(--screen-max) / 2);
   border-top: 4px solid var(--ink);
   background: var(--paper);
 }
 
-.tab-bar > .button {
-  flex: 1;
-  min-height: var(--touch-action);
+/* The bar brings the lower safe area. */
+.screen:has(~ .tab-bar) {
+  padding-bottom: 0.75rem;
 }
 
-.tab-bar > .button[aria-current="page"] {
+.tab {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 48px;
+  min-height: var(--tab);
+  padding: 0 0 4px;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink);
+  font: 700 0.875rem / 1rem var(--font-text);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tab[aria-current="page"] {
+  border-color: var(--ink);
   background: var(--sun);
   text-decoration: underline 4px;
+  text-underline-offset: 2px;
+}
+
+/* Its ring would leave the window. */
+.tab:focus-visible {
+  outline-offset: -6px;
+}
+
+.tab-icon {
+  position: relative;
+  display: flex;
+}
+
+.news-dot {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+}
+
+/* Mochila: 3 columns at 320 and 360 px, 4 at 420 and 2 with text at 200 %. */
+.item-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(5.5rem, 50% - 4px), 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+/* `item-card`. */
+.button-item {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 8px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.button-item:active {
+  transform: translateY(2px);
+}
+
+/* With text at 200 % it grows only as far as the longest name fits in a line. */
+.item-name {
+  max-width: 100%;
+  font-size: min(0.875rem, 7vw);
+  line-height: 1.15;
+}
+
+.quantity-badge {
+  display: grid;
+  place-content: center;
+  align-self: flex-end;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0 4px;
+  border: 2px solid var(--ink);
+  background: var(--sun);
+  font: 700 0.875rem / 1rem var(--font-text);
+}
+
+/* As tall as a tile with its name in a line. */
+.item-box {
+  height: calc(100px + 1.15 * min(0.875rem, 7vw));
+}
+
+.empty-backpack {
+  text-align: center;
+}
+
+/* The sheet of an item. */
+.item-held,
+.item-effect {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.item-raise {
+  font: var(--type-number);
 }
 
 /* «Menos movimiento» of «Yo» says the same as the setting of the system. */

@@ -1,16 +1,20 @@
 import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import type { ItemsResponse } from '@caromagotchi/contracts/items';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, isApiError, isSessionExpired } from '../../app/api-client';
 import { ForbiddenScreen } from '../../app/forbidden-screen';
 import type { ProfileDraft } from '../../app/profile-form';
-import type { Message } from '../../app/toast-queue';
+import type { Tab } from '../../app/shell';
+import { type Message, NOTHING_TO_SAY, say, type ToastQueue, win } from '../../app/toast-queue';
 import { useOnline } from '../../app/use-online';
 import { useReturn } from '../../app/use-return';
 import { useSteps } from '../../app/use-steps';
 import { AdminClanScreen } from '../admin-clan/admin-clan-screen';
 import { ClanProgressScreen } from '../admin-clan/clan-progress-screen';
 import { AdminFamilyScreen } from '../admin-family/admin-family-screen';
+import { BackpackScreen } from '../backpack/backpack-screen';
+import { winsOf } from '../backpack/items';
 import { changedText } from '../home/changed-text';
 import { type Known, keepNewest } from '../home/freshness';
 import { GrownScreen } from '../home/grown-screen';
@@ -47,6 +51,8 @@ type Step =
   | { readonly name: 'pin'; readonly profile: Profile }
   | { readonly name: 'choose-pin'; readonly me: Me; readonly repeat: boolean }
   | { readonly name: 'home'; readonly me: Me }
+  /** «Mochila», on top of `home`. */
+  | { readonly name: 'backpack'; readonly me: Me }
   /** «¡Va a nacer!», from `home`. */
   | { readonly name: 'hatch'; readonly me: Me; readonly egg: CarogotchiView }
   /** «¡{nombre} ha crecido!», from `home`. */
@@ -59,7 +65,7 @@ type Step =
     }
   /** Its PIN, twice. */
   | { readonly name: 'new-profile-pin'; readonly draft: ProfileDraft; readonly repeat: boolean }
-  /** «Yo», from `home`. */
+  /** «Yo», from `home` or `backpack`. */
   | { readonly name: 'me'; readonly me: Me }
   /** «Cambiar PIN», from `me`: the current PIN and then the new one, twice. */
   | { readonly name: 'change-pin'; readonly me: Me; readonly wrong?: boolean }
@@ -87,7 +93,13 @@ interface Search {
 const NEW_PROFILE: readonly Step['name'][] = ['new-profile', 'new-profile-pin'];
 
 /** Where a person returns after their session ended. From the PINs of «Cambiar PIN», to «Yo». */
-const RETURNS: readonly Step['name'][] = ['me', 'admin-clan', 'clan-progress', 'admin-family'];
+const RETURNS: readonly Step['name'][] = [
+  'backpack',
+  'me',
+  'admin-clan',
+  'clan-progress',
+  'admin-family',
+];
 
 const stepOf = (me: Me): Step =>
   me.mustChoosePin ? { name: 'choose-pin', me, repeat: false } : { name: 'home', me };
@@ -176,9 +188,44 @@ export function Entry() {
     [shownId],
   );
 
-  /** What Casa says when it opens again, after hatching. */
-  const [arrival, setArrival] = useState<Message>();
+  /** What the backpack last had, and whose it is. In memory only. */
+  const [backpack, setBackpack] = useState<{
+    readonly memberId: string;
+    readonly known: ItemsResponse;
+  }>();
+  const backpackHere = backpack?.memberId === shownId ? backpack?.known : undefined;
+  const keepBackpack = useCallback(
+    (known: ItemsResponse) => {
+      if (!shownId) return;
+      setBackpack((now) =>
+        now?.memberId === shownId && known.serverNow < now.known.serverNow
+          ? now
+          : { memberId: shownId, known },
+      );
+    },
+    [shownId],
+  );
+
+  /** Who has won something that they have not seen in their backpack. In memory only. */
+  const [winnerId, setWinnerId] = useState<string>();
+  const isBackpack = step.name === 'backpack';
+  useLayoutEffect(() => {
+    // The next one to use this browser forgets it too, also for when the first one comes back.
+    if (shownId && (isBackpack || shownId !== winnerId)) setWinnerId(undefined);
+  }, [shownId, isBackpack, winnerId]);
+
+  /** What Casa says when it opens again, after hatching or growing, and to whom. */
+  const [arrival, setArrival] = useState<{
+    readonly memberId: string;
+    readonly queue: ToastQueue;
+  }>();
   const forgetArrival = useCallback(() => setArrival(undefined), []);
+  /** `granted` is what the milestone gave, after `message`. */
+  const arrive = (me: Me, message?: Message, granted?: Parameters<typeof winsOf>[0]) => {
+    const wins = winsOf(granted);
+    setArrival({ memberId: me.id, queue: win(say(NOTHING_TO_SAY, message), wins) });
+    if (wins.length) setWinnerId(me.id);
+  };
 
   /** Where the session of a Member ended, for when they write their PIN (E01-REQ-36). */
   const origin = useRef<{ readonly memberId: string; readonly steps: readonly Step[] } | undefined>(
@@ -346,6 +393,30 @@ export function Entry() {
   const toProfiles = () =>
     unsettled.current ? abandonLogin() : load({ find: findProfiles, show: reset });
 
+  const toHome = (me: Me) => rewind({ name: 'home', me });
+  const toMe = (me: Me) => push({ name: 'me', me });
+
+  /** The two of the bar, for Casa and for Mochila. */
+  const tabsFor = (me: Me): readonly Tab[] => [
+    {
+      label: 'Casa',
+      icon: 'tab-home',
+      current: !isBackpack,
+      onSelect: () => {
+        if (isBackpack) toHome(me);
+      },
+    },
+    {
+      label: 'Mochila',
+      icon: 'tab-backpack',
+      news: !isBackpack && winnerId === me.id ? 'hay cosas nuevas' : undefined,
+      current: isBackpack,
+      onSelect: () => {
+        if (!isBackpack) push({ name: 'backpack', me });
+      },
+    },
+  ];
+
   if (loading) {
     return (
       <LoadingScreen
@@ -410,18 +481,36 @@ export function Entry() {
         <HomeScreen
           key={step.me.id}
           me={step.me}
+          tabs={tabsFor(step.me)}
           known={knownHere}
           onKnown={keepPets}
-          arrival={arrival}
+          arrival={arrival?.memberId === step.me.id ? arrival.queue : undefined}
           onArrived={forgetArrival}
-          onMe={() => push({ name: 'me', me: step.me })}
+          onMe={() => toMe(step.me)}
           onHatch={(egg) => push({ name: 'hatch', me: step.me, egg })}
           onGrown={(answer) => {
             // Casa has not told what it has just learnt. By now it has told whose they are.
             keepPets(keepNewest(pets.current?.known, answer));
+            arrive(step.me, undefined, answer.granted);
             push({ name: 'grown', me: step.me, pet: answer.carogotchi });
           }}
+          onWon={() => setWinnerId(step.me.id)}
           onHold={hold}
+          onCover={cover}
+          onSomebodyElse={startAgain}
+          onClosed={closed}
+        />
+      );
+    case 'backpack':
+      return (
+        <BackpackScreen
+          key={step.me.id}
+          me={step.me}
+          tabs={tabsFor(step.me)}
+          known={backpackHere}
+          onKnown={keepBackpack}
+          onMe={() => toMe(step.me)}
+          onHome={() => toHome(step.me)}
           onCover={cover}
           onSomebodyElse={startAgain}
           onClosed={closed}
@@ -435,19 +524,20 @@ export function Entry() {
           onBack={back}
           onHatched={(answer) => {
             keepPets(keepNewest(knownHere, answer));
-            setArrival({ text: `¡Hola, ${answer.carogotchi.name}!`, done: true });
-            rewind({ name: 'home', me: step.me });
+            const hello = { text: `¡Hola, ${answer.carogotchi.name}!`, done: true };
+            arrive(step.me, hello, answer.granted);
+            toHome(step.me);
           }}
           onChanged={(error) => {
-            setArrival({ text: changedText(error) });
-            rewind({ name: 'home', me: step.me });
+            arrive(step.me, { text: changedText(error) });
+            toHome(step.me);
           }}
           onSomebodyElse={startAgain}
           onClosed={closed}
         />
       );
     case 'grown':
-      return <GrownScreen pet={step.pet} onClose={() => rewind({ name: 'home', me: step.me })} />;
+      return <GrownScreen pet={step.pet} onClose={() => toHome(step.me)} />;
     case 'new-profile':
       return (
         <NewProfileScreen
