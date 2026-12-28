@@ -362,10 +362,10 @@ test.describe('hatching and growing', () => {
       await growButton(page).click();
 
       await expect(grownHeading(page)).toBeVisible();
-      // With motion the adult plays its state at the end; with less, it stays in its first frame.
-      const images = ['baby:idle:free', 'baby:idle:still', 'adult:idle:still'];
-      if (how === 'with motion') images.push('adult:idle:free');
-      await expect.poll(async () => (await seen()).map(({ image }) => image)).toEqual(images);
+      // At the end the adult always loses `sprite-still`; with less motion it looks the same.
+      await expect
+        .poll(async () => (await seen()).map(({ image }) => image))
+        .toEqual(['baby:idle:free', 'baby:idle:still', 'adult:idle:still', 'adult:idle:free']);
       await okayButton(page).click();
       await expect(home(page)).toBeVisible();
       await expectSprite(sprite(screen(page)), ID, 'adult', 'idle');
