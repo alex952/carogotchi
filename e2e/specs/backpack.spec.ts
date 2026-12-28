@@ -424,8 +424,10 @@ test.describe('winning', () => {
 
     await okayButton(page).click();
 
-    await untilSaid(page, wonText(item as Item));
     await expect(home(page)).toBeVisible();
+    // The clock stands still: a live region says nothing that it already had when it came.
+    await expect(page.getByText(wonText(item as Item))).toHaveCount(0);
+    await untilSaid(page, wonText(item as Item));
     const told = await listenFor(page, 6000, WON);
     expect(told.map(({ text }) => text)).toEqual([wonText(item as Item)]);
     told.forEach(expectThreeSeconds);
@@ -646,6 +648,28 @@ test.describe('the dot', () => {
     await expect(home(page)).toBeVisible();
     await expect(backpackTab(page)).toBeVisible();
     await expect(dot(page)).toHaveCount(0);
+  });
+
+  test('E04-REQ-25: a win answered when another Member has entered is not theirs', async ({
+    page,
+  }) => {
+    await atHome(page, { canWin: true });
+    const held = await holdOne(page, CARE, { server: true });
+    await careKey(page, 'feed').click();
+    await held.reached;
+    await signOut(page);
+    await profile(page, GIL).click();
+    await typePin(page, PIN);
+    await expect(nest(page)).toBeVisible();
+    const ever = await watchFor(page, [...WON, LABELS.backpackNews]);
+    const answered = answerOf(page, '/care');
+
+    held.release();
+    await answered;
+    await page.waitForTimeout(500);
+
+    await expect(backpackTab(page)).toBeVisible();
+    expect(await ever()).toEqual([]);
   });
 
   test('E04-REQ-25: stays for the same Member who signs out and in again', async ({ page }) => {
