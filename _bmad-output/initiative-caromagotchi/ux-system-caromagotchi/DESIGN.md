@@ -180,12 +180,12 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | `device-frame` | Marco coral con borde `ink` de 4 px. Envuelve cabecera, pantalla y teclas en Casa y Visita. **E06:** la Visita no tiene teclas de cuidado: el marco envuelve cabecera y pantalla, y las Interacciones van debajo, sobre `paper` |
 | `pet-screen` | Cuadrada. Cielo `sky`, suelo `leaf`, sprite centrado a escala entera. Variante `pet-screen-night` al dormir. Lluvia (triste) y manta con termómetro (enfermo) son capas de sprite. Desde E03, ver [Escena de la mascota](#escena-de-la-mascota-e03) |
 | `button-primary`, `button-secondary`, `button-danger` | Icono 16×16 a ×2 más etiqueta. Una sola acción primaria por vista |
-| `action-key` | Icono 16×16 a ×2 sobre etiqueta `label`. Rejilla de 5 columnas. Variante `action-key-disabled`. Estados: **reposo** (`cream`, `shadow-md`); **pulsada o en curso** (baja 4 px, sin sombra, hasta la respuesta); **no disponible pero tocable** (`action-key-disabled`: `mist`, borde discontinuo, sin sombra); **necesaria** (fondo `sun`, borde `ink` de 4 px y 2 parpadeos de 500 ms entre `sun` y `cream`; después queda marcada); **«Curar» resaltada** (enfermo: el mismo estilo que necesaria). Con un Huevo, la única tecla, «Calor», ocupa una columna, centrada |
-| `stat-meter` | Icono más 5 segmentos con borde `ink`. Lleno `forest`; con 1 segmento o ninguno, `brick` más un signo «!». Segmentos encendidos: valor (0 a 7200) entre 1440, redondeado hacia arriba. Tarjeta `cream` con icono 16×16 a ×1, nombre `label` y segmentos de 12 px de alto; 2×2 en Casa. Iconos: Comida `icon-food`, Limpieza `icon-hygiene`, Alegría `icon-happiness`, Energía `icon-energy` |
+| `action-key` | Icono 16×16 a ×2 sobre etiqueta `label`. Rejilla de 5 columnas. Variante `action-key-disabled`. Estados: **reposo** (`cream`, `shadow-md`); **pulsada o en curso** (baja 4 px, sin sombra, hasta la respuesta); **no disponible pero tocable** (`action-key-disabled`: `mist`, borde discontinuo, sin sombra); **necesaria** (fondo `sun`, borde `ink` de 4 px y 2 parpadeos de 500 ms entre `sun` y `cream`; después queda marcada); **«Curar» resaltada** (enfermo: el mismo estilo que necesaria). Con un Huevo, la única tecla, «Calor», ocupa una columna, centrada, y mide 48 px de ancho como mínimo (D-E03-37) |
+| `stat-meter` | Icono más 5 segmentos con borde `ink`. Lleno `forest`; con 1 segmento o ninguno, `brick` más un signo «!». Segmentos encendidos: valor (0 a 7200) entre 1440, redondeado hacia arriba. Con colores forzados, los encendidos (también los de «Calor») usan el color del texto del sistema y la escena conserva los suyos (D-E03-36). Tarjeta `cream` con icono 16×16 a ×1, nombre `label` y segmentos de 12 px de alto; 2×2 en Casa. Iconos: Comida `icon-food`, Limpieza `icon-hygiene`, Alegría `icon-happiness`, Energía `icon-energy` |
 | `heat-meter` | Como `stat-meter`, a todo el ancho: icono `icon-warmth`, nombre «Calor» y 5 segmentos. Lleno `tangerine` con un cuadro `ink` de 4×4 px en el centro, porque `tangerine` sobre `cream` no llega a 3:1. Sin estado bajo ni «!» |
 | Eclosión y evolución | Pantalla completa sobre `paper`, sin carcasa: título `title` arriba, `pet-screen` en el centro y abajo, al alcance del pulgar, el campo «Nombre» con «Listo» (eclosión) o «¡Vale!» (evolución). En «Cambiar nombre» y eclosión el campo mide 48 px de alto. Una sola acción primaria |
 | `badge`, `badge-sick` | Cuadro de 24 px en la esquina de una miniatura: gota o lágrima (triste), termómetro (enfermo), «Z» (dormido), huevo (huevo), regalo (novedad). En la pantalla de la mascota de E02 el cuadro mide 40 px, arriba a la izquierda, con el icono a ×2. E05: «Z» con `badge-sleep` también para quien descansa, junto a la palabra «Descansando»; no hay mapa `rest-z` |
-| `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px. Solo se pinta con 2 o más pestañas (en E02 no hay barra). Desde E04 hay dos, «Casa» y «Mochila», a partes iguales, sin huecos para las que faltan: fondo `paper`, borde superior `ink` de 4 px, 64 px de alto como mínimo e iconos 16×16 a ×2 (`tab-home` y `tab-backpack`, provisionales hasta E03). `gift-dot` va en la esquina superior derecha del icono de «Mochila». E05 añade «Carodex» (`tab-carodex`): se pintan las pestañas que existan, en el orden Casa, Mochila, Clan, Muro y Carodex. E06 añade «Clan» (`tab-clan`), tercera E08 añade «Muro» (`tab-wall`), cuarta, sin punto ni contador |
+| `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px. Solo se pinta con 2 o más pestañas (en E02 no hay barra). Desde E04 hay dos, «Casa» y «Mochila», a partes iguales, sin huecos para las que faltan: fondo `paper`, borde superior `ink` de 4 px, 64 px de alto como mínimo e iconos 16×16 a ×2 (`tab-home` y `tab-backpack`, los de [E03](#iconos-de-pestaña-1616), que pinta `TabIcon`). `gift-dot` va en la esquina superior derecha del icono de «Mochila». E05 añade «Carodex» (`tab-carodex`): se pintan las pestañas que existan, en el orden Casa, Mochila, Clan, Muro y Carodex. E06 añade «Clan» (`tab-clan`), tercera E08 añade «Muro» (`tab-wall`), cuarta, sin punto ni contador |
 | `card` | Fila o ficha de Miembro, Carogotchi, entrada del Muro o especie **E08:** la entrada del Muro y la tarjeta del ranking están en [Muro, regreso y ranking](#muro-regreso-y-ranking-e08) |
 | `item-card` | Casilla de la Mochila: botón `cream` con borde `ink` de 2 px, `rounded.sm` y `shadow-sm`, relleno de 8 px. De arriba abajo: `quantity-badge` a la derecha, icono del Objeto 16×16 a ×3 (48 px) centrado y nombre `label` centrado, que pasa a dos líneas si no cabe. Pulsada o en curso: baja y pierde la sombra. Rejilla con separación `spacing.2` y margen `spacing.3`: 3 columnas por debajo de 420 px de ancho y 4 desde 420; con el texto al 200 %, 2 |
 | `quantity-badge` | Cuadro `sun` con borde `ink` de 2 px, 24×24 px como mínimo, que crece con la cifra y con el texto. La cantidad, sin «×», en Atkinson Hyperlegible negrita. También a la derecha de cada Objeto en la hoja de cuidado |
@@ -423,21 +423,21 @@ Qué fondo y qué capas pide cada estado: [State Patterns](./EXPERIENCE.md#state
 
 #### Capas de efecto
 
-Once capas de 32×32. Ninguna se dibuja sobre el cuerpo ni se mueve con sus fotogramas, porque los cuerpos miden de 14 a 26 px de ancho: van arriba (filas 0 a 11), a los lados (columnas 0 a 5 y 26 a 31) o, la manta, delante de los pies. Ninguna alterna más deprisa que un fotograma cada 200 ms.
+Once capas de 32×32. Ninguna se dibuja sobre el cuerpo, salvo la manta, que cubre los pies desde la fila 26, y la tirita, que puede cruzarse con un adulto alto al saltar; ninguna se mueve con sus fotogramas, porque los cuerpos miden de 14 a 26 px de ancho: van arriba (filas 0 a 11), a los lados (columnas 0 a 5 y 26 a 31) o, la manta, delante de los pies. Ninguna alterna más deprisa que un fotograma cada 200 ms y ningún píxel se enciende (pasa de transparente a opaco) más de 3 veces por segundo (D-E03-30). Cada capa usa todas las letras de su fila y ninguna otra (D-E03-31).
 
 | Capa | Fotogramas | ms | Zona | Colores y movimiento |
 |---|---|---|---|---|
-| `rain` | 2 | 400 | Nube en filas 0 a 5; gotas en filas 7 a 11 y en los lados | Nube `T` con contorno `K`, gotas `E`. En el segundo fotograma las gotas bajan 2 px |
+| `rain` | 2 | 400 | Nube en filas 0 a 5; gotas en filas 7 a 11 y en los lados | Nube `T` con contorno `K`, gotas `E`. En el segundo fotograma la nube no se mueve y las gotas bajan 2 px; lo que sale de la zona no se dibuja (D-E03-39) |
 | `blanket` | 1 | 200 | Filas 22 a 29, a todo el ancho | Manta `R` con vuelta `C` y contorno `K`. Sube por los lados y por el centro empieza en la fila 26, para no tapar la boca |
 | `thermometer` | 1 | 200 | Columnas 27 a 31, filas 9 a 20 | Vidrio `C`, líquido `B`, contorno `K`. Sin cruz |
-| `zzz` | 2 | 600 | Arriba a la derecha, filas 0 a 10 | Dos «Z» `C`; en el segundo fotograma suben 1 px y la pequeña se separa |
+| `zzz` | 2 | 600 | Arriba a la derecha, filas 0 a 10 | Dos «Z» `C`; en el segundo fotograma suben 1 px, y la pequeña además 1 px a la izquierda (D-E03-39). No se pinta mientras se ve `bandage` (D-E03-29) |
 | `bubbles` | 2 | 300 | Lados y filas 0 a 11 | Pompas `S` con borde `E` y brillo `C`, que suben 2 px |
 | `bandage` | 1 | 200 | Arriba a la derecha, filas 2 a 9 | Tirita `P` con centro `M` y contorno `K`, como `key-heal`. Nunca una cruz |
 | `crumbs` | 2 | 200 | Lados, a media altura | Migas `G` y `Y` con contorno `K`, que caen 2 px |
 | `sparkle` | 4 | 200 | Lados y filas 0 a 11 | Estrellas de 4 puntas `Y` y `C` que aparecen y se apagan por turnos, sin cubrir la escena ni destellar |
 | `crack` | 3 | 300 | Dentro del contorno del huevo | Grieta `K`; en el tercero se abre, con el hueco `N` |
 | `nest` | 1 | 200 | Filas 25 a 29, delante del huevo | Ramas `G` con hebras `B` y contorno `K`. Solo «Sin Carogotchi» |
-| `gift` | 1 | 200 | Arriba a la izquierda, filas 2 a 11 | Caja `R` con lazo `Y` y contorno `K`. Reservada para E06 |
+| `gift` | 1 | 200 | Arriba a la izquierda, filas 2 a 11 y columnas 0 a 11 | Caja `R` con lazo `Y` y contorno `K`. Reservada para E06 |
 
 **`blanket`**
 
@@ -737,7 +737,7 @@ KKKKKKKKKKKKKKKKKKKKKKKKKKKKKKKK
 
 #### Iconos de pestaña (16×16)
 
-Se ven a ×2 sobre su palabra en `tab-bar`. Se escriben aquí con la leyenda única y al construirlos se pasan al mecanismo de iconos que ya existe.
+Se ven a ×2 sobre su palabra en `tab-bar`. Se escriben aquí con la leyenda única y están, letra por letra, en `apps/web/src/app/tab-icon-maps.ts`; `TabIcon` los pinta con el mecanismo de iconos (D-E03-40). Ninguna pantalla los pinta hasta E04.
 
 **`tab-home` – casita (Casa)**
 
@@ -846,11 +846,13 @@ KKKKKKKKKKKKKKKK
 
 #### Hoja de contacto
 
-`docs/art/hoja-de-contacto.png`: todas las Especies, etapas y filas a ×4 sobre fondo `paper`. No se despliega. Una persona la mira y aprueba el aspecto y la originalidad antes de abrir el juego.
+`docs/art/hoja-de-contacto.png` (`pnpm art:sheet`): todas las Especies, etapas, filas y siluetas, cada capa sobre los tres fondos, la reserva `unknown` y los cinco iconos de pestaña, a ×4 sobre fondo `paper` y sin texto (D-E03-25). No se despliega. Una persona la mira y aprueba el aspecto y la originalidad antes de abrir el juego.
 
 ### Arte provisional de E02
 
 Dibujos originales que sirven hasta E03, que sustituye las criaturas por hojas de sprites y puede redibujar los iconos. Nada imita a un producto: sin carcasa de huevo, sin tres botones redondos y sin aspecto de pantalla LCD monocroma.
+
+**E03 construida:** las criaturas, el nido, los movimientos y el escenario de esta sección ya no se usan; los sustituye la [escena de la mascota](#escena-de-la-mascota-e03). Siguen los iconos, las insignias y el huevo liso de la pantalla de carga (D-E03-11).
 
 **E03:** la leyenda de esta sección es provisional y la sustituye la [leyenda única](#fuente-en-texto-y-leyenda), que no coincide con ella en las letras `S`, `T`, `B`, `Y`, `R` y `P`. Los mapas de esta sección se leen con la leyenda de aquí.
 

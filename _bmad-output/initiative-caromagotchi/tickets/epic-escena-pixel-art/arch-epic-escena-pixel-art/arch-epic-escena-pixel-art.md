@@ -6,7 +6,7 @@ version: 1.0.0
 category: delivery
 status: final
 created: "2026-12-27"
-updated: "2026-12-27"
+updated: "2026-12-28"
 sources:
   - ../epic-escena-pixel-art.md
   - ../tickets/story-el-arte-se-escribe-como-texto-y-musguin-se-ve-en-casa.md
@@ -71,8 +71,8 @@ Leído en este worktree el 2026-12-27.
 
 | Costura | Qué hace hoy | Qué cambia en E03 |
 |---|---|---|
-| `apps/web/src/app/pixel-art.tsx` | SVG con un `<rect fill>` por píxel, leyenda propia en minúsculas (13 colores; faltan `stone`, `mist` y `brick`), `aria-hidden` y `mirror` | Sigue para iconos. Se le añaden las letras que pidan los iconos de pestaña |
-| `apps/web/src/app/icon.tsx` | Iconos como matrices de cadenas en código | Los 5 iconos de pestaña de 16×16 (3.4) |
+| `apps/web/src/app/pixel-art.tsx` | SVG con un `<rect fill>` por píxel, leyenda propia en minúsculas (13 colores; faltan `stone`, `mist` y `brick`), `aria-hidden` y `mirror` | Sigue para iconos. Se le añade `stone`, el único color que faltaba a los iconos de pestaña |
+| `apps/web/src/app/icon.tsx` | Iconos como matrices de cadenas en código | Nada: los 5 iconos de pestaña de 16×16 (3.4) van en `tab-icon-maps.ts` y los pinta `tab-icon.tsx` (D-E03-40) |
 | `apps/web/src/app/styles.css` | Una hoja, 7 variables de color (E02 define las 16); `.wobble` (el huevo de la pantalla de carga) bajo `prefers-reduced-motion: no-preference` y `html:not(.less-motion)` | Estilos de `pet-screen`. El mismo patrón de movimiento en `sprites.css`, con nombres que no chocan con `.wobble` |
 | `apps/web/src/app/less-motion.ts` | Clase `less-motion` en `<html>` desde `localStorage` | `Sprite` la consulta para sus temporizadores |
 | `apps/web/index.html` | Enlaza `styles.css` con `<link>`: importar CSS desde TypeScript inyectaría un `<style>` que la CSP bloquea | Segundo `<link>` a `/sprites/sprites.css` |
@@ -98,7 +98,7 @@ El paso 0 se confirma antes de abrir las pistas de pruebas y de implementación 
 | 3.1 | Este formato; `species/musguin.art.txt` mínimo pero válido (bloques lisos con contorno que pasan las reglas 1 a 7 y 9); scripts `art:build`, `art:check` y `art:sheet` registrados (vacíos, salen con 0); firmas del generador; `sprite.tsx` y `pet-scene.tsx` con sus props y su DOM, sin animación; tipos de `manifest.ts` | `apps/web/scripts/`, `art/faces.art.txt`, `art/unknown.art.txt`, `art/species/musguin.art.txt`, `art/layers/{sky-day,crack,nest}.art.txt`, `src/scene/`, `public/sprites/`, `features/home/` y los demás usos de `ProvisionalPet`, `index.html`, `_headers`, `styles.css`, `apps/api/tsconfig.node.json`, `package.json` (web y raíz), `ci.yml`, `biome.json` |
 | 3.2 | Nombres de capas, tipo `playing` y clases de capa | `art/layers/` (`rain`, `blanket`, `thermometer`, `zzz`, `bubbles`, `bandage`, `crumbs`, `sparkle`, `sky-rain`, `sky-night`), `pet-scene.tsx`, `features/home/` |
 | 3.3 | Caso de la regla 8 | `art/species/{nubelo,rocalin,chispin,caracola,lunilla}.art.txt` y la regla 8 en `scripts/art/validate.ts` |
-| 3.4 | Nombres de los iconos | `art/species/{trenzo,farolete}.art.txt`, `art/layers/gift.art.txt`, `app/icon.tsx`, `docs/art/hoja-de-contacto.png` |
+| 3.4 | Nombres de los iconos | `art/species/{trenzo,farolete}.art.txt`, `art/layers/gift.art.txt`, `app/tab-icon-maps.ts`, `app/tab-icon.tsx`, `scripts/art/contact-sheet.ts`, `docs/art/hoja-de-contacto.png` |
 
 `crack`, `nest` y `sky-day` entran en 3.1 porque la fila `hatch` del huevo, el nido y la escena de reposo los necesitan; `gift` es de 3.4 (se dibuja ahí y la usa E06) y el resto de capas y fondos son de 3.2, que además decide cuándo se ve `crack` sobre el huevo.
 
@@ -125,6 +125,13 @@ function composeSheet(sources: ArtSources, speciesId: string, stage: Stage): Gri
 function validate(sources: ArtSources): ArtProblem[];
 function encodePng(grid: Grid): Uint8Array;
 function buildArt(artDir: string): Map<string, string | Uint8Array>;  // ruta relativa a apps/web
+function silhouetteOf(grid: Grid): Grid;
+function problemLine(problem: ArtProblem): string;
+function writeArt(webDir: string): string[];          // art:build: rutas escritas o borradas
+function checkArt(webDir: string): string[];          // art:check: una línea por problema
+function overweight(sizes: Map<string, number>): string[];
+function contactSheet(sources: ArtSources, icons: readonly Grid[]): Grid;      // a ×1
+function writeContactSheet(webDir: string, icons: readonly Grid[]): string[];  // art:sheet
 ```
 
 ### Costuras de prueba
@@ -411,7 +418,7 @@ Con las 8 Especies son 53 PNG. `art:check` exige el conjunto exacto de archivos 
 - Filtro 0 en todas las líneas y `zlib.deflateSync` con `level: 9`; CRC propio.
 - La misma entrada con la versión de Node de `.node-version` y la misma plataforma produce los mismos bytes. La compresión de `zlib` puede variar entre arquitecturas, así que `art:check` compara los PNG por `IHDR`, `PLTE`, `tRNS` y los datos **descomprimidos** y `manifest.ts` y `sprites.css` byte a byte. Por lo mismo, `art:build` no reescribe un PNG cuyos píxeles no cambian.
 - `?v=` son los 8 primeros caracteres hexadecimales del SHA-256 de ancho, alto y líneas sin comprimir, también estable entre plataformas.
-- La hoja de contacto se genera a ×4 sobre `paper`, una fila por Especie y etapa. No se compara ni se despliega.
+- La hoja de contacto se genera a ×4 sobre `paper` y mide 2184×4224: por cada Especie, en orden de id, una línea para `egg` (con las tres siluetas), otra para `baby` y otra para `adult`; después, cada cielo con todas las capas encima y, al final, `unknown` y los cinco iconos de pestaña. 31 líneas y ningún texto. No se compara ni se despliega.
 
 ### `manifest.ts`
 
@@ -435,6 +442,7 @@ export interface AnimationSpec {
 export interface Sheet { readonly src: string; readonly silhouette: string } // con ?v=
 
 export interface Manifest {
+  readonly nestSpecies: string;                 // la Especie del nido; la escribe el generador
   readonly stages: Record<Stage, {
     readonly width: 128;
     readonly height: 64 | 192;
@@ -462,6 +470,7 @@ Tiempos, los de la tabla de hojas de DESIGN.md: `wobble` 4×200 con 1 s de pausa
 | `.sheet-{species}-{stage}`, `…-silhouette`, `.sheet-unknown-{stage}` | `background-image` |
 | `.anim-{animation}` | `background-position-y` y, con movimiento permitido, `animation` |
 | `.anim-once` | Una sola iteración; en `wobble`, además sin pausa |
+| `.sprite-still` | Sprite o capa quietos en su primer fotograma |
 | `.sprite-x2`, `.sprite-x3`, `.sprite-x4`, `.sprite-x5`, `.sprite-x6`, `.sprite-x8`, `.sprite-home` | `width` y `height` |
 | `.layer`, `.layer-{name}` | `layers.png`, `400% 1100%`; fila `r` en `r × 10 %` |
 | `.scene`, `.scene-{name}` | `scenes.png`, `300% 100%`; `0%`, `50%` o `100%` |
@@ -526,7 +535,7 @@ En una regla sin píxel culpable se da la esquina superior izquierda de la caja 
 - El límite de la fila 24 en la regla 6 garantiza que bajar 2 px no recorta la cara.
 - El adulto más grande (26×24) deja 3 px a cada lado, caben el paso lateral de `ill` y, con la fila superior en la 5, el salto de 3 px.
 - Las reglas 2, 3, 6, 7, 8 y 9 no se aplican a `unknown.art.txt`; las 2 a 9 no se aplican a capas ni fondos.
-- Además de las nueve reglas, `art:check` comprueba lo generado contra lo confirmado, el conjunto exacto de archivos, los bloques de cada PNG y el peso.
+- Además de las nueve reglas, `art:check` comprueba lo generado contra lo confirmado, el conjunto exacto de archivos, los bloques de cada PNG (y que no haya datos en `IEND` ni tras las líneas de `IDAT`) y el peso de `public/sprites/` (D-E03-33). Con una regla rota no compara ni pesa.
 - La regla 8 llega en 3.3 y cuenta todas las Especies con archivo, así que 3.4 la cumple también contra Trenzo y Farolete.
 
 ## Sprite and PetScene
@@ -550,30 +559,40 @@ interface SheetLayerProps { readonly name: LayerName; readonly scale: SpriteProp
 - Pinta un solo `<span>`: `class="sprite stage-baby sheet-musguin-baby anim-idle sprite-home"`, `data-species`, `data-stage`, `data-animation`, `aria-hidden="true"`. Sin `style`.
 - `sprite.tsx` exporta `Sprite` y `SheetLayer` (un `<span class="layer layer-rain …" data-layer="rain">`). Es el único módulo que aplica clases animadas en la escena.
 - Cada reproducción de una animación de acción monta el `Sprite` con una clave nueva, así dos `happy` seguidos reinician la animación, y una acción nueva sustituye a la que estuviera en curso, cuyos temporizadores se cancelan.
-- `onEnd`: en `animationend`. Con movimiento reducido no hay evento: un temporizador de 2000 ms lo llama. Se cancela al desmontar.
-- **Hoja que no carga:** un fondo CSS no avisa. `Sprite` pide la misma URL con `new Image()` y, con `onerror`, o si la Especie no está en el manifiesto, cambia a `sheet-unknown-{stage}`. No reintenta.
+- `onEnd`: en `animationend`. Con movimiento reducido no hay evento: un temporizador de 2000 ms lo llama. Se cancela al desmontar. `PetScene` no lo usa: cronometra cada paso con su propio temporizador (D-E03-38).
+- **Hoja que no carga:** un fondo CSS no avisa. `Sprite` pide la misma URL con `new Image()` y, con `onerror`, o si la Especie no está en el manifiesto, cambia a `sheet-unknown-{stage}`. Cuando vuelve la conexión (`online`), se vuelve a pedir y `unknown` sigue hasta que carga; la regla de `sprites.css` conserva la imagen que falló, así que la web vuelve a poner su `background-image` (D-E03-34).
 
 ### `PetScene` (`apps/web/src/scene/pet-scene.tsx`)
 
 ```ts
-type Playing = 'feed' | 'clean' | 'play' | 'heal' | 'warm' | 'hatch' | 'evolve';
+// look.ts
+type Playing = 'feed' | 'clean' | 'play' | 'heal' | 'warm' | 'touch' | 'hatch' | 'evolve';  // `touch`: D-E03-38
+// use-playing.ts: un objeto nuevo reproduce desde el principio
+interface Played { readonly action: Playing; readonly onEnd: () => void }
+// pet-scene.tsx
 interface PetSceneProps {
   readonly carogotchi: CarogotchiView | null;  // null: «Sin Carogotchi», huevo de Musguín quieto con `nest`
-  readonly playing?: { readonly action: Playing; readonly onEnd: () => void };
+  readonly playing?: Played;
+  readonly still?: boolean;                    // primer fotograma, sin animar
+  readonly onTouch?: () => void;               // hace botón a una cría o un adulto; solo si está bien
+  readonly children?: ComponentChildren;       // lo que Casa pone encima, como la insignia
 }
 ```
 
 ```text
 div.pet-screen [.pet-screen--rain | --night]   borde; color de cielo
-  div.pet-screen__ground                      suelo a todo el ancho, 3 filas de sprite
-  button.pet-scene                            toque; cuadrado de 32×escala, centrado y apoyado abajo
-    div[role=img][aria-label]                 imagen con el texto alternativo vivo
+  children
+  span.pet-screen__ground                     suelo a todo el ancho, 3 filas de sprite
+  button.pet-scene | div.pet-scene            toque; cuadrado de 32×escala, centrado y apoyado abajo
+    span.pet-image[role=img][aria-label]      imagen con el texto alternativo vivo
       span.scene.scene-{name}                 1. fondo
       span.pet-shadow                         2. sombra (CSS, sin archivo)
       span.sprite …                           3. Carogotchi
       span.layer …                            4. capas de estado
       span.layer …                            5. capa de acción
 ```
+
+Todo `pet-screen` es una `PetScene`: el nido, Casa, la eclosión y la evolución; `Sprite` solo va sin escena en «Sus Carogotchis» (D-E03-41).
 
 La sombra es un bloque opaco de 16×1 píxeles de sprite en la fila 29, `forest` de día e `ink` de noche. El texto alternativo vivo es el de E02 («{nombre}, cría, está triste»); todo lo de dentro va oculto al lector. El toque conserva el control, el nombre y el orden de foco que E02 da a la pantalla de la mascota.
 
@@ -583,14 +602,14 @@ La sombra es un bloque opaco de 16×1 píxeles de sprite en la fila 29, `forest`
 |---|---|---|---|
 | Sin Carogotchi | `wobble` en modo `still` | `sky-day` | `nest` |
 | `stage = egg` | `wobble` | `sky-day` | `crack` 0 quieta si `hatchReady` |
-| `asleep` | `sleep` | `sky-night` | `zzz` |
+| `asleep` | `sleep` | `sky-night` | `zzz` (no mientras se ve `bandage`, D-E03-29) |
 | `wellbeing = sick` | `ill` | `sky-day` | `blanket`, `thermometer` |
 | `wellbeing = sad` | `sad` | `sky-rain` | `rain` |
 | Resto | `idle` | `sky-day` | – |
 
 Ninguna información depende solo del color: pose, capa, escenario y la insignia de E02.
 
-**Acciones.** `playing` se fija solo después de la respuesta correcta del servidor (INV-10). Durante la animación, el fondo y las capas de estado son los del estado resultante; al acabar se llama a `onEnd` y vuelve la animación de estado de la vista nueva. No bloquea la navegación.
+**Acciones.** `playing` se fija solo después de la respuesta correcta del servidor (INV-10), o con un toque. Durante la animación, el fondo y las capas de estado son los de la vista más nueva, normalmente la del estado resultante; al acabar se llama a `onEnd` y vuelve la animación de estado. No bloquea la navegación. Cada paso tiene su temporizador, que empieza al pintarlo, y el movimiento reducido se lee una vez, al empezar (D-E03-38).
 
 | `action` | Secuencia | Duración |
 |---|---|---|
@@ -600,11 +619,13 @@ Ninguna información depende solo del color: pose, capa, escenario y la insignia
 | `heal` | `happy` 2 veces con `bandage`; dormido, mantiene `sleep` y muestra `bandage` | 1200 ms |
 | `warm` | `wobble` una vez, sin pausa | 800 ms |
 | `hatch` | Fila `hatch` del huevo y después `idle` de la cría | 1200 ms |
-| `evolve` | Cría quieta (`still`) 600 ms, `sparkle` 800 ms y adulto quieto 600 ms | 2000 ms |
+| `evolve` | Cría quieta (`still`) 600 ms, `sparkle` 800 ms, adulto quieto en `idle` 600 ms y después su estado (D-E03-14, D-E03-19) | 2000 ms |
+| `touch` | `happy` una vez | 600 ms |
 
-- `sleep` y `wake` cambian de escena, sin animación extra.
-- Tocar la mascota estando bien (cría o adulto, despierto y `well`) reproduce `happy` una vez, sin llamar al servidor. En otro estado no hace nada.
-- **Movimiento reducido:** fotograma 0 de la fila de estado y capa de acción quieta 2 s, con el texto del `toast`. `hatch` y `evolve` son dos imágenes fijas (`still`), antes y después, 1000 ms cada una.
+- `sleep` y `wake` cambian de escena, sin animación extra, y cortan lo que se esté viendo; si se sabe que duerme, sigue en `sleep` y solo se ve la capa de la acción (D-E03-21).
+- Al nacer y al crecer, el paso que enseña la etapa nueva espera a que su hoja cargue o falle, 2000 ms como mucho desde que le tocaba (D-E03-35). Las hojas de la cría (eclosión) y de la cría y el adulto (evolución) se piden al empezar.
+- Tocar la mascota estando bien (cría o adulto, despierto y `well`) reproduce `happy` una vez, sin llamar al servidor. En otro estado no hace nada, y tampoco mientras se reproduce algo (D-E03-13 y D-E03-18). Con movimiento reducido solo borra el mensaje.
+- **Movimiento reducido:** fotograma 0 de la fila de estado y capa de acción quieta 2 s, con el texto del `toast`; `warm` y el toque no reproducen nada (D-E03-32). `hatch` y `evolve` son dos imágenes fijas (`still`), antes y después, 1000 ms cada una: el huevo con `crack` y la cría; la cría y el adulto ya en el primer fotograma de su estado.
 - Nada parpadea más de 3 veces por segundo: la evolución no tiene destellos, solo las chispas de 4 fotogramas a 200 ms.
 
 ### Escalas
@@ -675,7 +696,7 @@ La numeración es la de esta épica: AD-50 a AD-56.
 - **Binds:** 3.1 a 3.4 y E04 a E07
 - **Prevents:** que la escena frene el primer juego en un móvil modesto.
 - **Rule:** Cada PNG ≤ 4096 bytes, `public/sprites/` ≤ 150 KiB, hojas pedidas solo cuando se ven, solo si están en `manifest.ts`, con los PNG cacheados un día y `sprites.css` revalidado siempre (`no-cache`). `art:check` falla si se pasa.
-- **Why:** una hoja de cría con el mapa de Musguín de DESIGN.md ocupa unos 800 bytes (la de adulto, unos 900) y el total previsto son 30 a 40 KiB; el margen es amplio.
+- **Why:** con las 8 Especies son 53 PNG de 30.124 bytes en total (40.870 con `sprites.css`) y el mayor pesa 1.040 bytes; el margen es amplio. La comprobación de peso llega con la 3.2.
 
 ### AD-56 – Portabilidad
 
@@ -692,7 +713,7 @@ La numeración es la de esta épica: AD-50 a AD-56.
 | `public/sprites/` completo, `sprites.css` incluido | ≤ 150 KiB (153 600 bytes) | `art:check` |
 | Primera visita a Casa | 4 peticiones: `sprites.css`, la hoja de la Especie y etapa, `scenes.png` y `layers.png` | Prueba de navegador |
 
-Peso calculado con los mapas de Musguín de DESIGN.md: la hoja de cría, unos 800 bytes, y la de adulto, unos 900; total previsto, 30 a 40 KiB. `PetScene` pide `layers.png` al montarse para que la primera acción no llegue sin capa. Las siluetas y `unknown` no se piden en Casa salvo fallo. Refrescar la vista no repite peticiones.
+Peso construido: 53 PNG, 30.124 bytes (40.870 con `sprites.css`), y el mayor, 1.040 bytes. `PetScene` pide `layers.png` al montarse para que la primera acción no llegue sin capa. Las siluetas y `unknown` no se piden en Casa salvo fallo. Refrescar la vista no repite peticiones; una hoja que falló se vuelve a pedir al volver la conexión (D-E03-34).
 
 Se añade a `_headers`:
 
@@ -723,7 +744,7 @@ La prueba `@ci` comprueba que la hoja se sirve como `image/png`.
 |---|---|---|
 | Generador | `apps/api/test/node/art/*.test.ts`, único sitio (pista de tests, en Node, con el Vitest del API) | Gramática; composición contra el ejemplo resuelto; aplastado, salto, lateral y repaso; huevo; silueta; PNG decodificado; dos ejecuciones con los mismos bytes |
 | `art:check` | Igual | Cada regla con su caso que pasa y su caso que falla, el formato del mensaje, el presupuesto, lo generado editado a mano y el repositorio real en verde |
-| Navegador | `e2e/specs/scene.spec.ts` | Cada estado sembrado muestra su fila, fondo y capas; fotogramas por `currentTime`; acciones solo tras respuesta y ninguna si falla; duración; movimiento reducido sin animaciones; nombre de clase y `animation-name`, muestreo a mitad de fotograma; escalas a 320, 360 y 1024 px y texto al 200 % sin desplazamiento; hoja abortada usa `unknown` |
+| Navegador | `e2e/specs/scene.spec.ts` y `scene-states.spec.ts` | Cada estado sembrado muestra su fila, fondo y capas; fotogramas por `currentTime`; acciones solo tras respuesta y ninguna si falla; duración; movimiento reducido sin animaciones; nombre de clase y `animation-name`, muestreo a mitad de fotograma; escalas a 320, 360 y 1024 px y texto al 200 % sin desplazamiento; hoja abortada usa `unknown` |
 
 **Una sola prueba `@ci`:** «la hoja de Musguín se sirve desde el build y Casa la pinta». Es una comprobación de plataforma: solo la salida compilada lleva `_headers`, así que solo ahí se ve que la CSP admite `sprites.css` y las imágenes. Comprueba respuesta `image/png`, `background-image` puesto, 192 px de lado a 360 px y ninguna violación de CSP. El resto va sin etiqueta.
 

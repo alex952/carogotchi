@@ -60,7 +60,7 @@ Verify: `pnpm art:sheet` genera `docs/art/hoja-de-contacto.png` con las 8 Especi
 
 - Orden de construcción: cuarta; va después de la 3.3.
 - Paralelismo: puede ir a la vez que la 3.2 si aquella sigue abierta, con la misma regla de regenerar.
-- Archivos de choque: lo generado, `icon.tsx` y `pixel-art.tsx`.
+- Archivos de choque: lo generado. Los iconos van en `tab-icon-maps.ts` y `tab-icon.tsx`; `icon.tsx` y `pixel-art.tsx` no cambian (D-E03-40).
 - Pasos de persona: aprobar la hoja de contacto y la originalidad antes de abrir el juego (R-E03-01).
 - Si el lanzamiento aprieta puede esperar (D-E03-04).
 - `apps/web/scripts/**` y `apps/web/art/**` son de la pista de implementación.
