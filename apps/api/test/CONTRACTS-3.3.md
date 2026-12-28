@@ -88,19 +88,28 @@ What tells the baby and the adult (PINNED where the card gives no measure; D-E03
 | `lunilla`  | No `Y`                                                                                              | `Y` is two components, one in columns 0 to 15 and the other in 16 to 31, of 6 pixels at most each |
 
 - **Peak:** in the outline seen from above, that is, the first opaque row of each column of the box, a run of columns of equal height that is higher than what it has on both sides. Outside the box there is nothing, so an end counts as lower.
-- **Lines of shell:** in some row or some column of the body there are at least that many runs of `R` or `K`, each separated from the next by `P` only. A line through the middle of a spiral crosses each turn twice.
-- **Feet of Nubelo:** 2 px high, rows 27 and 28, which are the rows that the recipes leave still.
+- **Lines of shell:** in some row or some column of the body there are at least that many runs of `R` or `K`, each separated from the next by `P` only. A line through the middle of a spiral crosses each turn twice. So the adult, with one turn more, has at least two lines more than the baby.
+- **Feet of Nubelo:** 2 px high, rows 27 and 28, which are the rows that the recipes leave still. In both rows they are the only two runs of opaque pixels, and row 26 is a single run that joins them. So the drop of the adult ends on row 25 at the latest.
 
 ### Only seen, not measured
 
 The turns read as one spiral and not as stripes; the antennae of Lunilla are half moons and its wings, `H`, small in the baby and open in the adult; the crack of Rocalín, of 3 to 6 pixels; the cheeks `H` of Nubelo and Caracola; round low bodies without long limbs; and the «No dibujar» of each card. Whoever draws looks at each one enlarged, and a person approves them in the end.
+
+### Decided by the orchestrator
+
+«Decidido por el orquestador; pendiente de revisión del responsable de producto»:
+
+- **Feet of Nubelo:** the strict reading above. The adult was redrawn for it: its drop hangs two rows higher, from a fourth lobe two rows shorter.
+- **Band of the egg of Nubelo:** level means the same `S` rows in every column inside the outline.
+- **Stripe of the egg of Rocalín:** there is `T` in every column inside the outline, and its top row in the first column is not that of the last. The stripe was moved down two rows to reach the last column.
+- **By eye and not by a test:** the antennae of Caracola and Lunilla and the crack of Rocalín.
 
 ### Where it is tight
 
 - The holes of the face need 12 columns inside the outline and end on row 24, so with the eyes over the mouth the eyes start on row 18 at the latest and row 17 is already body. Above it the baby of Lunilla has 2 rows for the antennae, Rocalín 3 for the grass and Nubelo 3 for what separates the lobes.
 - The baby of Chispín is 14 wide: `eyes` can only be at `x = 10`.
 - The belly of the adult of Chispín needs room under the mouth: put the face higher than in the others.
-- `sleep` lowers the body by up to 2 rows and discards rows 25 and 26. A feature there, such as the drop of Nubelo, disappears: look at that frame.
+- `sleep` lowers the body by up to 2 rows and discards rows 25 and 26. A feature there, disappears: look at that frame. The drop of Nubelo ends on row 25 and keeps its `S` in every frame.
 - On a face `C` the shine of the open eye does not show: only the three `K` of each eye are seen. The glyphs are shared and do not change.
 - `crack` is `K` over the egg, and on the `V` of Lunilla it has little contrast. The layer is of story 3.1 and does not change here either.
 - The babies most alike in size are Musguín, Rocalín and Lunilla, all 16 wide. In story 3.4 Farolete will have the boxes of Chispín, 14×16 and 20×22, and Trenzo, 18×14 and 24×18, that of the adults of Caracola and Lunilla.

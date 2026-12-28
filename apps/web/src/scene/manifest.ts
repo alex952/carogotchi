@@ -224,13 +224,13 @@ export const manifest: Manifest = {
         silhouette: '/sprites/nubelo-baby-silhouette.png?v=19132f66',
       },
       adult: {
-        src: '/sprites/nubelo-adult.png?v=18ae6f1e',
-        silhouette: '/sprites/nubelo-adult-silhouette.png?v=19ec8f87',
+        src: '/sprites/nubelo-adult.png?v=c0aafae9',
+        silhouette: '/sprites/nubelo-adult-silhouette.png?v=769bf461',
       },
     },
     rocalin: {
       egg: {
-        src: '/sprites/rocalin-egg.png?v=3ccb3e9e',
+        src: '/sprites/rocalin-egg.png?v=6f3337a1',
         silhouette: '/sprites/rocalin-egg-silhouette.png?v=c18488c3',
       },
       baby: {

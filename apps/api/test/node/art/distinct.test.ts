@@ -161,11 +161,13 @@ describe('rule 8: where the problem is', () => {
     const found = judge(artFiles({ cardo: species(), alga: species(), brezo: species() }));
 
     expect(said(found)).toEqual(
-      (['adult', 'baby'] as const).flatMap((stage) => [
-        `brezo.art.txt ${stage}: ${message('alga', 0, stage)}`,
-        `cardo.art.txt ${stage}: ${message('alga', 0, stage)}`,
-        `cardo.art.txt ${stage}: ${message('brezo', 0, stage)}`,
-      ]),
+      (['adult', 'baby'] as const)
+        .flatMap((stage) => [
+          `brezo.art.txt ${stage}: ${message('alga', 0, stage)}`,
+          `cardo.art.txt ${stage}: ${message('alga', 0, stage)}`,
+          `cardo.art.txt ${stage}: ${message('brezo', 0, stage)}`,
+        ])
+        .sort(),
     );
     expect(found.map((problem) => problem.rule)).toEqual([8, 8, 8, 8, 8, 8]);
   });
