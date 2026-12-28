@@ -316,11 +316,11 @@ test.describe('growing', () => {
     await expect(grownHeading(page)).toHaveCount(0);
   });
 
-  /** Three images of 300 ms before the adult, or only the baby with less motion. */
+  /** E03: the still baby and the sparkle before the adult, or only the baby with less motion. */
   for (const { how, reducedMotion, stored, after } of [
-    { how: 'with motion', reducedMotion: 'no-preference', stored: false, after: 900 },
-    { how: 'with prefers-reduced-motion', reducedMotion: 'reduce', stored: false, after: 300 },
-    { how: 'with «Menos movimiento»', reducedMotion: 'no-preference', stored: true, after: 300 },
+    { how: 'with motion', reducedMotion: 'no-preference', stored: false, after: 1400 },
+    { how: 'with prefers-reduced-motion', reducedMotion: 'reduce', stored: false, after: 1000 },
+    { how: 'with «Menos movimiento»', reducedMotion: 'no-preference', stored: true, after: 1000 },
   ] as const) {
     test(`E02-REQ-106: ${how}, the adult comes ${after} ms after the answer`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion });
@@ -335,7 +335,7 @@ test.describe('growing', () => {
       // Timers are never early; how late they are depends on the machine.
       expect(delay).toBeGreaterThanOrEqual(after - 20);
       expect(delay).toBeLessThan(after + 500);
-      if (after === 300) await expectStill(page);
+      if (after === 1000) await expectStill(page);
     });
   }
 });

@@ -220,20 +220,37 @@ test.describe('Casa and the nest', () => {
     await expect(page.locator('canvas')).toHaveCount(0);
   });
 
-  for (const [name, state, seed] of [
-    ['sad', 'está triste', { stats: { ...MIDDLE, food: 1000 }, wellbeing: 'sad' }],
-    ['sick', 'está malito', { stats: { ...MIDDLE, food: 0 }, wellbeing: 'sick' }],
-    ['asleep', 'está dormido', { asleep: true }],
+  for (const [name, state, seed, animation, background, shown] of [
+    [
+      'sad',
+      'está triste',
+      { stats: { ...MIDDLE, food: 1000 }, wellbeing: 'sad' },
+      'sad',
+      'sky-rain',
+      ['rain'],
+    ],
+    [
+      'sick',
+      'está malito',
+      { stats: { ...MIDDLE, food: 0 }, wellbeing: 'sick' },
+      'ill',
+      'sky-day',
+      ['blanket', 'thermometer'],
+    ],
+    ['asleep', 'está dormido', { asleep: true }, 'sleep', 'sky-night', ['zzz']],
   ] as const) {
-    test(`E03-REQ-28, E03-REQ-29: ${name}, it keeps \`idle\` and the sky of the day until story 3.2`, async ({
+    test(`E03-REQ-28, E03-REQ-29: ${name}, it plays \`${animation}\` over \`${background}\``, async ({
       page,
     }) => {
       await atHome(page, seed);
 
       await expect(petImage(page, state)).toBeVisible();
-      await expectSprite(sprite(screen(page)), ID, 'baby', 'idle');
-      await expect(page.locator('[data-scene="sky-day"]')).toHaveCount(1);
-      await expect(layers(page)).toHaveCount(0);
+      await expectSprite(sprite(screen(page)), ID, 'baby', animation);
+      await expect(page.locator(`[data-scene="${background}"]`)).toHaveCount(1);
+      await expect(layers(page)).toHaveCount(shown.length);
+      for (const [at, expected] of shown.entries()) {
+        await expect(layers(page).nth(at)).toHaveAttribute('data-layer', expected);
+      }
     });
   }
 
@@ -307,9 +324,7 @@ test.describe('hatching and growing', () => {
   const MOTION = [['with motion', async (_: Page) => {}], ...WAYS] as const;
 
   for (const [how, set] of MOTION) {
-    test(`E03-REQ-28: ${how}, hatching is still images of the egg and the baby, then Casa`, async ({
-      page,
-    }) => {
+    test(`E03-REQ-28: ${how}, hatching is the egg and the baby, then Casa`, async ({ page }) => {
       await set(page);
       givePet(KID, { warmth: 5 });
       await enter(page);
@@ -322,11 +337,19 @@ test.describe('hatching and growing', () => {
       await readyButton(page).click();
 
       await expectBorn(page, PET);
-      await expect
-        .poll(async () => (await seen()).map(({ image }) => image))
-        .toEqual(['egg:wobble:still', 'baby:idle:still', 'baby:idle:free']);
-      const moving = how === 'with motion' ? 'frames-2' : 'none';
-      expect((await seen()).map((image) => image.animationName)).toEqual(['none', 'none', moving]);
+      // With motion the egg hatches in its own sheet, and Casa has the baby after it.
+      const [images, names] =
+        how === 'with motion'
+          ? [
+              ['egg:wobble:still', 'egg:hatch:free', 'baby:idle:free'],
+              ['none', 'frames-4', 'frames-2'],
+            ]
+          : [
+              ['egg:wobble:still', 'baby:idle:still', 'baby:idle:free'],
+              ['none', 'none', 'none'],
+            ];
+      await expect.poll(async () => (await seen()).map(({ image }) => image)).toEqual(images);
+      expect((await seen()).map((image) => image.animationName)).toEqual(names);
     });
 
     test(`E03-REQ-28: ${how}, growing is still images of the baby and the adult, then Casa`, async ({
@@ -339,9 +362,10 @@ test.describe('hatching and growing', () => {
       await growButton(page).click();
 
       await expect(grownHeading(page)).toBeVisible();
-      await expect
-        .poll(async () => (await seen()).map(({ image }) => image))
-        .toEqual(['baby:idle:free', 'baby:idle:still', 'adult:idle:still']);
+      // With motion the adult plays its state at the end; with less, it stays in its first frame.
+      const images = ['baby:idle:free', 'baby:idle:still', 'adult:idle:still'];
+      if (how === 'with motion') images.push('adult:idle:free');
+      await expect.poll(async () => (await seen()).map(({ image }) => image)).toEqual(images);
       await okayButton(page).click();
       await expect(home(page)).toBeVisible();
       await expectSprite(sprite(screen(page)), ID, 'adult', 'idle');
