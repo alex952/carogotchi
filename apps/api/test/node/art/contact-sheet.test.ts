@@ -512,8 +512,8 @@ describe('the command', () => {
 });
 
 describe('the sheet of the repository', () => {
-  it('E03-REQ-73: nothing of `apps/web/public` or `index.html` names it', () => {
-    const published = [...walk('apps/web/public'), 'apps/web/index.html'];
+  it('E03-REQ-73: nothing of `apps/web/public`, `apps/web/src` or `index.html` names it', () => {
+    const published = [...walk('apps/web/public'), ...walk('apps/web/src'), 'apps/web/index.html'];
 
     expect(published.filter((file) => file.includes('contacto'))).toEqual([]);
     expect(published.filter((file) => read(file).includes('hoja-de-contacto'))).toEqual([]);

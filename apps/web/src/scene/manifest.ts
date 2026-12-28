@@ -188,15 +188,15 @@ export const manifest: Manifest = {
     },
     farolete: {
       egg: {
-        src: '/sprites/farolete-egg.png?v=efab8895',
+        src: '/sprites/farolete-egg.png?v=6ef1ab32',
         silhouette: '/sprites/farolete-egg-silhouette.png?v=05c7dd2c',
       },
       baby: {
-        src: '/sprites/farolete-baby.png?v=03f9e48c',
+        src: '/sprites/farolete-baby.png?v=b737f543',
         silhouette: '/sprites/farolete-baby-silhouette.png?v=c79b62b5',
       },
       adult: {
-        src: '/sprites/farolete-adult.png?v=98527e69',
+        src: '/sprites/farolete-adult.png?v=cc771416',
         silhouette: '/sprites/farolete-adult-silhouette.png?v=35d1d7c4',
       },
     },
@@ -258,12 +258,12 @@ export const manifest: Manifest = {
     },
     trenzo: {
       egg: {
-        src: '/sprites/trenzo-egg.png?v=0a942666',
-        silhouette: '/sprites/trenzo-egg-silhouette.png?v=274c27e7',
+        src: '/sprites/trenzo-egg.png?v=5ce67979',
+        silhouette: '/sprites/trenzo-egg-silhouette.png?v=dd2662f4',
       },
       baby: {
-        src: '/sprites/trenzo-baby.png?v=91ad7009',
-        silhouette: '/sprites/trenzo-baby-silhouette.png?v=de6efa6e',
+        src: '/sprites/trenzo-baby.png?v=a61e1935',
+        silhouette: '/sprites/trenzo-baby-silhouette.png?v=f83da49c',
       },
       adult: {
         src: '/sprites/trenzo-adult.png?v=592bb027',
