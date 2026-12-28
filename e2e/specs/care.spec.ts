@@ -21,10 +21,8 @@ import {
   careKey,
   changePet,
   countInMeter,
-  countOf,
   expectMeters,
   FAMILY,
-  followDrawing,
   hasIconOf,
   IVO,
   isMarked,
@@ -70,6 +68,8 @@ import {
 import { expectStill, expectUncut, meButton, sidewaysScroll } from '../support/families';
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp } from '../support/pin-session';
+import { layer, layers, sprite } from '../support/scene';
+import { expectTook, lasted, shape, watchScene } from '../support/scene-states';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -450,15 +450,15 @@ test.describe('what each key can do comes only from the server', () => {
 });
 
 test.describe('the scene', () => {
-  // E03: the sky is that of the day in every state until story 3.2 gives each its own.
+  // E03: each state has its sky and its ground (CONTRACTS-3.2, «The scene at rest»).
   const SCENES: [PetState, string, PetSeed][] = [
     ['está bien', 'sky', { stats: MIDDLE }],
-    ['está triste', 'sky', { stats: { ...MIDDLE, food: 1000 }, wellbeing: 'sad' }],
+    ['está triste', 'mist', { stats: { ...MIDDLE, food: 1000 }, wellbeing: 'sad' }],
     ['está malito', 'sky', { stats: { ...MIDDLE, food: 0 }, wellbeing: 'sick' }],
-    ['está dormido', 'sky', { stats: MIDDLE, asleep: true }],
+    ['está dormido', 'night', { stats: MIDDLE, asleep: true }],
   ];
 
-  test('E02-REQ-87, E02-REQ-89: four states told by the badge and the name, under one sky', async ({
+  test('E02-REQ-87, E02-REQ-89: four states told by the sky, the badge and the name', async ({
     page,
   }) => {
     give(SCENES[0]?.[2]);
@@ -472,7 +472,10 @@ test.describe('the scene', () => {
       await expect(scene(page)).toHaveCSS('background-color', await tokenColour(page, sky));
       await expect(scene(page).getByRole('img')).toHaveCount(1);
       await expect(page.getByRole('img', { name: new RegExp(`^${PET}, cría, `) })).toHaveCount(1);
-      expect(await countOf(page, scene(page), 'leaf'), 'the ground').toBeGreaterThan(0);
+      await expect(scene(page).locator('.pet-screen__ground')).toHaveCSS(
+        'background-color',
+        await tokenColour(page, sky === 'night' ? 'forest' : 'leaf'),
+      );
       badges.push(await badgeShape(page));
     }
 
@@ -485,13 +488,13 @@ test.describe('the scene', () => {
     [
       'asleep and sad',
       'está dormido',
-      'sky',
+      'night',
       { stats: { ...MIDDLE, food: 0 }, asleep: true, wellbeing: 'sad' },
     ],
     [
       'asleep and sick',
       'está dormido',
-      'sky',
+      'night',
       { stats: { ...MIDDLE, food: 0 }, asleep: true, wellbeing: 'sick' },
     ],
     [
@@ -589,79 +592,106 @@ test.describe('the key that is needed', () => {
 });
 
 test.describe('the drawing', () => {
-  test('E02-REQ-84: an accepted action makes it hop twice in 2 s at most', async ({ page }) => {
+  const drawing = (page: Page) => sprite(scene(page));
+  const actionLayer = (page: Page, name: string) => layer(page, name);
+
+  /** The image does not move: only the sprite changes its frames. */
+  async function playsWithoutMoving(page: Page, animation: string, touch: () => Promise<void>) {
+    const image = scene(page).getByRole('img');
+    const rest = await image.boundingBox();
+    const seen = await watchScene(page);
+
+    await touch();
+    await page.waitForTimeout(2500);
+
+    const segments = await seen();
+    expect(segments.map((segment) => segment.animation)).toEqual(['idle', animation, 'idle']);
+    expect(lasted(segments, 1)).toBeLessThanOrEqual(2100);
+    expect(await image.boundingBox()).toEqual(rest);
+  }
+
+  test('E02-REQ-84: an accepted action makes it eat for 2 s at most', async ({ page }) => {
     give({ stats: MIDDLE });
     await enter(page);
-    const followed = await followDrawing(page, 3500);
 
-    await careKey(page, 'feed').click();
+    await playsWithoutMoving(page, 'eat', () => careKey(page, 'feed').click());
 
-    const { rises, movedFor } = await followed();
-    expect(rises).toBe(2);
-    expect(movedFor).toBeLessThanOrEqual(2100);
     await expect(said(page, LABELS.results.feed)).toHaveCount(0);
   });
 
-  for (const [how, reducedMotion] of [
-    ['with motion', 'no-preference'],
-    ['with less motion', 'reduce'],
-  ] as const) {
-    test(`E02-REQ-84: ${how}, the icon of the action is beside the drawing for 2 s`, async ({
-      page,
-    }) => {
-      await page.emulateMedia({ reducedMotion });
-      give({ stats: { ...MIDDLE, food: 2000 } });
-      await enter(page);
-      const key = careKey(page, 'feed');
-      expect(await hasIconOf(page, key)).toBe(false);
+  test('E02-REQ-84: with motion, the layer of the action takes the place of its icon', async ({
+    page,
+  }) => {
+    give({ stats: { ...MIDDLE, food: 2000 } });
+    await enter(page);
+    const key = careKey(page, 'feed');
 
-      await key.click();
+    await key.click();
 
-      await expect.poll(() => hasIconOf(page, key), { timeout: 1500 }).toBe(true);
-      expect(await hasIconOf(page, careKey(page, 'play'))).toBe(false);
-      await expect.poll(() => hasIconOf(page, key), { timeout: 3000 }).toBe(false);
-    });
-  }
+    await expect(actionLayer(page, 'crumbs')).toBeVisible();
+    expect(await hasIconOf(page, key)).toBe(false);
+    await expect(actionLayer(page, 'crumbs')).toHaveCount(0);
+    expect(await hasIconOf(page, key)).toBe(false);
+  });
 
-  test('a touch on a well one makes it hop twice and calls nobody', async ({ page }) => {
+  test('E02-REQ-84: with less motion, `crumbs` is seen for 2 s in place of the icon', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    give({ stats: { ...MIDDLE, food: 2000 } });
+    await enter(page);
+    const key = careKey(page, 'feed');
+    const seen = await watchScene(page);
+
+    await key.click();
+
+    await expect(actionLayer(page, 'crumbs')).toBeVisible();
+    expect(await hasIconOf(page, key)).toBe(false);
+    await expect(actionLayer(page, 'crumbs')).toHaveCount(0, { timeout: 3000 });
+    expectTook(lasted(await seen(), 1), 2000, '`crumbs`');
+  });
+
+  test('a touch on a well one makes it happy and calls nobody', async ({ page }) => {
     give({ stats: MIDDLE });
     await enter(page);
     const requests: string[] = [];
     page.on('request', (request) => requests.push(request.url()));
-    const followed = await followDrawing(page);
 
-    await petButton(page, 'está bien').click();
+    await playsWithoutMoving(page, 'happy', () => petButton(page, 'está bien').click());
 
-    expect((await followed()).rises).toBe(2);
     expect(requests.filter((url) => url.includes('/api/'))).toEqual([]);
   });
 
-  for (const [name, state, seed] of [
-    ['sad', 'está triste', { stats: { ...MIDDLE, food: 1000 }, wellbeing: 'sad' }],
-    ['sick', 'está malito', { stats: { ...MIDDLE, food: 0 }, wellbeing: 'sick' }],
-    ['asleep', 'está dormido', { stats: MIDDLE, asleep: true }],
+  for (const [name, state, animation, seed] of [
+    ['sad', 'está triste', 'sad', { stats: { ...MIDDLE, food: 1000 }, wellbeing: 'sad' }],
+    ['sick', 'está malito', 'ill', { stats: { ...MIDDLE, food: 0 }, wellbeing: 'sick' }],
+    ['asleep', 'está dormido', 'sleep', { stats: MIDDLE, asleep: true }],
   ] as const) {
     test(`a touch on one that is ${name} does nothing`, async ({ page }) => {
       give(seed);
       await enter(page);
       const sent = commands(page);
-      const followed = await followDrawing(page);
+      await expect(drawing(page)).toHaveAttribute('data-animation', animation);
+      const seen = await watchScene(page);
 
       await petImage(page, state).click({ force: true });
+      await page.waitForTimeout(1000);
 
-      expect((await followed()).rises).toBe(0);
+      expect((await seen()).map((segment) => segment.animation)).toEqual([animation]);
       expect(sent).toEqual([]);
     });
   }
 
-  test('E02-REQ-84: asleep, an accepted action does not make it hop', async ({ page }) => {
+  test('E02-REQ-84: asleep, an accepted action does not wake the drawing', async ({ page }) => {
     give({ stats: { ...MIDDLE, food: 0 }, asleep: true, wellbeing: 'sick' });
     await enter(page);
-    const followed = await followDrawing(page);
+    const seen = await watchScene(page);
 
     await careKey(page, 'heal').click();
+    await expect(actionLayer(page, 'bandage')).toBeVisible();
+    await expect(actionLayer(page, 'bandage')).toHaveCount(0);
 
-    expect((await followed()).rises).toBe(0);
+    expect(new Set((await seen()).map((segment) => segment.animation))).toEqual(new Set(['sleep']));
     await expect(said(page, LABELS.healed)).toBeVisible();
     await expect(petImage(page, 'está dormido')).toBeVisible();
   });
@@ -688,7 +718,7 @@ test.describe('while a key waits for its answer', () => {
     const rest = await key.boundingBox();
     const sent = commands(page);
     const release = await hold(page, CARE);
-    const followed = await followDrawing(page, 1500);
+    const seen = await watchScene(page);
 
     await key.click();
     await expect.poll(() => sent.length).toBe(1);
@@ -700,7 +730,8 @@ test.describe('while a key waits for its answer', () => {
     await touch(page, 'heal');
     await expect(page.getByText(LABELS.isHealthy)).toHaveCount(0);
     expect(await hasIconOf(page, key), 'nothing is shown as done').toBe(false);
-    expect((await followed()).rises).toBe(0);
+    await page.waitForTimeout(1500);
+    expect((await seen()).map(shape)).toEqual(['baby:idle sky-day []']);
     await expectMeters(page, { food: 2, hygiene: 2 });
     expect(sent).toHaveLength(1);
 
@@ -937,23 +968,24 @@ test.describe('less motion', () => {
       await enter(page);
       await expectStill(page);
 
-      for (const [key, words] of [
-        ['feed', LABELS.results.feed],
-        ['clean', LABELS.results.clean],
-        ['play', LABELS.results.play],
-        ['sleep', LABELS.results.sleep],
-        ['wake', LABELS.results.wake],
+      for (const [key, words, animation, shown] of [
+        ['feed', LABELS.results.feed, 'idle', ['crumbs']],
+        ['clean', LABELS.results.clean, 'idle', ['bubbles']],
+        ['play', LABELS.results.play, 'idle', ['sparkle']],
+        ['sleep', LABELS.results.sleep, 'sleep', ['zzz']],
+        ['wake', LABELS.results.wake, 'idle', []],
       ] as const) {
-        const followed = await followDrawing(page, 800);
         await careKey(page, key).click();
         await expect(said(page, words)).toBeVisible();
         await expect(announced(page, words)).toBeAttached();
-        expect((await followed()).rises).toBe(0);
+        await expect(sprite(scene(page))).toHaveAttribute('data-animation', animation);
+        await expect(layers(page)).toHaveCount(shown.length);
+        for (const name of shown) await expect(layer(page, name)).toBeVisible();
         await expectStill(page);
       }
-      const touched = await followDrawing(page, 1500);
       await petButton(page, 'está bien').click();
-      expect((await touched()).rises).toBe(0);
+      await expect(sprite(scene(page))).toHaveAttribute('data-animation', 'idle');
+      await expectStill(page);
     });
   }
 
@@ -976,34 +1008,38 @@ test.describe('less motion', () => {
     });
   }
 
-  test('«Calor» says nothing extra', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    givePet(NOA, { warmth: 1 });
-    await page.goto('/');
-    await redeemCode(page, FAMILY.code);
-    await profile(page, NOA).click();
-    await typePin(page, PIN);
+  for (const [how, reducedMotion, lines] of [
+    ['with less motion, «Calor» says «Más calentito»', 'reduce', 1],
+    ['with motion, «Calor» says nothing extra', 'no-preference', 0],
+  ] as const) {
+    test(how, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion });
+      givePet(NOA, { warmth: 1 });
+      await page.goto('/');
+      await redeemCode(page, FAMILY.code);
+      await profile(page, NOA).click();
+      await typePin(page, PIN);
 
-    await button(page, LABELS.warmth).click();
+      await button(page, LABELS.warmth).click();
 
-    await expect(page.getByRole('img', { name: LABELS.eggAlt(2), exact: true })).toBeVisible();
-    // Time for the words to come, if they wrongly did: the drawing can change before them.
-    await page.waitForTimeout(500);
-    await expect(page.getByText('Más calentito')).toHaveCount(0);
-  });
+      await expect(page.getByRole('img', { name: LABELS.eggAlt(2), exact: true })).toBeVisible();
+      // Time for the words to come, if they wrongly did: the drawing can change before them.
+      await page.waitForTimeout(500);
+      if (lines) await expect(said(page, LABELS.results.warm)).toBeVisible();
+      else await expect(page.getByText(LABELS.results.warm)).toHaveCount(0);
+    });
+  }
 });
 
 test.describe('keyboard and screen reader', () => {
-  test('E03: the focus is seen over the sky of a sleeper: `ink` until story 3.2', async ({
-    page,
-  }) => {
+  test('E03: the focus is seen over the night of a sleeper, in `sun`', async ({ page }) => {
     give({ stats: MIDDLE, asleep: true });
     await enter(page);
 
     await tabTo(page, petButton(page, 'está dormido'));
 
     const ring = petButton(page, 'está dormido');
-    await expect(ring).toHaveCSS('outline-color', await tokenColour(page, 'ink'));
+    await expect(ring).toHaveCSS('outline-color', await tokenColour(page, 'sun'));
     await expect(ring).toHaveCSS('outline-width', '4px');
   });
 
