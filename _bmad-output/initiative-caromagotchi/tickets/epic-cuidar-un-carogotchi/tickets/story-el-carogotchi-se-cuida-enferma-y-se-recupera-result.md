@@ -1,8 +1,7 @@
 ---
 title: "El Carogotchi se cuida, enferma y se recupera"
 ticket: "3"
-status: blocked
-blocked_reason: "converged; review, QA, simplify and doc drift pending"
+status: built
 interactive: false
 review: "pending"
 baseline_revision: "0a14d83"
@@ -127,6 +126,11 @@ They are in `apps/api/test/CONTRACTS-2.3.md`, and the tests assert them.
 - E02-REQ-81 in a real CI run.
 - A real phone, Safari included, what a screen reader says and whether a child tells the four states apart.
 
+## After the convergence
+
+The independent review, the simplify pass and the documentation drift pass are done. Fixes that came after and touch this story: `69c93a4` (focus after «Reintentar»), `99dc55d` and `93ed657`. The gates after the last of them are not recorded here: the final run of the block belongs to the pull request.
+
 ## Pending
 
-- Independent review, exploratory QA and UX audit, simplify pass and documentation drift.
+- The pull request, its CI run and the approval of the product owner.
+- The human steps of `docs/process/pasos-humanos.md`, section «Épica E02».
