@@ -83,6 +83,7 @@ import {
   holdOne,
   KID,
   lasted,
+  loadedAt,
   type Moment,
   PET,
   PIN,
@@ -1521,6 +1522,120 @@ test.describe('growing', () => {
     await expect(home(page)).toBeVisible();
     await expectSprite(sprite(screen(page)), ID, 'adult', 'idle');
     await expect(layers(page)).toHaveCount(0);
+  });
+});
+
+test.describe('a new stage whose sheet is slow', () => {
+  /** When the new stage is due after the answer, and the most that it waits from then on. */
+  const DUE = { hatching: { motion: 1200, less: 1000 }, growing: { motion: 1400, less: 1000 } };
+  const MOST = 2000;
+  const NEW = { hatching: 'baby', growing: 'adult' } as const;
+  type What = keyof typeof NEW;
+  type How = 'motion' | 'less';
+
+  /** Plays it all and gives what is seen, and how long after the answer the new stage comes. */
+  async function reveal(page: Page, what: What, how: How, answer: () => Promise<void>) {
+    if (how === 'less') await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route(`**/${ID}-${NEW[what]}.png*`, async (route) => {
+      await answer().then(
+        () => route.continue().catch(() => {}),
+        () => route.abort().catch(() => {}),
+      );
+    });
+    if (what === 'hatching') {
+      givePet(KID, { warmth: SPECIES.egg.warmthToHatch });
+      await enter(page);
+      await openNaming(page);
+    } else await atHome(page, { stats: MIDDLE, name: PET, growthMinutes: MINUTES_TO_GROW });
+    const seen = await watchScene(page);
+    if (what === 'hatching') {
+      await petName(page).fill(PET);
+      await readyButton(page).click();
+      await expect(home(page)).toBeVisible();
+    } else {
+      await growButton(page).click();
+      await expect(sprite(screen(page))).toHaveAttribute('data-stage', 'adult');
+    }
+    const answered = await answeredAt(page, what === 'hatching' ? '/hatch' : '/evolve');
+    await page.waitForTimeout(1500);
+    const segments = await seen();
+    expectSound(segments);
+    const at = segments.findIndex(({ stage }) => stage === NEW[what]);
+    const first = segments[at] as Segment;
+    return { segments, at, first, answered, took: first.at - answered };
+  }
+
+  const after = (ms: number) => () => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+  for (const what of ['hatching', 'growing'] as const) {
+    for (const how of ['motion', 'less'] as const) {
+      const name = `${what}, ${how === 'less' ? 'with less motion' : 'with motion'}`;
+
+      test(`E03-REQ-47, E03-REQ-48, E03-REQ-52: ${name}, waits for a sheet that takes 2.5 s`, async ({
+        page,
+      }) => {
+        const { segments, at, first } = await reveal(page, what, how, after(2500));
+
+        const loaded = await loadedAt(page, `${ID}-${NEW[what]}.png`);
+        expectTook(first.at - loaded, 0, 'the wait after the sheet');
+        // What was seen before goes on, and what comes after lasts as always.
+        const before = { hatching: 'egg', growing: 'baby' }[what];
+        expect(segments.slice(0, at).every(({ stage }) => stage === before)).toBe(true);
+        if (how === 'less') expectTook(lasted(segments, at), 1000, 'the new stage');
+        else if (what === 'growing') expectTook(lasted(segments, at), 600, 'the adult');
+      });
+
+      test(`E03-REQ-47, E03-REQ-48, E03-REQ-52: ${name}, waits 2000 ms at most`, async ({
+        page,
+      }) => {
+        const { took } = await reveal(page, what, how, after(7000));
+
+        expectTook(took, DUE[what][how] + MOST, 'until the new stage');
+      });
+
+      test(`E03-REQ-30: ${name}, a sheet that fails late shows \`unknown\` then`, async ({
+        page,
+      }) => {
+        const { took } = await reveal(page, what, how, async () => {
+          await after(2000)();
+          throw new Error('it does not come');
+        });
+
+        expect(took).toBeGreaterThanOrEqual(1980);
+        expect(took).toBeLessThan(DUE[what][how] + MOST - 100);
+        await expect(sprite(screen(page))).toContainClass(`sheet-unknown-${NEW[what]}`);
+      });
+    }
+
+    test(`E03-REQ-47, E03-REQ-48: ${what}, a sheet that takes 1 s changes no time`, async ({
+      page,
+    }) => {
+      const { took } = await reveal(page, what, 'motion', after(1000));
+
+      expectTook(took, DUE[what].motion, 'until the new stage');
+    });
+  }
+
+  test('E03-REQ-48: «¡Vale!» works while it waits, and nothing of it comes later', async ({
+    page,
+  }) => {
+    await page.route(`**/${ID}-adult.png*`, async (route) => {
+      await after(2500)();
+      await route.continue().catch(() => {});
+    });
+    await atHome(page, { stats: MIDDLE, name: PET, growthMinutes: MINUTES_TO_GROW });
+    await growButton(page).click();
+    await expect(grownHeading(page)).toBeVisible();
+    await page.waitForTimeout(1600);
+    await expect(sprite(screen(page))).toHaveAttribute('data-stage', 'baby');
+    const seen = await watchScene(page);
+
+    await okayButton(page).click();
+    await expect(home(page)).toBeVisible();
+    await page.waitForTimeout(2500);
+
+    const casa = (await seen()).filter((segment) => segment.heading === LABELS.home);
+    expect(casa.map(shape)).toEqual(['adult:idle sky-day []']);
   });
 });
 

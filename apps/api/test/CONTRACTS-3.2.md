@@ -62,6 +62,8 @@ Only after the right answer of the server (E03-REQ-45), or a touch. «Once» is 
 
 **Time (PINNED).** One timer for each step, started when it is painted, and not `animationend`: `heal` asleep has no end, and an animation that is cancelled never says so. A step never lasts less than its time. Less motion is read once, when the playing starts; if the system changes in the middle, the style sheet stops everything and the time goes on.
 
+**A new stage waits for its sheet.** What first shows the baby of a hatching or the adult of a growing (Casa or the still baby, and the still adult) starts when it is due and the sheet has loaded or failed, or 2000 ms after it was due, whichever comes first. Until then what was seen goes on: the last frame of `hatch`, the cracked egg, or the baby with `sparkle`. The times of the table are those of a sheet that comes in time; with less motion it waits the same, and what comes after lasts as always. A sheet that failed shows `unknown`. «¡Vale!» works meanwhile. See «Settled in the convergence».
+
 **Playing again** (E03-REQ-81). Each playing has a new sprite and a new action layer, so both start from the first frame. The button, the image, the background and the state layers are not replaced.
 
 ### Who goes first (PINNED unless a decision is named)
@@ -191,6 +193,7 @@ Settled in the convergence and not in the epic yet. «Decidido por el orquestado
 - **`zzz` goes while `bandage` is seen.** The plaster covered most of both letters and left loose cream pieces around it, which looked like a broken drawing. `zzz` comes back when the step ends. The pet stays asleep (D-E03-21): `sleep`, the night, `badge-sleep` and the name do not change. It is the same if it falls asleep on another device while it is healed. The other action layers do not hide `zzz`.
 - **A pixel «turns on» only when it goes from transparent to opaque.** A change of colour is not a flash.
 - **«Letters» are exactly those:** a layer uses all the letters of its row and no other.
+- **A new stage waits for its sheet, 2000 ms at most.** On a slow connection the scene was empty after the birth, and the adult was missing during its still image. The 2000 ms count from the instant when the new stage was due, not from the answer.
 - **With less motion `warm` plays nothing at all:** the sprite is not replaced either.
 
 What it does and no test asserts (PINNED as built):
