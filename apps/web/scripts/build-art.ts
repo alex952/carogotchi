@@ -27,5 +27,7 @@ else if (mode === '--check') {
 } else if (mode === '--sheet') {
   // Loaded only here: the other two work without `src/app`.
   const { TAB_ICONS } = await import('../src/app/tab-icon-maps.ts');
-  write(() => writeContactSheet(WEB, Object.values(TAB_ICONS)));
+  const { GIFT_DOT, ITEM_ICONS, UNKNOWN_ITEM } = await import('../src/app/item-icon-maps.ts');
+  const items = [...Object.values(ITEM_ICONS), UNKNOWN_ITEM, GIFT_DOT];
+  write(() => writeContactSheet(WEB, Object.values(TAB_ICONS), items));
 } else fail([`Unknown option: ${mode}`]);
