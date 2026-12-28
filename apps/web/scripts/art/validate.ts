@@ -4,6 +4,7 @@ import { isAtEdge, pixelAt } from './legend.ts';
 import { EYE_HOLE, MOUTH_HOLE, type ReadSources, STAGES } from './parse.ts';
 import { sourceFile } from './problem.ts';
 import type {
+  Anchor,
   ArtProblem,
   ArtSources,
   Grid,
@@ -116,23 +117,27 @@ function checkAir(
   }
 }
 
+/** The pixels of a map inside a hole whose top left corner is there. */
+const pixelsIn = (
+  grid: Grid,
+  { x, y }: Anchor,
+  { width, height }: { readonly width: number; readonly height: number },
+): Pixel[] =>
+  Array.from({ length: width * height }, (_, index) => {
+    const row = y + Math.floor(index / width);
+    const column = x + (index % width);
+    return { row, column, pixel: pixelAt(grid, row, column) };
+  });
+
 function checkHoles(stage: SpeciesStage, section: string, report: Report) {
-  const holes = [
-    { name: 'eye', ...stage.eyes, ...EYE_HOLE },
-    { name: 'mouth', ...stage.mouth, ...MOUTH_HOLE },
-  ];
-  const [eyes, mouth] = holes.map((hole) =>
-    Array.from({ length: hole.width * hole.height }, (_, index) => {
-      const row = hole.y + Math.floor(index / hole.width);
-      const column = hole.x + (index % hole.width);
-      return { row, column, pixel: pixelAt(stage.body, row, column) };
-    }),
-  );
+  const eyes = pixelsIn(stage.body, stage.eyes, EYE_HOLE);
+  const mouth = pixelsIn(stage.body, stage.mouth, MOUTH_HOLE);
   /** Two holes at fault in the same pixel are one problem. */
   const reported = new Set<string>();
-  holes.forEach(({ name }, index) => {
-    const own = (index === 0 ? eyes : mouth) as Pixel[];
-    const other = (index === 0 ? mouth : eyes) as Pixel[];
+  for (const [name, own, other] of [
+    ['eye', eyes, mouth],
+    ['mouth', mouth, eyes],
+  ] as const) {
     const overlaps = ({ row, column }: Pixel) =>
       other.some((pixel) => pixel.row === row && pixel.column === column);
     const faultOf = (pixel: Pixel): string | undefined => {
@@ -150,7 +155,7 @@ function checkHoles(stage: SpeciesStage, section: string, report: Report) {
         report(section, 6, atFault.row, atFault.column, faultOf(atFault) as string);
       }
       reported.add(at);
-      return;
+      continue;
     }
     const wrong =
       own.find(({ pixel }) => !HOLE_COLOURS.includes(pixel)) ??
@@ -159,7 +164,7 @@ function checkHoles(stage: SpeciesStage, section: string, report: Report) {
       const message = `${name} hole must be one colour of ${HOLE_COLOURS}`;
       report(section, 6, wrong.row, wrong.column, message);
     }
-  });
+  }
 }
 
 function checkSizes(art: SpeciesArt, report: Report) {
