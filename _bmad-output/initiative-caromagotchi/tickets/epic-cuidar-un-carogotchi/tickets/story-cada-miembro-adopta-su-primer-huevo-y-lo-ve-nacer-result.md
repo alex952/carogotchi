@@ -1,8 +1,7 @@
 ---
 title: "Cada Miembro adopta su primer Huevo y lo ve nacer"
 ticket: "2"
-status: blocked
-blocked_reason: "converged; review, QA, simplify and doc drift pending"
+status: built
 interactive: false
 review: "pending"
 baseline_revision: "2f37c04"
@@ -67,26 +66,33 @@ The one left makes `seq` grow by two. E02-REQ-30 asks for a growing `seq` and no
 | E02-REQ-29 | Migration `0007` | `adoption/schema`, `api/node/activity-triggers-file` | Pass in local |
 | E02-REQ-30 | `d1-store.ts`, `activity/facts.ts` | `adoption/store` | Pass |
 | E02-REQ-31 | `activity/facts.ts`, `factsOf` in `care/commands.ts` | `adoption/list-and-adopt`, `adoption/warm-and-hatch` | Pass |
-| E02-REQ-32, 33, 34 | `store/receipts.ts`, `http/pipeline.ts` | `adoption/receipts`, `adoption/races`, `adoption/daily-limit` | Pass |
+| E02-REQ-32, E02-REQ-33, E02-REQ-34 | `store/receipts.ts`, `http/pipeline.ts` | `adoption/receipts`, `adoption/races`, `adoption/daily-limit` | Pass |
 | E02-REQ-35 | «Limpieza» of the epic design | `adoption/store`, `api/node/receipt-clean-up` | Pass: declared, story 1.6 runs it |
 | E02-REQ-36 | `listMine`, `viewForOwner` | `adoption/list-and-adopt` | Pass |
-| E02-REQ-37, 38 | `adopt`, `grants/grants.ts` | `adoption/list-and-adopt`, `adoption/races`, browser | Pass |
+| E02-REQ-37, E02-REQ-38 | `adopt`, `grants/grants.ts` | `adoption/list-and-adopt`, `adoption/races`, browser | Pass |
 | E02-REQ-39 | `adopt` | `adoption/list-and-adopt`, `adoption/species-draw` | Pass |
-| E02-REQ-40, 41, 45 | `takeCare` | `adoption/warm-and-hatch`, `adoption/races` | Pass |
-| E02-REQ-42, 43, 44 | `hatch` | `adoption/warm-and-hatch`, `adoption/races`, browser | Pass |
-| E02-REQ-46, 47, 48 | `ownerOnly` and `withSession` in `http/policy.ts`, `care/resources.ts` | `adoption/access`, `adoption/races`, browser (`@ci`) | Pass |
+| E02-REQ-40, E02-REQ-41, E02-REQ-45 | `takeCare` | `adoption/warm-and-hatch`, `adoption/races` | Pass |
+| E02-REQ-42, E02-REQ-43, E02-REQ-44 | `hatch` | `adoption/warm-and-hatch`, `adoption/races`, browser | Pass |
+| E02-REQ-46, E02-REQ-47, E02-REQ-48 | `ownerOnly` and `withSession` in `http/policy.ts`, `care/resources.ts` | `adoption/access`, `adoption/races`, browser (`@ci`) | Pass |
 | E02-REQ-49 | `packages/contracts/src/carogotchi.ts` | `carogotchi.unit.test`, `adoption/list-and-adopt` | Pass |
 | E02-REQ-50 | `http/app.ts` | `adoption/logs` | Pass |
 | E02-REQ-51 | The four routes | `adoption/access`, `api/entry/all-routes` | Pass |
 | E02-REQ-52 | `http/pipeline.ts` | `adoption/receipts`, `adoption/races`, browser | Pass |
-| E02-REQ-53, 54 | `home/home-screen.tsx` | Browser: journey, «Casa», offline, 320 px | Pass |
+| E02-REQ-53, E02-REQ-54 | `home/home-screen.tsx` | Browser: journey, «Casa», offline, 320 px | Pass |
 | E02-REQ-55 | `home/home-screen.tsx`, `home/hatch-screen.tsx` | Browser: journey, «Atrás», offline, 320 px | Pass |
 | E02-REQ-56 | `use-action.ts`, `home/` | Browser: «… that fails», 10 s, offline | Pass |
 | E02-REQ-57 | `home/home-screen.tsx`, `home/provisional-pet.tsx` | Browser: journey, «keyboard and screen reader» | Pass, except a real screen reader |
 | E02-REQ-58 | `home/hatch-screen.tsx`, `styles.css` | Browser: «less motion» | Pass |
 | E02-REQ-59 | `app/shell.tsx`, `styles.css` | Browser: «Casa» | Pass |
 | E02-REQ-60 | `adoption.spec.ts` | The journey, in `pnpm e2e:ci` | Pass in local; see below |
-| E02-REQ-136, 137 | `usage/daily-usage.ts`, `usageBelow` | `adoption/daily-limit`, `adoption/races`, `adoption/store`, browser | Pass |
+| E02-REQ-136, E02-REQ-137 | `usage/daily-usage.ts`, `usageBelow` | `adoption/daily-limit`, `adoption/races`, `adoption/store`, browser | Pass |
+| INV-1 | `http/policy.ts`, `care/resources.ts` | `adoption/access` | Pass |
+| INV-4 | The name is a short label under `displayNameSchema`, not a message | `adoption/warm-and-hatch`, browser («a name that is not valid») | Pass |
+| INV-6 | The request log of `http/app.ts`; facts hold ids only | `adoption/logs` | Pass |
+| INV-7 | `ownerOnly` in `http/policy.ts` | `adoption/access`, `adoption/races`, browser (`@ci`) | Pass |
+| INV-9 | `rules`, the clock and the seed of the request | `adoption/warm-and-hatch`, `adoption/species-draw` | Pass |
+| INV-10 | One guarded batch per command; the web shows only what the server answers | `adoption/races`, `adoption/receipts`, browser («a second device») | Pass |
+| OKR-1, OKR-2 | `care.performed` of each `warm` | `adoption/warm-and-hatch` | Instrumented; read by story 2.6 |
 
 ## Build decisions, pending review by the product owner
 
@@ -120,6 +126,11 @@ They are in `apps/api/test/CONTRACTS-2.2.md` as PINNED, and the tests assert the
 - UJ-1 on a real phone, Safari included, and what a screen reader says (E02-REQ-57).
 - That the drawings and the birth read well: a person judges it.
 
+## After the convergence
+
+The independent review, the simplify pass and the documentation drift pass are done. Fixes that came after and touch this story: `4fe740b` (the two low findings of its security review: a tab left on another profile), `69c93a4`, `584eeeb` (the field and «Listo» at the bottom), `99dc55d` and `93ed657`. The gates after the last of them are not recorded here: the final run of the block belongs to the pull request.
+
 ## Pending
 
-- Independent review, exploratory QA and UX audit, simplify pass and documentation drift.
+- The pull request, its CI run and the approval of the product owner.
+- The human steps of `docs/process/pasos-humanos.md`, section «Épica E02».
