@@ -140,6 +140,12 @@ export async function countInMeter(page: Page, stat: Stat, token: string) {
   return countOf(page, whole, token);
 }
 
+/** The background of each segment of a meter, in order. */
+export const segmentColours = (page: Page, name: string) =>
+  page
+    .getByRole('meter', { name, exact: true })
+    .evaluate((meter) => [...meter.children].map((one) => getComputedStyle(one).backgroundColor));
+
 /**
  * DESIGN.md, `badge`: 40 px at the top left of the screen of the pet. These are the `ink` pixels of
  * that corner, inside the frame: the shape of the badge, whatever its colours.
