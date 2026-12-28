@@ -1,6 +1,7 @@
 /** Rule 1: the grammar of the `.art.txt` files. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { LAYERS, SCENES } from './layout.ts';
 import { LEGEND, SIDE } from './legend.ts';
 import { sourceFile } from './problem.ts';
 import type {
@@ -111,6 +112,9 @@ const layerShape = (name: string): FileShape => {
     },
   };
 };
+
+/** Those with a row in `layers.png` or a column in `scenes.png`. */
+const LAYER_NAMES: readonly string[] = [...LAYERS.map(([name]) => name), ...SCENES];
 
 const KEY_LINE = /^([^=]*?)\s*=\s*(.*)$/;
 
@@ -275,6 +279,9 @@ export function readSources(artDir: string): { sources: ReadSources; problems: A
   const layers = new Map<string, LayerArt>();
   for (const name of artFiles(artDir, 'layers')) {
     const layer = readFile(`layers/${name}.art.txt`, layerShape(name), (read, report) => {
+      if (!LAYER_NAMES.includes(name)) {
+        report('header', 0, 0, `orphan: no sheet has a place for the layer ${name}`);
+      }
       const value = read.headerKeys.get('ms');
       const ms = /^\d+$/.test(value ?? '') ? Number(value) : Number.NaN;
       const isBackground = name.startsWith('sky-');
