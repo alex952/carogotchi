@@ -289,7 +289,7 @@ export function artFiles(species: Record<string, SpeciesFixture> = { musguin: MU
 const temporary: string[] = [];
 
 export function tempDir(): string {
-  const dir = mkdtempSync(path.join(os.tmpdir(), 'caro-art-'));
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'pixel-art-'));
   temporary.push(dir);
   return dir;
 }

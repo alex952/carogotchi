@@ -530,14 +530,14 @@ describe('rule 9: the first frames tell the states apart', () => {
 
 describe('rule 9: `ill` counts too', () => {
   it('E03-REQ-21: a body so low that leaning changes fewer than 12 pixels', () => {
-    const empty = (glyphs: Readonly<Record<string, readonly string[]>>) =>
+    const empty = <Glyphs extends object>(glyphs: Glyphs) =>
       Object.fromEntries(
-        Object.entries(glyphs).map(([name, glyph]) => [
+        Object.entries(glyphs).map(([name, glyph]: [string, readonly string[]]) => [
           name,
           glyph.map((line) => '.'.repeat(line.length)),
         ]),
-      );
-    const faces = { eyes: empty(FACES.eyes), mouths: empty(FACES.mouths) } as typeof FACES;
+      ) as Glyphs;
+    const faces = { eyes: empty(FACES.eyes), mouths: empty(FACES.mouths) };
     const files = {
       ...species({ baby: { body: box(14, 5, 'K') } }),
       'faces.art.txt': facesText(faces),
