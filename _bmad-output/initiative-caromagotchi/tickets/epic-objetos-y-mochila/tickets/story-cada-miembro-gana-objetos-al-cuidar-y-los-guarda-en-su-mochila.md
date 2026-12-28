@@ -9,8 +9,8 @@ invariants: [INV-1, INV-3, INV-10]
 context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/casa.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/arch-epic-objetos-y-mochila.md", "_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/contract.yaml", "_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md"]
 after: ["2.4"]
 refined: true
-hitl: false
-risk: medium
+hitl: true
+risk: high
 ---
 
 # Cada Miembro gana Objetos al cuidar y los guarda en su Mochila
@@ -27,7 +27,7 @@ Al cuidar a su Carogotchi, cada Miembro gana comida, juguetes y medicinas y los 
 - **E04-REQ-04 – Sin ids de Objeto en el código:** El Sistema deberá decidir qué hace un Objeto solo por su `kind` y su `effect`, sin comparar con un id concreto de Objeto.
 - **E04-REQ-05 – Sorteo reproducible:** WHEN se llama a `pick<T>(entries: readonly { value: T; weight: number }[], seed: number): T` de `packages/rules/src/pick.ts`, el paquete `rules` deberá devolver, sin E/S ni azar propio, el `value` de la primera entrada cuyo peso acumulado supere `seed` módulo la suma de pesos (con `careDay`: 0 y 39 dan `baya`, 40 y 64 `galleta`, 65 y 84 `tirita`, 85 y 199 `peonza`).
 - **E04-REQ-06 – Semilla de cada sorteo:** WHEN una petición hace un sorteo, el Sistema deberá usar la semilla actual y avanzarla con `nextSeed(seed) = (seed × 1664525 + 1013904223) mod 2^32` (`packages/rules/src/pick.ts`, aritmética entera sin signo de 32 bits), en el orden fijo Objeto de `careDay`, Objeto de `playDay`, Objeto de hito (`hatch` o `evolve`) y Huevo (E05 y E07), sin avanzarla por un sorteo que no ocurre y partiendo del puerto `Seed { next(): number }`, leído una vez por petición y reutilizado en los reintentos.
-- **E04-REQ-07 – Tabla de pilas:** La integración continua deberá crear con la migración `0008_item_stacks.sql` (número orientativo) la tabla `STRICT` `item_stacks` con `member_id`, `item_id`, `quantity` (`CHECK (quantity >= 0)`), `version` y clave primaria `(member_id, item_id)`.
+- **E04-REQ-07 – Tabla de pilas:** La integración continua deberá crear con la migración `0009_item_stacks.sql` la tabla `STRICT` `item_stacks` con `member_id`, `item_id`, `quantity` (`CHECK (quantity >= 0)`), `version` y clave primaria `(member_id, item_id)`.
 - **E04-REQ-08 – Un solo dueño de las pilas:** El módulo `items` deberá ser el único que escribe `item_stacks`, entregando con `grantStatements(memberId, itemId)` un aumento relativo de 1 en `quantity` y en `version`, sin tope de cantidad.
 - **E04-REQ-09 (OKR-2) – Objeto por el primer cuidado del día:** WHEN se acepta el primer `warm`, `feed`, `clean`, `play`, `sleep` o `heal` del dueño en el Día del Clan calculado con el `now` de la petición, el Sistema deberá conceder un Objeto de `careDay` con `grant_key` `care-day:{memberId}:{clanDay}` y motivo `care_day`, sin contar `wake`.
 - **E04-REQ-10 – Juguete por el primer juego del día:** WHEN se acepta el primer `play` del dueño en el Día del Clan, el Sistema deberá conceder un Objeto de `playDay` con `grant_key` `play-day:{memberId}:{clanDay}` y motivo `play_day`.
@@ -41,7 +41,7 @@ Al cuidar a su Carogotchi, cada Miembro gana comida, juguetes y medicinas y los 
 - **E04-REQ-18 – Mi Mochila:** WHEN un Miembro llama a `GET /api/items`, el Sistema deberá responder 200 `{ serverNow, items: [{ itemId, quantity }] }` solo con sus pilas de `quantity` mayor que 0, en el orden del contenido.
 - **E04-REQ-19 – Mochila con sesión:** IF `GET /api/items` llega sin sesión o con PIN temporal, THEN el Sistema deberá responder `unauthenticated` o `forbidden` respectivamente (INV-1).
 - **E04-REQ-20 – Solo por jugar:** El Sistema deberá conceder Objetos solo por las concesiones de juego, sin ninguna ruta, pantalla ni dato que les ponga precio, que permita a alguien (también al operador) crearlos, borrarlos o cambiar su cantidad ni que muestre la Mochila de otro Miembro (INV-3).
-- **E04-REQ-21 – Barra de pestañas:** La web deberá pintar en `shell.tsx` la `tab-bar` con las pestañas Casa y Mochila, en ese orden y con iconos de pestaña provisionales.
+- **E04-REQ-21 – Barra de pestañas:** La web deberá pintar en `shell.tsx` la `tab-bar` con las pestañas Casa y Mochila, en ese orden y con los iconos de pestaña de E03 (`TabIcon`).
 - **E04-REQ-22 – Rejilla de la Mochila:** WHEN se abre la Mochila con Objetos, la web deberá mostrar una rejilla con el icono 16×16 de cada Objeto a ×3, su nombre y su cantidad en Atkinson Hyperlegible negrita.
 - **E04-REQ-23 – Mochila vacía:** WHILE el Miembro no tiene ningún Objeto, la web deberá mostrar en la Mochila «¡Juega y gana cosas!» con el botón «Ir a Casa».
 - **E04-REQ-24 – Aviso de lo ganado:** WHEN una respuesta trae Objetos en `granted`, la web deberá mostrar un `toast` «¡Has ganado {Objeto con artículo}!» (el `nameWithArticle`; por ejemplo «¡Has ganado una pelota!») por cada uno, uno detrás de otro.
@@ -94,9 +94,10 @@ Verify: En local, tras el primer «Comer» del día sale «¡Has ganado …!», 
 
 - Orden de construcción: primera historia de E04; empieza cuando la 2.4 de E02 esté `built`.
 - Puede ir en paralelo con historias de E03 y E05; no con la 4.2.
-- El paso 0 añade la carpeta `items` a `apps/api/vitest.config.ts`, fija contratos, contenido y migración y deja `e2e/support/database.ts` borrando `item_stacks` y las concesiones antes que los Miembros.
-- Adapta la prueba de navegador de E02 que comprueba que no hay barra de pestañas: ahora la hay con dos.
+- El paso 0 añade la carpeta `items` a `apps/api/vitest.config.ts`, fija contratos, contenido y migración y añade `item_stacks` a las limpiezas de las pruebas. Lo que fija está en `apps/api/test/CONTRACTS-4.1.md`.
+- Reescribe la prueba de navegador de E02 que dice que no hay barra de pestañas: ahora la hay con dos, en un `<nav>`.
 - `pick` es una sola, en `packages/rules/src/pick.ts`, compartida con E05: la crea quien se construya antes.
 - Choca en `features/care`, `packages/contracts/src/carogotchi.ts` (`granted`), `apps/web/src/features/home`, `shell.tsx`, `policy.ts`, la tabla de rutas, `e2e/support/database.ts` y `e2e/support/labels.ts`.
-- `0008_item_stacks.sql` es un número orientativo: la prueba de numeración sin huecos obliga a tomar el siguiente libre al fusionarse.
-- Pasos de persona: ninguno.
+- La migración es `0009_item_stacks.sql` (D-E04-11): si otra épica fusiona antes una `0009`, se renumera.
+- Va en la misma pull request que la 4.2 (D-E04-13).
+- Paso de persona: aprobar en `docs/art/hoja-de-contacto.png` que los iconos de los Objetos son originales (D-E04-19).

@@ -4,7 +4,7 @@
 id = 1
 type = "story"
 title = "Cada Miembro gana Objetos al cuidar y los guarda en su Mochila"
-description = "Cada Miembro gana Objetos con el primer cuidado y el primer juego del día, al nacer y al crecer su Carogotchi, y los ve en la pestaña Mochila."
+description = "Cada Miembro gana Objetos con el primer cuidado y el primer juego del día, al nacer y al crecer su Carogotchi, y los ve en la pestaña Mochila. Una persona aprueba en la hoja de contacto que los iconos de los Objetos son originales."
 verify = "En local, tras el primer «Comer» del día sale «¡Has ganado …!», `GET /api/items` devuelve ese Objeto con cantidad 1 y un segundo cuidado no concede otro."
 covers = ["E04-REQ-01", "E04-REQ-02", "E04-REQ-03", "E04-REQ-04", "E04-REQ-05", "E04-REQ-06", "E04-REQ-07", "E04-REQ-08", "E04-REQ-09", "E04-REQ-10", "E04-REQ-11", "E04-REQ-12", "E04-REQ-13", "E04-REQ-14", "E04-REQ-15", "E04-REQ-16", "E04-REQ-17", "E04-REQ-18", "E04-REQ-19", "E04-REQ-20", "E04-REQ-21", "E04-REQ-22", "E04-REQ-23", "E04-REQ-24", "E04-REQ-25", "E04-REQ-26", "E04-REQ-27", "E04-REQ-28", "E04-REQ-29", "E04-REQ-58", "E04-REQ-59", "E04-REQ-60"]
 okrs = ["OKR-2"]
@@ -12,8 +12,8 @@ invariants = ["INV-1", "INV-3", "INV-10"]
 context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/casa.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/arch-epic-objetos-y-mochila.md", "_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/contract.yaml", "_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md"]
 references = ["design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#components", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#information-architecture", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#accessibility-floor", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#key-flows", "mockup – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/casa.html", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-4 a AD-7, AD-10, AD-20 y AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/arch-epic-objetos-y-mochila.md (AD-60 a AD-65)", "contract – _bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/contract.yaml"]
 after = ["2.4"]
-hitl = false
-risk = "medium"
+hitl = true
+risk = "high"
 refine = true
 
 [[entry]]
@@ -29,5 +29,5 @@ context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.m
 references = ["design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#components", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#information-architecture", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#accessibility-floor", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#key-flows", "mockup – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/casa.html", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-4 a AD-7, AD-10, AD-20 y AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/arch-epic-objetos-y-mochila.md (AD-60 a AD-65)", "contract – _bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/contract.yaml"]
 after = [1]
 hitl = true
-risk = "medium"
+risk = "high"
 refine = true

@@ -9,7 +9,7 @@ sources: ["_bmad-output/initiative-caromagotchi/prd-caromagotchi/prd-caromagotch
 companions: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/arch-epic-objetos-y-mochila.md", "_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/contract.yaml"]
 after: []
 refined: true
-risk: medium
+risk: high
 ---
 
 # Objetos y mochila
@@ -28,6 +28,21 @@ Estas decisiones cierran el efecto de los Objetos, su frecuencia (decisión apla
 - **D-E04-08:** La barra de pestañas aparece con esta épica (Casa y Mochila). Alternativas: seguir sin barra hasta otra épica. Motivo: la Mochila es la segunda pestaña (D-E02-12). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E04-09:** La disponibilidad de una acción no depende del Objeto: usar un Objeto exige exactamente lo mismo que el cuidado básico de su acción (medidor no lleno, despierto, no enfermo para jugar, `energy − 720 > 1440` para jugar y enfermo para curar) y el Objeto solo cambia el efecto y el coste que se descuenta. Alternativas: que un juguete sin coste se pueda usar cansado. Motivo: una sola regla que la web y las pruebas pueden predecir, y el contenido queda acotado. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E04-10:** Sin retroactividad: los Carogotchis nacidos o crecidos antes de E04 no reciben Objeto de hito y, el día del despliegue, el primer cuidado posterior concede aunque el Miembro ya hubiera cuidado antes ese día. Alternativas: conceder los hitos pasados al desplegar. Motivo: la clave de la concesión aún no existe y no merece la pena una migración de datos. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-11:** Migración: la migración es `0009_item_stacks.sql`, porque la `0008` ya la usa E02 (`0008_activity_carogotchi_type.sql`). Alternativas: dejar el número orientativo. Motivo: la numeración no admite huecos ni repeticiones. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-12:** Riesgo: las dos historias son de riesgo alto. Alternativas: riesgo medio. Motivo: llevan migración, estado compartido y carreras entre dispositivos. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-13:** Entrega: las historias 4.1 y 4.2 van en una sola pull request, con un commit de historia cada una. Alternativas: una pull request por historia. Motivo: un Objeto que se gana y no se puede usar no sirve a nadie. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-14:** Mensajes en Casa: hay una sola cola: primero el resultado de la acción y después cada aviso de Objeto ganado, 3 s cada uno; un mensaje sin nada detrás se comporta como hasta ahora. Alternativas: avisos apilados. Motivo: se leen de uno en uno y nada tapa las teclas. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-15:** «Atrás» en la Mochila: «Atrás» desde la Mochila vuelve a Casa. Alternativas: que salga del juego. Motivo: Casa es el inicio. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-16:** Dónde se ve la barra: la barra de pestañas se ve en Casa (también con un Huevo o sin Carogotchi) y en la Mochila; no en Yo, la administración, la eclosión ni el crecimiento. Alternativas: barra en todas las pantallas. Motivo: esas pantallas tienen su propio «Atrás» o su único botón. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-17:** Barra fija: la barra está fija abajo, pero se desplaza con la página si la ventana mide menos de 480 px de alto. Alternativas: fija siempre. Motivo: en un móvil tumbado taparía el juego; es la regla del teclado de PIN. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-18:** De quién es el punto de regalo: el punto se guarda por Miembro y se borra al cambiar de perfil. Alternativas: uno por dispositivo. Motivo: en un dispositivo compartido avisaría a quien no ha ganado nada. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-19:** Aprobación de los iconos: los iconos de los Objetos se añaden a la hoja de contacto (`pnpm art:sheet`) para aprobar su originalidad en la 4.1; se dibujan como arte en texto con la leyenda única. Alternativas: aprobarlos solo sobre los mapas de `DESIGN.md`. Motivo: unas letras no son un dibujo que una persona pueda juzgar (D-E03-25). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-20:** Panel lateral de escritorio: el panel lateral de escritorio con la Mochila se aplaza. Alternativas: hacerlo en la 4.1. Motivo: ningún requisito lo cubre y la pestaña ya da acceso. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-21:** Énfasis en «¿Usar …?»: que «Usar» sea el botón principal y «No» el secundario vale solo para ese diálogo, con una propiedad de `ConfirmDialog` (4.2). Alternativas: cambiar todos los diálogos. Motivo: en los demás el botón seguro sigue siendo el principal. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-22:** Pruebas de E02: las pruebas de API de E02 que comprueban la lista exacta de hechos tras un primer cuidado siguen valiendo, según la regla que fija `apps/api/test/CONTRACTS-4.1.md`. Alternativas: relajar esas pruebas. Motivo: tienen que seguir demostrando que no hay ningún hecho de más. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-23:** Contenido en la web: la web lee nombres, artículos y efectos de los Objetos de `@caromagotchi/content`, con un módulo pequeño de Objetos; `GET /api/items` devuelve solo ids y cantidades. Alternativas: enviarlos en la respuesta. Motivo: son contenido fijo que ya va con la web. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-24:** Respuesta de nacer y crecer: `hatch` y `evolve` tienen su propio esquema de respuesta ampliado con `granted`; `adopt` y `rename` conservan `carogotchiResponseSchema`. Alternativas: añadir `granted` al esquema común. Motivo: `adopt` y `rename` no conceden nada. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E04-25:** Iconos de pestaña: se usan los iconos definitivos de E03 (`tab-icon-maps.ts` y `TabIcon`). Alternativas: iconos provisionales. Motivo: E03 ya los ha entregado. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ### Decisiones de riesgo
 
@@ -67,7 +82,7 @@ E04 mueve OKR-2 con la recompensa por volver cada día y prepara OKR-3: los Rega
 - **E04-REQ-04 – Sin ids de Objeto en el código:** El Sistema deberá decidir qué hace un Objeto solo por su `kind` y su `effect`, sin comparar con un id concreto de Objeto.
 - **E04-REQ-05 – Sorteo reproducible:** WHEN se llama a `pick<T>(entries: readonly { value: T; weight: number }[], seed: number): T` de `packages/rules/src/pick.ts`, el paquete `rules` deberá devolver, sin E/S ni azar propio, el `value` de la primera entrada cuyo peso acumulado supere `seed` módulo la suma de pesos (con `careDay`: 0 y 39 dan `baya`, 40 y 64 `galleta`, 65 y 84 `tirita`, 85 y 199 `peonza`).
 - **E04-REQ-06 – Semilla de cada sorteo:** WHEN una petición hace un sorteo, el Sistema deberá usar la semilla actual y avanzarla con `nextSeed(seed) = (seed × 1664525 + 1013904223) mod 2^32` (`packages/rules/src/pick.ts`, aritmética entera sin signo de 32 bits), en el orden fijo Objeto de `careDay`, Objeto de `playDay`, Objeto de hito (`hatch` o `evolve`) y Huevo (E05 y E07), sin avanzarla por un sorteo que no ocurre y partiendo del puerto `Seed { next(): number }`, leído una vez por petición y reutilizado en los reintentos.
-- **E04-REQ-07 – Tabla de pilas:** La integración continua deberá crear con la migración `0008_item_stacks.sql` (número orientativo) la tabla `STRICT` `item_stacks` con `member_id`, `item_id`, `quantity` (`CHECK (quantity >= 0)`), `version` y clave primaria `(member_id, item_id)`.
+- **E04-REQ-07 – Tabla de pilas:** La integración continua deberá crear con la migración `0009_item_stacks.sql` la tabla `STRICT` `item_stacks` con `member_id`, `item_id`, `quantity` (`CHECK (quantity >= 0)`), `version` y clave primaria `(member_id, item_id)`.
 - **E04-REQ-08 – Un solo dueño de las pilas:** El módulo `items` deberá ser el único que escribe `item_stacks`, entregando con `grantStatements(memberId, itemId)` un aumento relativo de 1 en `quantity` y en `version`, sin tope de cantidad.
 - **E04-REQ-09 (OKR-2) – Objeto por el primer cuidado del día:** WHEN se acepta el primer `warm`, `feed`, `clean`, `play`, `sleep` o `heal` del dueño en el Día del Clan calculado con el `now` de la petición, el Sistema deberá conceder un Objeto de `careDay` con `grant_key` `care-day:{memberId}:{clanDay}` y motivo `care_day`, sin contar `wake`.
 - **E04-REQ-10 – Juguete por el primer juego del día:** WHEN se acepta el primer `play` del dueño en el Día del Clan, el Sistema deberá conceder un Objeto de `playDay` con `grant_key` `play-day:{memberId}:{clanDay}` y motivo `play_day`.
@@ -81,7 +96,7 @@ E04 mueve OKR-2 con la recompensa por volver cada día y prepara OKR-3: los Rega
 - **E04-REQ-18 – Mi Mochila:** WHEN un Miembro llama a `GET /api/items`, el Sistema deberá responder 200 `{ serverNow, items: [{ itemId, quantity }] }` solo con sus pilas de `quantity` mayor que 0, en el orden del contenido.
 - **E04-REQ-19 – Mochila con sesión:** IF `GET /api/items` llega sin sesión o con PIN temporal, THEN el Sistema deberá responder `unauthenticated` o `forbidden` respectivamente (INV-1).
 - **E04-REQ-20 – Solo por jugar:** El Sistema deberá conceder Objetos solo por las concesiones de juego, sin ninguna ruta, pantalla ni dato que les ponga precio, que permita a alguien (también al operador) crearlos, borrarlos o cambiar su cantidad ni que muestre la Mochila de otro Miembro (INV-3).
-- **E04-REQ-21 – Barra de pestañas:** La web deberá pintar en `shell.tsx` la `tab-bar` con las pestañas Casa y Mochila, en ese orden y con iconos de pestaña provisionales.
+- **E04-REQ-21 – Barra de pestañas:** La web deberá pintar en `shell.tsx` la `tab-bar` con las pestañas Casa y Mochila, en ese orden y con los iconos de pestaña de E03 (`TabIcon`).
 - **E04-REQ-22 – Rejilla de la Mochila:** WHEN se abre la Mochila con Objetos, la web deberá mostrar una rejilla con el icono 16×16 de cada Objeto a ×3, su nombre y su cantidad en Atkinson Hyperlegible negrita.
 - **E04-REQ-23 – Mochila vacía:** WHILE el Miembro no tiene ningún Objeto, la web deberá mostrar en la Mochila «¡Juega y gana cosas!» con el botón «Ir a Casa».
 - **E04-REQ-24 – Aviso de lo ganado:** WHEN una respuesta trae Objetos en `granted`, la web deberá mostrar un `toast` «¡Has ganado {Objeto con artículo}!» (el `nameWithArticle`; por ejemplo «¡Has ganado una pelota!») por cada uno, uno detrás de otro.
@@ -160,32 +175,32 @@ Sin ciclos. La 4.1 espera a la 2.4 de E02, que trae la evolución (uno de los di
 
 ### Historias de contrato
 
-- **4.1** fija `items-schema.ts`, `items.json`, `drops.json`, las firmas de `pick` y `nextSeed`, el puerto `Seed`, `contracts/src/items.ts` (lista y `grantedSchema`), la tabla `item_stacks`, `grantStatements` y la ruta `items.listMine`. La `pick` es una sola y genérica, compartida con E05: la crea quien se construya antes.
+- **4.1** fija `items-schema.ts`, `items.json`, `drops.json`, las firmas de `pick` y `nextSeed`, `contracts/src/items.ts` (lista y `grantedSchema`), la tabla `item_stacks`, `grantStatements` y la ruta `items.listMine`. La `pick` es una sola y genérica, compartida con E05: la crea quien se construya antes.
 - **4.2** fija `itemId` y `no_item` en `contracts/src/carogotchi.ts`, `ctx.item`, la guarda `itemQuantityAtLeast` y `spend`, que consume E06.
 
 ### Cómo trabajan las dos pistas
 
 Valen las reglas de «Cómo trabajan las dos pistas» de `epic-entrar-en-el-clan` (paso 0 de contratos, pista de tests, pista de implementación y cruces) y las de E02 para `packages/rules` y `packages/content`. Además:
 
-- El paso 0 de 4.1 añade la carpeta `items` a `apps/api/vitest.config.ts`, que las enumera una a una (4.2 la reutiliza), y ordena la limpieza de `e2e/support/database.ts`: borra `item_stacks` y las concesiones antes que los Miembros.
-- Las pruebas de navegador de E02 que esta épica rompe las adapta la pista de tests: la 4.1, la que comprueba que no hay barra de pestañas (ahora la hay con dos); la 4.2, las que pulsan Jugar, Comer o Curar cuando ya hay Objetos (ahora se abre la hoja).
+- El paso 0 de 4.1 añade la carpeta `items` a `apps/api/vitest.config.ts`, que las enumera una a una (4.2 la reutiliza), y añade `item_stacks` a las limpiezas de `apps/api/test/support/database.ts` y `e2e/support/database.ts`, que ya borran las concesiones antes que los Miembros. El puerto `Seed` y `Call.seed` ya existen (E02).
+- Las pruebas de navegador de E02 que esta épica rompe las adapta la pista de tests: la 4.1, la que dice que Casa no tiene barra de pestañas (`e2e/specs/adoption.spec.ts`): busca un `tablist` y la barra es un `<nav>`, así que seguiría pasando sin comprobar nada y hay que reescribirla; la 4.2, las que pulsan Jugar, Comer o Curar cuando ya hay Objetos (ahora se abre la hoja).
 - `e2e/specs/backpack.spec.ts` es de la pista de tests en las dos historias.
 
 ### Oleadas
 
 | Oleada | Historia | Tras | Riesgo |
 | --- | --- | --- | --- |
-| 1 | 4.1 Cada Miembro gana Objetos al cuidar y los guarda en su Mochila | 2.4 | Medio |
-| 2 | 4.2 Cada Miembro usa sus Objetos con sus Carogotchis | 4.1 | Medio |
+| 1 | 4.1 Cada Miembro gana Objetos al cuidar y los guarda en su Mochila | 2.4 | Alto |
+| 2 | 4.2 Cada Miembro usa sus Objetos con sus Carogotchis | 4.1 | Alto |
 
 ### Archivos y contratos por historia
 
 | Historia | Carpetas y archivos que crea (C) o amplía (A) | Contratos que crea | Contratos que consume |
 | --- | --- | --- | --- |
-| 4.1 | C: `packages/content/src/{items.json,drops.json,items-schema.ts}`, `packages/rules/src/pick.ts` (si E05 no la ha creado), `packages/rules/src/drops.ts`, `apps/api/src/features/items`, `packages/contracts/src/items.ts`, `apps/web/src/features/backpack`, `0008_item_stacks.sql`. A: `features/care`, `features/grants`, `features/activity`, `http` (rutas, `policy.ts` y `platform-ports.ts`), `apps/api/vitest.config.ts`, `shell.tsx`, `apps/web/src/features/home` (`toast`), `e2e/support/{database,labels}.ts` y la prueba de navegador de E02 sin barra de pestañas | `pick`, `nextSeed`, `Seed`, `grantedSchema`, lista de Mochila, `grantStatements`, `item.granted` | Rutas `care`, `hatch` y `evolve`, `grants`, recibos, `clanDay`, semilla de E02 |
+| 4.1 | C: `packages/content/src/{items.json,drops.json,items-schema.ts}`, `packages/rules/src/pick.ts` (si E05 no la ha creado), `packages/rules/src/drops.ts`, `apps/api/src/features/items`, `packages/contracts/src/items.ts`, `apps/web/src/features/backpack`, `apps/web/src/app/item-icon-maps.ts`, `0009_item_stacks.sql`. A: `features/care`, `features/grants`, `features/activity`, `http` (rutas y `policy.ts`), `apps/api/vitest.config.ts`, `shell.tsx`, `apps/web/src/features/home` (`toast`), `e2e/support/{database,labels}.ts` y la prueba de navegador de E02 sin barra de pestañas | `pick`, `nextSeed`, `grantedSchema`, lista de Mochila, `grantStatements`, `item.granted` | Rutas `care`, `hatch` y `evolve`, `grants`, recibos, `clanDay` y el puerto `Seed` de E02, `TabIcon` y la hoja de contacto de E03 |
 | 4.2 | A: `packages/rules/src/care.ts`, `packages/contracts/src/carogotchi.ts`, `features/items` (`spend`), `features/care`, `features/activity`, `store` y `platform/cloudflare` (guarda), `apps/web/src/features/{home,backpack}`, `e2e/support/labels.ts` y las pruebas de navegador de E02 que pulsan Jugar, Comer o Curar | `itemId`, `no_item`, `itemQuantityAtLeast`, `spend`, `item.used` | 4.1, `applyCare`, `availableActions`, `sheet` y `confirm-dialog` |
 
-Migración: `0008_item_stacks.sql`, en 4.1. El número es orientativo: una prueba existente (`apps/api/test/node/sql-and-migrations.test.ts`) exige numeración sin huecos, así que toma el siguiente número libre al fusionarse y quien fusiona segundo renumera (AD-19).
+Migración: `0009_item_stacks.sql`, en 4.1 (D-E04-11). Una prueba existente (`apps/api/test/node/sql-and-migrations.test.ts`) exige numeración sin huecos: si otra épica fusiona antes una `0009`, quien fusiona segundo renumera (AD-19).
 
 ### Dónde viven los tests de aceptación
 
@@ -198,7 +213,7 @@ Migración: `0008_item_stacks.sql`, en 4.1. El número es orientativo: una prueb
 
 | Historia | Solo una persona | Un agente construye y verifica en local |
 | --- | --- | --- |
-| 4.1 | Ninguno | Todo, con D1 local, `TestClock` y estados sembrados |
+| 4.1 | Aprobar en la hoja de contacto que los iconos de los Objetos son originales (D-E04-19) | Todo lo demás, con D1 local, `TestClock` y estados sembrados |
 | 4.2 | Probar en un móvil sobre `preview` que se gana, se usa y se ve el efecto | Todo lo demás |
 
 ### Qué puede ir en paralelo y dónde choca
@@ -206,13 +221,14 @@ Migración: `0008_item_stacks.sql`, en 4.1. El número es orientativo: una prueb
 - **Dentro de la épica:** nada en paralelo; la 4.2 va tras la 4.1.
 - **Con otras épicas:** E04 puede ir a la vez que E03 y E05. E06 necesita la 4.2.
 - **Archivos de choque:** `packages/contracts/src/carogotchi.ts` y el manejador de `carogotchi.care` (también los tocan E05 y E06), `packages/rules/src/care.ts` (`ctx`), `apps/web/src/features/home/` (teclas; E03 cambia la escena y E05 la tira), `apps/web/src/app/shell.tsx` (registro de pestañas), `apps/api/src/http/policy.ts`, la tabla de rutas, `e2e/support/labels.ts`, `e2e/support/database.ts` y `packages/rules/src/pick.ts` (compartida con E05).
-- **Migraciones:** `0008` es orientativo; la prueba de numeración sin huecos obliga a renumerar a quien fusiona segundo.
+- **Migraciones:** E04 usa la `0009`; la prueba de numeración sin huecos obliga a renumerar a quien fusiona segundo.
 
 ## Boundaries
 
 - Non-goal: Regalos, Ayuda y usar Objetos sobre un Carogotchi ajeno; owner: epic-visitar-y-ayudar.
 - Non-goal: rachas y Huevos como premio; owner: epic-coleccion-y-carodex.
-- Non-goal: iconos definitivos de las pestañas, sprites y animaciones; owner: epic-escena-pixel-art.
+- Non-goal: iconos de las pestañas, sprites y animaciones; owner: epic-escena-pixel-art. Los iconos de los Objetos sí son de esta épica.
+- Non-goal: el panel lateral de escritorio con la Mochila, aplazado (D-E04-20).
 - Non-goal: dinero, precios, tienda o intercambio; nunca (PRD).
 - Non-goal: minijuego para ganar Objetos.
 - Touch point: ruta `carogotchi.care`, `applyCare`, `grants`, recibos y armazón; owner: epic-cuidar-un-carogotchi.
@@ -247,6 +263,21 @@ Migración: `0008_item_stacks.sql`, en 4.1. El número es orientativo: una prueb
 - Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: R-E04-01, dinero (INV-3): no existe ninguna ruta, pantalla ni dato que conceda Objetos por otra vía que jugar y ningún Objeto tiene precio; se decide lo conservador: ni siquiera el operador puede conceder Objetos. No hay datos de menores nuevos ni nada irreversible.
 - Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-09, la disponibilidad de una acción no depende del Objeto, también `too_tired` (`energy − 720 > 1440`) con un juguete sin coste.
 - Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-10, sin retroactividad: no hay Objeto por hitos anteriores a E04 y el primer cuidado posterior al despliegue concede.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-11, migración: la migración es `0009_item_stacks.sql`, porque la `0008` ya la usa E02 (`0008_activity_carogotchi_type.sql`).
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-12, riesgo: las dos historias son de riesgo alto.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-13, entrega: las historias 4.1 y 4.2 van en una sola pull request, con un commit de historia cada una.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-14, mensajes en Casa: hay una sola cola: primero el resultado de la acción y después cada aviso de Objeto ganado, 3 s cada uno; un mensaje sin nada detrás se comporta como hasta ahora.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-15, «Atrás» en la Mochila: «Atrás» desde la Mochila vuelve a Casa.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-16, dónde se ve la barra: la barra de pestañas se ve en Casa (también con un Huevo o sin Carogotchi) y en la Mochila; no en Yo, la administración, la eclosión ni el crecimiento.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-17, barra fija: la barra está fija abajo, pero se desplaza con la página si la ventana mide menos de 480 px de alto.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-18, de quién es el punto de regalo: el punto se guarda por Miembro y se borra al cambiar de perfil.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-19, aprobación de los iconos: los iconos de los Objetos se añaden a la hoja de contacto (`pnpm art:sheet`) para aprobar su originalidad en la 4.1; se dibujan como arte en texto con la leyenda única.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-20, panel lateral de escritorio: el panel lateral de escritorio con la Mochila se aplaza.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-21, énfasis en «¿Usar …?»: que «Usar» sea el botón principal y «No» el secundario vale solo para ese diálogo, con una propiedad de `ConfirmDialog` (4.2).
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-22, pruebas de E02: las pruebas de API de E02 que comprueban la lista exacta de hechos tras un primer cuidado siguen valiendo, según la regla que fija `apps/api/test/CONTRACTS-4.1.md`.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-23, contenido en la web: la web lee nombres, artículos y efectos de los Objetos de `@caromagotchi/content`, con un módulo pequeño de Objetos; `GET /api/items` devuelve solo ids y cantidades.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-24, respuesta de nacer y crecer: `hatch` y `evolve` tienen su propio esquema de respuesta ampliado con `granted`; `adopt` y `rename` conservan `carogotchiResponseSchema`.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E04-25, iconos de pestaña: se usan los iconos definitivos de E03 (`tab-icon-maps.ts` y `TabIcon`).
 - Assumption: la pregunta al usar desde la Mochila toma el artículo definido de `nameWithArticle` («una» pasa a «la» y «un» a «el») seguido del nombre en minúscula, sin campo nuevo en el contenido.
 - Assumption: con dos Objetos a la vez, `granted` y los `toast` van en el orden `careDay` y después `playDay` (con los hitos y los huevos detrás).
 - Assumption: las filas «Comer» y «Curar abren la Mochila» de EXPERIENCE.md se amplían a Jugar y «Regalar» queda para E06.
