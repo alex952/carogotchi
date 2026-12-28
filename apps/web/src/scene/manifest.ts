@@ -172,6 +172,34 @@ export const manifest: Manifest = {
         silhouette: '/sprites/musguin-adult-silhouette.png?v=3457340e',
       },
     },
+    nubelo: {
+      egg: {
+        src: '/sprites/nubelo-egg.png?v=f1ad080e',
+        silhouette: '/sprites/nubelo-egg-silhouette.png?v=5e0645ad',
+      },
+      baby: {
+        src: '/sprites/nubelo-baby.png?v=7d5e7be7',
+        silhouette: '/sprites/nubelo-baby-silhouette.png?v=19132f66',
+      },
+      adult: {
+        src: '/sprites/nubelo-adult.png?v=18ae6f1e',
+        silhouette: '/sprites/nubelo-adult-silhouette.png?v=19ec8f87',
+      },
+    },
+    rocalin: {
+      egg: {
+        src: '/sprites/rocalin-egg.png?v=3ccb3e9e',
+        silhouette: '/sprites/rocalin-egg-silhouette.png?v=c18488c3',
+      },
+      baby: {
+        src: '/sprites/rocalin-baby.png?v=bbea9696',
+        silhouette: '/sprites/rocalin-baby-silhouette.png?v=69bb5c8a',
+      },
+      adult: {
+        src: '/sprites/rocalin-adult.png?v=87961898',
+        silhouette: '/sprites/rocalin-adult-silhouette.png?v=dbb8c6be',
+      },
+    },
   },
   nestSpecies: 'musguin',
   unknown: {
