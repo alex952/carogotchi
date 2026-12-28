@@ -6,7 +6,7 @@ import { manifest, type SceneName } from './manifest';
 import { eggText, NEST_TEXT, petText } from './pet-text';
 import { askForSheet, sheetOf } from './sheets';
 import { SheetLayer, Sprite } from './sprite';
-import { sceneOf } from './state';
+import { sceneOf, stateOf } from './state';
 import { type Played, stepsOf, usePlaying } from './use-playing';
 
 export interface PetSceneProps {
@@ -84,12 +84,13 @@ export function PetScene({ carogotchi, playing, still, onTouch, children }: PetS
       )}
     </span>
   );
-  const isWell = !!carogotchi && !carogotchi.egg && sceneOf(carogotchi).state === 'well';
+  const grown = !!carogotchi && !carogotchi.egg;
+  const isWell = grown && stateOf(carogotchi) === 'well';
   return (
     <div class={SKIES[look.scene]}>
       {children}
       <span class="pet-screen__ground" />
-      {onTouch && carogotchi && !carogotchi.egg ? (
+      {onTouch && grown ? (
         <button type="button" class="pet-scene" onClick={isWell && !playing ? onTouch : undefined}>
           {image}
         </button>
