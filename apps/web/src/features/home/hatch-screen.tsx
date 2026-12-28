@@ -3,12 +3,11 @@ import { validationFailedDetailsSchema } from '@caromagotchi/contracts/errors';
 import { useState } from 'preact/hooks';
 import { ApiError, isApiError } from '../../app/api-client';
 import { BackRow } from '../../app/button';
-import { asksLessMotion } from '../../app/less-motion';
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
-import { useFrames } from '../../app/use-frames';
 import { useHold } from '../../app/use-hold';
 import { PetScene } from '../../scene/pet-scene';
+import type { Played } from '../../scene/use-playing';
 import { hatch } from './home-api';
 import { type NameRefusal, PetNameForm } from './pet-name-form';
 
@@ -28,22 +27,6 @@ interface HatchScreenProps {
   readonly onClosed: (error: unknown) => void;
 }
 
-interface Frame {
-  readonly stage: 'egg' | 'baby';
-  readonly ms: number;
-}
-
-const MOTION: readonly Frame[] = [
-  { stage: 'egg', ms: 900 },
-  { stage: 'baby', ms: 300 },
-];
-
-/** With less motion the egg leaves sooner. */
-const STILL: readonly Frame[] = [
-  { stage: 'egg', ms: 300 },
-  { stage: 'baby', ms: 1000 },
-];
-
 const refusesName = (error: unknown): boolean =>
   error instanceof ApiError &&
   error.code === 'validation_failed' &&
@@ -61,14 +44,9 @@ export function HatchScreen({
   const action = useAction({ givesUp: true });
   const [refusal, setRefusal] = useState<NameRefusal>();
   /** The confirmed birth, while it is shown. */
-  const [born, setBorn] = useState<{
-    readonly answer: CarogotchiResponse;
-    readonly frames: readonly Frame[];
-  }>();
+  const [born, setBorn] = useState<{ readonly pet: CarogotchiView; readonly playing: Played }>();
   const busy = action.busy || !!born;
   useHold(busy, onHold);
-
-  const frame = useFrames(born?.frames, () => born && onHatched(born.answer));
 
   const submit = (name: string) => {
     // «Reintentar» runs the same closure, so it sends the same request.
@@ -79,7 +57,10 @@ export function HatchScreen({
         const answer = await hatch(egg.id, { commandId, name }, signal);
         if (signal.aborted) return;
         if (answer.carogotchi.ownerId !== egg.ownerId) return onSomebodyElse();
-        setBorn({ answer, frames: asksLessMotion() ? STILL : MOTION });
+        setBorn({
+          pet: answer.carogotchi,
+          playing: { action: 'hatch', onEnd: () => onHatched(answer) },
+        });
       } catch (error) {
         if (signal.aborted) return;
         if (isApiError(error, 'unauthenticated')) return onClosed(error);
@@ -94,7 +75,7 @@ export function HatchScreen({
 
   return (
     <Screen title="Ponle nombre" before={<BackRow disabled={busy} onClick={onBack} />}>
-      <PetScene still carogotchi={born && frame?.stage === 'baby' ? born.answer.carogotchi : egg} />
+      <PetScene still={!born} carogotchi={born?.pet ?? egg} playing={born?.playing} />
       <PetNameForm
         submitLabel="Listo"
         action={action}

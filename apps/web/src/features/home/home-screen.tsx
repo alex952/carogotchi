@@ -17,33 +17,32 @@ import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { useAction } from '../../app/use-action';
 import { useCover } from '../../app/use-cover';
-import { useExpiry } from '../../app/use-expiry';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
 import type { Playing } from '../../scene/look';
-import { PetScene, type PetSceneProps } from '../../scene/pet-scene';
+import { PetScene } from '../../scene/pet-scene';
 import { sceneOf } from '../../scene/state';
+import { type Played, stepsOf } from '../../scene/use-playing';
 import { LoadingScreen } from '../entry/loading-screen';
 import { changedText, HAS_CHANGED, refusalText } from './changed-text';
 import { EggBadge, WarmthIcon } from './egg-icons';
 import { type Known, keepNewest } from './freshness';
 import { adopt, evolve, listMyCarogotchis, refreshMyCarogotchis, takeCare } from './home-api';
-import { ACTION_ICONS, METERS, PetCare } from './pet-care';
+import { METERS, PetCare } from './pet-care';
 import { type RenameRefusal, RenameSheet } from './rename-sheet';
 
 const REFRESH_MS = 60_000;
-/** How long the sign of a confirmed care stays. */
-const CARE_MS = 2000;
 
 const BADGES = { sad: BADGE_SAD, sick: BADGE_SICK, sleep: BADGE_SLEEP };
 
-/** What is said of an accepted care when nothing moves. `warm` has its meter. */
+/** What is said of an accepted care when nothing moves. «Curar» always says its own. */
 const RESULTS: Partial<Record<CareAction, string>> = {
   feed: 'Ha comido',
   clean: 'Está limpio',
   play: 'Ha jugado',
   sleep: 'A dormir',
   wake: '¡Arriba!',
+  warm: 'Más calentito',
 };
 
 // Casa is the only one so far: the bar comes with the second.
@@ -105,11 +104,16 @@ export function HomeScreen({
   }>({ attempt: 0, failed: false });
   const [message, setMessage] = useState(arrival);
   const [pending, setPending] = useState<Command>();
-  /** The confirmed care whose icon is shown. */
-  const [cared, setCared] = useState<{ readonly action: CareAction }>();
   /** What the drawing is playing. A new object each time, so that it starts again. */
-  const [playing, setPlaying] = useState<PetSceneProps['playing']>();
-  const play = (action: Playing) => setPlaying({ action, onEnd: () => setPlaying(undefined) });
+  const [playing, setPlaying] = useState<Played>();
+  /** Takes the place of what is played, also when there is nothing to play. */
+  const play = (action: Playing) => {
+    const next: Played = {
+      action,
+      onEnd: () => setPlaying((now) => (now === next ? undefined : now)),
+    };
+    setPlaying(stepsOf(action).length ? next : undefined);
+  };
   /** One line for each meter that has just changed. */
   const [announced, setAnnounced] = useState<readonly string[]>([]);
   /** The one whose name is being changed, as it was when the sheet opened. */
@@ -181,8 +185,6 @@ export function HomeScreen({
     if (known) onKnown(known);
   }, [known, onKnown]);
 
-  useExpiry(cared, () => setCared(undefined), CARE_MS);
-
   const pet = known?.carogotchis[0];
   const egg = pet?.egg;
 
@@ -229,9 +231,9 @@ export function HomeScreen({
       }
       if (signal.aborted || !take(answer) || name === 'adopt') return;
       if (name === 'evolve') return onGrown(answer);
-      setCared({ action: name });
-      // «Dormir» ends asleep, which does not move, and «Arriba» has no animation (E03-REQ-44).
-      if (name !== 'sleep' && name !== 'wake') play(name);
+      // «Dormir» and «Arriba» only change the scene (E03-REQ-44).
+      if (name === 'sleep' || name === 'wake') setPlaying(undefined);
+      else play(name);
       const result = asksLessMotion() ? RESULTS[name] : undefined;
       const text = name === 'heal' ? '¡Ya está bien!' : result;
       if (text) setMessage({ text, done: true });
@@ -287,8 +289,7 @@ export function HomeScreen({
   /** Calls nobody, so a «Reintentar» on offer stays. */
   const touchDrawing = () => {
     setMessage(undefined);
-    // Until story 3.2 a touch plays as «Jugar» does, without its sign.
-    play('play');
+    play('touch');
   };
 
   if (!known) {
@@ -326,11 +327,6 @@ export function HomeScreen({
             {scene?.badge && (
               <span class={scene.badge === 'sick' ? 'badge badge-sick' : 'badge'}>
                 <PixelArt rows={BADGES[scene.badge]} scale={2} />
-              </span>
-            )}
-            {cared && (
-              <span class="care-mark">
-                <PixelArt rows={ACTION_ICONS[cared.action]} scale={2} />
               </span>
             )}
           </PetScene>

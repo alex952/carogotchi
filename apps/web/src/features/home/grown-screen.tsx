@@ -1,10 +1,9 @@
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import { useState } from 'preact/hooks';
 import { Button } from '../../app/button';
-import { asksLessMotion } from '../../app/less-motion';
 import { Screen } from '../../app/screen';
-import { useFrames } from '../../app/use-frames';
 import { PetScene } from '../../scene/pet-scene';
+import type { Played } from '../../scene/use-playing';
 
 interface GrownScreenProps {
   /** The adult that the server has confirmed. */
@@ -13,29 +12,16 @@ interface GrownScreenProps {
   readonly onClose: () => void;
 }
 
-interface Frame {
-  readonly stage: 'baby' | 'adult';
-  readonly ms: number;
-}
-
-/** The adult stays. */
-const MOTION: readonly Frame[] = [
-  { stage: 'baby', ms: 900 },
-  { stage: 'adult', ms: 300 },
-];
-
-const STILL: readonly Frame[] = [
-  { stage: 'baby', ms: 300 },
-  { stage: 'adult', ms: 300 },
-];
-
 /** «¡{nombre} ha crecido!» */
 export function GrownScreen({ pet, onClose }: GrownScreenProps) {
-  const [frames] = useState(() => (asksLessMotion() ? STILL : MOTION));
-  const { stage } = useFrames(frames) ?? { stage: 'adult' };
+  // Afterwards the adult stays, as it is.
+  const [playing, setPlaying] = useState<Played | undefined>(() => ({
+    action: 'evolve',
+    onEnd: () => setPlaying(undefined),
+  }));
   return (
     <Screen title={`¡${pet.name} ha crecido!`}>
-      <PetScene still carogotchi={{ ...pet, stage }} />
+      <PetScene carogotchi={pet} playing={playing} />
       <Button variant="primary" worksOffline onClick={onClose}>
         ¡Vale!
       </Button>

@@ -770,6 +770,28 @@ button.pet-scene {
   background: var(--forest);
 }
 
+/* The sky and the ground beside the background of the scene, and the shadow over it. */
+.pet-screen--rain {
+  background: var(--mist);
+}
+
+.pet-screen--night {
+  background: var(--night);
+}
+
+.pet-screen--night > .pet-screen__ground {
+  background: var(--forest);
+}
+
+.pet-screen--night .pet-image > .pet-shadow {
+  background: var(--ink);
+}
+
+/* `ink` is not seen well on the night. */
+.pet-screen--night > .pet-scene:focus-visible {
+  outline-color: var(--sun);
+}
+
 /* The still drawing of a list, with its name. */
 .pet-thumb {
   display: flex;
@@ -808,14 +830,6 @@ button.pet-scene {
 
 .badge-sick {
   background: var(--brick);
-}
-
-/* The icon of a confirmed care, beside the drawing. */
-.care-mark {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  z-index: 2;
 }
 
 /* `heat-meter`. */
@@ -1026,23 +1040,6 @@ button.pet-scene {
 .tab-bar > .button[aria-current="page"] {
   background: var(--sun);
   text-decoration: underline 4px;
-}
-
-/* A confirmed care or a touch: the drawing goes up and down twice. */
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.less-motion) .pet-hop {
-    animation: hop 0.6s steps(1) 2;
-  }
-}
-
-@keyframes hop {
-  0% {
-    transform: translateY(-2px);
-  }
-  50%,
-  100% {
-    transform: none;
-  }
 }
 
 /* «Menos movimiento» of «Yo» says the same as the setting of the system. */

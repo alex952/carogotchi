@@ -15,6 +15,7 @@ import { NameForm } from '../../app/name-form';
 import { Notice } from '../../app/notice';
 import { ProfileForm } from '../../app/profile-form';
 import { FOCUS_HOME } from '../../app/use-kept-focus';
+import { lookOf } from '../../scene/look';
 import { eggText, petText } from '../../scene/pet-text';
 import { Sprite } from '../../scene/sprite';
 import { sceneOf } from '../../scene/state';
@@ -286,7 +287,7 @@ function TheirPets({
                   <Sprite
                     species={pet.speciesId}
                     stage={pet.stage}
-                    animation={pet.egg ? 'wobble' : 'idle'}
+                    animation={lookOf(pet).animation}
                     scale={2}
                     still
                   />

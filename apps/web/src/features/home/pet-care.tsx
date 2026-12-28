@@ -20,7 +20,7 @@ import { isLow, RAISES } from '../../scene/state';
 /** How long a meter marks its key. */
 const MARK_MS = 2000;
 
-export const ACTION_ICONS: Record<CareAction, readonly string[]> = {
+const ACTION_ICONS: Record<CareAction, readonly string[]> = {
   warm: WARMTH,
   feed: ICON_FOOD,
   clean: ICON_HYGIENE,

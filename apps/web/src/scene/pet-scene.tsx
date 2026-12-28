@@ -1,77 +1,95 @@
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { lookOf, type Playing } from './look';
-import { manifest } from './manifest';
+import { type Look, lookOf } from './look';
+import { manifest, type SceneName } from './manifest';
 import { eggText, NEST_TEXT, petText } from './pet-text';
+import { askForSheet, sheetOf } from './sheets';
 import { SheetLayer, Sprite } from './sprite';
 import { sceneOf } from './state';
+import { type Played, stepsOf, usePlaying } from './use-playing';
 
 export interface PetSceneProps {
   /** Null is «Sin Carogotchi»: an egg in a nest. */
   readonly carogotchi: CarogotchiView | null;
-  /** What the server has just confirmed. A new object plays it from the start. */
-  readonly playing?: { readonly action: Playing; readonly onEnd: () => void };
+  /** What the server has just confirmed, or a touch. */
+  readonly playing?: Played;
   /** The first frame, without moving. */
   readonly still?: boolean;
-  /** Makes a baby or an adult a button. Called only when it is well. */
+  /** Makes a baby or an adult a button. Called only when it is well and nothing is played. */
   readonly onTouch?: () => void;
   /** What Casa puts over the scene, such as the badge. */
   readonly children?: ComponentChildren;
 }
 
-/** How long what is played lasts, until story 3.2 gives each action its animation. */
-const PLAY_MS = 2000;
+/** The sky beside the background. By day it is that of `pet-screen` itself. */
+const SKIES: Readonly<Record<SceneName, string>> = {
+  'sky-day': 'pet-screen',
+  'sky-rain': 'pet-screen pet-screen--rain',
+  'sky-night': 'pet-screen pet-screen--night',
+};
 
-const textOf = (pet: CarogotchiView | null): string => {
+/** The name follows the stage that is painted, which in a birth or a growth is not yet the new one. */
+const textOf = (pet: CarogotchiView | null, stage: Look['stage']): string => {
   if (!pet) return NEST_TEXT;
-  return pet.egg ? eggText(pet.egg) : petText(pet.name, pet.stage, sceneOf(pet).phrase);
+  return stage === 'egg' ? eggText(pet.egg) : petText(pet.name, stage, sceneOf(pet).phrase);
 };
 
 /** The square with the background, the shadow and the pet, from back to front (AD-54). */
 export function PetScene({ carogotchi, playing, still, onTouch, children }: PetSceneProps) {
+  const step = usePlaying(playing);
+
+  // So that the first action is not without its layer.
   useEffect(() => {
-    if (!playing) return;
-    const timer = setTimeout(playing.onEnd, PLAY_MS);
-    return () => clearTimeout(timer);
+    askForSheet(manifest.layers.src);
+  }, []);
+
+  // A birth and a growth paint more than one stage, and none should come late.
+  useEffect(() => {
+    if (!playing || !carogotchi) return;
+    const stages = stepsOf(playing.action).map(({ stage }) => stage ?? carogotchi.stage);
+    for (const stage of [...stages, carogotchi.stage]) {
+      const url = sheetOf(carogotchi.speciesId, stage);
+      if (url) askForSheet(url);
+    }
   }, [playing]);
 
-  // A new image for each thing played, so that the hop starts again. Only the image: the button
-  // around it keeps the focus.
+  // A new sprite and a new action layer for each thing played, so that both start again.
   const played = useRef({ last: playing, count: 0 });
   if (playing && playing !== played.current.last) {
     played.current = { last: playing, count: played.current.count + 1 };
   }
+  const { count } = played.current;
 
-  const look = lookOf(carogotchi);
+  const look = lookOf(carogotchi, step);
   const image = (
-    <span
-      key={played.current.count}
-      class={playing && !carogotchi?.asleep ? 'pet-image pet-hop' : 'pet-image'}
-      role="img"
-      aria-label={textOf(carogotchi)}
-    >
-      <span class={`scene scene-${look.scene}`} data-scene={look.scene} />
-      <span class="pet-shadow" />
+    <span class="pet-image" role="img" aria-label={textOf(carogotchi, look.stage)}>
+      <span class={`scene scene-${look.scene}`} data-scene={look.scene} aria-hidden="true" />
+      <span class="pet-shadow" aria-hidden="true" />
       <Sprite
+        key={`sprite-${count}`}
         species={carogotchi?.speciesId ?? manifest.nestSpecies}
         stage={look.stage}
         animation={look.animation}
         scale="home"
+        loop={!look.once}
         still={still || look.still}
       />
       {look.stateLayers.map((layer) => (
         <SheetLayer key={layer.name} name={layer.name} scale="home" still={layer.still} />
       ))}
+      {look.actionLayer && (
+        <SheetLayer key={`action-${count}`} name={look.actionLayer} scale="home" />
+      )}
     </span>
   );
   const isWell = !!carogotchi && !carogotchi.egg && sceneOf(carogotchi).state === 'well';
   return (
-    <div class="pet-screen">
+    <div class={SKIES[look.scene]}>
       {children}
       <span class="pet-screen__ground" />
       {onTouch && carogotchi && !carogotchi.egg ? (
-        <button type="button" class="pet-scene" onClick={isWell ? onTouch : undefined}>
+        <button type="button" class="pet-scene" onClick={isWell && !playing ? onTouch : undefined}>
           {image}
         </button>
       ) : (
