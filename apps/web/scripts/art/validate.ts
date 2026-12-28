@@ -1,4 +1,4 @@
-/** Rules 2 to 9 of the design. Rule 8 is still without logic: story 3.3 writes it. */
+/** Rules 2 to 9 of the design. */
 import { composeFrame, composeRows, type PetRow, RECIPES } from './compose.ts';
 import { isAtEdge, pixelAt } from './legend.ts';
 import { EYE_HOLE, MOUTH_HOLE, type ReadSources, STAGES } from './parse.ts';
@@ -27,6 +27,7 @@ const BOXES = {
 const GROWTH = 3;
 const STILL_ROWS: readonly PetRow[] = ['idle', 'sleep', 'sad', 'ill'];
 const MIN_DIFFERENCE = 12;
+const MIN_DISTINCTION = { baby: 16, adult: 30 } as const;
 
 /** What composing needs: the sheets of `unknown` play no part. */
 type FrameSources = Parameters<typeof composeRows>[0];
@@ -216,10 +217,27 @@ function checkStillStates(
  * between the adults. Each pair at fault is a problem of the later id. CONTRACTS-3.3.md.
  */
 function checkDistinct(
-  _species: ArtSources['species'],
-  _reportOf: (speciesId: string) => Report,
+  species: ArtSources['species'],
+  reportOf: (speciesId: string) => Report,
 ): void {
-  // Story 3.3 has yet to write it. It does not throw, because `judge` already calls it.
+  const byId = [...species].sort(([one], [other]) => (one < other ? -1 : 1));
+  byId.forEach(([laterId, later], index) => {
+    for (const [earlierId, earlier] of byId.slice(0, index)) {
+      for (const stage of ['baby', 'adult'] as const) {
+        const { body } = later[stage];
+        const different = pixelsOf(body).filter(
+          ({ pixel, row, column }) =>
+            (pixel === '.') !== (pixelAt(earlier[stage].body, row, column) === '.'),
+        ).length;
+        const minimum = MIN_DISTINCTION[stage];
+        if (different < minimum) {
+          const box = boxOf(body);
+          const message = `silhouette differs from ${earlierId} by ${different} px, minimum ${minimum}`;
+          reportOf(laterId)(stage, 8, box.row, box.column, message);
+        }
+      }
+    }
+  });
 }
 
 /** The rules of pixels of every generated frame; one that its base map breaks is not judged again. */
