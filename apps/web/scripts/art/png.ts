@@ -79,7 +79,13 @@ interface ReadPng {
   readonly pixels: Buffer;
 }
 
-/** Nothing if it is not a whole PNG. */
+/** Nothing if there are bytes after the lines, where no viewer would show them. */
+function inflateWhole(data: Buffer): Buffer | undefined {
+  const { buffer, engine } = inflateSync(data, { info: true });
+  return engine.bytesWritten === data.length ? buffer : undefined;
+}
+
+/** Nothing if it is not a whole PNG, or if it has bytes that no pixel needs. */
 export function readPng(bytes: Buffer): ReadPng | undefined {
   if (!bytes.subarray(0, SIGNATURE.length).equals(SIGNATURE)) return undefined;
   const chunks: { type: string; data: Buffer }[] = [];
@@ -93,11 +99,14 @@ export function readPng(bytes: Buffer): ReadPng | undefined {
     chunks.push({ type: body.toString('latin1', 0, 4), data: body.subarray(4) });
     at = end + 4;
   }
-  if (at !== bytes.length || chunks.at(-1)?.type !== 'IEND') return undefined;
+  const last = chunks.at(-1);
+  if (at !== bytes.length || last?.type !== 'IEND' || last.data.length) return undefined;
   const dataOf = (type: string) =>
     Buffer.concat(chunks.filter((one) => one.type === type).map((one) => one.data));
   try {
-    const parts = [dataOf('IHDR'), dataOf('PLTE'), dataOf('tRNS'), inflateSync(dataOf('IDAT'))];
+    const lines = inflateWhole(dataOf('IDAT'));
+    if (!lines) return undefined;
+    const parts = [dataOf('IHDR'), dataOf('PLTE'), dataOf('tRNS'), lines];
     return {
       extra: chunks.map(({ type }) => type).filter((type) => !ALLOWED.includes(type)),
       pixels: Buffer.concat(parts.flatMap((part) => [uint32(part.length), part])),
