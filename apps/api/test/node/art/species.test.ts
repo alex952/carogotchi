@@ -398,6 +398,12 @@ describe('what tells the baby and the adult', () => {
     },
   );
 
+  it('E03-REQ-65: the shell of the adult of Caracola has one turn more, which a line crosses twice', () => {
+    const { baby, adult } = art('caracola');
+
+    expect(shellLines(adult.body)).toBeGreaterThanOrEqual(shellLines(baby.body) + 2);
+  });
+
   it('E03-REQ-66: the baby of Lunilla has no spots', () => {
     expect(pixelsOf(art('lunilla').baby.body, 'Y')).toEqual([]);
   });
