@@ -7,6 +7,6 @@ export interface DropEntry {
 }
 
 /** A table of `drops.json` as `pick` takes it, in its order. */
-export function dropEntries(_table: readonly DropEntry[]): Weighted<string>[] {
-  throw new Error('not implemented');
+export function dropEntries(table: readonly DropEntry[]): Weighted<string>[] {
+  return table.map(({ itemId, weight }) => ({ value: itemId, weight }));
 }
