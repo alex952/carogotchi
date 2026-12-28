@@ -1,0 +1,31 @@
+/** `pnpm art:build`, `pnpm art:check` (`--check`) and `pnpm art:sheet` (`--sheet`). */
+import path from 'node:path';
+import { ArtSourceError, checkArt, problemLine, writeArt, writeContactSheet } from './art/index.ts';
+
+const WEB = path.resolve(import.meta.dirname, '..');
+
+const fail = (lines: readonly string[]) => {
+  for (const line of lines) console.error(line);
+  process.exitCode = 1;
+};
+
+/** Prints the files that it wrote, by their path from the root of the repository. */
+const write = (files: () => readonly string[]) => {
+  try {
+    for (const file of files()) console.log(file);
+  } catch (error) {
+    if (!(error instanceof ArtSourceError)) throw error;
+    fail(error.problems.map(problemLine));
+  }
+};
+
+const [mode] = process.argv.slice(2);
+if (mode === undefined) write(() => writeArt(WEB).map((file) => `apps/web/${file}`));
+else if (mode === '--check') {
+  const problems = checkArt(WEB);
+  if (problems.length) fail(problems);
+} else if (mode === '--sheet') {
+  // Loaded only here: the other two work without `src/app`.
+  const { TAB_ICONS } = await import('../src/app/tab-icon-maps.ts');
+  write(() => writeContactSheet(WEB, Object.values(TAB_ICONS)));
+} else fail([`Unknown option: ${mode}`]);

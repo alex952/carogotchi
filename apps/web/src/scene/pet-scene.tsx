@@ -1,0 +1,102 @@
+import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
+import { type Look, lookOf } from './look';
+import { manifest, type SceneName } from './manifest';
+import { eggText, NEST_TEXT, petText } from './pet-text';
+import { askForSheet, sheetOf } from './sheets';
+import { SheetLayer, Sprite } from './sprite';
+import { sceneOf, stateOf } from './state';
+import { type Played, stepsOf, usePlaying } from './use-playing';
+
+export interface PetSceneProps {
+  /** Null is «Sin Carogotchi»: an egg in a nest. */
+  readonly carogotchi: CarogotchiView | null;
+  /** What the server has just confirmed, or a touch. */
+  readonly playing?: Played;
+  /** The first frame, without moving. */
+  readonly still?: boolean;
+  /** Makes a baby or an adult a button. Called only when it is well and nothing is played. */
+  readonly onTouch?: () => void;
+  /** What Casa puts over the scene, such as the badge. */
+  readonly children?: ComponentChildren;
+}
+
+/** The sky beside the background. By day it is that of `pet-screen` itself. */
+const SKIES: Readonly<Record<SceneName, string>> = {
+  'sky-day': 'pet-screen',
+  'sky-rain': 'pet-screen pet-screen--rain',
+  'sky-night': 'pet-screen pet-screen--night',
+};
+
+/** The name follows the stage that is painted, which in a birth or a growth is not yet the new one. */
+const textOf = (pet: CarogotchiView | null, stage: Look['stage']): string => {
+  if (!pet) return NEST_TEXT;
+  return stage === 'egg' ? eggText(pet.egg) : petText(pet.name, stage, sceneOf(pet).phrase);
+};
+
+/** The square with the background, the shadow and the pet, from back to front (AD-54). */
+export function PetScene({ carogotchi, playing, still, onTouch, children }: PetSceneProps) {
+  const sheet = carogotchi ? sheetOf(carogotchi.speciesId, carogotchi.stage) : undefined;
+  const step = usePlaying(playing, sheet);
+
+  // So that the first action is not without its layer.
+  useEffect(() => {
+    askForSheet(manifest.layers.src);
+  }, []);
+
+  // A birth and a growth paint more than one stage, and none should come late.
+  useEffect(() => {
+    if (!playing || !carogotchi) return;
+    const stages = stepsOf(playing.action).map(({ stage }) => stage ?? carogotchi.stage);
+    for (const stage of [...stages, carogotchi.stage]) {
+      const url = sheetOf(carogotchi.speciesId, stage);
+      if (url) askForSheet(url);
+    }
+  }, [playing]);
+
+  // A new sprite and a new action layer for each thing played, so that both start again.
+  const played = useRef({ last: playing, count: 0 });
+  if (playing && playing !== played.current.last) {
+    played.current = { last: playing, count: played.current.count + 1 };
+  }
+  const { count } = played.current;
+
+  const look = lookOf(carogotchi, step);
+  const image = (
+    <span class="pet-image" role="img" aria-label={textOf(carogotchi, look.stage)}>
+      <span class={`scene scene-${look.scene}`} data-scene={look.scene} aria-hidden="true" />
+      <span class="pet-shadow" aria-hidden="true" />
+      <Sprite
+        key={`sprite-${count}`}
+        species={carogotchi?.speciesId ?? manifest.nestSpecies}
+        stage={look.stage}
+        animation={look.animation}
+        scale="home"
+        loop={!look.once}
+        still={still || look.still}
+      />
+      {look.stateLayers.map((layer) => (
+        <SheetLayer key={layer.name} name={layer.name} scale="home" still={layer.still} />
+      ))}
+      {look.actionLayer && (
+        <SheetLayer key={`action-${count}`} name={look.actionLayer} scale="home" />
+      )}
+    </span>
+  );
+  const grown = !!carogotchi && !carogotchi.egg;
+  const isWell = grown && stateOf(carogotchi) === 'well';
+  return (
+    <div class={SKIES[look.scene]}>
+      {children}
+      <span class="pet-screen__ground" />
+      {onTouch && grown ? (
+        <button type="button" class="pet-scene" onClick={isWell && !playing ? onTouch : undefined}>
+          {image}
+        </button>
+      ) : (
+        <div class="pet-scene">{image}</div>
+      )}
+    </div>
+  );
+}
