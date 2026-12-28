@@ -36,7 +36,6 @@ import {
   petName,
   post,
   readyButton,
-  rectsOf,
   retry,
   SARA,
   said,
@@ -57,6 +56,7 @@ import {
   localSql,
   reachDailyLimit,
   removeFamily,
+  SPECIES,
   takePetAway,
 } from '../support/database';
 import {
@@ -226,25 +226,21 @@ test.describe('Casa', () => {
     expect(key?.height).toBeGreaterThanOrEqual(64);
   });
 
-  test('the egg is plain cream with a band of moss, and the nest is under it', async ({ page }) => {
+  test('E03-REQ-28, E03-REQ-78: the egg is the sheet of its Species, and the nest has the layer `nest`', async ({
+    page,
+  }) => {
+    // The colours of the egg are checked in Node, on the sources: `apps/api/test/node/art/`.
     await enterAs(page, LEO);
-    const inNest = await rectsOf(nest(page));
-    expect(inNest.map(({ token }) => token)).toContain('tangerine');
+    await expect(nest(page)).toBeVisible();
+    const drawing = page.locator('.pet-screen').getByTestId('pet-sprite');
+    const layer = page.locator('.pet-screen [data-layer="nest"]');
+    await expect(drawing).toContainClass(`sheet-${SPECIES.id}-egg`);
+    await expect(layer).toBeVisible();
 
     await adoptButton(page).click();
     await expectEgg(page, 0);
-    const rects = await rectsOf(egg(page, 0));
-
-    expect(rects.length).toBeGreaterThan(0);
-    expect([...new Set(rects.map(({ token }) => token))].sort()).toEqual([
-      'cream',
-      'forest',
-      'ink',
-      'leaf',
-    ]);
-    // No spots: the moss is only the band at the base (rows 23 to 28 of 32).
-    const moss = rects.filter(({ token }) => token === 'leaf' || token === 'forest');
-    expect(Math.min(...moss.map(({ y }) => y))).toBeGreaterThanOrEqual(22);
+    await expect(drawing).toContainClass(`sheet-${SPECIES.id}-egg`);
+    await expect(layer).toHaveCount(0);
   });
 
   test('E02-REQ-55: «Atrás» and the browser leave the naming screen without doing anything', async ({
