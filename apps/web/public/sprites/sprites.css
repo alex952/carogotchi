@@ -9,6 +9,60 @@
 .stage-egg {
   background-size: 400% 200%;
 }
+.sheet-caracola-egg {
+  background-image: url("/sprites/caracola-egg.png?v=f2cee1bf");
+}
+.sheet-caracola-egg-silhouette {
+  background-image: url("/sprites/caracola-egg-silhouette.png?v=42fce6db");
+}
+.sheet-caracola-baby {
+  background-image: url("/sprites/caracola-baby.png?v=4b57d7f4");
+}
+.sheet-caracola-baby-silhouette {
+  background-image: url("/sprites/caracola-baby-silhouette.png?v=8faa0bc9");
+}
+.sheet-caracola-adult {
+  background-image: url("/sprites/caracola-adult.png?v=abea2f74");
+}
+.sheet-caracola-adult-silhouette {
+  background-image: url("/sprites/caracola-adult-silhouette.png?v=54340cdf");
+}
+.sheet-chispin-egg {
+  background-image: url("/sprites/chispin-egg.png?v=f29cebf6");
+}
+.sheet-chispin-egg-silhouette {
+  background-image: url("/sprites/chispin-egg-silhouette.png?v=260b3734");
+}
+.sheet-chispin-baby {
+  background-image: url("/sprites/chispin-baby.png?v=b35bb835");
+}
+.sheet-chispin-baby-silhouette {
+  background-image: url("/sprites/chispin-baby-silhouette.png?v=ca276a02");
+}
+.sheet-chispin-adult {
+  background-image: url("/sprites/chispin-adult.png?v=75702d40");
+}
+.sheet-chispin-adult-silhouette {
+  background-image: url("/sprites/chispin-adult-silhouette.png?v=77de273c");
+}
+.sheet-lunilla-egg {
+  background-image: url("/sprites/lunilla-egg.png?v=d8a333f5");
+}
+.sheet-lunilla-egg-silhouette {
+  background-image: url("/sprites/lunilla-egg-silhouette.png?v=e7c02d6c");
+}
+.sheet-lunilla-baby {
+  background-image: url("/sprites/lunilla-baby.png?v=69930549");
+}
+.sheet-lunilla-baby-silhouette {
+  background-image: url("/sprites/lunilla-baby-silhouette.png?v=2778a30d");
+}
+.sheet-lunilla-adult {
+  background-image: url("/sprites/lunilla-adult.png?v=74958fc6");
+}
+.sheet-lunilla-adult-silhouette {
+  background-image: url("/sprites/lunilla-adult-silhouette.png?v=23549422");
+}
 .sheet-musguin-egg {
   background-image: url("/sprites/musguin-egg.png?v=b6ad0b0b");
 }
