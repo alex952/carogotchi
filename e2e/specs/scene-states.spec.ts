@@ -1044,12 +1044,30 @@ test.describe('another device in the middle of what is played', () => {
 
 test.describe('a second action and touches during an action', () => {
   const ADDS = { feed: 'crumbs', clean: 'bubbles', heal: 'bandage' } as const;
+  /** The first answer from now on is that of the first command. */
+  const secondAnswer = (page: Page) => {
+    let answers = 0;
+    return page.waitForResponse(
+      (response) => new URL(response.url()).pathname.endsWith('/care') && ++answers === 2,
+    );
+  };
+  /** The page itself touches the second key, so that a slow test does not miss the first playing. */
   const twice = async (page: Page, first: keyof typeof ADDS, second: KeyName, total: number) => {
+    const held = await holdOne(page, CARE, { server: true });
     const seen = await watchScene(page);
     await careKey(page, first).click();
-    await expect(layer(page, ADDS[first])).toBeVisible();
-    const answered = answerOf(page, '/care');
-    await careKey(page, second).click();
+    await held.reached;
+    await careKey(page, second).evaluate((key: HTMLElement, name) => {
+      const observer = new MutationObserver(() => {
+        if (!document.querySelector(`.pet-screen [data-layer="${name}"]`)) return;
+        observer.disconnect();
+        // No key does anything until the first command is over, just after its layer appears.
+        setTimeout(() => key.click(), 100);
+      });
+      observer.observe(document.body, { subtree: true, childList: true });
+    }, ADDS[first]);
+    const answered = secondAnswer(page);
+    held.release();
     await answered;
     await page.waitForTimeout(total + 900);
     const segments = await seen();
@@ -1183,9 +1201,16 @@ test.describe('a second action and touches during an action', () => {
     await atHome(page);
     const seen = await watchScene(page);
 
-    await petButton(page, 'está bien').click();
-    await page.waitForTimeout(200);
-    await petButton(page, 'está bien').click();
+    // Both from the page: the second has to come before the 600 ms of the first are over.
+    const during = await petButton(page, 'está bien').evaluate(async (pet: HTMLElement) => {
+      pet.click();
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const sprite = pet.querySelector<HTMLElement>('[data-testid="pet-sprite"]');
+      const animation = sprite?.dataset.animation;
+      pet.click();
+      return animation;
+    });
+    expect(during, 'control: the second touch comes during the first').toBe('happy');
     await page.waitForTimeout(1500);
 
     const segments = await seen();
