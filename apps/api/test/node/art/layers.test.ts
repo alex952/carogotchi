@@ -335,7 +335,7 @@ describe('what is generated', () => {
 
     expect([sheet.width, sheet.height]).toEqual([128, 352]);
     expect([skies.width, skies.height]).toEqual([96, 32]);
-    expect(readdirSync(path.join(WEB, 'public/sprites'))).toHaveLength(12);
+    expect(readdirSync(path.join(WEB, 'public/sprites'))).toHaveLength(54);
     const rows = Array.from({ length: 11 }, (_, row) =>
       opaque(sheet.grid.slice(row * 32, row * 32 + 32)).length > 0 ? 'drawn' : 'empty',
     );

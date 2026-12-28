@@ -253,7 +253,8 @@ describe('rule 1: the grammar of every file', () => {
   it.each(['species/musguin.art.txt', 'faces.art.txt', 'layers/crack.art.txt', 'unknown.art.txt'])(
     'E03-REQ-14: with an error of rule 1 in %s, the other files are still judged',
     (name) => {
-      const bad = { ...MUSGUIN, baby: { body: paint(BABY_MAP, [23, 8, 'L']) } };
+      // Bodies of its own, as rule 8 asks, with one pixel of its outline not in `K`.
+      const bad = { ...boxes([16, 14]), baby: { body: paint(box(16, 14), [23, 8, 'L']) } };
       const files = artFiles({ musguin: MUSGUIN, nubelo: bad });
       files[name] = `${files[name]}[teen]\n`;
 

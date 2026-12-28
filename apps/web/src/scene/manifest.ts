@@ -158,6 +158,62 @@ export const manifest: Manifest = {
     },
   },
   species: {
+    caracola: {
+      egg: {
+        src: '/sprites/caracola-egg.png?v=f2cee1bf',
+        silhouette: '/sprites/caracola-egg-silhouette.png?v=42fce6db',
+      },
+      baby: {
+        src: '/sprites/caracola-baby.png?v=4b57d7f4',
+        silhouette: '/sprites/caracola-baby-silhouette.png?v=8faa0bc9',
+      },
+      adult: {
+        src: '/sprites/caracola-adult.png?v=abea2f74',
+        silhouette: '/sprites/caracola-adult-silhouette.png?v=54340cdf',
+      },
+    },
+    chispin: {
+      egg: {
+        src: '/sprites/chispin-egg.png?v=f29cebf6',
+        silhouette: '/sprites/chispin-egg-silhouette.png?v=260b3734',
+      },
+      baby: {
+        src: '/sprites/chispin-baby.png?v=b35bb835',
+        silhouette: '/sprites/chispin-baby-silhouette.png?v=ca276a02',
+      },
+      adult: {
+        src: '/sprites/chispin-adult.png?v=75702d40',
+        silhouette: '/sprites/chispin-adult-silhouette.png?v=77de273c',
+      },
+    },
+    farolete: {
+      egg: {
+        src: '/sprites/farolete-egg.png?v=6ef1ab32',
+        silhouette: '/sprites/farolete-egg-silhouette.png?v=05c7dd2c',
+      },
+      baby: {
+        src: '/sprites/farolete-baby.png?v=b737f543',
+        silhouette: '/sprites/farolete-baby-silhouette.png?v=c79b62b5',
+      },
+      adult: {
+        src: '/sprites/farolete-adult.png?v=cc771416',
+        silhouette: '/sprites/farolete-adult-silhouette.png?v=35d1d7c4',
+      },
+    },
+    lunilla: {
+      egg: {
+        src: '/sprites/lunilla-egg.png?v=d8a333f5',
+        silhouette: '/sprites/lunilla-egg-silhouette.png?v=e7c02d6c',
+      },
+      baby: {
+        src: '/sprites/lunilla-baby.png?v=69930549',
+        silhouette: '/sprites/lunilla-baby-silhouette.png?v=2778a30d',
+      },
+      adult: {
+        src: '/sprites/lunilla-adult.png?v=74958fc6',
+        silhouette: '/sprites/lunilla-adult-silhouette.png?v=23549422',
+      },
+    },
     musguin: {
       egg: {
         src: '/sprites/musguin-egg.png?v=b6ad0b0b',
@@ -170,6 +226,48 @@ export const manifest: Manifest = {
       adult: {
         src: '/sprites/musguin-adult.png?v=e58278d5',
         silhouette: '/sprites/musguin-adult-silhouette.png?v=3457340e',
+      },
+    },
+    nubelo: {
+      egg: {
+        src: '/sprites/nubelo-egg.png?v=f1ad080e',
+        silhouette: '/sprites/nubelo-egg-silhouette.png?v=5e0645ad',
+      },
+      baby: {
+        src: '/sprites/nubelo-baby.png?v=7d5e7be7',
+        silhouette: '/sprites/nubelo-baby-silhouette.png?v=19132f66',
+      },
+      adult: {
+        src: '/sprites/nubelo-adult.png?v=c0aafae9',
+        silhouette: '/sprites/nubelo-adult-silhouette.png?v=769bf461',
+      },
+    },
+    rocalin: {
+      egg: {
+        src: '/sprites/rocalin-egg.png?v=6f3337a1',
+        silhouette: '/sprites/rocalin-egg-silhouette.png?v=c18488c3',
+      },
+      baby: {
+        src: '/sprites/rocalin-baby.png?v=bbea9696',
+        silhouette: '/sprites/rocalin-baby-silhouette.png?v=69bb5c8a',
+      },
+      adult: {
+        src: '/sprites/rocalin-adult.png?v=87961898',
+        silhouette: '/sprites/rocalin-adult-silhouette.png?v=dbb8c6be',
+      },
+    },
+    trenzo: {
+      egg: {
+        src: '/sprites/trenzo-egg.png?v=5ce67979',
+        silhouette: '/sprites/trenzo-egg-silhouette.png?v=dd2662f4',
+      },
+      baby: {
+        src: '/sprites/trenzo-baby.png?v=a61e1935',
+        silhouette: '/sprites/trenzo-baby-silhouette.png?v=f83da49c',
+      },
+      adult: {
+        src: '/sprites/trenzo-adult.png?v=592bb027',
+        silhouette: '/sprites/trenzo-adult-silhouette.png?v=473cfdbe',
       },
     },
   },

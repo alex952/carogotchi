@@ -57,7 +57,7 @@ const SHELL = { first: 19, last: 28 } as const;
 const HATCH_LIFT = 6;
 
 /** Draws what is opaque in `over` on top of `under`, from `at`. */
-const overlay = (under: Grid, over: Grid, at: Anchor = { x: 0, y: 0 }): Grid =>
+export const overlay = (under: Grid, over: Grid, at: Anchor = { x: 0, y: 0 }): Grid =>
   mapGrid(under, (pixel, row, column) => {
     const top = pixelAt(over, row - at.y, column - at.x);
     return top === '.' ? pixel : top;

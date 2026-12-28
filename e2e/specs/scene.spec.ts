@@ -768,8 +768,8 @@ test.describe('served files', () => {
   }) => {
     const sheets = await sheetsOf(page);
 
-    // Three of Musguín, their three silhouettes, three of `unknown`, the layers and the skies.
-    expect(sheets).toHaveLength(11);
+    // Three of each of the eight Species, their silhouettes, three of `unknown`, the layers and the skies.
+    expect(sheets).toHaveLength(53);
     for (const address of sheets) {
       const response = await page.request.get(address);
       // A PNG that does not exist is answered with the page: the status says nothing.
