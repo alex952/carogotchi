@@ -1,10 +1,12 @@
-import type { ComponentChildren, TargetedSubmitEvent } from 'preact';
+import type { ComponentChildren, RefObject, TargetedSubmitEvent } from 'preact';
 import { useId, useRef, useState } from 'preact/hooks';
 import type { ZodType } from 'zod';
 import { Button } from './button';
 import { ErrorCard, Notice } from './notice';
 
 interface NameFormProps {
+  /** Where the name is written, for whoever gives it the focus. */
+  readonly field?: RefObject<HTMLInputElement | null>;
   readonly label: string;
   /** The rule of the name. What it returns is what the server stores. */
   readonly schema: ZodType<string>;
@@ -24,6 +26,7 @@ interface NameFormProps {
 }
 
 export function NameForm({
+  field: given,
   label,
   schema,
   initial = '',
@@ -39,7 +42,8 @@ export function NameForm({
   /** Names refused here, one after another: each one brings its message into view. */
   const [refusals, setRefusals] = useState(0);
   const [invalid, setInvalid] = useState(false);
-  const field = useRef<HTMLInputElement>(null);
+  const own = useRef<HTMLInputElement>(null);
+  const field = given ?? own;
   const id = useId();
 
   /** What comes after waiting is another message, which may take more room. */
