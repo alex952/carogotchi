@@ -42,6 +42,9 @@ export function NameForm({
   const field = useRef<HTMLInputElement>(null);
   const id = useId();
 
+  /** What comes after waiting is another message, which may take more room. */
+  const said = notice && (disabled ? 'waiting' : 'answered');
+
   const edit = () => {
     setInvalid(false);
     onEdit();
@@ -63,34 +66,36 @@ export function NameForm({
 
   return (
     <form class="stack" onSubmit={submit}>
-      <label class="title" for={`${id}-name`}>
-        {label}
-      </label>
-      <input
-        ref={field}
-        id={`${id}-name`}
-        class="field field-name"
-        type="text"
-        // A longer one is told that it is not valid, instead of being cut.
-        maxLength={64}
-        dir="auto"
-        autocomplete="off"
-        autocapitalize="words"
-        spellcheck={false}
-        aria-invalid={invalid || nameRefused}
-        aria-describedby={`${id}-notice`}
-        value={name}
-        onInput={(event) => {
-          setName(event.currentTarget.value);
-          edit();
-        }}
-      />
-      <div id={`${id}-notice`}>
-        <Notice reveal={invalid ? `invalid ${refusals}` : !!notice && 'notice'}>
-          {invalid ? <ErrorCard>Ese nombre no vale</ErrorCard> : notice}
-        </Notice>
+      <div class="stack name-form-body">
+        <label class="title" for={`${id}-name`}>
+          {label}
+        </label>
+        <input
+          ref={field}
+          id={`${id}-name`}
+          class="field field-name"
+          type="text"
+          // A longer one is told that it is not valid, instead of being cut.
+          maxLength={64}
+          dir="auto"
+          autocomplete="off"
+          autocapitalize="words"
+          spellcheck={false}
+          aria-invalid={invalid || nameRefused}
+          aria-describedby={`${id}-notice`}
+          value={name}
+          onInput={(event) => {
+            setName(event.currentTarget.value);
+            edit();
+          }}
+        />
+        <div id={`${id}-notice`}>
+          <Notice reveal={invalid ? `invalid ${refusals}` : said || false}>
+            {invalid ? <ErrorCard>Ese nombre no vale</ErrorCard> : notice}
+          </Notice>
+        </div>
+        {children}
       </div>
-      {children}
       <Button type="submit" variant="primary" disabled={disabled}>
         {submitLabel}
       </Button>

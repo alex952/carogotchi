@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import { constancyFigures, familyFigures, isActiveAt, sicknessFigures } from './figures';
+import {
+  CARE,
+  type Deed,
+  FELL_SICK,
+  type HealthChange,
+  type MemberInWeek,
+  RECOVERED,
+} from './queries';
+import { weekOf } from './weeks';
+
+const MINUTE = 60_000;
+const LIMIT = 4320 * MINUTE;
+const week = weekOf(2, '2027-01-04');
+const { start, end } = week;
+
+const member = (
+  id: string,
+  familyId = 'family',
+  retirements: MemberInWeek['retirements'] = [],
+): MemberInWeek => ({ id, familyId, retirements });
+
+const deed = (memberId: string, familyId = 'family', day = 0, type = CARE): Deed => ({
+  memberId,
+  familyId,
+  type,
+  day: week.days[day] as string,
+});
+
+describe('an active Member', () => {
+  it.each([
+    ['never retired', [], true],
+    ['retired at the last instant', [{ retiredAt: end - 1, reactivatedAt: null }], false],
+    ['retired when it ends', [{ retiredAt: end, reactivatedAt: null }], true],
+    ['back at the last instant', [{ retiredAt: start, reactivatedAt: end - 1 }], true],
+    ['back when it ends', [{ retiredAt: start, reactivatedAt: end }], false],
+  ])('E02-REQ-125: %s', (_name, retirements, expected) => {
+    expect(isActiveAt(member('a', 'family', retirements), end)).toBe(expected);
+  });
+});
+
+describe('the figures of the Families', () => {
+  const families = (...ids: string[]) => ids.map((id) => member(`of ${id}`, id));
+
+  it('E02-REQ-126: counts the active ones of those with an active Member', () => {
+    const deeds = [deed('of a', 'a'), deed('of b', 'b', 1, 'interaction.gift'), deed('x', 'gone')];
+
+    expect(familyFigures(families('a', 'b', 'c'), deeds).okr1).toEqual({
+      activeFamilies: 2,
+      families: 3,
+    });
+  });
+
+  it('E02-REQ-128: half of them moved by one Member is no alarm, and one more is', () => {
+    const active = families('a', 'b', 'c');
+    const half = [deed('1', 'a'), deed('1', 'a', 1), deed('2', 'b'), deed('3', 'b')];
+
+    expect(familyFigures(active, half).okr1SingleMemberFamilies).toEqual({
+      count: 1,
+      activeFamilies: 2,
+      alarm: false,
+    });
+    expect(familyFigures(active, [...half, deed('4', 'c')]).okr1SingleMemberFamilies).toEqual({
+      count: 2,
+      activeFamilies: 3,
+      alarm: true,
+    });
+    expect(familyFigures(active, []).okr1SingleMemberFamilies).toEqual({
+      count: 0,
+      activeFamilies: 0,
+      alarm: false,
+    });
+  });
+});
+
+it('E02-REQ-127: constancy is care on 3 different days, by an active Member', () => {
+  const on = (id: string, days: number[], type?: string) =>
+    days.map((day) => deed(id, 'family', day, type));
+  const deeds = [
+    ...on('three', [0, 3, 6]),
+    ...on('two', [0, 0, 1]),
+    ...on('two', [2], 'interaction.help'),
+    ...on('retired', [0, 1, 2]),
+  ];
+
+  expect(constancyFigures([member('three'), member('two'), member('none')], deeds)).toEqual({
+    constantMembers: 1,
+    members: 3,
+  });
+});
+
+describe('a long sickness', () => {
+  const change = (type: string, occurredAt: number, carogotchiId = 'pet'): HealthChange => ({
+    id: `${type}:${carogotchiId}:${occurredAt}`,
+    carogotchiId,
+    type,
+    occurredAt,
+  });
+  const sick = (from: number, to?: number) => [
+    change(FELL_SICK, from),
+    ...(to === undefined ? [] : [change(RECOVERED, to)]),
+  ];
+  const countOf = (changes: HealthChange[], retirements: MemberInWeek['retirements'] = []) =>
+    sicknessFigures(
+      [member('owner', 'family', retirements)],
+      [{ id: 'pet', ownerId: 'owner' }],
+      changes,
+      week,
+    ).count;
+
+  it.each([
+    ['exactly 4320 minutes', sick(start, start + LIMIT), 0],
+    ['1 ms more', sick(start, start + LIMIT + 1), 1],
+    ['exactly 4320 minutes at the end of the week', sick(end - LIMIT), 0],
+    ['1 ms more at the end of the week', sick(end - LIMIT - 1), 1],
+    ['healed after the week, when it was not long yet', sick(end - LIMIT, end + LIMIT), 0],
+    ['since long before', sick(start - 9 * LIMIT, start + 1), 1],
+    ['healed when the week starts', sick(start - 9 * LIMIT, start), 0],
+    ['since the end of the week', sick(end), 0],
+    ['two short ones', [...sick(start, start + LIMIT), ...sick(end - LIMIT)], 0],
+    ['told twice', [...sick(start), ...sick(start)], 1],
+    ['a recovery without a sickness', [change(RECOVERED, end - 1)], 0],
+  ])('E02-REQ-129: %s', (_name, changes, expected) => {
+    expect(countOf(changes)).toBe(expected);
+  });
+
+  it('E02-REQ-129: does not count what its owner was retired in it, and is not split by it', () => {
+    const away = { retiredAt: start + LIMIT / 2, reactivatedAt: start + LIMIT };
+
+    expect(countOf(sick(start, start + 1.5 * LIMIT), [away])).toBe(0);
+    expect(countOf(sick(start, start + 1.5 * LIMIT + 1), [away])).toBe(1);
+  });
+
+  it('E02-REQ-129: only the part of a retirement that is in the sickness is taken off', () => {
+    const before = { retiredAt: start - LIMIT, reactivatedAt: start + MINUTE };
+    const later = { retiredAt: end, reactivatedAt: null };
+
+    expect(countOf(sick(start, start + LIMIT + MINUTE), [before, later])).toBe(0);
+    expect(countOf(sick(start, start + LIMIT + MINUTE + 1), [before, later])).toBe(1);
+  });
+
+  it('E02-REQ-129: 20 % of the Carogotchis is no alarm, and more is', () => {
+    const pets = (total: number) =>
+      Array.from({ length: total }, (_, index) => ({ id: `${index}`, ownerId: 'owner' }));
+    const figures = (total: number) =>
+      sicknessFigures([member('owner')], pets(total), [change(FELL_SICK, start, '0')], week);
+
+    expect(figures(5)).toEqual({ count: 1, carogotchis: 5, alarm: false });
+    expect(figures(4)).toEqual({ count: 1, carogotchis: 4, alarm: true });
+    expect(figures(0)).toEqual({ count: 0, carogotchis: 0, alarm: false });
+  });
+});

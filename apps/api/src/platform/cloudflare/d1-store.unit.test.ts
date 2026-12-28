@@ -1,8 +1,12 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DAILY_MAX, facts, seedCarogotchi, seedUsage } from '../../../test/support/carogotchis';
+import { TEST_NOW } from '../../../test/support/clock';
 import { resetDatabase } from '../../../test/support/database';
 import { fillFamily, MAX_ACTIVE_MEMBERS, seedClanWith } from '../../../test/support/families';
 import { seedClan, seedFamily, seedFamilyCode, seedMember } from '../../../test/support/seed';
+import { clanDay } from '../../features/activity/clan-day';
+import { newFact } from '../../features/activity/facts';
 import { type Guard, RetryableStoreError } from '../../store/store';
 import { createD1Store } from './d1-store';
 
@@ -29,7 +33,7 @@ describe('domain guards', () => {
     const { id } = await seedFamilyCode(family.id, '7K3MQ9XW2T');
     const guard = { name: 'statusIs', table: 'family_codes', id, status: 'active' } as const;
 
-    await expect(commit(guard)).resolves.toBeUndefined();
+    await expect(commit(guard)).resolves.toEqual({ facts: [] });
     for (const stale of [{ status: 'annulled' }, { id: 'nobody' }]) {
       await expect(commit({ ...guard, ...stale })).rejects.toBeInstanceOf(RetryableStoreError);
     }
@@ -40,7 +44,7 @@ describe('domain guards', () => {
     const { id: memberId, pin_hmac } = await seedMember(family.id);
     const guard = { name: 'credentialIs', memberId, pinHmac: String(pin_hmac) } as const;
 
-    await expect(commit(guard)).resolves.toBeUndefined();
+    await expect(commit(guard)).resolves.toEqual({ facts: [] });
     await expect(commit({ ...guard, pinHmac: 'ff' })).rejects.toBeInstanceOf(RetryableStoreError);
 
     await env.DB.prepare(
@@ -55,7 +59,7 @@ describe('domain guards', () => {
     const { id, version } = await seedFamily((await seedClan()).id);
     const guard = { name: 'versionIs', table: 'families', id, version } as const;
 
-    await expect(commit(guard)).resolves.toBeUndefined();
+    await expect(commit(guard)).resolves.toEqual({ facts: [] });
     await expect(commit({ ...guard, version: 9 })).rejects.toBeInstanceOf(RetryableStoreError);
   });
 
@@ -65,8 +69,8 @@ describe('domain guards', () => {
     const { id: retired } = await seedMember(family.id, { name: 'Retirada', retired: true });
     const guard = { name: 'memberActive', memberId } as const;
 
-    await expect(commit(guard)).resolves.toBeUndefined();
-    await expect(commit({ ...guard, role: 'family_admin' })).resolves.toBeUndefined();
+    await expect(commit(guard)).resolves.toEqual({ facts: [] });
+    await expect(commit({ ...guard, role: 'family_admin' })).resolves.toEqual({ facts: [] });
     for (const stale of [
       { role: 'member' as const },
       { memberId: 'nobody' },
@@ -86,9 +90,118 @@ describe('domain guards', () => {
     const guard = { name: 'activeMembersBelow', familyId, max: MAX_ACTIVE_MEMBERS } as const;
 
     await fillFamily(familyId, MAX_ACTIVE_MEMBERS - 1);
-    await expect(commit(guard)).resolves.toBeUndefined();
+    await expect(commit(guard)).resolves.toEqual({ facts: [] });
 
     await fillFamily(familyId);
     await expect(commit(guard)).rejects.toBeInstanceOf(RetryableStoreError);
+  });
+});
+
+describe('the guards of the game', () => {
+  const commit = (guard: Guard) =>
+    createD1Store(env.DB).commitBatch({ guards: [guard], statements: [] });
+  const newMember = async () => seedMember((await seedFamily((await seedClan()).id)).id);
+
+  beforeEach(resetDatabase);
+
+  it('versionIs reaches a Carogotchi', async () => {
+    const { id, version } = await seedCarogotchi((await newMember()).id);
+    const guard = { name: 'versionIs', table: 'carogotchis', id, version } as const;
+
+    await expect(commit(guard)).resolves.toEqual({ facts: [] });
+    await expect(commit({ ...guard, version: 9 })).rejects.toBeInstanceOf(RetryableStoreError);
+  });
+
+  it('usageBelow counts the uses of that Member on that day, and none without a row', async () => {
+    const { id: memberId } = await newMember();
+    const guard = {
+      name: 'usageBelow',
+      memberId,
+      usageType: 'command',
+      clanDay: clanDay(TEST_NOW),
+      max: DAILY_MAX,
+    } as const;
+    await expect(commit(guard)).resolves.toEqual({ facts: [] });
+
+    await seedUsage(memberId, DAILY_MAX - 1);
+    await expect(commit(guard)).resolves.toEqual({ facts: [] });
+
+    await env.DB.prepare('UPDATE daily_usage SET count = count + 1').run();
+    await expect(commit(guard)).rejects.toBeInstanceOf(RetryableStoreError);
+    await expect(commit({ ...guard, clanDay: '2026-01-16' })).resolves.toEqual({ facts: [] });
+  });
+});
+
+describe('the facts of a batch', () => {
+  beforeEach(resetDatabase);
+
+  async function egg() {
+    const member = await seedMember((await seedFamily((await seedClan()).id)).id);
+    const { id: carogotchiId } = await seedCarogotchi(member.id);
+    const person = { memberId: member.id, familyId: member.family_id };
+    const common = { carogotchiId, owner: person, occurredAt: TEST_NOW, recordedAt: TEST_NOW };
+    const warmed = () =>
+      newFact({ ...common, type: 'care.performed', actor: person, payload: { action: 'warm' } });
+    return { common, person, warmed };
+  }
+
+  it('come back with a seq that grows, and are stored with ids and their Clan day', async () => {
+    const { common, person, warmed } = await egg();
+    const store = createD1Store(env.DB);
+    const [one, two, three] = [warmed(), warmed(), warmed()];
+
+    const first = await store.commitBatch({ guards: [], statements: [], facts: [one, two] });
+    const second = await store.commitBatch({ guards: [], statements: [], facts: [three] });
+
+    expect(first).toEqual({
+      facts: [
+        { ...one, seq: 1 },
+        { ...two, seq: 2 },
+      ],
+    });
+    expect(second).toEqual({ facts: [{ ...three, seq: 3 }] });
+    expect((await facts())[0]).toEqual({
+      seq: 1,
+      id: one.id,
+      type: 'care.performed',
+      actor_member_id: person.memberId,
+      actor_family_id: person.familyId,
+      carogotchi_id: common.carogotchiId,
+      other_carogotchi_id: null,
+      owner_member_id: person.memberId,
+      owner_family_id: person.familyId,
+      origin: null,
+      clan_day: clanDay(TEST_NOW),
+      occurred_at: TEST_NOW,
+      recorded_at: TEST_NOW,
+      payload: { action: 'warm' },
+    });
+  });
+
+  it('are saved with everything else or not at all', async () => {
+    const { warmed } = await egg();
+    const store = createD1Store(env.DB);
+    const fact = warmed();
+    await store.commitBatch({ guards: [], statements: [], facts: [fact] });
+
+    const repeated = store.commitBatch({
+      guards: [],
+      statements: [{ sql: 'UPDATE carogotchis SET warmth = warmth + 1', params: [] }],
+      facts: [warmed(), fact],
+    });
+
+    await expect(repeated).rejects.toBeInstanceOf(RetryableStoreError);
+    expect(await facts()).toHaveLength(1);
+    expect(await env.DB.prepare('SELECT warmth FROM carogotchis').first('warmth')).toBe(0);
+  });
+
+  it('cannot be changed or deleted, also after the tests empty the tables', async () => {
+    const { warmed } = await egg();
+    await createD1Store(env.DB).commitBatch({ guards: [], statements: [], facts: [warmed()] });
+
+    for (const sql of ["UPDATE activity SET type = 'other'", 'DELETE FROM activity']) {
+      await expect(env.DB.prepare(sql).run()).rejects.toThrow('activity is append only');
+    }
+    expect(await facts()).toHaveLength(1);
   });
 });

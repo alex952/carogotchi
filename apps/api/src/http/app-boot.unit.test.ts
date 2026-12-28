@@ -23,6 +23,7 @@ it('refuses to boot with a route from outside the route table', () => {
     config: { publicOrigin: 'http://localhost', authPepper: '' },
     store,
     clock: { now: () => 0 },
+    seed: { next: () => 0 },
     limiter: { limit: async () => ({ success: true }) },
     clientKey: () => 'client',
   };

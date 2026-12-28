@@ -1,7 +1,8 @@
 import type { RateLimitedDetails, UnauthenticatedDetails } from '@caromagotchi/contracts/auth';
-import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
+import { commandIdSchema } from '@caromagotchi/contracts/carogotchi';
+import type { ErrorCode, ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import type { Context } from 'hono';
-import type { ZodError, ZodType } from 'zod';
+import { type ZodError, type ZodType, z } from 'zod';
 import {
   type Access,
   type AccessTokens,
@@ -10,11 +11,12 @@ import {
 } from '../features/clan/access';
 import type { PepperedCrypto } from '../features/clan/crypto';
 import { runWithRetry } from '../store/commit-batch';
+import { hashRequest, type ReceiptKey, readReceipt } from '../store/receipts';
 import type { Store } from '../store/store';
 import type { HttpEnv } from './context';
 import { type CookieChanges, readTokens, writeCookies } from './cookies';
 import { ApiError } from './errors';
-import type { AppConfig, ClientKey, Clock, RateLimiter } from './platform-ports';
+import type { AppConfig, ClientKey, Clock, RateLimiter, Seed } from './platform-ports';
 import {
   type Action,
   type Actor,
@@ -28,6 +30,7 @@ export interface PipelinePorts {
   readonly config: AppConfig;
   readonly store: Store;
   readonly clock: Clock;
+  readonly seed: Seed;
   readonly limiter: RateLimiter;
   readonly clientKey: ClientKey;
   readonly peppered: PepperedCrypto;
@@ -42,8 +45,19 @@ export interface Call<Input> {
   /** The cookies as they came, for the commands that close what they point to. */
   readonly tokens: AccessTokens;
   readonly now: number;
+  /** For what the rules draw. The same in every attempt. */
+  readonly seed: number;
   readonly store: Store;
   readonly peppered: PepperedCrypto;
+  /**
+   * If this one collides, the answer is `conflict`. Only for a command that nobody may stop by
+   * changing something else meanwhile, such as retiring a Member.
+   */
+  readonly lastAttempt: boolean;
+  /** Puts in the log of the request what went wrong in a command that goes on without it. */
+  readonly logFailure: (code: ErrorCode) => void;
+  /** Only in an `idempotent` route: what `receiptStatement` needs. */
+  readonly receipt?: ReceiptKey;
 }
 
 /** A handler describes its response. Cookies are written only once the command has committed. */
@@ -57,10 +71,18 @@ export interface Route<Input = unknown, Reserved = unknown> {
   readonly method: 'GET' | 'POST';
   readonly path: `/api/${string}`;
   readonly action: Action;
-  /** Shape of the JSON body. Without it the handler receives no input. */
+  /**
+   * Shape of the JSON body or, in a `GET`, of the query, whose values arrive as text. Without it the
+   * handler receives no input.
+   */
   readonly schema?: ZodType<Input>;
   /** Counts against the limit per IP address. */
   readonly rateLimited?: boolean;
+  /**
+   * The schema asks for a `commandId`, and the handler puts its `receiptStatement` in its batch. The
+   * same request then gets the same answer without running again (AD-41).
+   */
+  readonly idempotent?: boolean;
   /** Reads what `{id}` points to, on every attempt and before `authorise`. */
   loadResource?(store: Store, id: string): Promise<Resource>;
   /**
@@ -86,16 +108,24 @@ export async function runRoute(
   if (isOperatorRoute) await requireOperator(request, ports);
   if (method === 'POST') requireOwnOrigin(request, ports);
   if (route.rateLimited) await requireQuota(request, ports);
-  const input = schema && (await readInput(request, schema));
+  const input =
+    schema && validInput(method === 'GET' ? readQuery(request) : await readJson(request), schema);
   // The caller decides how long the body takes, so a clock read before it would be theirs to delay.
   const now = ports.clock.now();
+  const seed = ports.seed.next();
+
+  const requestHash = route.idempotent
+    ? await hashRequest(action, context.req.param('id') ?? '', input)
+    : '';
 
   const tokens = readTokens(context);
   const renewOnce = once((access: Access) => renewAccess(store, access, now));
   const reserveOnce = once(async (call: Call<unknown>) => route.reserve?.(call));
 
+  const logFailure = (code: ErrorCode) => context.set('errorCode', code);
+
   /** Resolves, authorises and runs as one unit, so no attempt commits on a stale permission. */
-  const attempt = async () => {
+  const attempt = async (lastAttempt: boolean) => {
     // An operator is only an operator: the cookies of that browser do not count.
     const access = isOperatorRoute ? {} : await resolveAccess(store, tokens, now);
     const actor: Actor = isOperatorRoute ? { kind: 'operator' } : toActor(access, now);
@@ -106,17 +136,62 @@ export async function runRoute(
     }
     // Only what a person does keeps a session alive (AD-14).
     if (request.headers.get('X-Refresh') !== 'auto') await renewOnce(access);
-    const call = { input, actor, resource, tokens, now, store, peppered };
-    return route.handler({ ...call, reserved: await reserveOnce(call) });
+    const call = {
+      input,
+      actor,
+      resource,
+      tokens,
+      now,
+      seed,
+      store,
+      peppered,
+      lastAttempt,
+      logFailure,
+    };
+    if (!route.idempotent) return route.handler({ ...call, reserved: await reserveOnce(call) });
+
+    const receipt = receiptOf(actor, input, requestHash);
+    const answered = await replay(store, receipt);
+    if (answered) return answered;
+    try {
+      return await route.handler({ ...call, receipt, reserved: await reserveOnce(call) });
+    } catch (error) {
+      // The same request, delivered twice, may have been saved since the receipt was looked for. The
+      // refusal is then about what this very command did.
+      const saved = error instanceof ApiError && (await replay(store, receipt));
+      if (saved) return saved;
+      throw error;
+    }
   };
 
   const {
     status = 200,
     body,
     cookies = {},
-  } = await (method === 'GET' ? attempt() : runWithRetry(attempt));
+  } = await (method === 'GET' ? attempt(true) : runWithRetry(attempt));
   writeCookies(context, cookies);
   return context.json(body, status);
+}
+
+const commandSchema = z.object({ commandId: commandIdSchema });
+
+function receiptOf(actor: Actor, input: unknown, requestHash: string): ReceiptKey {
+  // The policy has already refused whoever has no session; the check gives the compiler its proof.
+  if (actor.kind !== 'member') throw new ApiError('unauthenticated');
+  const { commandId } = commandSchema.parse(input);
+  return { memberId: actor.memberId, commandId, requestHash };
+}
+
+/** What the command answered the first time, if there was one. */
+async function replay(store: Store, key: ReceiptKey): Promise<RouteResult | undefined> {
+  const found = await readReceipt(store, key);
+  if (!found) return;
+  if (found.requestHash !== key.requestHash) {
+    throw new ApiError('validation_failed', {
+      fields: ['commandId'],
+    } satisfies ValidationFailedDetails);
+  }
+  return { status: found.status, body: found.body };
 }
 
 /** A missing configuration, a missing secret and a wrong one look like a route that is not there. */
@@ -150,12 +225,23 @@ const MAX_BODY_BYTES = 4096;
 /** More than any request of the contract has. The rest are unknown keys that the caller made up. */
 const MAX_INVALID_FIELDS = 10;
 
-async function readInput(request: Request, schema: ZodType): Promise<unknown> {
-  const parsed = schema.safeParse(await readJson(request));
+function validInput(received: unknown, schema: ZodType): unknown {
+  const parsed = schema.safeParse(received);
   if (parsed.success) return parsed.data;
   throw new ApiError('validation_failed', {
     fields: invalidFields(parsed.error),
   } satisfies ValidationFailedDetails);
+}
+
+/** A parameter that is repeated arrives as a list, so that a schema of one value refuses it. */
+function readQuery(request: Request): Record<string, string | string[]> {
+  const query = new Map<string, string | string[]>();
+  for (const [name, value] of new URL(request.url).searchParams) {
+    const before = query.get(name);
+    if (Array.isArray(before)) before.push(value);
+    else query.set(name, before === undefined ? value : [before, value]);
+  }
+  return Object.fromEntries(query);
 }
 
 /** `undefined`, which no schema accepts, when the body is too long or is not JSON. */

@@ -38,12 +38,22 @@ const retired = (familyId: string, role: Role): Resource => ({
   status: 'retired',
 });
 
+/** It has the Family of its owner: being of the same one gives no right to it. */
+const carogotchiOf = (memberId: string, familyId = 'own'): Resource => ({
+  carogotchiId: 'pet',
+  memberId,
+  familyId,
+  version: 1,
+});
+
 type Answer = Denial | 'yes';
 /** The columns of the permission matrix: member, family admin and clan admin. */
 type Row = readonly [Answer, Answer, Answer];
 
 const FORBIDDEN: Row = ['forbidden', 'forbidden', 'forbidden'];
 const ONLY_CLAN_ADMIN: Row = ['forbidden', 'forbidden', 'yes'];
+const ANY_ROLE: Row = ['yes', 'yes', 'yes'];
+const NOBODY_FINDS: Row = ['not_found', 'not_found', 'not_found'];
 const MISSING: Row = ['forbidden', 'forbidden', 'not_found'];
 const ADMINS: Row = ['forbidden', 'yes', 'yes'];
 const MISSING_FOR_ADMINS: Row = ['forbidden', 'not_found', 'not_found'];
@@ -58,13 +68,17 @@ const managing = (action: Action): readonly (readonly [Action, string, Resource,
   [action, 'nobody', NOTHING, MISSING_FOR_ADMINS],
 ];
 
-/** «Matriz de permisos» of the E01 design, row by row. Every session has a recent PIN here. */
+/**
+ * «Matriz de permisos» of the E01 design and then of the E02 one, row by row. Every session has a
+ * recent PIN here.
+ */
 const MATRIX: readonly (readonly [Action, string, Resource, Row])[] = [
   ['me.updateProfile', 'oneself', NOTHING, ['yes', 'yes', 'yes']],
   ['me.verifyPin', 'oneself', NOTHING, ['yes', 'yes', 'yes']],
   ['me.changePin', 'oneself', NOTHING, ['yes', 'yes', 'yes']],
   ['clan.rename', 'the Clan', NOTHING, ONLY_CLAN_ADMIN],
   ['families.listForAdmin', 'the Clan', NOTHING, ONLY_CLAN_ADMIN],
+  ['metrics.read', 'the Clan', NOTHING, ONLY_CLAN_ADMIN],
   ['families.create', 'the Clan', NOTHING, ONLY_CLAN_ADMIN],
   ['familyCode.issue', 'their Family', OWN_FAMILY, ONLY_CLAN_ADMIN],
   ['familyCode.issue', 'another Family', OTHER_FAMILY, ONLY_CLAN_ADMIN],
@@ -114,6 +128,30 @@ const MATRIX: readonly (readonly [Action, string, Resource, Row])[] = [
   // `state_changed` is the answer of the command.
   ['member.reactivate', 'an active member', member('own', 'member'), ONLY_CLAN_ADMIN],
   ['member.reactivate', 'nobody', NOTHING, MISSING],
+  // E02.
+  ['carogotchis.listMine', 'their own', NOTHING, ANY_ROLE],
+  ['carogotchi.adopt', 'oneself', NOTHING, ANY_ROLE],
+  ['carogotchi.care', 'their own', carogotchiOf('me'), ANY_ROLE],
+  ['carogotchi.care', 'that of another', carogotchiOf('somebody'), FORBIDDEN],
+  ['carogotchi.care', 'nothing', NOTHING, NOBODY_FINDS],
+  ['carogotchi.hatch', 'their own', carogotchiOf('me'), ANY_ROLE],
+  ['carogotchi.hatch', 'that of another', carogotchiOf('somebody'), FORBIDDEN],
+  ['carogotchi.hatch', 'nothing', NOTHING, NOBODY_FINDS],
+  ['carogotchi.evolve', 'their own', carogotchiOf('me'), ANY_ROLE],
+  ['carogotchi.evolve', 'that of another', carogotchiOf('somebody'), FORBIDDEN],
+  ['carogotchi.evolve', 'nothing', NOTHING, NOBODY_FINDS],
+  ['carogotchi.rename', 'their own', carogotchiOf('me'), ANY_ROLE],
+  ['carogotchi.rename', 'that of another of their Family', carogotchiOf('somebody'), ADMINS],
+  [
+    'carogotchi.rename',
+    'that of another Family',
+    carogotchiOf('somebody', 'other'),
+    ONLY_CLAN_ADMIN,
+  ],
+  ['carogotchi.rename', 'nothing', NOTHING, NOBODY_FINDS],
+  ['memberCarogotchis.list', 'oneself', ONESELF, ANY_ROLE],
+  ['memberCarogotchis.list', 'a member of another Family', member('other', 'member'), ANY_ROLE],
+  ['memberCarogotchis.list', 'nobody', NOTHING, NOBODY_FINDS],
 ];
 
 const ROLES: readonly Role[] = ['member', 'family_admin', 'clan_admin'];
@@ -136,6 +174,7 @@ const NEEDS_RECENT_PIN: readonly Action[] = [
   'member.retire',
   'retiredMembers.list',
   'member.reactivate',
+  'carogotchi.rename',
 ];
 
 function expectAnswer(actor: Actor, action: Action, resource: Resource, answer: Answer) {
@@ -150,8 +189,9 @@ describe('an action that needs a session', () => {
 
   it.each(CELLS)('$action on $scope by a $role with an old PIN', (cell) => {
     const { action, resource, role, answer } = cell;
-    // The PIN is asked for only when everything else allows the action.
-    const asked = answer === 'yes' && NEEDS_RECENT_PIN.includes(action);
+    // The PIN is asked for only when everything else allows the action, and never for what is theirs.
+    const isOwn = resource.memberId === 'me';
+    const asked = answer === 'yes' && !isOwn && NEEDS_RECENT_PIN.includes(action);
     const actor = session(role, { pinFresh: false });
     expectAnswer(actor, action, resource, asked ? 'pin_required' : answer);
   });

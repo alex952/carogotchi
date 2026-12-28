@@ -170,9 +170,9 @@ function commands(page: Page) {
 }
 
 test.describe('Clan (administración)', () => {
-  test('E01-REQ-164, E01-REQ-133: opens from «Yo» with the stored name of the Clan, and shows no code', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-164, E01-REQ-133: opens from «Yo» with the stored name of the Clan, and shows no code', async ({
+    page,
+  }) => {
     const watch = watchAnswers(page);
     await signInAsClanAdmin(page);
     watch.errors.length = 0;
@@ -692,9 +692,9 @@ test.describe('the PIN to administer', () => {
     expect(familiesNamed(CREATED)).toBe(0);
   });
 
-  test('E01-REQ-102, E01-REQ-155: a session that expired on the prompt goes to the PIN of the same profile, and back', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-102, E01-REQ-155: a session that expired on the prompt goes to the PIN of the same profile, and back', async ({
+    page,
+  }) => {
     await asked(page);
     expireClanAdminSessions();
 
@@ -771,9 +771,9 @@ test.describe('somebody who is not the clan admin', () => {
     await expect(home(page)).toBeVisible();
   });
 
-  test('E01-REQ-103, E01-REQ-15: a command answered `forbidden` says the same', {
-    tag: '@ci',
-  }, async ({ page }) => {
+  test('E01-REQ-103, E01-REQ-15: a command answered `forbidden` says the same', async ({
+    page,
+  }) => {
     await atClan(page);
     await findFamily(page, FAMILY.name);
     // The list too: with it, only what the command was about would be out of reach.

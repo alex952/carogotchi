@@ -2,7 +2,7 @@
 
 Cola única de los pasos que solo puede hacer una persona, según la sección «Pasos humanos» de `docs/process/epic-loop.md`.
 
-**Historias `built` sin verificar en un móvil real: 4 (la 1.7, la 1.8, la 1.2 y la 1.3). El tope es 2.** La 1.7 pasó el 2026-12-27 una comprobación automática en `preview` y la 1.8 una comprobación por la API. El product owner autorizó al loop a seguir por encima del tope mientras está ausente; las comprobaciones en móvil quedan en esta lista. Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo.
+**Historias `built` sin verificar en un móvil real: 9 (la 1.7, la 1.8, la 1.2, la 1.3, la 2.2, la 2.3, la 2.4, la 2.5 y la 2.6). El tope es 2.** La 1.7 pasó el 2026-12-27 una comprobación automática en `preview` y la 1.8 una comprobación por la API. El product owner autorizó al loop a seguir por encima del tope mientras está ausente; las comprobaciones en móvil quedan en esta lista. Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo.
 
 **Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6).
 
@@ -173,5 +173,72 @@ La historia no añade pantallas ni rutas, así que no tiene paso en un móvil. E
 
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
-| 1. Revisar las decisiones D-E02-17 a D-E02-26 y los puntos abiertos de la historia. D-E02-21 (`evolve` con cualquier bienestar) se revisa antes de la historia 2.4 | `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/epic-cuidar-un-carogotchi.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |
+| 1. Revisar las decisiones D-E02-17 a D-E02-26 y los puntos abiertos de la historia. El orquestador confirmó D-E02-21 (`evolve` con cualquier bienestar) antes de la historia 2.4; falta la revisión del product owner | `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/epic-cuidar-un-carogotchi.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |
 | 2. Con la rama en GitHub, romper una prueba de `packages/rules` en la pull request y confirmar que `preview` no se despliega. Después deshacer el cambio | La pull request y GitHub Actions | E02-REQ-27 en real | pendiente |
+
+## Épica E02 – Antes de aprobar el bloque de las historias 2.2 a 2.6
+
+Vale para las cinco historias. Los pasos de cada una están en sus secciones, debajo.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Revisión de seguridad. Confirmar que se acepta: (a) el suceso `carogotchi_renamed` anota el dueño y el pase del dispositivo, pero no quién actuó ni qué Carogotchi; (b) el dueño puede deshacer al momento el cambio de nombre de un administrador; (c) un Administrador de Familia puede renombrar el Carogotchi de otro administrador de su Familia, el Administrador del Clan incluido | `apps/api/test/CONTRACTS-2.4.md` | Cerrar la revisión de seguridad | pendiente |
+| 2. Antes de que la usen familias reales: la limpieza de los recibos (historia 1.6) y las escrituras acotadas al renovar la sesión (historia 1.9) | Las dos historias | Condición de salida a uso real | pendiente |
+| 3. Decidir dos dudas de QA: si la sesión caduca al poner o cambiar un nombre, lo escrito se pierde; sin conexión, «Yo» está desactivado y no se llega a «Salir» ni a «Menos movimiento» | `EXPERIENCE.md` | El siguiente lote de producto y UX | pendiente |
+| 4. Defecto abierto: el aviso de nombre no válido de «Cambiar nombre» pinta «✕» y `DESIGN.md` pide «!». Decidir cuál se corrige | `apps/web/src/app/notice.tsx` y `DESIGN.md`, `sheet` | Cerrar el defecto | pendiente |
+| 5. En un móvil real: el teclado en pantalla sobre la hoja «Cambiar nombre», una ventana muy baja con el texto al 200 %, Safari y un lector de pantalla | La URL de `preview` | La verificación real de las pantallas | pendiente |
+| 6. Revisar D-E02-21 y D-E02-27 a D-E02-33 | `epic-cuidar-un-carogotchi.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |
+
+Además, antes de abrir: fijar `openingDay` (paso 1 de la historia 2.6) y medir la CPU de las métricas (paso 3 de la historia 2.6).
+
+## Historia 2.2 – Cada Miembro adopta su primer Huevo y lo ve nacer
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/tickets/story-cada-miembro-adopta-su-primer-huevo-y-lo-ve-nacer-result.md`.
+
+El push vacía la D1 de `preview`: antes de probar, arrancar de nuevo el Clan (pasos 1 a 3 de la historia 1.5) y borrar después el secreto de operador. En el móvil, solo datos inventados.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Hacer el push y comprobar en el job `preview` que se aplican las migraciones `0005` a `0008`, disparadores incluidos | GitHub Actions | E02-REQ-28 y 29 en real | pendiente |
+| 2. En un móvil, con Safari y con Chrome: «Adoptar mi huevo», «Calor» 5 veces, «¡Va a nacer!», poner nombre y «Listo» | La URL de `preview` | UJ-1 en real (E02-REQ-57 a 60) | pendiente |
+
+## Historia 2.3 – El Carogotchi se cuida, enferma y se recupera
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/tickets/story-el-carogotchi-se-cuida-enferma-y-se-recupera-result.md`.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Cuidar a una cría con las teclas en un móvil, y ver si un niño distingue dormido, malito, triste y bien | La URL de `preview` | E02-REQ-82 a 89 en real | pendiente |
+| 2. Dejar una cría despierta 24 horas sin abrir el juego ni hacer push, y comparar las bajadas con el ejemplo A: 4320, 2880, 4320 y 2880 | La URL de `preview` | E02-REQ-79 en real | pendiente |
+
+## Historia 2.4 – El Carogotchi crece y lleva su nombre
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/tickets/story-el-carogotchi-crece-y-lleva-su-nombre-result.md`.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. En un móvil: cambiar el nombre desde Casa y, como Administrador de Familia, desde «Sus Carogotchis» | La URL de `preview` | E02-REQ-107 y 108 en real | pendiente |
+| 2. Cuando una cría lleve 72 horas estando bien, tocar «¡Está creciendo!» y juzgar el dibujo del adulto | La URL de `preview`, sin push en esos días | E02-REQ-106 en real | pendiente |
+
+## Historia 2.5 – Retirar y reactivar congela y restaura a los Carogotchis
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/tickets/story-retirar-y-reactivar-congela-y-restaura-a-los-carogotchis.md`.
+
+La historia no añade pantallas, textos ni migraciones.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Revisar las decisiones D-E02-27 (nadie evita su retirada cuidando), D-E02-28 (el tiempo se ajusta al reactivar) y D-E02-29 (los diálogos no mencionan a los Carogotchis). Decidido por el orquestador; pendiente de revisión del responsable de producto | `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/epic-cuidar-un-carogotchi.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |
+
+## Historia 2.6 – El Administrador del Clan lee cómo va el clan
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/tickets/story-el-administrador-del-clan-lee-como-va-el-clan.md`.
+
+La historia no añade migraciones. Ninguna semana cierra hasta el lunes siguiente a la semana de `openingDay`, así que las pruebas de navegador ven las semanas cerradas con respuestas inventadas; el cálculo se prueba entero en la API con un reloj de prueba.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Fijar la fecha de apertura antes de abrir el juego: cambiar `openingDay` (hoy `2027-01-04`, provisional), pasar las pruebas y confirmar el cambio con un commit. La semana 1 empieza el lunes de la semana de esa fecha. No cambiarla con el juego abierto: renumera todas las semanas | `packages/content/src/clan.json` y `pnpm test` | E02-REQ-134 y las semanas 5 a 8 de los OKR | pendiente |
+| 2. Tras cerrar la primera semana, abrir «Cómo va el clan» en un móvil y comprobar que las dos cifras son creíbles | Yo → «Administrar el clan» → «Cómo va el clan» | E02-REQ-132 en real | pendiente |
+| 3. Leer la CPU de `GET /api/admin/metrics` con una semana cerrada: 10 ms como máximo. Si no cabe, la contramétrica de enfermedad pasa a otra ruta | Panel de Cloudflare, métricas del Worker | E02-REQ-131 en real | pendiente |
+| 4. Revisar las decisiones D-E02-30 (Familias de un solo Miembro), D-E02-31 (quién cuenta), D-E02-32 (qué es mucho tiempo enfermo) y D-E02-33 (qué no enseña la pantalla). Decidido por el orquestador; pendiente de revisión del responsable de producto | `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/epic-cuidar-un-carogotchi.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |

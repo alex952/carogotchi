@@ -1,0 +1,102 @@
+/** What the figures are worked out from: one query with a name per measure (AD-8). */
+
+import { marksFor, readWhole, readWholeByIds } from '../../store/read-whole';
+import type { Store } from '../../store/store';
+import type { Week } from './weeks';
+
+export interface Retirement {
+  readonly retiredAt: number;
+  /** Null while it lasts. */
+  readonly reactivatedAt: number | null;
+}
+
+export interface MemberInWeek {
+  readonly id: string;
+  readonly familyId: string;
+  /** Only those that started before the end of the week. */
+  readonly retirements: readonly Retirement[];
+}
+
+/** Those created before `end`, whatever their status is now. */
+export async function listMembersUntil(store: Store, end: number): Promise<MemberInWeek[]> {
+  const rows = await readWhole<{
+    id: string;
+    family_id: string;
+    retired_at: number | null;
+    reactivated_at: number | null;
+  }>(
+    store,
+    `SELECT members.id, members.family_id, periods.retired_at, periods.reactivated_at
+     FROM members
+     LEFT JOIN member_retirements AS periods
+       ON periods.member_id = members.id AND periods.retired_at < ?
+     WHERE members.created_at < ?`,
+    [end, end],
+  );
+  const members = new Map<string, MemberInWeek & { retirements: Retirement[] }>();
+  for (const { id, family_id, retired_at, reactivated_at } of rows) {
+    const member = members.get(id) ?? { id, familyId: family_id, retirements: [] };
+    members.set(id, member);
+    if (retired_at === null) continue;
+    member.retirements.push({ retiredAt: retired_at, reactivatedAt: reactivated_at });
+  }
+  return [...members.values()];
+}
+
+export const CARE = 'care.performed';
+
+/** What makes a Family active. */
+const ACTIVE_TYPES = [
+  CARE,
+  'interaction.help',
+  'interaction.gift',
+  'interaction.emote',
+  'interaction.date',
+];
+
+/** That somebody did something of a type on a day, however many times. */
+export interface Deed {
+  readonly memberId: string;
+  readonly familyId: string;
+  readonly type: string;
+  readonly day: string;
+}
+
+export const listDeeds = (store: Store, { days }: Week): Promise<Deed[]> =>
+  readWhole<Deed>(
+    store,
+    `SELECT DISTINCT actor_member_id AS "memberId", actor_family_id AS "familyId", type,
+       clan_day AS "day"
+     FROM activity
+     WHERE clan_day IN (${marksFor(days)}) AND type IN (${marksFor(ACTIVE_TYPES)})
+       AND actor_member_id IS NOT NULL AND actor_family_id IS NOT NULL`,
+    [...days, ...ACTIVE_TYPES],
+  );
+
+export const FELL_SICK = 'carogotchi.became_sick';
+export const RECOVERED = 'carogotchi.recovered';
+
+/** A sickness starts or ends. */
+export interface HealthChange {
+  /** That of the fact, which is the `transitionId` of the change. */
+  readonly id: string;
+  readonly carogotchiId: string;
+  readonly type: string;
+  readonly occurredAt: number;
+}
+
+/** Those saved before `end`, since each Carogotchi hatched: a sickness may be long. */
+export const listHealthChanges = (
+  store: Store,
+  carogotchiIds: readonly string[],
+  end: number,
+): Promise<HealthChange[]> =>
+  readWholeByIds<HealthChange>(
+    store,
+    carogotchiIds,
+    (marks) =>
+      `SELECT id, carogotchi_id AS "carogotchiId", type, occurred_at AS "occurredAt"
+       FROM activity
+       WHERE carogotchi_id IN (${marks}) AND occurred_at < ? AND type IN (?, ?)`,
+    [end, FELL_SICK, RECOVERED],
+  );

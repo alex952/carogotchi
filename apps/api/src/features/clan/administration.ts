@@ -21,6 +21,7 @@ import type {
   TemporaryPinResponse,
 } from '@caromagotchi/contracts/clan';
 import {
+  type Batch,
   type Guard,
   RetryableStoreError,
   type Statement,
@@ -28,7 +29,8 @@ import {
   type VersionedTable,
 } from '../../store/store';
 import { ApiError } from '../api-error';
-import { drawTemporaryPin, hashToken, newFamilyCode } from './crypto';
+import { reactivationStatements, retirementStatements } from '../care/retirement';
+import { drawTemporaryPin, newFamilyCode } from './crypto';
 import { annulFamilyPasses } from './device-pass';
 import type { Services } from './entry';
 import { formatFamilyCode, insertFamilyCode, replaceFamilyCode, touchFamily } from './family-code';
@@ -42,7 +44,12 @@ import {
 } from './members';
 import { nameKey } from './names';
 import type { MemberStatus } from './resources';
-import { recordSecurityEvent, type SecurityEvent, type SecurityEventType } from './security-log';
+import {
+  passOfSession,
+  recordSecurityEvent,
+  type SecurityEvent,
+  type SecurityEventType,
+} from './security-log';
 
 /** A row as `authorise` judged it: the command changes that version or none. */
 export interface Judged {
@@ -316,24 +323,47 @@ export async function resetMemberPin(
   return { temporaryPin: pin };
 }
 
+interface RetirementServices extends Services {
+  readonly lastAttempt: boolean;
+  readonly logFailure: (code: 'internal') => void;
+}
+
+/**
+ * What saves the Carogotchis with the retirement, or nothing: they never stop it, and reactivating
+ * settles what was not saved. The last attempt leaves them out, because a Member could otherwise
+ * stop it by caring between attempts. So does one that cannot read or advance them.
+ */
+async function freeze(
+  { store, now, lastAttempt, logFailure }: RetirementServices,
+  { id, familyId }: JudgedMember,
+): Promise<Batch | undefined> {
+  if (lastAttempt) return;
+  try {
+    return await retirementStatements(store, { memberId: id, familyId }, now);
+  } catch (error) {
+    if (error instanceof RetryableStoreError) throw error;
+    logFailure('internal');
+  }
+}
+
 /**
  * Reversible: the row stays with its name, avatar and role, and so do the passes of the Family. What
  * another epic freezes with the Member goes in this same batch (AD-20).
  */
 export async function retireMember(
-  services: Services,
+  services: RetirementServices,
   administrator: Administrator,
   member: JudgedMember,
 ): Promise<void> {
   if (member.status === 'retired') throw new ApiError('state_changed');
-  await administer(
-    services,
-    administrator,
-    about('member_retired', member),
-    [
+  const { now } = services;
+  const frozen = await freeze(services, member);
+  await administerBatch(services, administrator, about('member_retired', member), {
+    guards: [sameRole(member), ...(frozen?.guards ?? [])],
+    statements: [
       {
         sql: 'INSERT INTO member_retirements (id, member_id, retired_at, version) VALUES (?, ?, ?, 1)',
-        params: [crypto.randomUUID(), member.id, services.now],
+        params: [crypto.randomUUID(), member.id, now],
       },
       {
         sql: `UPDATE members
@@ -343,9 +373,10 @@ export async function retireMember(
         params: [member.id],
       },
       closeSessionsOf(member.id),
+      ...(frozen?.statements ?? []),
     ],
-    sameRole(member),
-  );
+    facts: frozen?.facts,
+  });
 }
 
 /** The design has no cursor here either: the newest ones. */
@@ -410,11 +441,18 @@ export async function reactivateMember(
   const name = displayName ?? (await readJudged(store, member)).display_name;
   await requirePlace(store, familyId, name);
   const { pin, salt, pinHmac } = await drawTemporaryPin(peppered, id);
-  await administer(
-    services,
-    administrator,
-    about('member_reactivated', member),
-    [
+  const restored = await reactivationStatements(
+    store,
+    { memberId: id, familyId },
+    { retiredAt: await openRetirementOf(store, id), now },
+  );
+  await administerBatch(services, administrator, about('member_reactivated', member), {
+    guards: [
+      unchanged('members', member),
+      { name: 'activeMembersBelow', familyId, max: MAX_ACTIVE_MEMBERS },
+      ...restored.guards,
+    ],
+    statements: [
       {
         // Never before it started, whatever the clock says now.
         sql: `UPDATE member_retirements
@@ -434,11 +472,22 @@ export async function reactivateMember(
       },
       closeSessionsOf(id),
       touchFamily(familyId),
+      ...restored.statements,
     ],
-    unchanged('members', member),
-    { name: 'activeMembersBelow', familyId, max: MAX_ACTIVE_MEMBERS },
-  );
+    facts: restored.facts,
+  });
   return { temporaryPin: pin };
+}
+
+/** When the period that is still open started. The `version` of the Member guards that it is. */
+async function openRetirementOf(store: Store, memberId: string): Promise<number> {
+  const [period] = await store.query<{ retired_at: number }>(
+    'SELECT retired_at FROM member_retirements WHERE member_id = ? AND reactivated_at IS NULL',
+    [memberId],
+  );
+  // Whoever was judged retired has one, unless somebody has just reactivated them.
+  if (!period) throw new RetryableStoreError('The Member changed after it was judged');
+  return period.retired_at;
 }
 
 /** What the answer says of the Member, as `authorise` judged them. */
@@ -463,30 +512,31 @@ async function readMember(store: Store, id: string): Promise<ReadMember> {
 /** `administer` adds the pass, and `null` for an id that does not apply. */
 type AdministrationEvent = Pick<SecurityEvent, 'type'> & Partial<SecurityEvent>;
 
+/** `administerBatch` for a command without facts. */
+const administer = (
+  services: Services,
+  administrator: Administrator,
+  event: AdministrationEvent,
+  statements: readonly Statement[],
+  ...guards: readonly Guard[]
+): Promise<void> => administerBatch(services, administrator, event, { guards, statements });
+
 /**
  * The one way to commit here: whoever acts must still have the role that allowed it, and the
  * command leaves its event in the same batch.
  */
-async function administer(
+async function administerBatch(
   { store, tokens, now }: Services,
   { memberId, role }: Administrator,
   event: AdministrationEvent,
-  statements: readonly Statement[],
-  ...guards: readonly Guard[]
+  { guards, statements, facts }: Batch,
 ): Promise<void> {
-  // The pass of the session, which may have been annulled since: it is where the request comes from.
-  const [session] = await store.query<{ device_pass_id: string }>(
-    'SELECT device_pass_id FROM sessions WHERE token_hash = ?',
-    [await hashToken(tokens.session ?? '')],
-  );
-  if (!session) throw new ApiError('unauthenticated');
+  const devicePassId = await passOfSession(store, tokens);
   const recorded = { memberId: null, familyId: null, ...event };
   await store.commitBatch({
     guards: [{ name: 'memberActive', memberId, role }, ...guards],
-    statements: [
-      ...statements,
-      recordSecurityEvent({ ...recorded, devicePassId: session.device_pass_id }, now),
-    ],
+    statements: [...statements, recordSecurityEvent({ ...recorded, devicePassId }, now)],
+    facts,
   });
 }
 

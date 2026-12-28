@@ -13,6 +13,14 @@ export interface RateLimiter {
 /** What the limit counts by. It holds an IP address, so it is never stored nor logged. */
 export type ClientKey = (request: Request) => string;
 
+/**
+ * The chance of a request: an unsigned integer of 32 bits. Read once with the clock and kept in
+ * every attempt, so that a retry draws the same.
+ */
+export interface Seed {
+  next(): number;
+}
+
 /** Milliseconds UTC. A request reads it once and decides everything with that instant. */
 export interface Clock {
   now(): number;

@@ -1,0 +1,25 @@
+CREATE TABLE carogotchis (
+  id TEXT NOT NULL PRIMARY KEY,
+  member_id TEXT NOT NULL REFERENCES members (id),
+  species_id TEXT NOT NULL,
+  name TEXT,
+  stage TEXT NOT NULL CHECK (stage IN ('egg', 'baby', 'adult')),
+  warmth INTEGER NOT NULL DEFAULT 0 CHECK (warmth >= 0),
+  last_warmed_at INTEGER,
+  food INTEGER NOT NULL CHECK (food BETWEEN 0 AND 7200),
+  hygiene INTEGER NOT NULL CHECK (hygiene BETWEEN 0 AND 7200),
+  happiness INTEGER NOT NULL CHECK (happiness BETWEEN 0 AND 7200),
+  energy INTEGER NOT NULL CHECK (energy BETWEEN 0 AND 7200),
+  asleep INTEGER NOT NULL CHECK (asleep IN (0, 1)),
+  wellbeing TEXT NOT NULL CHECK (wellbeing IN ('well', 'sad', 'sick')),
+  sad_since INTEGER,
+  growth_minutes INTEGER NOT NULL DEFAULT 0 CHECK (growth_minutes >= 0),
+  last_updated_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  hatched_at INTEGER,
+  evolved_at INTEGER,
+  version INTEGER NOT NULL,
+  CHECK ((stage = 'egg') = (name IS NULL)),
+  CHECK ((wellbeing = 'sad') = (sad_since IS NOT NULL))
+) STRICT;
+CREATE INDEX carogotchis_member ON carogotchis (member_id, created_at, id);

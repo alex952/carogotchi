@@ -185,6 +185,24 @@ export const expectFocusSomewhere = (page: Page) =>
     )
     .toBe(true);
 
+/** The focus is on something that says `text`, inside the window and with its ring. */
+export const expectFocusOn = (page: Page, text: string) =>
+  expect
+    .poll(() =>
+      page.evaluate((expected) => {
+        const element = document.activeElement;
+        if (!element || element === document.body) return 'the start of the document';
+        const { width, height, top, bottom } = element.getBoundingClientRect();
+        if (!element.textContent?.includes(expected)) return `«${element.textContent}»`;
+        if (width === 0 || height === 0) return 'something of no size';
+        if (top < 0 || bottom > window.innerHeight) return 'something out of sight';
+        const { outlineStyle, outlineWidth } = getComputedStyle(element);
+        if (outlineStyle === 'none' || outlineWidth === '0px') return 'something without a ring';
+        return element.matches('main') ? 'the whole screen' : 'there';
+      }, text),
+    )
+    .toBe('there');
+
 /** E01-REQ-104: nothing runs, and nothing has a transition. */
 export async function expectStill(page: Page) {
   const moving = () =>

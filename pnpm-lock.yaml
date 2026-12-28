@@ -197,6 +197,9 @@ importers:
       '@caromagotchi/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@caromagotchi/rules':
+        specifier: workspace:*
+        version: link:../../packages/rules
       hono:
         specifier: 5.0.6
         version: 5.0.6

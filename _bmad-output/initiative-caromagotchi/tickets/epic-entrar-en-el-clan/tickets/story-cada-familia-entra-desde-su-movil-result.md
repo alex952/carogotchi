@@ -80,6 +80,8 @@ Left as it came, because no document decides it: a name that is not valid can be
 | INV-1, INV-2 | Policy and pass guard | E01-REQ-48 and 150 | Pass |
 | INV-6 | `member_joined` holds ids only; the preference stays on the device | `new-profile`, walk | Pass |
 | INV-10 | Every message of success follows an answer | Walk | Pass |
+| INV-4 | Names are short labels checked by `displayNameSchema`; no route carries free text between Members | E01-REQ-49 | Pass |
+| OKR-1 | A Member is saved with their Family and the instant of creation | E01-REQ-52 | Pass |
 
 Also checked by hand in a browser: 320 px with text at 200 % without sideways scroll, a wide name on several lines, the offline state of «Yo», the focus on «No» and back on «Otra familia», and Esc and the back of the browser closing the dialog.
 
