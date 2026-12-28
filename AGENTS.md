@@ -26,6 +26,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 - Starting or closing an epic or story: `docs/process/epic-loop.md`. Steps only a person can do are queued in `docs/process/pasos-humanos.md`.
   - A contracts-first commit comes before the two tracks split. The test track works in its own worktree and never reads implementation source. Each track formats only its own files. One commit per story.
   - No provisional answers to product questions: batch them for the product owner. Only one agent at a time edits the coupled planning documents (PRD, UX system, architecture spine, epic design).
+- Pixel art, sprite sheets or the pet scene (E03): `_bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/`; what was pinned during the build is in `apps/api/test/CONTRACTS-3.1.md` to `CONTRACTS-3.4.md`.
 - Writing API tests: `apps/api/test/README.md`.
 - Care rules or game content (E02): `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/`.
 - Acceptance tests of the rules and the content: `packages/rules/test/` (notes and pinned behaviour in `CONTRACTS-2.1.md`); those of the Clan day: `apps/api/test/clan-day/`. Unit tests sit beside the code (`*.unit.test.ts`).
@@ -34,8 +35,9 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 ## Running and verifying
 
 - Node 24 (`.node-version`) and the pnpm version pinned in `package.json`.
-- Gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm e2e` (dev server) and `pnpm e2e:preview` (built output).
-- Pull-request CI runs `lint`, `typecheck` and `test` in one job and `pnpm e2e:ci` (the browser tests tagged `@ci`, against the built output) in three shards, each from its own empty database, so no spec file may rely on what another left behind. The full suite (`pnpm e2e` and `pnpm e2e:preview`) is a local gate of the loop; running the CI workflow by hand with `full` runs it against the built output. When to tag a test: `apps/api/test/README.md`.
+- Gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm art:check`, `pnpm e2e` (dev server) and `pnpm e2e:preview` (built output).
+- `pnpm art:build` writes `apps/web/public/sprites/` and `apps/web/src/scene/manifest.ts` from the text maps in `apps/web/art/`, and `pnpm art:sheet` writes `docs/art/hoja-de-contacto.png`. Generated files are never edited by hand: after a merge that touches them, run `pnpm art:build`.
+- Pull-request CI runs `lint`, `typecheck`, `test` and `art:check` in one job and `pnpm e2e:ci` (the browser tests tagged `@ci`, against the built output) in three shards, each from its own empty database, so no spec file may rely on what another left behind. The full suite (`pnpm e2e` and `pnpm e2e:preview`) is a local gate of the loop; running the CI workflow by hand with `full` runs it against the built output. When to tag a test: `apps/api/test/README.md`.
 - `pnpm test` runs the Vitest suites of `apps/api`, `packages/contracts`, `packages/rules` and `packages/content`; it does not include Playwright. CI runs it before it deploys.
 - `pnpm typecheck` first regenerates `apps/api/worker-configuration.d.ts` (ignored by git) from `apps/api/wrangler.jsonc`.
 - `pnpm dev` applies local D1 migrations and serves page and API on `http://localhost:5173`.
