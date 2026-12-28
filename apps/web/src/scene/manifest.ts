@@ -278,7 +278,7 @@ export const manifest: Manifest = {
     adult: '/sprites/unknown-adult.png?v=944e5b29',
   },
   layers: {
-    src: '/sprites/layers.png?v=79fb6f86',
+    src: '/sprites/layers.png?v=79e2b03d',
     rows: {
       rain: {
         row: 0,

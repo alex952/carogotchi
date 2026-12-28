@@ -240,9 +240,17 @@ function groups(pixels: readonly Pixel[]): number {
 }
 
 describe('the layers of story 3.2', () => {
-  it('E03-REQ-35, E03-REQ-36: every layer and every sky has its source, and `gift` none yet', () => {
+  it('E03-REQ-35, E03-REQ-36: every layer and every sky has its source', () => {
     expect([...layers().keys()].sort()).toEqual(
-      [...ART.map(([name]) => name), 'crack', 'nest', 'sky-day', 'sky-night', 'sky-rain'].sort(),
+      [
+        ...ART.map(([name]) => name),
+        'crack',
+        'gift',
+        'nest',
+        'sky-day',
+        'sky-night',
+        'sky-rain',
+      ].sort(),
     );
   });
 
@@ -329,7 +337,7 @@ describe('no flashing and no frame twice', () => {
 describe('what is generated', () => {
   const png = (name: string) => decodePng(readFileSync(path.join(WEB, 'public/sprites', name)));
 
-  it('E03-REQ-35, E03-REQ-36: the sheets keep their size and files, with the row of `gift` empty', () => {
+  it('E03-REQ-35, E03-REQ-36: the sheets keep their size and files, and no row is empty', () => {
     const sheet = png('layers.png');
     const skies = png('scenes.png');
 
@@ -339,10 +347,7 @@ describe('what is generated', () => {
     const rows = Array.from({ length: 11 }, (_, row) =>
       opaque(sheet.grid.slice(row * 32, row * 32 + 32)).length > 0 ? 'drawn' : 'empty',
     );
-    expect(
-      rows.filter((row) => row === 'empty'),
-      'only `gift`',
-    ).toHaveLength(1);
+    expect(rows.filter((row) => row === 'empty')).toHaveLength(0);
     for (let column = 0; column < 3; column += 1) {
       const sky = skies.grid.map((line) => line.slice(column * 32, column * 32 + 32));
       expect(opaque(sky), `sky ${column}`).toHaveLength(1024);
