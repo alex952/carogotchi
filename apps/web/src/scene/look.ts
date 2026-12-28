@@ -140,6 +140,12 @@ export function lookOf(pet: Seen, step?: Step): Look {
   // An egg being warmed that was born on another device.
   if (!manifest.stages[stage].animations[animation]) return rest;
   // Nothing that moves wakes it. A step with a stage of its own does not paint how it is now.
-  if (pet.asleep && !step.stage && !step.still) return { ...rest, actionLayer: step.layer };
+  if (pet.asleep && !step.stage && !step.still) {
+    // The plaster is drawn over the letters, and what was left of them around it made no sense.
+    const stateLayers = rest.stateLayers.filter(
+      ({ name }) => !(name === 'zzz' && step.layer === 'bandage'),
+    );
+    return { ...rest, stateLayers, actionLayer: step.layer };
+  }
   return { ...rest, stage, animation, once: step.once, still: step.still, actionLayer: step.layer };
 }
