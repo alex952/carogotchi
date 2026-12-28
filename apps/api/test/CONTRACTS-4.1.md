@@ -78,7 +78,7 @@ nextSeed(seed: number): number            // an unsigned integer of 32 bits
 dropEntries(table: readonly { itemId: string; weight: number }[]): Weighted<string>[]
 ```
 
-`pick` throws without entries (PINNED); it does not check the weights, which the content has checked. `nextSeed` needs `Math.imul`: a plain product loses digits. The tables of «Sorteo» of the design are the examples. One seed that gives the same item twice, for one stack of 2: with 86, `careDay` gives `peonza` and `playDay`, with 73, `peonza`.
+`pick` throws without entries (PINNED); it does not check the weights, which the content has checked. `nextSeed` uses `Math.imul`, which is exact whatever the figures (with this multiplier a plain product still fits in 53 bits). The tables of «Sorteo» of the design are the examples. One seed that gives the same item twice, for one stack of 2: with 86, `careDay` gives `peonza` and `playDay`, with 73, `peonza`.
 
 ## Data
 

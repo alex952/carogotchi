@@ -370,6 +370,19 @@ describe('the change of day of the Clan', () => {
     expect(await quantitiesOf(kid.id)).toEqual({ baya: 2 });
   });
 
+  it('E04-REQ-09, E04-REQ-13: the day is that of the request, also when the fact is of the next', async () => {
+    const { send, kid, pet } = await atTheLastSecond();
+    await update('carogotchis', pet.id, { last_updated_at: MIDNIGHT });
+
+    expect(await grantedIn(await send('feed'))).toStrictEqual(won('baya'));
+
+    expect(await keysOf(kid.id)).toEqual([careKey(kid.id, LAST_SECOND)]);
+    expect(await itemGrantsOf(kid.id)).toMatchObject([{ clan_day: '2027-03-27' }]);
+    expect(await itemFacts()).toMatchObject([
+      { occurred_at: MIDNIGHT, recorded_at: LAST_SECOND, clan_day: '2027-03-28' },
+    ]);
+  });
+
   it('E04-REQ-10, E04-REQ-29: the first play of the new day gives two again', async () => {
     const { phone, send, kid } = await atTheLastSecond();
     await seedItemGrants(kid.id, String((await rows('carogotchis'))[0]?.id), LAST_SECOND);

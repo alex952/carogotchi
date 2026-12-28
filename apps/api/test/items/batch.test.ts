@@ -16,6 +16,7 @@ import {
 import { resetDatabase } from '../support/database';
 import { testEnv } from '../support/env';
 import { expectEnvelope } from '../support/envelope';
+import { update } from '../support/inspect';
 import { forgetItemGrants } from '../support/items';
 import { createD1Store, type Store } from '../support/seams';
 import { hookedStore } from '../support/store-hooks';
@@ -121,5 +122,22 @@ describe.each(COMMANDS)('the batch of «$name»', (one) => {
     // The items are still there for the next one.
     expect(await grantedIn(await one.send(phone, pet.id))).toStrictEqual(won(...one.items));
     await expectWon(kid.id, one.items);
+  });
+
+  it('E04-REQ-15 (D-E02-27): a retirement that leaves the Carogotchi alone still gives nothing', async () => {
+    const { phone, pet, kid } = await ready(one);
+    let before: unknown;
+    // What the third attempt of a retirement does: only the guard on the owner can tell.
+    const { store } = hookedStore({
+      before: async () => {
+        await update('members', kid.id, { status: 'retired', pin_hmac: null, pin_salt: null });
+        before = await everything();
+      },
+    });
+
+    await expectEnvelope(await one.send(withStore(phone, store), pet.id), 401, 'unauthenticated');
+
+    expect(before).toBeDefined();
+    expect(await everything()).toEqual(before);
   });
 });
