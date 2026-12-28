@@ -160,3 +160,64 @@ The test track changes these, and nothing else of them:
 - That Musguín looks like a ball of moss, and that nothing looks like the character of another product (R-E03-01): a person judges it on the contact sheet of story 3.4.
 - That the edge applies the two rules of `Cache-Control`, a real phone and Safari: `preview`.
 - That CI goes red with broken art: only a real run shows it. The tests check the step and the exit code.
+
+## Requirement → test
+
+Files without a folder are in `apps/api/test/node/art/`; «scene» is `e2e/specs/scene.spec.ts`.
+
+| E03-REQ | Where                                                                                        |
+| ------- | -------------------------------------------------------------------------------------------- |
+| 01      | `repository`, `build` (the 12 files and the manifest), scene («served files»)                |
+| 02      | `png` (the palette), `rules` (rule 1)                                                        |
+| 03      | `rules` (rule 1, what is read)                                                               |
+| 04      | `compose`, `rules` (rule 1, the faces)                                                       |
+| 05      | `compose` (`wobble`, `hatch`), `repository` (`crack`)                                        |
+| 06      | `compose` (the worked example and every recipe)                                              |
+| 07      | `build` (manifest), `compose` (the rows), scene («the style sheet»)                          |
+| 08      | `compose`, `build`, `png`, scene (layers and skies)                                          |
+| 09      | `compose` (silhouettes), `build` (`unknown`, silhouettes), `repository`                      |
+| 10      | `build` (manifest), scene (layers and skies)                                                 |
+| 11      | `build` (`sprites.css`), scene (the order of the two sheets)                                 |
+| 12      | `check` (two runs), `png`, `repository` (no dependencies)                                    |
+| 13      | `check`, `repository`                                                                        |
+| 14      | `rules` (rule 1 and «several errors at once»)                                                |
+| 15 – 21 | `rules`, one `describe` for each rule; 21 also in `compose`                                  |
+| 22      | `node/ci-workflow`, `repository` («the commands»)                                            |
+| 23      | scene (Casa, «Sus Carogotchis», less motion, `anim-once`), `repository`                      |
+| 24      | `build` (`sprites.css`), scene (a baby, «the style sheet»)                                   |
+| 25      | `build` (`.sprite-x*`), scene («sizes», scales, «Sus Carogotchis»)                           |
+| 26      | scene («sizes»)                                                                              |
+| 27      | `repository`                                                                                 |
+| 28      | scene (Casa and the nest, «Sus Carogotchis», hatching and growing, focus), `adoption` (egg)  |
+| 29      | scene (the egg, the baby, each state, less motion)                                           |
+| 30      | `build` (a second Species), scene («a Species without a sheet»)                              |
+| 31      | `build`, scene («what is asked for», «served files»; `Cache-Control` only against the build) |
+| 32      | scene (`@ci`)                                                                                |
+| 76      | `rules` (rule 6)                                                                             |
+| 77      | `check` (orphan, missing, chunks), `png`, `build`                                            |
+| 78      | scene (the nest), `adoption` (egg), `repository`                                             |
+
+## What these tests take for granted
+
+Nothing above says it, or not in these words. If one is wrong, the test is to be changed, not loosened.
+
+**Generator**
+
+- The sources are `species/{id}.art.txt`, `faces.art.txt`, `layers/{name}.art.txt` and `unknown.art.txt`. An `art/` with only Musguín, `sky-day`, `crack` and `nest` is whole.
+- The Species, the faces, `crack` and `nest` of the repository stay as `DESIGN.md` draws them, letter by letter.
+- `manifest.ts` exports the constant `manifest`, with `nestSpecies`, and loads on its own from a temporary folder: it imports nothing but types.
+- The paths that `writeArt` gives are compared by their last part. From an empty folder they are 13.
+- `checkArt` gives exactly one line for each generated file that is missing, extra, different or has another chunk.
+- `build-art.ts` finds `apps/web` from its own place or from the root of the repository, and runs in a copy that has only `apps/web/{art,public/sprites,scripts,src/scene/manifest.ts,package.json}`.
+- Sections of a problem: `header`, `egg`, `eyes open`, `0`. «Not 3 px larger» (rule 7) is a problem of `adult`. Overlapping holes are one problem at their first shared pixel.
+- In `sprites.css` the images are asked for as `/sprites/{name}.png?v=…`, by selectors `.sheet-…`, `.layer…` and `.scene…`; what moves is under `html:not(.less-motion) ` inside the media query; and the classes of a sprite, a layer and a background work on a bare `span`.
+- `index.html` links it as `href="/sprites/sprites.css"`.
+
+**Screens**
+
+- The DOM of the design: `.pet-shadow` and `.pet-screen__ground`, which paint with `background-color`, `.scene`, `.sprite` and one `data-scene` on the page.
+- Hatching and growing show no other image between those listed, and each still one has `sprite-still`, also with less motion.
+- The images of «Sus Carogotchis» are named `petAlt` for a baby or an adult and `eggAlt` for an egg.
+- Sideways scroll is not asserted under 240 px of inner width: its window there is 240 px, under the 320 px that the screens are designed for.
+
+**Not covered:** rule 8, the weight limit, state poses, layers of state and animations of actions (stories 3.2 and 3.3). Nor that only `manifest.ts` knows the layout of a sheet (E03-REQ-10), which needs `src`.
