@@ -262,11 +262,16 @@ export async function watchScene(page: Page, texts: string[] = [], buttons: stri
 }
 
 /** What a person can tell apart: a new sprite, or `sprite-still`, changes nothing that is still. */
-export const asSeen = (segments: readonly Segment[]) =>
-  segments.filter((segment, at) => {
-    const before = segments[at - 1];
-    return before?.heading !== segment.heading || plain(before) !== plain(segment);
-  });
+export function asSeen(segments: readonly Segment[]): Segment[] {
+  const images: Segment[] = [];
+  for (const segment of segments) {
+    const before = images.at(-1);
+    if (before?.heading === segment.heading && plain(before) === plain(segment)) {
+      before.names.push(...segment.names);
+    } else images.push({ ...segment, names: [...segment.names] });
+  }
+  return images;
+}
 
 /** What holds at every moment: one image, one sprite, one background, in order and hidden. */
 export function expectSound(segments: readonly Segment[]) {
