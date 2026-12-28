@@ -1,4 +1,7 @@
 import type { ComponentChildren, RefObject } from 'preact';
+import { useId, useLayoutEffect, useRef } from 'preact/hooks';
+import { Button } from './button';
+import { useKeptFocus } from './use-kept-focus';
 
 export interface SheetProps {
   /** Its heading, which names the dialog. */
@@ -16,8 +19,63 @@ export interface SheetProps {
 
 /**
  * `sheet` of DESIGN.md: a modal dialog at the bottom of the window. On leaving, the focus goes back
- * to what opened it. It comes from `features/home/rename-sheet.tsx`, which does not use it yet.
+ * to what opened it.
  */
-export function Sheet(_props: SheetProps): never {
-  throw new Error('not implemented');
+export function Sheet({
+  title,
+  children,
+  initialFocus,
+  hidden = false,
+  busy = false,
+  onClose,
+}: SheetProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef(document.activeElement);
+  const titleId = useId();
+  const open = !hidden;
+  useKeptFocus(dialog);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const element = dialog.current;
+    // The browser gives the focus to the first control, «Cerrar».
+    element?.showModal();
+    return () => element?.close();
+  }, [open]);
+
+  // After the one above, so that on leaving the dialog has closed and the page takes the focus.
+  useLayoutEffect(() => {
+    initialFocus?.current?.focus();
+    return () => {
+      if (opener.current instanceof HTMLElement) opener.current.focus();
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={dialog}
+      class="dialog sheet"
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onClose();
+      }}
+      // A browser may close it all the same the second time that it is asked to.
+      onClose={() => {
+        if (!open || dialog.current?.open) return;
+        if (busy) dialog.current?.showModal();
+        else onClose();
+      }}
+    >
+      <div class="row">
+        <h2 id={titleId} class="title">
+          {title}
+        </h2>
+        <Button worksOffline disabled={busy} onClick={onClose}>
+          Cerrar
+        </Button>
+      </div>
+      {children}
+    </dialog>
+  );
 }
