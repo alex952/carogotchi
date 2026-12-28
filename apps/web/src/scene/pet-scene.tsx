@@ -37,7 +37,8 @@ const textOf = (pet: CarogotchiView | null, stage: Look['stage']): string => {
 
 /** The square with the background, the shadow and the pet, from back to front (AD-54). */
 export function PetScene({ carogotchi, playing, still, onTouch, children }: PetSceneProps) {
-  const step = usePlaying(playing);
+  const sheet = carogotchi ? sheetOf(carogotchi.speciesId, carogotchi.stage) : undefined;
+  const step = usePlaying(playing, sheet);
 
   // So that the first action is not without its layer.
   useEffect(() => {

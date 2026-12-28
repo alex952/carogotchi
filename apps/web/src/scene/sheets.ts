@@ -33,6 +33,31 @@ export function askForSheet(url: string): HTMLImageElement {
   return image;
 }
 
+/**
+ * Runs `then` when a sheet has loaded or failed, or after `most` ms: at once if it already has.
+ * Gives what stops the wait.
+ */
+export function whenSettled(url: string, most: number, then: () => void): () => void {
+  const image = askForSheet(url);
+  if (image.complete) {
+    then();
+    return () => {};
+  }
+  const stop = () => {
+    clearTimeout(timer);
+    image.removeEventListener('load', settle);
+    image.removeEventListener('error', settle);
+  };
+  const settle = () => {
+    stop();
+    then();
+  };
+  const timer = setTimeout(settle, most);
+  image.addEventListener('load', settle);
+  image.addEventListener('error', settle);
+  return stop;
+}
+
 export const hasFailed = (url: string): boolean => failed.has(url);
 
 /** The rule of the style sheet keeps the image that failed, so it cannot paint one of these. */

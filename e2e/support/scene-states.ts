@@ -311,6 +311,16 @@ export const askedAt = (page: Page, png: string) =>
     png,
   );
 
+/** When that sheet had come whole for the first time, in ms of the page. */
+export const loadedAt = (page: Page, png: string) =>
+  page.evaluate(
+    (name) =>
+      (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).find((entry) =>
+        entry.name.includes(`/${name}?`),
+      )?.responseEnd ?? Number.NaN,
+    png,
+  );
+
 export const answerOf = (page: Page, ending: string) =>
   page.waitForResponse((response) => new URL(response.url()).pathname.endsWith(ending));
 
