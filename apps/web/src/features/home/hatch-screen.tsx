@@ -8,10 +8,9 @@ import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
 import { useFrames } from '../../app/use-frames';
 import { useHold } from '../../app/use-hold';
-import { eggText, petText } from '../../scene/pet-text';
+import { PetScene } from '../../scene/pet-scene';
 import { hatch } from './home-api';
 import { type NameRefusal, PetNameForm } from './pet-name-form';
-import { ProvisionalPet } from './provisional-pet';
 
 interface HatchScreenProps {
   /** The egg, with `hatchReady`. */
@@ -31,17 +30,15 @@ interface HatchScreenProps {
 
 interface Frame {
   readonly stage: 'egg' | 'baby';
-  readonly shift?: 'left' | 'right';
   readonly ms: number;
 }
 
 const MOTION: readonly Frame[] = [
-  { stage: 'egg', ms: 300 },
-  { stage: 'egg', shift: 'left', ms: 300 },
-  { stage: 'egg', shift: 'right', ms: 300 },
+  { stage: 'egg', ms: 900 },
   { stage: 'baby', ms: 300 },
 ];
 
+/** With less motion the egg leaves sooner. */
 const STILL: readonly Frame[] = [
   { stage: 'egg', ms: 300 },
   { stage: 'baby', ms: 1000 },
@@ -97,17 +94,7 @@ export function HatchScreen({
 
   return (
     <Screen title="Ponle nombre" before={<BackRow disabled={busy} onClick={onBack} />}>
-      <div class="pet-screen">
-        <ProvisionalPet
-          stage={frame?.stage ?? 'egg'}
-          shift={frame?.shift}
-          label={
-            born && frame?.stage === 'baby'
-              ? petText(born.answer.carogotchi.name, 'baby', 'está bien')
-              : eggText(egg.egg)
-          }
-        />
-      </div>
+      <PetScene still carogotchi={born && frame?.stage === 'baby' ? born.answer.carogotchi : egg} />
       <PetNameForm
         submitLabel="Listo"
         action={action}

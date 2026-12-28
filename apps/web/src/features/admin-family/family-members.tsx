@@ -16,11 +16,11 @@ import { Notice } from '../../app/notice';
 import { ProfileForm } from '../../app/profile-form';
 import { FOCUS_HOME } from '../../app/use-kept-focus';
 import { eggText, petText } from '../../scene/pet-text';
+import { Sprite } from '../../scene/sprite';
 import { sceneOf } from '../../scene/state';
 import { listFamilyMembers } from '../admin-clan/admin-clan-api';
 import { useListing } from '../admin-clan/use-listing';
 import { listCarogotchisOf } from '../home/home-api';
-import { ProvisionalPet } from '../home/provisional-pet';
 import { addMember, renameMember, resetMemberPin, retireMember } from './admin-family-api';
 import type { Administration } from './use-administration';
 
@@ -276,13 +276,21 @@ function TheirPets({
             const nameId = `${id}-${pet.id}`;
             return (
               <li key={pet.id} class="row">
-                <ProvisionalPet
-                  stage={pet.stage}
-                  scale={2}
-                  label={
+                <span
+                  class="pet-thumb"
+                  role="img"
+                  aria-label={
                     pet.egg ? eggText(pet.egg) : petText(pet.name, pet.stage, sceneOf(pet).phrase)
                   }
-                />
+                >
+                  <Sprite
+                    species={pet.speciesId}
+                    stage={pet.stage}
+                    animation={pet.egg ? 'wobble' : 'idle'}
+                    scale={2}
+                    still
+                  />
+                </span>
                 <p id={nameId} class="title">
                   {pet.egg ? 'Huevo' : <bdi>{pet.name}</bdi>}
                 </p>
