@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { asksLessMotion } from '../app/less-motion';
-import { type Animation, type LayerName, manifest, type Stage } from './manifest';
+import type { Animation, LayerName, Stage } from './manifest';
+import { askForSheet, hasFailed, sheetOf } from './sheets';
 
 /** Whole CSS pixels per pixel of the drawing, or whatever fits in the `pet-screen` around it. */
 export type Scale = 2 | 3 | 4 | 5 | 6 | 8 | 'home';
@@ -23,32 +24,25 @@ export interface SpriteProps {
 /** How long `onEnd` waits when nothing moves. */
 const STILL_MS = 2000;
 
-/** The sheets that did not load: they are not asked for again while the page lasts. */
-const failed = new Set<string>();
-
 /**
  * The class of the sheet to paint: that of `unknown` if there is none for the Species or if it does
  * not load. A background does not say that it failed, so an image asks for the same address.
  */
 function useSheet(species: string, stage: Stage, silhouette: boolean): string {
-  const sheet = Object.hasOwn(manifest.species, species) ? manifest.species[species] : undefined;
-  const url = silhouette ? sheet?.[stage].silhouette : sheet?.[stage].src;
+  const url = sheetOf(species, stage, silhouette);
   const [, setFailedHere] = useState<string>();
 
   useEffect(() => {
-    if (!url || failed.has(url)) return;
-    const image = new Image();
-    image.onerror = () => {
-      failed.add(url);
-      setFailedHere(url);
-    };
-    image.src = url;
-    return () => {
-      image.onerror = null;
-    };
+    if (!url) return;
+    const image = askForSheet(url);
+    const fail = () => setFailedHere(url);
+    // It may have failed since it was painted.
+    if (hasFailed(url)) return fail();
+    image.addEventListener('error', fail);
+    return () => image.removeEventListener('error', fail);
   }, [url]);
 
-  if (!url || failed.has(url)) return `sheet-unknown-${stage}`;
+  if (!url || hasFailed(url)) return `sheet-unknown-${stage}`;
   return `sheet-${species}-${stage}${silhouette ? '-silhouette' : ''}`;
 }
 

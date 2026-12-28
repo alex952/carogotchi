@@ -4,6 +4,7 @@
  */
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import { type Animation, type LayerName, manifest, type SceneName, type Stage } from './manifest';
+import { type PetState, stateOf } from './state';
 
 /** What can be played: a confirmed command, or a touch. «Dormir» and «Arriba» play nothing. */
 export type Playing = 'feed' | 'clean' | 'play' | 'heal' | 'warm' | 'touch' | 'hatch' | 'evolve';
@@ -103,21 +104,42 @@ export const TIMELINES: Readonly<
 /** Null is «Sin Carogotchi»: an egg in a nest. */
 type Seen = Pick<CarogotchiView, 'stage' | 'asleep' | 'wellbeing' | 'hatchReady'> | null;
 
-/**
- * What to paint for the newest view of a Carogotchi, during a step or at rest. Pure.
- *
- * Until the build of story 3.2 it gives the scene of story 3.1, whatever the state and the step.
- */
-export function lookOf(pet: Seen, _step?: Step): Look {
+type Rest = Omit<Look, 'stage'>;
+
+const EGG: Rest = { scene: 'sky-day', animation: 'wobble', stateLayers: [] };
+
+const STATES: Readonly<Record<PetState, Rest>> = {
+  asleep: { scene: 'sky-night', animation: 'sleep', stateLayers: [{ name: 'zzz' }] },
+  sick: {
+    scene: 'sky-day',
+    animation: 'ill',
+    stateLayers: [{ name: 'blanket' }, { name: 'thermometer' }],
+  },
+  sad: { scene: 'sky-rain', animation: 'sad', stateLayers: [{ name: 'rain' }] },
+  well: { scene: 'sky-day', animation: 'idle', stateLayers: [] },
+};
+
+function atRest(pet: Seen): Look {
   if (!pet) {
-    return {
-      scene: 'sky-day',
-      stage: 'egg',
-      animation: 'wobble',
-      still: true,
-      stateLayers: [{ name: 'nest', still: true }],
-    };
+    return { ...EGG, stage: 'egg', still: true, stateLayers: [{ name: 'nest', still: true }] };
   }
-  const animation = pet.stage === 'egg' ? 'wobble' : 'idle';
-  return { scene: 'sky-day', stage: pet.stage, animation, stateLayers: [] };
+  if (pet.stage !== 'egg') return { ...STATES[stateOf(pet)], stage: pet.stage };
+  return {
+    ...EGG,
+    stage: 'egg',
+    stateLayers: pet.hatchReady ? [{ name: 'crack', still: true }] : [],
+  };
+}
+
+/** What to paint for the newest view of a Carogotchi, during a step or at rest. Pure. */
+export function lookOf(pet: Seen, step?: Step): Look {
+  const rest = atRest(pet);
+  if (!pet || !step) return rest;
+  const stage = step.stage ?? pet.stage;
+  const animation = step.animation ?? rest.animation;
+  // An egg being warmed that was born on another device.
+  if (!manifest.stages[stage].animations[animation]) return rest;
+  // Nothing that moves wakes it. A step with a stage of its own does not paint how it is now.
+  if (pet.asleep && !step.stage && !step.still) return { ...rest, actionLayer: step.layer };
+  return { ...rest, stage, animation, once: step.once, still: step.still, actionLayer: step.layer };
 }
