@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { asksLessMotion } from '../app/less-motion';
 import type { Animation, LayerName, Stage } from './manifest';
-import { askForSheet, hasFailed, hasRecovered, sheetOf } from './sheets';
+import { askForSheet, hasFailed, sheetOf } from './sheets';
 
 /** Whole CSS pixels per pixel of the drawing, or whatever fits in the `pet-screen` around it. */
 export type Scale = 2 | 3 | 4 | 5 | 6 | 8 | 'home';
@@ -25,11 +25,11 @@ export interface SpriteProps {
 const STILL_MS = 2000;
 
 /**
- * How to paint the sheet. Its class is that of `unknown` if there is none for the Species or if it
+ * The class of the sheet to paint: that of `unknown` if there is none for the Species or if it
  * does not load. A background does not say that it failed, so an image asks for the same address. It
  * asks again when the connection comes back, and `unknown` stays until the sheet loads.
  */
-function useSheet(species: string, stage: Stage, silhouette: boolean) {
+function useSheet(species: string, stage: Stage, silhouette: boolean): string {
   const url = sheetOf(species, stage, silhouette);
   const [, setSettled] = useState({});
 
@@ -53,11 +53,8 @@ function useSheet(species: string, stage: Stage, silhouette: boolean) {
     };
   }, [url]);
 
-  if (!url || hasFailed(url)) return { sheet: `sheet-unknown-${stage}` };
-  return {
-    sheet: `sheet-${species}-${stage}${silhouette ? '-silhouette' : ''}`,
-    style: hasRecovered(url) ? { backgroundImage: `url("${url}")` } : undefined,
-  };
+  if (!url || hasFailed(url)) return `sheet-unknown-${stage}`;
+  return `sheet-${species}-${stage}${silhouette ? '-silhouette' : ''}`;
 }
 
 const classes = (...names: readonly (string | false | undefined)[]) =>
@@ -79,7 +76,7 @@ export function Sprite({
   silhouette = false,
   still,
 }: SpriteProps) {
-  const { sheet, style } = useSheet(species, stage, silhouette);
+  const sheet = useSheet(species, stage, silhouette);
   const latest = useRef(onEnd);
   latest.current = onEnd;
   const ends = !!onEnd;
@@ -102,7 +99,6 @@ export function Sprite({
         still && 'sprite-still',
         scaleClass(scale),
       )}
-      style={style}
       data-testid="pet-sprite"
       data-species={species}
       data-stage={stage}

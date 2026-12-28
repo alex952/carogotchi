@@ -644,6 +644,7 @@ test.describe('a Species without a sheet', () => {
     arrive();
     await expectSprite(drawing, ID, 'baby', 'idle');
     await expect(drawing).not.toContainClass('sheet-unknown-baby');
+    await expect(drawing).not.toHaveAttribute('style');
     // The class alone does not say that the browser paints it.
     await expect.poll(() => countOf(page, drawing, 'leaf')).toBeGreaterThan(moss);
   });
