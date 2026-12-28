@@ -2,11 +2,11 @@
 title: "Cuidar un Carogotchi – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.0.1
+version: 1.1.0
 category: delivery
 status: final
 created: "2026-12-27"
-updated: "2026-12-27"
+updated: "2026-12-28"
 sources:
   - ../epic-cuidar-un-carogotchi.md
   - ../tickets/story-las-reglas-del-cuidado-dan-siempre-el-mismo-resultado.md
@@ -71,7 +71,7 @@ Este documento fija lo que comparten las historias 2.1 a 2.6 de [E02](../epic-cu
 | Autorización única (AD-11) | Ocho acciones nuevas en `policy.ts`, denegadas por defecto |
 | Datos mínimos (AD-16) | El nombre de un Carogotchi no sale en registros ni en Actividad |
 | Costuras para instalar y directo (AD-18) | `commitBatch` devuelve los hechos con `seq`; toda respuesta lleva `version` y `serverNow` |
-| Migraciones que solo añaden (AD-19) | Tres migraciones nuevas, sin datos |
+| Migraciones que solo añaden (AD-19) | Cuatro migraciones nuevas, sin datos |
 | Retirada reversible (AD-20) | E02 amplía los lotes de retirar y reactivar |
 | Portabilidad (AD-22) | SQL portable, disparadores aparte y solo API web estándar |
 
@@ -125,6 +125,7 @@ Los esquemas van en `packages/contracts/src/carogotchi.ts` (vista, peticiones, r
 - **Cuidado:** `transitions` lista, por orden de `occurredAt`, las transiciones que ese comando ha guardado: las pendientes de `advance` y las de la propia acción (`carogotchi.recovered` incluida). `care.performed` no es una transición.
 - **Camino genérico:** 2.2 implementa el comando para las siete acciones a través de `rules`, sin respuestas `internal` para las distintas de `warm`; 2.3 pone las pruebas de aceptación de las acciones sin Huevo, la unión de pendientes en la lectura y la web.
 - **Tope del día:** `adopt`, `care`, `hatch`, `evolve` y `rename` responden `daily_limit_reached` (409) cuando quien actúa ya suma `dailyCommandMax` comandos aceptados en el Día del Clan (también un administrador al renombrar uno ajeno). Es la última comprobación, después de que la regla acepte. Ni los rechazos ni las repeticiones idempotentes cuentan.
+- **Perfil de la pantalla:** `GET /api/carogotchis` dice de quién es la lista en `memberId`. `adopt` y `rename` envían en `memberId` el perfil que muestra la pantalla (quien actúa, no el dueño): si la sesión es ya de otro, `forbidden` sin guardar nada, ni el suceso. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **Eclosión:** `name` se normaliza y valida con `displayNameSchema`. `hatch` y `evolve` sin estar listo: `state_changed` `not_ready`; `hatch` sobre un no huevo: `not_egg`; `evolve` sobre un no cría: `not_baby`.
 - **Renombrar:** no ejecuta `advance` para guardar ni toca estadísticas; cambia `name` y suma 1 a `version`. La vista de la respuesta sí se calcula con `advance` en memoria, como una lectura. Con el nombre que ya tiene, responde 200 sin escribir nada, así que repetir no cambia la `version` ni anota otro suceso.
 - **Un Huevo no se renombra:** `state_changed` `egg`.
@@ -160,7 +161,7 @@ El paso 0 se confirma antes de abrir las pistas de pruebas y de implementación.
 | 2.3 | Ninguna | Sin cambios | Ninguna ruta nueva; botones y etiquetas de `e2e/support/labels.ts` y la carpeta `care` en `apps/api/vitest.config.ts` |
 | 2.4 | Ninguna | `carogotchi.ts`: evolucionar, renombrar y lista | 3 rutas, sentencia del suceso `carogotchi_renamed` en `clan` y la carpeta `growth-names` en `apps/api/vitest.config.ts` |
 | 2.5 | Ninguna | Sin cambios | Firmas de `retirementStatements` y `reactivationStatements` y la carpeta `care-retirement` en `apps/api/vitest.config.ts` |
-| 2.6 | Ninguna | `metrics.ts` | 1 ruta, validación de la consulta de `GET` en la tubería (trabajo nuevo), firma de las consultas (con `listCarogotchisForMetrics`) y la carpeta `metrics` en `apps/api/vitest.config.ts` |
+| 2.6 | `0008_activity_carogotchi_type` | `metrics.ts` | 1 ruta, validación de la consulta de `GET` en la tubería (trabajo nuevo), firma de las consultas (con `listCarogotchisForMetrics`) y la carpeta `metrics` en `apps/api/vitest.config.ts` |
 
 - **Funciones de etapa:** `packages/rules` añade a las cinco funciones de cuidado `hatch(state, now, species, care)` (2.2) y `evolve(state, now, species, care)` (2.4), porque el cambio de etapa es una regla de juego y `features` no puede contenerlas. `hatched_at` y `evolved_at` no forman parte de `CareState`: los escribe el módulo `care`.
 - **`openingDay`:** nace en 2.1 con un valor provisional; una persona lo fija como paso humano de 2.6.
@@ -194,7 +195,7 @@ erDiagram
     CAROGOTCHIS |o--o{ ACTIVITY : protagoniza
 ```
 
-E02 usa tres migraciones, todas de la historia 2.2 y en este orden, porque `activity` y `grants` referencian a `carogotchis`. El número es el previsto: si otra épica fusiona antes, la segunda renumera (AD-19). Una prueba existente (`apps/api/test/node/sql-and-migrations.test.ts`) exige números sin huecos y el patrón `^\d{4}_[a-z0-9_-]+\.sql$`; por eso 2.2 espera a la 1.3, que añade `0004_member_retirements.sql`. Esa misma prueba separa las sentencias de cada migración con una expresión que solo reconoce un disparador completo si la coincidencia empieza justo en `CREATE TRIGGER`: con un salto de línea o un comentario delante, corta el cuerpo del disparador en su `;` interior y deja un `END` suelto, así que fallaría con `0007`. El paso 0 de la historia 2.2 ajusta ese separador en la pista de tests (saltar espacios y comentarios antes de cada sentencia) antes de añadir el archivo de disparadores.
+E02 usa cuatro migraciones. Las tres primeras son de la historia 2.2 y van en este orden, porque `activity` y `grants` referencian a `carogotchis`; la cuarta, `0008`, la añadió la historia 2.6 al unir sus dos pistas. El número es el previsto: si otra épica fusiona antes, la segunda renumera (AD-19). Una prueba existente (`apps/api/test/node/sql-and-migrations.test.ts`) exige números sin huecos y el patrón `^\d{4}_[a-z0-9_-]+\.sql$`; por eso 2.2 espera a la 1.3, que añade `0004_member_retirements.sql`. Esa misma prueba separa las sentencias de cada migración con una expresión que solo reconoce un disparador completo si la coincidencia empieza justo en `CREATE TRIGGER`: con un salto de línea o un comentario delante, corta el cuerpo del disparador en su `;` interior y deja un `END` suelto, así que fallaría con `0007`. El paso 0 de la historia 2.2 ajusta ese separador en la pista de tests (saltar espacios y comentarios antes de cada sentencia) antes de añadir el archivo de disparadores.
 
 **`0005_carogotchis.sql`**
 
@@ -302,6 +303,12 @@ BEGIN
 END;
 ```
 
+**`0008_activity_carogotchi_type.sql`** – de la historia 2.6 (Decidido por el orquestador; pendiente de revisión del responsable de producto).
+
+```sql
+CREATE INDEX IF NOT EXISTS activity_carogotchi_type ON activity (carogotchi_id, type, occurred_at);
+```
+
 ### Notas por columna
 
 | Columna | Regla |
@@ -335,7 +342,8 @@ END;
 | `carogotchis_member` | `listMine`, lista de un Miembro y retirada, ya en su orden estable |
 | `activity.seq` (único) | `MAX(seq)` sin recorrer la tabla y el avance de «Mientras no estabas» (E08) |
 | `activity_day_type` | Las dos medidas de OKR |
-| `activity_carogotchi` | Los tramos de enfermedad de la contramétrica |
+| `activity_carogotchi` | Nada en E02 desde `0008`; se conserva (AD-19) |
+| `activity_carogotchi_type` | Los tramos de enfermedad de la contramétrica. Sin él, la consulta recorría toda la historia de cada Carogotchi. Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | `activity_occurred` | Orden del Muro (E08) |
 | `activity_owner_seq` | Hechos sobre lo propio (E08) |
 | `grants.grant_key` (único) | Una sola adopción y `canAdopt` |
@@ -620,8 +628,8 @@ El recibo se lee después de autorizar: quien ya no puede actuar no recupera res
 | `carogotchi.hatch` | `actor`, `versionIs`, `usageBelow` | Guardar etapa, nombre y estado; uso del día; recibo | Transiciones pendientes y `carogotchi.hatched` |
 | `carogotchi.evolve` | `actor`, `versionIs`, `usageBelow` | Guardar etapa y estado; uso del día; recibo | Transiciones pendientes y `carogotchi.evolved` |
 | `carogotchi.rename` | `actor` (con rol si administra), `memberActive` del dueño si es ajeno, `versionIs`, `usageBelow` | `name`, `version + 1`; uso del día; si es ajeno, suceso `carogotchi_renamed` | Ninguno |
-| `member.retire` (ampliado) | Las de E01 y `versionIs` de cada Carogotchi | Las de E01 y el estado avanzado hasta `retired_at` de cada uno | Sus transiciones |
-| `member.reactivate` (ampliado) | Las de E01 y `versionIs` de cada Carogotchi | Las de E01 y `rebase` de cada uno | Ninguno |
+| `member.retire` (ampliado) | Las de E01 y `versionIs` de cada Carogotchi | Las de E01 y el estado avanzado hasta `retired_at` de cada uno. En el tercer intento, o si un Carogotchi no se puede leer o avanzar, solo las de E01 (D-E02-27) | Sus transiciones |
+| `member.reactivate` (ampliado) | Las de E01 y `versionIs` de cada Carogotchi | Las de E01 y, de cada uno, `rebase(advance(estado, retired_at), Δ)` (D-E02-28) | Los cambios de bienestar que la retirada no guardó, en su minuto exacto y nunca después de `retired_at`; `recorded_at` es la petición. Ninguno si la retirada los guardó |
 
 El Carogotchi se inserta **antes** que la concesión porque `grants.carogotchi_id` lo referencia: al revés, la clave externa falla y el error no es reintentable. La sentencia de `members.version` y la del suceso de seguridad las construye `clan`; la de `grants`, el módulo `grants`; las de `daily_usage`, el módulo `usage`; las de `activity`, solo el adaptador a partir de los hechos. Renombrar con el mismo nombre no escribe y no cuenta.
 
@@ -648,7 +656,7 @@ El Carogotchi se inserta **antes** que la concesión porque `grants.carogotchi_i
 | 2 | El mismo `commandId` entregado dos veces a la vez | Clave primaria del recibo; al releer lo encuentra | La respuesta guardada |
 | 3 | El mismo `commandId` con otro cuerpo | El hash del recibo | `validation_failed` |
 | 4 | Adopción desde dos dispositivos con `commandId` distintos | Clave única de `grants` | `state_changed` `already_adopted`; la web lee el Huevo |
-| 5 | Cuidar a la vez que retiran al dueño | Si gana el cuidado, la retirada falla `versionIs` y se repite con el estado nuevo. Si gana la retirada, el cuidado falla `memberActive` | El cuidado, `unauthenticated`: su sesión ya no existe |
+| 5 | Cuidar a la vez que retiran al dueño | Si gana el cuidado, la retirada falla `versionIs` y se repite con el estado nuevo; el tercer intento retira sin tocar los Carogotchis (D-E02-27). Si gana la retirada, el cuidado falla `memberActive` | El cuidado, `unauthenticated`: su sesión ya no existe |
 | 6 | Dos eclosiones o dos evoluciones | `versionIs` | `state_changed` `not_egg` o `not_baby` |
 | 7 | Renombrado por un administrador a la vez que un cuidado | `versionIs`; el que pierde se repite | Nada: se aplican los dos |
 | 8 | Renombrar a la vez que quitan el cargo al administrador | `memberActive` con rol; al repetir se resuelve otra vez el actor | `unauthenticated`, porque `member.setRole` borra sus sesiones |
@@ -658,10 +666,10 @@ El Carogotchi se inserta **antes** que la concesión porque `grants.carogotchi_i
 | 12 | Una transición ya guardada por otro comando | `versionIs` falla normalmente primero; la clave única de `activity` con el id determinista es la última defensa | Se repite desde la lectura. Una prueba que siembra la fila que colisiona recibe `conflict` tras 3 intentos |
 | 13 | Recibo guardado y respuesta perdida por mala cobertura | El reintento con el mismo `commandId` | La respuesta guardada; no hay doble efecto |
 | 14 | `hatch` o `evolve` a la vez que un `care` | `versionIs`; el que pierde se repite con el estado nuevo | Éxito o `state_changed` con su motivo |
-| 15 | Renombrar a la vez que retiran al dueño | `memberActive` del dueño | `not_found` |
+| 15 | Renombrar a la vez que retiran al dueño | `memberActive` del dueño | Quien renombraba lo suyo, `unauthenticated` (su sesión ya no existe); un administrador, `not_found`, sin suceso. Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | 16 | Adopción a la vez que un comando de administrador sobre el mismo Miembro | La adopción suma 1 a `members.version` | El comando del administrador se repite y se aplica |
 
-Una adopción que compite con una retirada choca además en la fila del Miembro: la adopción suma 1 a su `version`, la retirada falla `versionIs`, se repite y ya incluye el Huevo nuevo.
+Una adopción que compite con una retirada no la hace fallar: desde la historia 1.3 la retirada no guarda con `versionIs` del Miembro, así que las dos se aplican aunque la retirada no haya leído el Huevo nuevo. Ese Huevo queda congelado igual, porque nada depende de la lista que leyó la retirada: todo comando de juego exige `memberActive` del dueño (`versionIs` solo no basta tras una retirada en el tercer intento), ninguna ruta resuelve los Carogotchis de un retirado y la reactivación ajusta todos hasta `retired_at` antes de desplazarlos (D-E02-27 y D-E02-28, `apps/api/test/CONTRACTS-2.5.md`). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ### Refresco en la web
 
@@ -726,14 +734,17 @@ La numeración es la de esta épica: AD-40 a AD-49. E01 usa AD-23 a AD-31 y tien
 
 - **Binds:** 2.2 a 2.6, E03 a E08, E10
 - **Prevents:** que una épica enseñe o deje tocar el Carogotchi de un Miembro retirado.
-- **Rule:** `loadVisibleCarogotchi(store, id)` del módulo `care` resuelve el recurso `{ memberId: dueño, familyId: su Familia, version }` solo si el dueño está activo. Si el Carogotchi no existe, el id está mal formado o el dueño está retirado, `not_found` para todos. Las consultas públicas `listCarogotchisOf(memberId, now)` y `readCarogotchi(id, now)` aplican el mismo filtro y devuelven, respectivamente, una lista de `{ carogotchi: CarogotchiView; pendingTransitions: Transition[] }` y un solo objeto de esa forma (`null` si no es visible), para que quien muestre hechos (E06, E08) una las pendientes con las guardadas por `transitionId`. Ninguna épica escribe su propio filtro. **Única excepción:** `care` exporta `listCarogotchisForMetrics(memberIds)`, de solo lectura y sin filtro, solo para `metrics`: un Miembro activo al final de una semana cerrada y retirado después sigue contando en esa semana (AD-8).
+- **Rule:** `loadVisibleCarogotchi(store, id)` del módulo `care` resuelve el recurso `{ memberId: dueño, familyId: su Familia, version }` solo si el dueño está activo. Si el Carogotchi no existe, el id está mal formado o el dueño está retirado, `not_found` para todos. Las consultas públicas `listCarogotchisOf(memberId, now)` y `readCarogotchi(id, now)` aplican el mismo filtro y devuelven, respectivamente, una lista de `{ carogotchi: CarogotchiView; pendingTransitions: Transition[] }` y un solo objeto de esa forma (`null` si no es visible), para que quien muestre hechos (E06, E08) una las pendientes con las guardadas por `transitionId`. Ninguna épica escribe su propio filtro. **Única excepción:** `care` exporta `listCarogotchisForMetrics(store, memberIds, until)`, de solo lectura, sin filtro y sin nombres, que avanza en memoria hasta `until` (el final de la semana), solo para `metrics`: un Miembro activo al final de una semana cerrada y retirado después sigue contando en esa semana (AD-8).
 - **Why:** AD-20.
 
 ### AD-47 – Retirada y reactivación
 
 - **Binds:** 2.5, E05
 - **Prevents:** que `clan` conozca las tablas de `care` o que las transiciones cambien de fecha al reactivar.
-- **Rule:** `care` expone `retirementStatements(memberId, retiredAt)` y `reactivationStatements(memberId, deltaMs)`, que leen y devuelven guardas, sentencias y hechos; `clan` los añade a los lotes de `member.retire` y `member.reactivate`, leídos de nuevo en cada intento. Retirar: por cada Carogotchi, `advance` hasta `retired_at`, guardar estado y transiciones y guardar `versionIs`. Reactivar: `rebase` con `Δ`, `version + 1` y `versionIs`. Mientras está retirado no se lee ni se avanza.
+- **Rule:** `care` expone `retirementStatements(store, { memberId, familyId }, retiredAt)` y `reactivationStatements(store, { memberId, familyId }, { retiredAt, now })`, que leen todos los Carogotchis del Miembro, sin límite, y devuelven guardas, sentencias y hechos; `clan` los añade a los lotes de `member.retire` y `member.reactivate`, leídos de nuevo en cada intento. Retirar: por cada Carogotchi, `advance` hasta `retired_at`, guardar estado, `version + 1` y transiciones, con `versionIs`. Reactivar: `advance` hasta `retired_at` (no cambia nada si la retirada ya lo guardó) y después `rebase` con `Δ = max(0, now - retired_at)`, `version + 1` y `versionIs`; guarda como hechos los cambios pendientes que encuentre. Mientras está retirado no lo lee ninguna ruta ni se guarda avanzado (solo `metrics` lo avanza en memoria).
+- **Nada evita la retirada** (D-E02-27): el tercer intento envía solo el lote de la historia 1.3, y también cuando un Carogotchi no se puede leer o avanzar (el registro de esa petición lleva `code` `internal` junto a su 200). Lo que quede sin guardar se ajusta al reactivar; si entonces tampoco se puede, la respuesta es `internal` y el Miembro sigue retirado.
+- **Tamaño del lote:** como mucho 7 + 4N sentencias al retirar y 9 + 4N al reactivar, con N Carogotchis. En E02, N es 1.
+- **Decisiones:** Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **Why:** AD-20 y la propiedad de tablas por módulo.
 
 ### AD-48 – Qué se registra
@@ -747,19 +758,19 @@ La numeración es la de esta épica: AD-40 a AD-49. E01 usa AD-23 a AD-31 y tien
 
 - **Binds:** 2.2 a 2.6
 - **Prevents:** rutas que no caben en el plan gratuito.
-- **Rule:** Una petición de juego hace un número de consultas que no depende del tiempo transcurrido. `advance` va por tramos. El percentil 95 de CPU no pasa de 5 ms en las rutas de cuidado, con el límite duro de 10 ms. `metrics` lee una semana por petición, con consultas `DISTINCT`, índices y `LIMIT`; si no cabe en 10 ms, la contramétrica de enfermedad pasa a otra ruta.
+- **Rule:** Una petición de juego hace un número de consultas que no depende del tiempo transcurrido. Las consultas de `metrics` llevan un `LIMIT` de 20 000 filas y, si una lo alcanza, la respuesta es `internal` y no una cifra equivocada. `advance` va por tramos. El percentil 95 de CPU no pasa de 5 ms en las rutas de cuidado, con el límite duro de 10 ms. `metrics` lee una semana por petición, con consultas `DISTINCT`, índices y `LIMIT`; si no cabe en 10 ms, la contramétrica de enfermedad pasa a otra ruta.
 - **Why:** AD-1. Las cifras siguientes son estimaciones sin medir: D1 cuenta como fila escrita cada fila de tabla y cada entrada de índice.
 
 | Comando | Filas escritas estimadas |
 |---|---|
-| Cuidado sin transiciones | Guardas 6, Carogotchi 1, `care.performed` 7, uso del día 1, recibo 3 y sesión 2 = 20 |
+| Cuidado sin transiciones | Guardas 6, Carogotchi 1, `care.performed` 8, uso del día 1, recibo 3 y sesión 2 = 21 |
 | «Arriba» (sin `care.performed`) | 13 |
-| Cada transición o `recovered` de más | 7 |
-| Adopción | Guardas 4, Carogotchi 3, concesión 4, Miembro 1, dos hechos 14, uso del día 2, recibo 3 y sesión 2 = 33 |
-| Eclosión o evolución | 20 |
+| Cada transición o `recovered` de más | 8 |
+| Adopción | Guardas 4, Carogotchi 3, concesión 4, Miembro 1, dos hechos 16, uso del día 2, recibo 3 y sesión 2 = 35 |
+| Eclosión o evolución | 21 |
 | Renombrar propio | 10 |
 | Renombrar ajeno | Guardas 8, Carogotchi 1, uso del día 1, suceso 3 y sesión 2 = 15 |
-| Retirada, por Carogotchi | Guarda 2, estado 1 y 7 por transición pendiente |
+| Retirada, por Carogotchi | Guarda 2, estado 1 y 8 por transición pendiente |
 | Lectura | 0 con `X-Refresh: auto`; 2 de renovar sesión y pase si no |
 
 El tope añade a cada comando la fila de su guarda (se inserta y se borra, 2) y la fila de uso (1, o 2 la primera del día, con su índice).
@@ -767,13 +778,13 @@ El tope añade a cada comando la fila de su guarda (se inserta y se borra, 2) y 
 | Uso diario con 40 Miembros y un Carogotchi cada uno | Estimación | Límite de la columna |
 |---|---|---|
 | 25 comandos por Miembro | 1 000 comandos | 100 000 peticiones |
-| Filas escritas (unas 20 por comando) | Unas 20 000 | 100 000 (20 %) |
+| Filas escritas (unas 21 por comando) | Unas 21 000 | 100 000 (21 %) |
 | Hechos nuevos | Unos 1 200 | Dentro de los 500 MB durante más de un año |
-| Filas leídas por una semana de métricas | Unos miles | 5 millones |
+| Filas leídas por una semana de métricas, con un año de historia de 40 Miembros | Unas 6 000 al principio y 10 000 en la semana 52 (sin `activity_carogotchi_type`, unas 297 000) | 5 millones |
 
-La columna estimó 12 filas por acción; con recibo, tope y cuatro índices de `activity` salen unas 20, todavía con margen.
+La columna estimó 12 filas por acción; con recibo, tope y los cinco índices de `activity` salen unas 21, todavía con margen. Cada hecho son 8 filas (la tabla, sus dos claves únicas y cinco índices): es una cuenta derivada del esquema, no una medida. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
-**Peor caso:** un Miembro al tope escribe unas 400 × 20 = 8 000 filas al día. **Riesgo que queda:** unos 13 Miembros al tope el mismo día agotan las 100 000 filas; el plan gratuito para entonces el juego hasta las 00:00 UTC, sin ninguna factura. El tope no cuenta los rechazos, que siguen renovando la sesión (unas 2 filas cada uno).
+**Peor caso:** un Miembro al tope escribe unas 400 × 21 = 8 400 filas al día. **Riesgo que queda:** unos 12 Miembros al tope el mismo día agotan las 100 000 filas; el plan gratuito para entonces el juego hasta las 00:00 UTC, sin ninguna factura. El tope no cuenta los rechazos, que siguen renovando la sesión (unas 2 filas cada uno).
 
 ### Métricas
 
@@ -785,7 +796,7 @@ El módulo `metrics` solo lee.
 - **`okr1ActiveFamilies`:** Familias con al menos un hecho de esos de un Miembro suyo (por `actor_family_id`), entre las Familias con algún Miembro activo. Respuesta `okr1 { activeFamilies, families }`.
 - **`okr2CareConstancy`:** Miembros activos con `care.performed` en 3 o más `clan_day` distintos. Respuesta `okr2 { constantMembers, members }`.
 - **Contramétrica de OKR-1:** Familias activas que lo son por un único Miembro; `alarm` si son más de la mitad de las activas (`count × 2 > activeFamilies`).
-- **Contramétrica de OKR-2:** Carogotchis no huevo de Miembros activos en la semana, también de los retirados después (se leen con `listCarogotchisForMetrics`), que acumulan más de 4320 minutos seguidos `sick` con parte del tramo dentro de la semana; `alarm` si superan el 20 % (`count × 5 > carogotchis`). Un tramo va de `became_sick` a `recovered` o al final de la semana. Se calcula con los hechos guardados (`activity_carogotchi`, en grupos de 90 ids como máximo, por el límite de parámetros de D1) y las transiciones pendientes de `advance` hasta el final de la semana, descontando el tiempo de retirada. Cuenta como no huevo quien había nacido antes de acabar la semana.
+- **Contramétrica de OKR-2:** Carogotchis no huevo de Miembros activos en la semana, también de los retirados después (se leen con `listCarogotchisForMetrics`), que acumulan más de 4320 minutos seguidos `sick` con parte del tramo dentro de la semana; `alarm` si superan el 20 % (`count × 5 > carogotchis`). Un tramo va de `became_sick` a `recovered` o al final de la semana. Se calcula con los hechos guardados (`activity_carogotchi_type`, en grupos de 90 ids como máximo, por el límite de parámetros de D1) y las transiciones pendientes de `advance` hasta el final de la semana, descontando el tiempo de retirada. Cuenta como no huevo quien había nacido antes de acabar la semana.
 - E05, E06 y E07 añaden `okr3CrossFamily`, `okr4FriendshipEggs` y sus contramétricas como campos nuevos (AD-44). Todo va en enteros, sin porcentajes.
 
 ## Security and privacy
@@ -797,7 +808,7 @@ El módulo `metrics` solo lee.
 | Modificar un Carogotchi ajeno | INV-7: `forbidden` en la política; el actor sale de la sesión | El renombrado por administradores, previsto (A-7) |
 | Enviar estadísticas o resultados inventados | El cliente solo envía la intención (AD-4) y el esquema rechaza claves de más | – |
 | Repetir peticiones para ganar ventaja | Recibos; con el medidor lleno, `not_needed` | Con `commandId` nuevos se puede cuidar mientras el medidor no esté lleno, que es jugar |
-| Agotar las escrituras de D1 tocando sin parar | Tope de 400 comandos aceptados por Miembro y Día del Clan (D-E02-15), que cubre alternar Dormir y Arriba o renombrar sin fin; además, Comer, Baño y Jugar solo se aceptan con el medidor por debajo de 5 | Unos 13 Miembros al tope el mismo día agotan las 100 000 filas y el juego se para hasta las 00:00 UTC, sin factura; las peticiones rechazadas no cuentan para el tope (AD-49) |
+| Agotar las escrituras de D1 tocando sin parar | Tope de 400 comandos aceptados por Miembro y Día del Clan (D-E02-15), que cubre alternar Dormir y Arriba o renombrar sin fin; además, Comer, Baño y Jugar solo se aceptan con el medidor por debajo de 5 | Unos 12 Miembros al tope el mismo día agotan las 100 000 filas y el juego se para hasta las 00:00 UTC, sin factura; las peticiones rechazadas no cuentan para el tope (AD-49) |
 | Adivinar ids | UUID v4 y `not_found` uniforme | – |
 | Ver Carogotchis de retirados | `not_found` (AD-46) | La Actividad conserva sus ids |
 | Manipular el reloj | Solo cuenta el del servidor, leído una vez por petición | – |
@@ -834,6 +845,7 @@ El módulo `metrics` solo lee.
 | Cuidar por la API el Carogotchi de otro devuelve `forbidden` | Regresión de acceso |
 | Un Administrador de Familia no renombra un Carogotchi de otra Familia | Regresión de acceso |
 | Las métricas se rechazan a un Miembro | Regresión de acceso |
+| Retirar y reactivar por las pantallas deja el Carogotchi como estaba | Camino feliz |
 | Evolución | Camino feliz |
 | Métricas del Administrador del Clan | Camino feliz |
 
@@ -903,7 +915,7 @@ E03, E04 y E05 pueden empezar cuando 2.3 esté construida. E05 necesita además 
 
 Ninguna abierta en el diseño. Las de la historia 2.1 están en la épica, «Puntos abiertos de la historia 2.1».
 
-Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-cuidar-un-carogotchi.md): D-E02-01 (ritmo de decaimiento, OQ-5), D-E02-02 (enfermar), D-E02-03 (Curar), D-E02-04 (medidor lleno), D-E02-05 (dormir), D-E02-06 (Jugar, UXQ-8), D-E02-07 (cinco toques de Calor, UXQ-2), D-E02-08 (primera Especie), D-E02-09 (crecer), D-E02-10 (nombre), D-E02-11 («Cómo va el clan»), D-E02-12 (sin barra de pestañas), D-E02-13 (de triste a bien no se anota), D-E02-14 (un Huevo no enferma), D-E02-15 (tope diario de comandos), D-E02-16 (banda objetivo) y las decisiones de riesgo R-E02-01 (datos de menores) y R-E02-02 (Actividad irreversible). La historia 2.1 añadió D-E02-17 a D-E02-26 y dejó puntos abiertos, descritos también en la épica.
+Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-cuidar-un-carogotchi.md): D-E02-01 (ritmo de decaimiento, OQ-5), D-E02-02 (enfermar), D-E02-03 (Curar), D-E02-04 (medidor lleno), D-E02-05 (dormir), D-E02-06 (Jugar, UXQ-8), D-E02-07 (cinco toques de Calor, UXQ-2), D-E02-08 (primera Especie), D-E02-09 (crecer), D-E02-10 (nombre), D-E02-11 («Cómo va el clan»), D-E02-12 (sin barra de pestañas), D-E02-13 (de triste a bien no se anota), D-E02-14 (un Huevo no enferma), D-E02-15 (tope diario de comandos), D-E02-16 (banda objetivo) y las decisiones de riesgo R-E02-01 (datos de menores) y R-E02-02 (Actividad irreversible). La historia 2.1 añadió D-E02-17 a D-E02-26 y dejó puntos abiertos, descritos también en la épica. Las historias 2.5 y 2.6 añadieron D-E02-27 a D-E02-33.
 
 ## Assumptions
 

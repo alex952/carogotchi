@@ -50,13 +50,13 @@ Written from the requirements, without reading the implementation.
   «Olivo Diez», which it creates and removes.
 - `growth-names/` is for the tests of story 2.4. Its contracts are in
   [CONTRACTS-2.4.md](./CONTRACTS-2.4.md) and its seeds and calls in `support/carogotchis.ts`. Its
-  browser tests go in `e2e/specs/growth-names.spec.ts`, with the Family «Olivo Once».
+  browser tests are in `e2e/specs/growth-names.spec.ts`, with the Family «Olivo Once».
 - `care-retirement/` is for the tests of story 2.5. Its contracts are in
   [CONTRACTS-2.5.md](./CONTRACTS-2.5.md) and its calls in `support/retirement.ts` and
-  `support/carogotchis.ts`. Its browser tests go in `e2e/specs/care-retirement.spec.ts`, with the
+  `support/carogotchis.ts`. Its browser tests are in `e2e/specs/care-retirement.spec.ts`, with the
   Family «Olivo Trece».
 - `metrics/` is for the tests of story 2.6. Its contracts are in [CONTRACTS-2.6.md](./CONTRACTS-2.6.md)
-  and its weeks, seeds and calls in `support/metrics.ts`. Its browser tests go in
+  and its weeks, seeds and calls in `support/metrics.ts`. Its browser tests are in
   `e2e/specs/metrics.spec.ts`, with the Family «Olivo Catorce».
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
@@ -169,11 +169,11 @@ at about 40 to 60 tests.
 | ----------------------------------------------------- | ----- | ---------------------------------------- |
 | E01-REQ-161, a session deleted by the weekly clean-up | 1.6   | Only the deleted row it leaves is tested |
 
-## Deferred to a later story – story 1.8
+## Covered later – story 1.8
 
-| Requirement or behaviour                              | Story | Reason                                                   |
-| ----------------------------------------------------- | ----- | -------------------------------------------------------- |
-| E01-REQ-166, the name of a Carogotchi through a route | E02   | No route takes one yet; only the shared schema is tested |
+| Requirement or behaviour                              | Where | How                                                                       |
+| ----------------------------------------------------- | ----- | ------------------------------------------------------------------------- |
+| E01-REQ-166, the name of a Carogotchi through a route | E02   | `hatch` and `rename` use the shared schema of names (stories 2.2 and 2.4) |
 
 ## Not automatable locally – story 1.8
 
@@ -223,15 +223,14 @@ at about 40 to 60 tests.
 
 ## Not automatable locally – story 1.3, slice B
 
-| Requirement      | What a person or a deployed environment must check                                        | Reason                                            |
-| ---------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| E01-REQ-137      | A real phone of a retired Member goes to «Elegir perfil» when it comes back to the game   | The browser tests simulate the return to the app  |
-| E01-REQ-71, 106  | On two real phones on `preview`: reactivate, and the Member enters with the temporary PIN | `__Host-` cookies do not work over plain http     |
-| E01-REQ-135, 136 | Retiring against an entry, and two reactivations, at the same instant on a deployed D1    | Local D1 is one process                           |
-| E01-REQ-74       | The periods give the active Members of each week                                          | No command reads them yet; only the rows are read |
-| E01-REQ-147      | Workers Logs of `preview` hold no name or PIN                                             | Only the console of the test Worker is read       |
-| E01-REQ-96       | A screen reader announces the question about the code, the list and the new messages      | Only roles, names, states and focus are tested    |
-| E01-REQ-95, 113  | The list and the avatars of the retired Members look like `DESIGN.md`                     | The drawing of each avatar is not checked         |
+| Requirement      | What a person or a deployed environment must check                                        | Reason                                           |
+| ---------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| E01-REQ-137      | A real phone of a retired Member goes to «Elegir perfil» when it comes back to the game   | The browser tests simulate the return to the app |
+| E01-REQ-71, 106  | On two real phones on `preview`: reactivate, and the Member enters with the temporary PIN | `__Host-` cookies do not work over plain http    |
+| E01-REQ-135, 136 | Retiring against an entry, and two reactivations, at the same instant on a deployed D1    | Local D1 is one process                          |
+| E01-REQ-147      | Workers Logs of `preview` hold no name or PIN                                             | Only the console of the test Worker is read      |
+| E01-REQ-96       | A screen reader announces the question about the code, the list and the new messages      | Only roles, names, states and focus are tested   |
+| E01-REQ-95, 113  | The list and the avatars of the retired Members look like `DESIGN.md`                     | The drawing of each avatar is not checked        |
 
 ## Not automatable locally – story 2.1
 
@@ -260,6 +259,20 @@ at about 40 to 60 tests.
 | E02-REQ-87  | A child tells the four states apart                                 | A person judges the drawing                          |
 | E02-REQ-89  | A screen reader announces the meters, reasons and results           | Only roles, names and the live region are checked    |
 | E02-REQ-93  | No text blames anybody                                              | Only a list of expressions is searched on one screen |
+
+## Not automatable locally – story 2.4
+
+| Requirement        | What a person or a deployed environment must check            | Reason                                     |
+| ------------------ | ------------------------------------------------------------- | ------------------------------------------ |
+| E02-REQ-106        | The growth reads well and the adult looks grown               | A person judges the drawing                |
+| E02-REQ-107 to 109 | The bottom sheet on a real phone with its on-screen keyboard  | No keyboard covers the window in the tests |
+| E02-REQ-104 to 109 | A screen reader announces the sheet, the list and the results | Only roles, names and focus are tested     |
+
+## Not automatable locally – story 2.5
+
+| Requirement | What a person or a deployed environment must check | Reason                  |
+| ----------- | -------------------------------------------------- | ----------------------- |
+| E02-REQ-121 | A real batch at the same instant on a deployed D1  | Local D1 is one process |
 
 ## Not automatable locally – story 2.6
 

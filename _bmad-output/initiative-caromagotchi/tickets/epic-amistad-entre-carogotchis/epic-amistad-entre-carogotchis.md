@@ -274,3 +274,4 @@ Migración: `0014_friendships.sql`, en 7.1. El número es orientativo: una prueb
 - Decision: 2026-12-27 – E07 y E08 pueden ir en cualquier orden; quien se construya segundo conecta la escena animada de Cita con «Mientras no estabas» y su icono con el Muro (E07-REQ-57).
 - Waits on epic-coleccion-y-carodex because: Huevos de E05.
 - Waits on epic-visitar-y-ayudar because: Interacciones de E06.
+- Decision: 2026-12-28 – Decidido por el orquestador; pendiente de revisión del responsable de producto: todo comando de juego nuevo debe exigir en su lote `memberActive` del dueño de cada Carogotchi que escribe: `versionIs` del Carogotchi solo no basta, porque una retirada en el tercer intento no los toca (D-E02-27, AD-47 de E02). En la Cita, de los dos dueños.

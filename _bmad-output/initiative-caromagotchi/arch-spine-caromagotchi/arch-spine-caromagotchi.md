@@ -2,11 +2,11 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.9
+version: 1.5.10
 category: delivery
 status: final
 created: "2026-12-26"
-updated: "2026-12-27"
+updated: "2026-12-28"
 sources:
   - ../initiative-caromagotchi.md
   - ../prd-caromagotchi/prd-caromagotchi.md
@@ -276,7 +276,9 @@ sequenceDiagram
   - El Muro ordena por `occurred_at` e `id`. «Mientras no estabas» y E10 avanzan por `seq`, porque una transición puede registrarse con fecha pasada.
   - «Mientras no estabas» lista solo hechos de otros Miembros y Huevos concedidos. El bienestar actual sale siempre de `advance`, no de hechos antiguos.
   - Los OKR se calculan en el módulo `metrics`, con una consulta con nombre por medida. Una ruta de solo lectura los entrega al Administrador del Clan, una semana cerrada por petición y sobre un índice `(clan_day, type)`.
-  - La constante `CLAN_OPENING_DAY` fija la semana 1. Un Miembro cuenta como activo en una semana si su alta es anterior al final de la semana y ningún periodo de retirada contiene ese final. Los periodos se guardan todos (AD-20), así que una reactivación posterior no cambia una semana ya cerrada.
+  - `openingDay`, en `packages/content/src/clan.json`, fija la semana 1 (Decidido por el orquestador; pendiente de revisión del responsable de producto). Un Miembro cuenta como activo en una semana si su alta es anterior al final de la semana y ningún periodo de retirada contiene ese final. Los periodos se guardan todos (AD-20), así que una reactivación posterior no cambia una semana ya cerrada.
+
+**Enmienda de E02** ([«Data schema and migrations» de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#data-schema-and-migrations)): además de `(clan_day, type)`, las enfermedades de la contramétrica se leen con el índice `activity_carogotchi_type` sobre `(carogotchi_id, type, occurred_at)` (migración `0008`). `activity` tiene cinco índices, así que cada hecho escribe unas 8 filas (cuenta derivada del esquema, sin medir). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 | Tipos de Actividad | Añade | Sirve a |
 |---|---|---|
@@ -510,6 +512,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 
 - **Why:** con `last_updated_at + Δ`, el tiempo pendiente al reactivar es el mismo que había al retirar, menos de un minuto. Así `advance` sigue siendo la única regla de tiempo y no necesita conocer las retiradas (INV-9). Guardar las transiciones al retirar evita que cambien de fecha después. Un PIN temporal cuesta lo mismo que un alta y deja sin valor un PIN que otros pudieran conocer.
 - **Reparto:** E01 crea los dos comandos, los periodos y las guardas. E02 añade al lote los pasos de `care` y E05 el de la racha, con sentencias que construye cada módulo dueño.
+
+**Enmienda de E02** ([AD-47 de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#ad-47--retirada-y-reactivación)): nada evita una retirada. El tercer intento, o un Carogotchi que no se puede leer o avanzar, retira al Miembro sin el paso 2 de «retirar». Por eso la congelación no depende de ese paso: todo comando de juego exige `memberActive` del dueño (`versionIs` del Carogotchi solo no basta), ninguna consulta pública resuelve los Carogotchis de un retirado y, al reactivar, cada uno avanza hasta `retired_at` antes del `rebase` del paso 3, guardando las transiciones que faltaran. Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E02-27 y D-E02-28).
 
 **Enmienda de E05** ([AD-70 y AD-71 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): el descanso de un Carogotchi reutiliza esta congelación. Mientras descansa, su instante efectivo es `rested_at`; al volver a casa se le aplica `rebase` con el tiempo descansado. La reactivación de un Miembro desplaza también `rested_at`, para que el desplazamiento total sea exactamente el tiempo congelado.
 
@@ -746,7 +750,7 @@ La dirección es `*.workers.dev`, sin coste. Un dominio propio es opcional y no 
 | Filas leídas (300 por petición) | 2,4 millones | 5 millones | 48 % |
 | Crecimiento de D1 (unos 3 000 hechos de 400 bytes con índices) | 1,2 MB | 500 MB en total | Más de un año |
 
-- **Filas por comando:** el diseño de E02 estima unas 20 filas escritas por comando de cuidado (recibo, tope diario e índices de `activity`), no 12: con las mismas 1 600 acciones son unas 32 000 filas, un 32 % del límite. Un Miembro en el tope diario de 400 comandos escribe unas 8 000.
+- **Filas por comando:** el diseño de E02 estima unas 21 filas escritas por comando de cuidado (recibo, tope diario e índices de `activity`), no 12: con las mismas 1 600 acciones son unas 33 600 filas, un 34 % del límite. Un Miembro en el tope diario de 400 comandos escribe unas 8 400.
 - **Tope de gasto:** el plan gratuito rechaza el exceso y no lo factura. Un abuso puede parar el juego hasta las 00:00 UTC, no generar una factura.
 - **Presupuesto de CPU:** E01 y E02 miden en producción que el percentil 95 no pase de 5 ms. Si se supera de forma sostenida, se simplifica la ruta antes de pagar.
 - **Salida de pago:** Workers Paid cuesta 5 USD al mes. Con impuestos puede rozar o superar los 5 € de Passable, así que la decide el product owner.
