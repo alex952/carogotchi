@@ -4,7 +4,7 @@
  * controlled: a test that needs a certain item changes the answer (`winNext`) or seeds the stack
  * (`giveItems`). The seconds of the messages are counted on a stopped clock.
  */
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 import { ITEM_ICONS } from '../../apps/web/src/app/item-icon-maps';
 import {
   adoptButton,
@@ -110,7 +110,14 @@ import {
   scrollDown,
   sidewaysScroll,
 } from '../support/families';
-import { growButton, grownHeading, okayButton } from '../support/growth-names';
+import {
+  closeButton,
+  growButton,
+  grownHeading,
+  headerName,
+  okayButton,
+  sheet as renameSheet,
+} from '../support/growth-names';
 import { LABELS } from '../support/labels';
 import { openMyFamily } from '../support/members';
 import { comeBackToTheApp, expectInSight, expectNumericFigures } from '../support/pin-session';
@@ -461,6 +468,88 @@ test.describe('winning', () => {
     expect(await ever()).toEqual([]);
   });
 
+  test('E04-REQ-24, E04-REQ-25: a win answered with Mochila open comes to its list, and not to the dot', async ({
+    page,
+  }) => {
+    await atHome(page, { canWin: true });
+    const held = await holdOne(page, CARE);
+    const ever = await watchFor(page, [...WON, LABELS.backpackNews]);
+    await careKey(page, 'feed').click();
+    await held.reached;
+    await openBackpack(page);
+    // Control: the server has not had the care yet.
+    await expect(empty(page)).toBeVisible();
+    const reads = listReads(page);
+
+    held.release();
+
+    await expect(tiles(page)).toHaveCount(1);
+    expect(reads).toEqual(['auto']);
+    await homeTab(page).click();
+    await expect(home(page)).toBeVisible();
+    await expect(backpackTab(page)).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await ever()).toEqual([]);
+  });
+
+  test('E04-REQ-24, E04-REQ-25: a win answered with «Yo» open is not told, and has its dot', async ({
+    page,
+  }) => {
+    await atHome(page, { canWin: true });
+    const held = await holdOne(page, CARE);
+    const ever = await watchFor(page, WON);
+    await careKey(page, 'feed').click();
+    await held.reached;
+    await openMe(page);
+    const answered = answerOf(page, '/care');
+
+    held.release();
+    await answered;
+    await backButton(page).click();
+
+    await expect(newsTab(page)).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await ever()).toEqual([]);
+  });
+
+  test('E04-REQ-24: no time passes for an item while «Cambiar nombre» is open', async ({
+    page,
+  }) => {
+    await atHomeWithoutTime(page);
+    await winNext(page, CARE, FIRST);
+    await careKey(page, 'feed').click();
+    await untilSaid(page, wonText(FIRST));
+
+    await headerName(page).click();
+    await expect(renameSheet(page)).toBeVisible();
+    await page.clock.runFor(5000);
+    await expect(page.getByText(wonText(FIRST))).toHaveCount(0);
+    await closeButton(page).click();
+
+    await untilSaid(page, wonText(FIRST));
+    const told = await listenFor(page, 5000, WON);
+    expect(told.map(({ text }) => text)).toEqual([wonText(FIRST)]);
+    told.forEach(expectThreeSeconds);
+  });
+
+  test('E04-REQ-09, E04-REQ-24: the first «Calor» of an egg just adopted wins, and tells it', async ({
+    page,
+  }) => {
+    await enter(page);
+    await adoptButton(page).click();
+    await expect(warmKey(page)).toBeVisible();
+    const answered = answerOf(page, '/care');
+
+    await warmKey(page).click();
+
+    const [item, ...others] = await itemsOf(await answered);
+    expect(others).toEqual([]);
+    expect(DROPS.careDay?.map(({ itemId }) => itemId)).toContain(item?.id);
+    await expect(said(page, wonText(item as Item))).toBeVisible();
+    await expect(newsTab(page)).toBeVisible();
+    expect(storedItems(NOA)).toEqual({ kinds: 1, units: 1, first: item?.id });
+  });
+
   test('E04-REQ-24: the message is over the bar, whole, and covers no key', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await atHomeWithoutTime(page);
@@ -559,6 +648,19 @@ test.describe('the dot', () => {
     await expect(dot(page)).toHaveCount(0);
   });
 
+  test('E04-REQ-25: stays for the same Member who signs out and in again', async ({ page }) => {
+    await atHome(page);
+    await win(page);
+
+    await signOut(page);
+    await profile(page, NOA).click();
+    await typePin(page, PIN);
+
+    await expect(home(page)).toBeVisible();
+    await expect(newsTab(page)).toBeVisible();
+    await expect(dot(page)).toHaveCount(1);
+  });
+
   test('E04-REQ-25: stays in «Yo» and back, and not after a reload: nothing is stored', async ({
     page,
   }) => {
@@ -578,6 +680,19 @@ test.describe('the dot', () => {
     await expect(dot(page)).toHaveCount(0);
   });
 });
+
+/** Where the word itself starts, which need not have an element of its own. */
+const topOfWord = (control: Locator, word: string) =>
+  control.evaluate((element, wanted) => {
+    const words = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    while (words.nextNode()) {
+      if (words.currentNode.nodeValue?.trim() !== wanted) continue;
+      const range = document.createRange();
+      range.selectNodeContents(words.currentNode);
+      return range.getBoundingClientRect().top;
+    }
+    throw new Error(`the word «${wanted}» is not there`);
+  }, word);
 
 test.describe('where the bar is', () => {
   for (const [what, seed, main] of [
@@ -615,9 +730,9 @@ test.describe('where the bar is', () => {
       await expect(icon).toHaveCount(1);
       await expect(icon).toHaveAttribute('aria-hidden', 'true');
       const drawn = await icon.boundingBox();
-      const text = await one.getByText(word, { exact: true }).boundingBox();
+      await expect(one.getByText(word, { exact: true })).toBeVisible();
       expect(drawn).toMatchObject({ width: 32, height: 32 });
-      expect((drawn?.y ?? 0) + 32).toBeLessThanOrEqual((text?.y ?? 0) + 1);
+      expect((drawn?.y ?? 0) + 32).toBeLessThanOrEqual((await topOfWord(one, word)) + 1);
       boxes.push(await one.boundingBox());
     }
     const [first, second] = boxes;
@@ -913,6 +1028,24 @@ test.describe('Mochila', () => {
     await expect(tiles(page)).toHaveCount(1);
     await expect(page.getByText('del-futuro')).toHaveCount(0);
     expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Mochila with only what this web does not know', () => {
+  test('E04-REQ-22, E04-REQ-23: it is an empty Mochila', async ({ page }) => {
+    give();
+    await enter(page);
+    await alterNext(page, ITEMS_PATH, (body) => ({
+      ...body,
+      items: [{ itemId: 'del-futuro', quantity: 4 }],
+    }));
+
+    await openBackpack(page);
+
+    await expect(empty(page)).toBeVisible();
+    await expect(goHome(page)).toBeVisible();
+    await expect(list(page)).toHaveCount(0);
+    await expect(page.getByText('del-futuro')).toHaveCount(0);
   });
 });
 

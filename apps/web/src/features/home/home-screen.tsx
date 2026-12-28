@@ -77,7 +77,7 @@ interface HomeScreenProps {
   readonly onHatch: (egg: CarogotchiView) => void;
   /** The server has confirmed that it is an adult. */
   readonly onGrown: (answer: GrantingCarogotchiResponse) => void;
-  /** A care has given an item. */
+  /** A care has given an item. Also a growth, or a care whose answer comes once Casa has closed. */
   readonly onWon: () => void;
   /** Whether what covers Casa waits for an answer: leaving has to wait too. */
   readonly onHold: (held: boolean) => void;
@@ -244,7 +244,13 @@ export function HomeScreen({
         }
         return;
       }
-      if (signal.aborted || !take(answer) || name === 'adopt') return;
+      const wins = winsOf(answer.granted);
+      if (signal.aborted) {
+        // Casa has closed meanwhile: it is not told, but it is new in the backpack.
+        if (!alive.current && wins.length) onWon();
+        return;
+      }
+      if (!take(answer) || name === 'adopt') return;
       if (name === 'evolve') return onGrown(answer);
       // «Dormir» and «Arriba» only change the scene (E03-REQ-44).
       if (name === 'sleep' || name === 'wake') setPlaying(undefined);
@@ -252,7 +258,6 @@ export function HomeScreen({
       const result = asksLessMotion() ? RESULTS[name] : undefined;
       const text = name === 'heal' ? '¡Ya está bien!' : result;
       if (text) tell({ text, done: true });
-      const wins = winsOf(answer.granted);
       if (!wins.length) return;
       setQueue((now) => win(now, wins));
       onWon();
@@ -265,7 +270,7 @@ export function HomeScreen({
 
   const grow = ({ id }: CarogotchiView) => {
     const commandId = crypto.randomUUID();
-    command('evolve', (signal) => evolve(id, { commandId }, signal));
+    command('evolve', () => evolve(id, { commandId }));
   };
 
   const startRenaming = (named: CarogotchiView) => {
@@ -302,7 +307,7 @@ export function HomeScreen({
       return tell({ text: refusalText(name, can) ?? HAS_CHANGED });
     }
     const commandId = crypto.randomUUID();
-    command(name, (signal) => takeCare(id, { commandId, action: name }, signal));
+    command(name, () => takeCare(id, { commandId, action: name }));
   };
 
   /** Calls nobody, so a «Reintentar» on offer stays. */

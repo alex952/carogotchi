@@ -32,12 +32,10 @@ export const adopt = async (
 ): Promise<CarogotchiResponse> =>
   carogotchiResponseSchema.parse(await apiPost('/api/carogotchis/adopt', request, signal));
 
-export const takeCare = async (
-  id: string,
-  request: CareRequest,
-  signal: AbortSignal,
-): Promise<CareResponse> =>
-  careResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/care`, request, signal));
+// Neither a care nor a growth is cancelled when nobody waits for it: it can still give an item.
+
+export const takeCare = async (id: string, request: CareRequest): Promise<CareResponse> =>
+  careResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/care`, request));
 
 export const hatch = async (
   id: string,
@@ -51,11 +49,8 @@ export const hatch = async (
 export const evolve = async (
   id: string,
   request: EvolveRequest,
-  signal: AbortSignal,
 ): Promise<GrantingCarogotchiResponse> =>
-  grantingCarogotchiResponseSchema.parse(
-    await apiPost(`/api/carogotchis/${id}/evolve`, request, signal),
-  );
+  grantingCarogotchiResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/evolve`, request));
 
 /** One's own, or that of another for an administrator, which can answer `pin_required`. */
 export const renameCarogotchi = async (

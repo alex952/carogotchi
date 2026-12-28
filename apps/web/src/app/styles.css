@@ -1078,6 +1078,11 @@ button.pet-scene {
   padding-bottom: 0.75rem;
 }
 
+/* The room kept for a message is enough: so Casa fits in 360×740 and no message scrolls it. */
+.screen:has(> .notice:last-child):has(~ .tab-bar) {
+  padding-bottom: 4px;
+}
+
 .tab {
   display: flex;
   flex: 1 1 0;
@@ -1148,7 +1153,8 @@ button.pet-scene {
 .item-name {
   max-width: 100%;
   font-size: min(0.875rem, 7vw);
-  line-height: 1.15;
+  /* 16 px: with a fraction of a pixel in each row, the bar would not end where the window does. */
+  line-height: calc(8 / 7);
 }
 
 .quantity-badge {
@@ -1165,7 +1171,7 @@ button.pet-scene {
 
 /* As tall as a tile with its name in a line. */
 .item-box {
-  height: calc(100px + 1.15 * min(0.875rem, 7vw));
+  height: calc(100px + 8 / 7 * min(0.875rem, 7vw));
 }
 
 .empty-backpack {

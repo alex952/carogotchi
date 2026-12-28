@@ -19,7 +19,9 @@ export function ItemSheet({ item, quantity, onClose }: ItemSheetProps) {
       <div class="stack sheet-body">
         <div class="item-held">
           <ItemIcon itemId={item.id} scale={3} />
-          <p>{`Tienes ${quantity}`}</p>
+          <p>
+            Tienes <strong>{quantity}</strong>
+          </p>
         </div>
         <ul class="list">
           {effectsOf(item).map((effect) => (
