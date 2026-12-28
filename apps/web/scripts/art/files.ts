@@ -1,5 +1,13 @@
 /** `art:build` and `art:check` on a folder with the layout of `apps/web`. */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { generate, SPRITES } from './build.ts';
 import { type ReadSources, readSources } from './parse.ts';
