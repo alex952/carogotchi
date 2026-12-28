@@ -1,18 +1,37 @@
 /** The items of each Member. The only module that writes `item_stacks` (AD-62). */
 
-import { items } from '@caromagotchi/content/data';
+import { drops, items } from '@caromagotchi/content/data';
 import type {
   Granted,
   ItemGrantReason,
   ItemStack,
   ItemsResponse,
 } from '@caromagotchi/contracts/items';
+import { type DropEntry, dropEntries } from '@caromagotchi/rules/drops';
+import { nextSeed, pick } from '@caromagotchi/rules/pick';
 import type { NewFact, Statement, Store } from '../../store/store';
+import { clanDay } from '../activity/clan-day';
+import { newFact } from '../activity/facts';
+import { grantedKeys, grantItem, itemGrantKey } from '../grants/grants';
 
 /** One more of that item, whether or not the Member has any. For the batch that records its grant. */
-export function grantStatements(_memberId: string, _itemId: string): Statement[] {
-  throw new Error('not implemented');
+export function grantStatements(memberId: string, itemId: string): Statement[] {
+  return [
+    {
+      sql: `INSERT INTO item_stacks (member_id, item_id, quantity, version) VALUES (?, ?, 1, 1)
+            ON CONFLICT (member_id, item_id) DO UPDATE
+            SET quantity = item_stacks.quantity + 1, version = item_stacks.version + 1`,
+      params: [memberId, itemId],
+    },
+  ];
 }
+
+const TABLES: Readonly<Record<ItemGrantReason, readonly DropEntry[]>> = {
+  care_day: drops.careDay,
+  play_day: drops.playDay,
+  hatch: drops.hatch,
+  evolve: drops.evolve,
+};
 
 export interface ItemGrantInput {
   /** The owner, who is also who acts. */
@@ -41,8 +60,43 @@ export interface ItemGrants {
  * What the Member wins now: leaves out what was already granted. If another command grants it before
  * the batch, the unique key refuses the batch and the attempt starts again (AD-60).
  */
-export async function dueItemGrants(_store: Store, _input: ItemGrantInput): Promise<ItemGrants> {
-  throw new Error('not implemented');
+export async function dueItemGrants(store: Store, input: ItemGrantInput): Promise<ItemGrants> {
+  const { memberId, familyId, carogotchiId, reasons, now, occurredAt } = input;
+  const of = { memberId, carogotchiId, clanDay: clanDay(now) };
+  const candidates = reasons.map((reason) => ({ reason, key: itemGrantKey(reason, of) }));
+  const already = await grantedKeys(
+    store,
+    candidates.map(({ key }) => key),
+  );
+
+  const statements: Statement[] = [];
+  const facts: NewFact[] = [];
+  const granted: Granted[] = [];
+  let { seed } = input;
+  const member = { memberId, familyId };
+  for (const { reason, key } of candidates) {
+    // Without a draw the seed stays as it is.
+    if (already.has(key)) continue;
+    const itemId = pick(dropEntries(TABLES[reason]), seed);
+    seed = nextSeed(seed);
+    statements.push(
+      grantItem({ key, memberId, carogotchiId, itemId, reason, now }),
+      ...grantStatements(memberId, itemId),
+    );
+    facts.push(
+      newFact({
+        type: 'item.granted',
+        payload: { itemId, reason },
+        actor: member,
+        owner: member,
+        carogotchiId,
+        occurredAt,
+        recordedAt: now,
+      }),
+    );
+    granted.push({ kind: 'item', itemId });
+  }
+  return { statements, facts, granted, seed };
 }
 
 /** Those that are left of the items in use, in the order of the content. */
