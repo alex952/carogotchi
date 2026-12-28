@@ -211,19 +211,20 @@ function checkStillStates(
   });
 }
 
-/** Every generated frame, as a control: the outline and the air at the sides. */
+/** The rules of pixels of every generated frame; one that its base map breaks is not judged again. */
 function checkFrames(
   sources: FrameSources,
   id: string,
   stage: Stage,
   rowNames: readonly string[],
+  sound: { readonly outline: boolean; readonly air: boolean },
   report: Report,
 ) {
   composeRows(sources, id, stage).forEach((frames, row) => {
     frames.forEach((frame, index) => {
       const section = `${stage} ${rowNames[row]}#${index}`;
-      checkOutline(frame, section, report);
-      checkAir(frame, section, FRAME_AIR_COLUMNS, [], report);
+      if (sound.outline) checkOutline(frame, section, report);
+      if (sound.air) checkAir(frame, section, FRAME_AIR_COLUMNS, [], report);
     });
   });
 }
@@ -239,14 +240,16 @@ export function judge(sources: ReadSources): ArtProblem[] {
   for (const [id, art] of sources.species) {
     const report = reporter(`species/${id}.art.txt`);
     checkColours(art, report);
-    /** Whose base map breaks no rule of pixels: a frame would only say the same again. */
-    const sound = new Set<Stage>();
+    /** Whose base map does not break the rules of its frames: they would only say the same again. */
+    const [outlined, airy] = [new Set<Stage>(), new Set<Stage>()];
     for (const stage of STAGES) {
       const grid = stage === 'egg' ? art.egg : art[stage].body;
       const before = problems.length;
       checkOutline(grid, stage, report);
+      if (problems.length === before) outlined.add(stage);
       checkAir(grid, stage, AIR_COLUMNS, AIR_ROWS, report);
-      if (problems.length === before) sound.add(stage);
+      // Fewer columns than those of the map: a frame that moves aside can get into them.
+      if (!opaque(grid).some(({ column }) => FRAME_AIR_COLUMNS.includes(column))) airy.add(stage);
       checkGround(grid, stage, report);
       if (stage !== 'egg') checkHoles(art[stage], stage, report);
     }
@@ -254,12 +257,14 @@ export function judge(sources: ReadSources): ArtProblem[] {
     // The frames need the faces.
     if (!faces) continue;
     const complete = { ...sources, faces };
+    const soundness = (...stages: readonly Stage[]) => ({
+      outline: stages.every((stage) => outlined.has(stage)),
+      air: stages.every((stage) => airy.has(stage)),
+    });
     // The newborn of `hatch` is the baby.
-    if (sound.has('egg') && sound.has('baby')) {
-      checkFrames(complete, id, 'egg', ['wobble', 'hatch'], report);
-    }
+    checkFrames(complete, id, 'egg', ['wobble', 'hatch'], soundness('egg', 'baby'), report);
     for (const stage of ['baby', 'adult'] as const) {
-      if (sound.has(stage)) checkFrames(complete, id, stage, Object.keys(RECIPES), report);
+      checkFrames(complete, id, stage, Object.keys(RECIPES), soundness(stage), report);
       checkStillStates(art, stage, complete, report);
     }
   }
