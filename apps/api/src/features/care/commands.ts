@@ -15,23 +15,21 @@ import type {
 import type { Role } from '@caromagotchi/contracts/clan';
 import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import { type ItemGrantReason, itemActionSchema } from '@caromagotchi/contracts/items';
-import {
-  applyCare,
-  evolve as evolveBaby,
-  hatch as hatchEgg,
-  newEgg,
-} from '@caromagotchi/rules/care';
+import { applyCare, evolve as evolveBaby, hatch as hatchEgg } from '@caromagotchi/rules/care';
 import type { Batch, Store } from '../../store/store';
 import { newFact } from '../activity/facts';
 import { ApiError } from '../api-error';
 import type { AccessTokens } from '../clan/access';
 import { bumpMember } from '../clan/member-version';
 import { passOfSession, recordSecurityEvent } from '../clan/security-log';
+import { dueEggGrant, type EggGrants, type EggWinReason } from '../collection/eggs';
+import { type StreakStep, streakOfCare } from '../collection/streaks';
 import { grantAdoption, hasAdopted, listPendingEggs } from '../grants/grants';
 import { dueItemGrants, type ItemGrants, quantityOf, spend } from '../items/items';
 import { useCommand } from '../usage/daily-usage';
 import {
   advanceTo,
+  arrivingEgg,
   type Carogotchi,
   insertCarogotchi,
   listOwnCarogotchis,
@@ -85,16 +83,7 @@ export async function adopt(
 
   const { adoptionSpeciesIds } = clan;
   const species = speciesById(adoptionSpeciesIds[seed % adoptionSpeciesIds.length] as string);
-  const egg: Carogotchi = {
-    id: crypto.randomUUID(),
-    ownerId: owner.memberId,
-    speciesId: species.id,
-    name: null,
-    state: newEgg(now, species),
-    hatchedAt: null,
-    evolvedAt: null,
-    version: 1,
-  };
+  const egg = arrivingEgg(owner.memberId, species.id, now);
   const body = { serverNow: now, carogotchi: viewForOwner(egg, now) };
   const fact = factsOf(egg, owner, now);
   await commit(services, owner, 201, body, {
@@ -138,27 +127,31 @@ export async function takeCare(
 
   const after = { ...before, state: result.state, version: before.version + 1 };
   const won = await winItems(services, owner, after, occasionsOf(action));
+  // Waking it up is not taking care of it.
+  const isCare = action !== 'wake';
+  const streak = isCare ? await streakOfCare(services.store, owner.memberId, now) : NO_STREAK;
+  const egg = streak.givesEgg ? await winEgg(services, owner, after, 'streak', won) : NO_EGG;
   const body = {
     serverNow: now,
     carogotchi: viewForOwner(after, now),
     transitions: [...pending, ...result.transitions],
-    granted: [...won.granted],
+    granted: [...won.granted, ...egg.granted],
   };
   const fact = factsOf(after, owner, now);
   await commit(services, owner, 200, body, {
-    ...saved(before, after, won, itemId === undefined ? undefined : spend(owner.memberId, itemId)),
+    // The unit that is spent goes before what is won: it had to be there already.
+    ...saved(before, after, spent(owner, itemId), won, streak, egg),
     facts: [
       ...transitionFacts(pending, after, owner, now),
-      // Waking it up is not taking care of it.
-      ...(action === 'wake'
-        ? []
-        : [
+      ...(isCare
+        ? [
             newFact({
               ...fact,
               type: 'care.performed',
               payload: { action, ...(itemId !== undefined && { itemId }) },
             }),
-          ]),
+          ]
+        : []),
       ...transitionFacts(result.transitions, after, owner, now),
       ...(itemId === undefined
         ? []
@@ -170,6 +163,7 @@ export async function takeCare(
             }),
           ]),
       ...won.facts,
+      ...egg.facts,
     ],
   });
   return body;
@@ -228,17 +222,19 @@ export async function evolve(
 
   const after = { ...before, state: result.state, evolvedAt: now, version: before.version + 1 };
   const won = await winItems(services, owner, after, ['evolve']);
+  const egg = await winEgg(services, owner, after, 'evolve', won);
   const body = {
     serverNow: now,
     carogotchi: viewForOwner(after, now),
-    granted: [...won.granted],
+    granted: [...won.granted, ...egg.granted],
   };
   await commit(services, owner, 200, body, {
-    ...saved(before, after, won),
+    ...saved(before, after, won, egg),
     facts: [
       ...transitionFacts(pending, after, owner, now),
       newFact({ ...factsOf(after, owner, now), type: 'carogotchi.evolved', payload: {} }),
       ...won.facts,
+      ...egg.facts,
     ],
   });
   return body;
@@ -320,7 +316,6 @@ async function requireUnit(
   }
 }
 
-/** Waking it up is not taking care of it. */
 function occasionsOf(action: CareAction): readonly ItemGrantReason[] {
   if (action === 'wake') return [];
   return action === 'play' ? ['care_day', 'play_day'] : ['care_day'];
@@ -343,13 +338,39 @@ const winItems = (
     occurredAt: factsOf(after, owner, now).occurredAt,
   });
 
-/** The unit that is spent goes before what is won: it had to be there already. */
+const NO_STREAK: StreakStep = { guards: [], statements: [], givesEgg: false };
+const NO_EGG: EggGrants = { statements: [], facts: [], granted: [] };
+
+/** Its Species is drawn after the items, with the seed that they leave (E05-REQ-80). */
+const winEgg = (
+  { store, now }: Services,
+  owner: Owner,
+  after: Carogotchi,
+  reason: EggWinReason,
+  { seed }: ItemGrants,
+): Promise<EggGrants> =>
+  dueEggGrant(store, {
+    memberId: owner.memberId,
+    familyId: owner.familyId,
+    carogotchiId: after.id,
+    reason,
+    seed,
+    now,
+    occurredAt: factsOf(after, owner, now).occurredAt,
+  });
+
+function spent({ memberId }: Owner, itemId: string | undefined): Partial<Batch> {
+  if (itemId === undefined) return {};
+  const { guard, statement } = spend(memberId, itemId);
+  return { guards: [guard], statements: [statement] };
+}
+
+/** The Carogotchi and then what else changes with it, in the order given. */
 const saved = (
   before: Carogotchi,
   after: Carogotchi,
-  won: ItemGrants,
-  spent?: ReturnType<typeof spend>,
-) => ({
-  guards: [versionOf(before), ...(spent ? [spent.guard] : [])],
-  statements: [updateCarogotchi(after), ...(spent ? [spent.statement] : []), ...won.statements],
+  ...others: readonly Pick<Partial<Batch>, 'guards' | 'statements'>[]
+): Pick<Batch, 'guards' | 'statements'> => ({
+  guards: [versionOf(before), ...others.flatMap(({ guards = [] }) => guards)],
+  statements: [updateCarogotchi(after), ...others.flatMap(({ statements = [] }) => statements)],
 });
