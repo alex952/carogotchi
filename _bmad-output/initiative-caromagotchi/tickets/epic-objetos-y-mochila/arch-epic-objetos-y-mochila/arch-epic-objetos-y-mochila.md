@@ -6,7 +6,7 @@ version: 1.0.0
 category: delivery
 status: final
 created: "2026-12-27"
-updated: "2026-12-28"
+updated: "2026-12-29"
 sources:
   - ../epic-objetos-y-mochila.md
   - ../tickets/story-cada-miembro-gana-objetos-al-cuidar-y-los-guarda-en-su-mochila.md
@@ -106,7 +106,7 @@ Esquemas: `packages/contracts/src/items.ts` (`itemIdSchema`, `itemStackSchema`, 
 
 ### Reglas que el esquema no expresa
 
-- **Lista:** `{ serverNow, items: [{ itemId, quantity }] }`, solo pilas con `quantity > 0` de Objetos que existen en el contenido y no están retirados, en el orden de `items.json`. La consulta lleva `LIMIT 50` y la ordena el código. No lleva `version`: la web descarta una respuesta con `serverNow` menor que la mostrada.
+- **Lista:** `{ serverNow, memberId, items: [{ itemId, quantity }] }`, con el Miembro de la sesión para que la web descarte la lista de otro perfil (D-E04-26), solo pilas con `quantity > 0` de Objetos que existen en el contenido y no están retirados, en el orden de `items.json`. La consulta lleva `LIMIT 50` y la ordena el código. No lleva `version`: la web descarta una respuesta con `serverNow` menor que la mostrada.
 - **`granted`:** el servidor lo envía siempre en `care`, `hatch` y `evolve`, lista vacía si no concede nada, en el orden Objeto de `careDay`, Objeto de `playDay`, Objeto de hito (`hatch` o `evolve`) y, después, huevos (E05 y E07). Desde el primer día el esquema de la web es tolerante: `granted` es opcional (un recibo anterior a E04 no lo lleva), admite cualquier número de entradas e ignora las de un `kind` que no conoce.
 - **`adopt` y `rename`** no conceden nada y sus respuestas no cambian.
 - **`itemId`:** opcional; `^[a-z][a-z0-9-]{0,31}$`. Un valor `null`, un id que no existe, uno retirado, un Objeto del tipo equivocado o un `itemId` con `warm`, `clean`, `sleep` o `wake` responden `validation_failed` con `details.fields: ["itemId"]`.
@@ -301,7 +301,7 @@ applyCare(state, action, ctx: { by: 'owner'; now: number; item?: ItemUse }, spec
   { ok: true; state: CareState; transitions: Transition[] } | { ok: false; reason: CareRefusal | 'wrong_item' }
 ```
 
-- El tipo debe casar con la acción: `food` con `feed`, `toy` con `play`, `medicine` con `heal`. Si no, `wrong_item`, antes que cualquier otro motivo. La API lo convierte en `validation_failed`; no entra en la lista de `state_changed`. `takeCare` convierte hoy todo rechazo de la regla en `state_changed` con `refused(result.reason)`, así que la 4.2 tiene que apartar `wrong_item` antes de esa línea.
+- El tipo debe casar con la acción: `food` con `feed`, `toy` con `play`, `medicine` con `heal`. Si no, `wrong_item`, antes que cualquier otro motivo. La API lo convierte en `validation_failed`; no entra en la lista de `state_changed`. `takeCare` convierte hoy todo rechazo de la regla en `state_changed` con `refused(result.reason)`, así que la 4.2 tiene que apartar `wrong_item` antes de esa línea (D-E04-30).
 - La disponibilidad no depende del Objeto (D-E04-09): es exactamente la del cuidado básico de E02 (etapa, sueño, medidor no lleno, no enfermo para jugar, `energy − 720 > 1440` para jugar y enfermo para curar). El Objeto solo cambia el efecto y el coste que se descuenta. Una galleta se rige por el medidor de Comida: con Comida llena es `not_needed` aunque Alegría no lo esté.
 - El efecto del Objeto **sustituye** al básico. `food` y `happiness` suman con tope 7200. `energyCost` sustituye al coste de Jugar que se descuenta, no a la condición: con `energy − 720 ≤ 1440`, ningún juguete vale, tampoco uno de coste 0. `healFloor` sustituye al suelo 2880: cada estadística por debajo sube hasta él.
 - El bienestar tras la acción, las transiciones y `carogotchi.recovered` son los de E02.
@@ -404,12 +404,12 @@ dueItemGrants(store: Store, input: {
 
 ### Lotes de cada comando
 
-Las guardas, sentencias y hechos de E02 no cambian; aquí va lo que se añade, en orden. Las sentencias van detrás de la que cambia el Carogotchi y delante del uso del día y del recibo, que `commit` pone siempre al final; los hechos, detrás de todos los de E02. Todo comando de juego lleva la guarda `memberActive` del dueño (AD-47 de E02): en estos tres el dueño es el actor.
+Las guardas, sentencias y hechos de E02 no cambian; aquí va lo que se añade, en orden. Las sentencias van detrás de la que cambia el Carogotchi y delante del uso del día y del recibo, que `commit` pone siempre al final; los hechos, detrás de todos los de E02: en un uso, transiciones pendientes, `care.performed`, transiciones de la acción, `item.used` e `item.granted` (D-E04-38). Todo comando de juego lleva la guarda `memberActive` del dueño (AD-47 de E02): en estos tres el dueño es el actor.
 
 | Comando | Guardas | Sentencias añadidas | Hechos añadidos |
 |---|---|---|---|
 | `carogotchi.care` sin `itemId` | Las de E02 | Por cada concesión: `grants` y aumento de pila | `item.granted` por concesión |
-| `carogotchi.care` con `itemId` | Las de E02 más `itemQuantityAtLeast { min: 1 }` | Gasto de la pila; después las concesiones | `item.used`, `care.performed` con `itemId` e `item.granted` si toca |
+| `carogotchi.care` con `itemId` | Las de E02 más `itemQuantityAtLeast { min: 1 }` | Gasto de la pila; después las concesiones | `care.performed` lleva `itemId`; detrás de los de E02, `item.used` e `item.granted` si toca |
 | `carogotchi.hatch`, `carogotchi.evolve` | Las de E02 | `grants` y aumento de pila del hito, si la clave no existe | `item.granted` |
 | `items.listMine` | – (no escribe) | – | – |
 
@@ -457,12 +457,14 @@ Textos y aspecto son de `EXPERIENCE.md` y `DESIGN.md`. Aquí, lo que condiciona 
 - **Pestañas:** `apps/web/src/features/backpack/` se registra en `shell.tsx` como la 2.ª pestaña. Con dos pestañas se pinta la `tab-bar`, con los iconos `tab-home` y `tab-backpack` de E03 (`TabIcon`, D-E04-08 y D-E04-25). Se ve en Casa, también con un Huevo o sin Carogotchi, y en la Mochila; no en Yo, la administración, la eclosión ni el crecimiento (D-E04-16). Está fija abajo, salvo en ventanas de menos de 480 px de alto, donde se desplaza con la página (D-E04-17). «Atrás» desde la Mochila vuelve a Casa (D-E04-15).
 - **Mochila:** rejilla de iconos 16×16 a ×3 con el nombre y la cantidad en Atkinson Hyperlegible negrita. Cada Objeto es un botón con nombre accesible «Baya, tienes 3». Vacía: «¡Juega y gana cosas!» y «Ir a Casa». Nombre, artículo y efecto salen de `@caromagotchi/content` (D-E04-23).
 - **Ficha de un Objeto:** `sheet` con su nombre, «Cerrar», su dibujo, «Tienes 3» y para qué sirve con iconos de medidor, un segmento por cada 1440 (`ceil(valor / 1440)`): baya «Comida +3», galleta «Comida +2» y «Alegría +1», sopa «Comida +5», pelota «Alegría +3», peonza «Alegría +2», cometa «Alegría +5» y tirita, jarabe e infusión «Cura». En la 4.1 no tiene botón «Usar»; lo añade la 4.2.
-- **Usar desde la Mochila (4.2):** diálogo «¿Usar la baya con {nombre}?» con «Usar» y «No», «No» enfocado. Solo en este diálogo «Usar» es el botón principal, con una propiedad de `ConfirmDialog` (D-E04-21). El artículo sale de `nameWithArticle` cambiando «una » por «la » y «un » por «el ». Se aplica al Carogotchi mostrado en Casa. Sin Carogotchi o con Huevo: «Todavía no puede usarlo». Si la acción básica no está disponible, el `toast` del motivo de E02 y no se envía nada, con cualquier Objeto.
+- **Usar desde la Mochila (4.2):** diálogo «¿Usar la baya con {nombre}?» con «Usar» y «No», «No» enfocado. Solo en este diálogo «Usar» es el botón principal, con una propiedad de `ConfirmDialog` (D-E04-21). El artículo sale de `nameWithArticle` cambiando «una » por «la » y «un » por «el ». Se aplica al Carogotchi mostrado en Casa, que la Mochila lee también (D-E04-35). Hasta la respuesta, «Usar» queda hundido y «No» desactivado (D-E04-29). Sin Carogotchi o con Huevo: «Todavía no puede usarlo». Si la acción básica no está disponible, el `toast` del motivo de E02 y no se envía nada, con cualquier Objeto.
 - **Casa:** si el Miembro tiene algún Objeto del tipo y la acción básica está disponible (`actions` es `ok`), Comer, Jugar y Curar abren un `sheet`: «¿Qué le das?», «¿Con qué jugáis?» o «¿Con qué lo curas?». La primera opción es siempre la gratis («Comida de casa», «Jugar sin nada», «Cuidados de casa»); debajo, cada Objeto con su cantidad. Tocar una opción actúa y cierra, sin confirmar (D-E04-06). Sin Objetos del tipo, sin disponibilidad o mientras la lista de pilas se está leyendo o ha fallado, la tecla se comporta como en E02, sin hoja.
-- **Lectura de pilas:** Casa y Mochila comparten la lista en memoria. Se lee al entrar en Casa o en Mochila, al recuperar el foco (con `X-Refresh: auto`), tras un cuidado con `itemId` o con `granted` no vacío y tras `no_item`.
+- **Lectura de pilas:** Casa y Mochila comparten la lista en memoria. Se lee al entrar en Casa o en Mochila, al recuperar el foco (con `X-Refresh: auto`), tras un cuidado con `itemId` o con `granted` no vacío y tras `no_item`. Casa la lee desde la 4.2 y siempre con `X-Refresh: auto`; si falla, no dice nada (D-E04-32). La respuesta de `care` no lleva la cantidad que queda (D-E04-33).
+- **Peticiones que nadie espera:** un cuidado o un crecimiento no se cancela al salir de Casa. Si su respuesta trae un Objeto, una Mochila abierta se vuelve a leer y en otra pantalla se enciende el punto (D-E04-27).
+- **Contra los toques sin querer (4.2):** las opciones de la hoja de cuidado y el «Usar» del diálogo no admiten toques los primeros 400 ms (D-E04-34). Los motivos de «Usar» se leen dentro de la ficha (D-E04-36).
 - **Ganar:** un `toast` «¡Has ganado {Objeto con artículo}!» (el `nameWithArticle`) por cada entrada de `granted` de un `kind` conocido, uno detrás de otro; las de otro `kind` se ignoran. Los mensajes de Casa forman una sola cola: el resultado de la acción y después cada aviso, 3 s cada uno (D-E04-14). La pestaña Mochila muestra un punto con forma de regalo, anunciado «Mochila, hay cosas nuevas», hasta que se abre. El punto vive en memoria (D-E04-07), es de un Miembro y se borra al cambiar de perfil (D-E04-18).
 - **`no_item`:** «Ya no te queda» y la lista se vuelve a leer.
-- **Iconos:** los 9 Objetos como mapas de píxeles 16×16 en `DESIGN.md`, con contorno `K` y 4 colores como máximo, más el punto de regalo. La leyenda de colores es la única que fija E03, en la que `E` es `sea`: `pixel-art.tsx` no conoce esa letra, así que quien pinta la traduce, como ya hace `TabIcon` con otras, y los mapas no cambian. Los dibujos son de esta épica y van a la hoja de contacto (D-E04-19).
+- **Iconos:** los 9 Objetos como mapas de píxeles 16×16 en `DESIGN.md`, con contorno `K` y 4 colores como máximo, más el punto de regalo. La leyenda de colores es la única que fija E03, en la que `E` es `sea` (un Objeto sin dibujo se pinta con `UNKNOWN_ITEM`, D-E04-28): `pixel-art.tsx` no conoce esa letra, así que quien pinta la traduce, como ya hace `TabIcon` con otras, y los mapas no cambian. Los dibujos son de esta épica y van a la hoja de contacto (D-E04-19).
 
 ## Invariants and decisions
 
@@ -612,7 +614,7 @@ E04 puede ir a la vez que E03 y E05. Chocan `packages/contracts/src/carogotchi.t
 
 Ninguna abierta.
 
-Decidido por el orquestador; pendiente de revisión del responsable de producto, con sus alternativas en la [épica](../epic-objetos-y-mochila.md): D-E04-01 (catálogo), D-E04-02 (cuándo se ganan), D-E04-03 (qué Objeto toca), D-E04-04 (mejoran, no sustituyen), D-E04-05 (sin tope de cantidad), D-E04-06 (elegir en la hoja es confirmar), D-E04-07 (punto de novedad en memoria), D-E04-08 (barra de pestañas), D-E04-09 (la disponibilidad no depende del Objeto), D-E04-10 (sin retroactividad), D-E04-11 a D-E04-25 (lo decidido al empezar a construir) y la decisión de riesgo R-E04-01 (dinero).
+Decidido por el orquestador; pendiente de revisión del responsable de producto, con sus alternativas en la [épica](../epic-objetos-y-mochila.md): D-E04-01 (catálogo), D-E04-02 (cuándo se ganan), D-E04-03 (qué Objeto toca), D-E04-04 (mejoran, no sustituyen), D-E04-05 (sin tope de cantidad), D-E04-06 (elegir en la hoja es confirmar), D-E04-07 (punto de novedad en memoria), D-E04-08 (barra de pestañas), D-E04-09 (la disponibilidad no depende del Objeto), D-E04-10 (sin retroactividad), D-E04-11 a D-E04-39 (lo decidido al construir) y la decisión de riesgo R-E04-01 (dinero).
 
 ## Assumptions
 
