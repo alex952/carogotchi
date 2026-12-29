@@ -38,6 +38,7 @@ import {
   listenToAnnouncements,
   MIDDLE,
   markedKeys,
+  raiseButton,
   scene,
   thickKeys,
 } from '../support/care';
@@ -930,6 +931,9 @@ test.describe('when the answer is slow or does not come', () => {
       await loseAnswer(page, path);
       await start(page);
       await expectSaidInside(page, LABELS.actionFailed);
+      // The list has been read again, and says that it was done.
+      const other = left ? bringButton(page, MUSGO) : sendButton(page, MUSGO);
+      await expect(other).toBeVisible();
 
       await button(allPets(page), LABELS.retry).click();
 
@@ -1272,6 +1276,11 @@ test.describe('the one on the screen, sent to rest from another device', () => {
 
     expect(await markedKeys(page)).toEqual([]);
     expect(await thickKeys(page)).toEqual([]);
+    // Nor by the meter that it would raise.
+    await raiseButton(page, 'food').click();
+    await page.waitForTimeout(100);
+    expect(await markedKeys(page)).toEqual([]);
+    expect(await thickKeys(page)).toEqual([]);
     expect(await drawingOf(scene(page).locator('.badge svg'), 16)).toEqual(
       drawnBadge('badge-sleep'),
     );
@@ -1565,6 +1574,38 @@ test.describe('layout', () => {
       });
     }
   }
+
+  test('E05-REQ-20 (D-E05-45): the message leaves whole a heading that would end behind it', {
+    tag: '@desktop',
+  }, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    const sheet = await atAllPets(page, adult(BROTE), adult(MUSGO), resting(NUBE), resting('Copo'));
+    const heading = sheet.getByRole('heading', { name: LABELS.resting, exact: true });
+    await failNext(page, REST, refusal('last_at_home'));
+
+    await sendToRest(page, BROTE);
+
+    await expectSaidInside(page, LABELS.oneHasToStay);
+    await expectInSight(sheet.getByRole('listitem').filter({ hasText: BROTE }));
+    await expect(heading).toBeInViewport({ ratio: 1 });
+  });
+
+  test('E05-REQ-78: at 320×480 with text at 200 % the same reason comes into view each time', {
+    tag: '@desktop',
+  }, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    await doubleTextSize(page);
+    const sheet = await atAllPets(page, egg(1), adult(BROTE));
+
+    for (const time of ['the first', 'the second']) {
+      await sheet.evaluate((dialog) => dialog.scrollTo(0, 0));
+      await bringIntoView(sendButton(page, LABELS.egg));
+      await touch(sendButton(page, LABELS.egg));
+      await expect(sheet.getByText(LABELS.onlyAdultsRest).first(), `${time} time`).toBeInViewport({
+        ratio: 1,
+      });
+    }
+  });
 
   test('E05-REQ-20 (D-E05-45): in a sheet that does not scroll, the message leaves the row it is about in view', async ({
     page,
