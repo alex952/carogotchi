@@ -4,7 +4,7 @@
  * controlled: a test that needs a certain item changes the answer (`winNext`) or seeds the stack
  * (`giveItems`). The seconds of the messages are counted on a stopped clock.
  */
-import { expect, type Locator, type Page, test } from '@playwright/test';
+
 import { ITEM_ICONS } from '../../apps/web/src/app/item-icon-maps';
 import {
   adoptButton,
@@ -132,6 +132,7 @@ import { LABELS } from '../support/labels';
 import { openMyFamily } from '../support/members';
 import { comeBackToTheApp, expectInSight, expectNumericFigures } from '../support/pin-session';
 import { answerOf, expectRoom, holdOne, placesOfControls } from '../support/scene-states';
+import { expect, type Locator, type Page, test } from '../support/test';
 import {
   careSheet,
   careWith,
@@ -621,7 +622,9 @@ test.describe('winning', () => {
     expect(storedItems(NOA)).toEqual({ kinds: 1, units: 1, first: item?.id });
   });
 
-  test('E04-REQ-24: the message is over the bar, whole, and covers no key', async ({ page }) => {
+  test('E04-REQ-24: the message is over the bar, whole, and covers no key', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await atHomeWithoutTime(page);
     const before = await placesOfControls(page);
@@ -671,9 +674,9 @@ test.describe('the dot', () => {
     await expect(dot(page)).toHaveCount(0);
   });
 
-  test('E04-REQ-25: is a still gift of 16 px over the top right corner of the icon', async ({
-    page,
-  }) => {
+  test('E04-REQ-25: is a still gift of 16 px over the top right corner of the icon', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atHome(page);
     const tabs = await placesOfControls(page);
     await win(page);
@@ -807,9 +810,9 @@ test.describe('where the bar is', () => {
     });
   }
 
-  test('E04-REQ-21: two tabs, icon over word, the same width, and not a `tablist`', async ({
-    page,
-  }) => {
+  test('E04-REQ-21: two tabs, icon over word, the same width, and not a `tablist`', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atHome(page);
 
     await expect(page.getByRole('tablist')).toHaveCount(0);
@@ -1052,9 +1055,9 @@ test.describe('Mochila', () => {
     await expect(page.getByRole('listitem')).toHaveCount(9);
   });
 
-  test('E04-REQ-22, E04-REQ-27: paints the nine drawings of 16×16 at ×3, with their colours', async ({
-    page,
-  }) => {
+  test('E04-REQ-22, E04-REQ-27: paints the nine drawings of 16×16 at ×3, with their colours', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atBackpack(page, ALL_NINE);
     await expect(tiles(page)).toHaveCount(9);
 
@@ -1067,7 +1070,9 @@ test.describe('Mochila', () => {
     }
   });
 
-  test('E04-REQ-22: the heading is seen, and «Yo» is over it', async ({ page }) => {
+  test('E04-REQ-22: the heading is seen, and «Yo» is over it', { tag: '@desktop' }, async ({
+    page,
+  }) => {
     await atBackpack(page, { [FIRST.id]: 1 });
 
     await expectInSight(backpack(page));
@@ -1114,8 +1119,12 @@ test.describe('Mochila', () => {
         { itemId: FIRST.id, quantity: 1 },
       ],
     }));
+    const answered = answerOf(page, ITEMS_PATH);
 
     await openBackpack(page);
+    // Casa had already read one without it.
+    await answered;
+    await page.waitForTimeout(300);
 
     await expect(tile(page, FIRST, 1)).toBeVisible();
     await expect(tiles(page)).toHaveCount(1);
@@ -1428,9 +1437,9 @@ const SHEETS: Readonly<Record<string, readonly (readonly ['Comida' | 'Alegría',
 };
 
 test.describe('the sheet of an item', () => {
-  test('E04-REQ-60, E04-REQ-48: what each of the nine is for, how many there are, and «Usar»', async ({
-    page,
-  }) => {
+  test('E04-REQ-60, E04-REQ-48: what each of the nine is for, how many there are, and «Usar»', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atBackpack(page, ALL_NINE);
 
     expect(ITEMS.map(({ id }) => id)).toEqual(Object.keys(SHEETS));
@@ -1484,9 +1493,9 @@ test.describe('the sheet of an item', () => {
     });
   }
 
-  test('E04-REQ-60, E04-REQ-48: opens with the focus on «Usar», which does not leave the sheet', async ({
-    page,
-  }) => {
+  test('E04-REQ-60, E04-REQ-48: opens with the focus on «Usar», which does not leave the sheet', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atBackpack(page, { [FIRST.id]: 1, [SECOND.id]: 2 });
     await tabTo(page, tile(page, FIRST, 1));
 
@@ -1548,9 +1557,9 @@ test.describe('the sheet of an item', () => {
     [740, 360, false],
     [1280, 800, false],
   ] as const) {
-    test(`E04-REQ-60: at ${width}×${height}${doubled ? ' with text at 200 %' : ''} it is at the bottom, 80 % high at most, and all of it can be read`, async ({
-      page,
-    }) => {
+    test(`E04-REQ-60: at ${width}×${height}${doubled ? ' with text at 200 %' : ''} it is at the bottom, 80 % high at most, and all of it can be read`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height });
       if (doubled) await doubleTextSize(page);
       // The one with two rows.
@@ -1585,9 +1594,9 @@ test.describe('the sheet of an item', () => {
 });
 
 test.describe('layout', () => {
-  test('E04-REQ-21: at 360×740 the bar is at the bottom and every key of Casa is over it', async ({
-    page,
-  }) => {
+  test('E04-REQ-21: at 360×740 the bar is at the bottom and every key of Casa is over it', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await atHome(page);
 
@@ -1611,7 +1620,9 @@ test.describe('layout', () => {
     ['the main button of the nest', null],
     ['«Calor» and «¡Va a nacer!»', { warmth: 5 }],
   ] as const) {
-    test(`E04-REQ-21: at 360×740 ${what} can be reached over the bar`, async ({ page }) => {
+    test(`E04-REQ-21: at 360×740 ${what} can be reached over the bar`, { tag: '@desktop' }, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width: 360, height: 740 });
       if (seed) givePet(NOA, seed);
       await enter(page);
@@ -1624,9 +1635,9 @@ test.describe('layout', () => {
     });
   }
 
-  test('E04-REQ-21: over 480 px high it stays with any scroll, and the last tile goes over it', async ({
-    page,
-  }) => {
+  test('E04-REQ-21: over 480 px high it stays with any scroll, and the last tile goes over it', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 480 });
     await atBackpack(page, ALL_NINE);
     await expect(tiles(page)).toHaveCount(9);
@@ -1644,9 +1655,9 @@ test.describe('layout', () => {
     [740, 360],
     [320, 479],
   ] as const) {
-    test(`E04-REQ-21: at ${width}×${height} it is at the end of the page and scrolls with it`, async ({
-      page,
-    }) => {
+    test(`E04-REQ-21: at ${width}×${height} it is at the end of the page and scrolls with it`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await atHome(page);
       const start = await placeOfBar(page);
@@ -1671,9 +1682,9 @@ test.describe('layout', () => {
     [360, 740],
     [1280, 800],
   ] as const) {
-    test(`E04-REQ-21, E04-REQ-22: at ${width} px with text at 200 % both words fit and nothing is cut`, async ({
-      page,
-    }) => {
+    test(`E04-REQ-21, E04-REQ-22: at ${width} px with text at 200 % both words fit and nothing is cut`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await doubleTextSize(page);
       await atBackpack(page, ALL_NINE);
@@ -1708,9 +1719,9 @@ test.describe('layout', () => {
     [360, 2, true],
     [420, 2, true],
   ] as const) {
-    test(`E04-REQ-22: at ${width} px${doubled ? ' with text at 200 %' : ''}, ${columns} columns`, async ({
-      page,
-    }) => {
+    test(`E04-REQ-22: at ${width} px${doubled ? ' with text at 200 %' : ''}, ${columns} columns`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height: 740 });
       if (doubled) await doubleTextSize(page);
       await atBackpack(page, ALL_NINE);
@@ -1727,7 +1738,9 @@ test.describe('layout', () => {
     });
   }
 
-  test('E04-REQ-22: a quantity of four figures is whole, inside its tile', async ({ page }) => {
+  test('E04-REQ-22: a quantity of four figures is whole, inside its tile', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await atBackpack(page, { [FIRST.id]: 1234, [SECOND.id]: 1 });
 
@@ -1742,9 +1755,9 @@ test.describe('layout', () => {
     await expectRoom(page);
   });
 
-  test('E04-REQ-21: on a wide window the tabs keep the width of the app, in the middle', async ({
-    page,
-  }) => {
+  test('E04-REQ-21: on a wide window the tabs keep the width of the app, in the middle', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await atHome(page);
 
@@ -1761,9 +1774,9 @@ test.describe('layout', () => {
 });
 
 test.describe('keyboard', () => {
-  test('E04-REQ-26: in Mochila the focus goes «Yo», the items by rows and the two tabs', async ({
-    page,
-  }) => {
+  test('E04-REQ-26: in Mochila the focus goes «Yo», the items by rows and the two tabs', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 480 });
     await atBackpack(page, ALL_NINE);
     await expect(tiles(page)).toHaveCount(9);
@@ -1779,9 +1792,9 @@ test.describe('keyboard', () => {
     }
   });
 
-  test('E04-REQ-26: the tabs work with the keyboard, and the focus is not lost', async ({
-    page,
-  }) => {
+  test('E04-REQ-26: the tabs work with the keyboard, and the focus is not lost', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atHome(page);
     await tabTo(page, backpackTab(page));
     await page.keyboard.press('Enter');
@@ -1832,9 +1845,9 @@ test.describe('less motion, forced colours and no connection', () => {
     });
   }
 
-  test('E04-REQ-21, E04-REQ-22: with forced colours the current tab and the tiles are still told', async ({
-    page,
-  }) => {
+  test('E04-REQ-21, E04-REQ-22: with forced colours the current tab and the tiles are still told', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await atBackpack(page, { [FIRST.id]: 3 });
     await expect(tile(page, FIRST, 3)).toBeVisible();

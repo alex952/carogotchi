@@ -2,7 +2,7 @@
  * Story 2.3: the Carogotchi is cared for, gets sad, falls ill and recovers. Screens in
  * `apps/api/test/CONTRACTS-2.3.md`; texts in `support/labels.ts`.
  */
-import { expect, type Page, test } from '@playwright/test';
+
 import {
   announced,
   CARE,
@@ -72,6 +72,7 @@ import { LABELS } from '../support/labels';
 import { comeBackToTheApp } from '../support/pin-session';
 import { layer, layers, sprite } from '../support/scene';
 import { expectTook, lasted, shape, watchScene } from '../support/scene-states';
+import { expect, type Page, test } from '../support/test';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -138,9 +139,9 @@ test.describe('the care of each day', () => {
     expect(storedCare(IVO)).toEqual(his);
   });
 
-  test('E02-REQ-62, E02-REQ-63, E02-REQ-64, E02-REQ-86: bath, play, sleep and «Arriba»', async ({
-    page,
-  }) => {
+  test('E02-REQ-62, E02-REQ-63, E02-REQ-64, E02-REQ-86: bath, play, sleep and «Arriba»', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     give({ stats: { food: 4000, hygiene: 1500, happiness: 2000, energy: 4000 } });
     await enter(page);
 
@@ -220,9 +221,9 @@ test.describe('the meters and the keys', () => {
     ['stat', LABELS.meters.hygiene, 2, { stats: { ...MIDDLE, hygiene: 2000 } }],
     ['low stat', LABELS.meters.food, 1, { stats: { ...MIDDLE, food: 1000 }, wellbeing: 'sad' }],
   ] as const) {
-    test(`E02-REQ-82: with forced colours, the filled segments of a ${what} differ from the empty ones`, async ({
-      page,
-    }) => {
+    test(`E02-REQ-82: with forced colours, the filled segments of a ${what} differ from the empty ones`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.emulateMedia({ forcedColors: 'active' });
       give(seed);
       await enter(page);
@@ -235,9 +236,9 @@ test.describe('the meters and the keys', () => {
     });
   }
 
-  test('E02-REQ-82: with forced colours, the filled segments of the warmth differ from the empty ones', async ({
-    page,
-  }) => {
+  test('E02-REQ-82: with forced colours, the filled segments of the warmth differ from the empty ones', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     givePet(NOA, { warmth: 2 });
     await page.goto('/');
@@ -255,9 +256,9 @@ test.describe('the meters and the keys', () => {
 
   const PAIRS = { food: 'feed', hygiene: 'clean', happiness: 'play', energy: 'sleep' } as const;
 
-  test('E02-REQ-82: the button beside each meter marks its key for 2 s, without blinking', async ({
-    page,
-  }) => {
+  test('E02-REQ-82: the button beside each meter marks its key for 2 s, without blinking', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     give({ stats: MIDDLE });
     await enter(page);
     const sent = commands(page);
@@ -338,7 +339,9 @@ test.describe('the meters and the keys', () => {
     expect(sent[1]).toEqual(sent[0]);
   });
 
-  test('E02-REQ-83: five keys, always in the same order and in one row', async ({ page }) => {
+  test('E02-REQ-83: five keys, always in the same order and in one row', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     give({ stats: MIDDLE });
     await enter(page);
 
@@ -750,9 +753,9 @@ test.describe('the drawing', () => {
 });
 
 test.describe('while a key waits for its answer', () => {
-  test('E02-REQ-84: it stays sunken, the others send nothing and nothing is predicted', async ({
-    page,
-  }) => {
+  test('E02-REQ-84: it stays sunken, the others send nothing and nothing is predicted', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     give({ stats: { ...MIDDLE, food: 2000, hygiene: 2000 } });
     await enter(page);
     const key = careKey(page, 'feed');
@@ -1073,7 +1076,9 @@ test.describe('less motion', () => {
 });
 
 test.describe('keyboard and screen reader', () => {
-  test('E03: the focus is seen over the night of a sleeper, in `sun`', async ({ page }) => {
+  test('E03: the focus is seen over the night of a sleeper, in `sun`', { tag: '@desktop' }, async ({
+    page,
+  }) => {
     give({ stats: MIDDLE, asleep: true });
     await enter(page);
 
@@ -1084,9 +1089,9 @@ test.describe('keyboard and screen reader', () => {
     await expect(ring).toHaveCSS('outline-width', '4px');
   });
 
-  test('E02-REQ-83, E02-REQ-89, E04-REQ-26: the focus goes «Yo», the name, the drawing, the meters, the keys and the tabs', async ({
-    page,
-  }) => {
+  test('E02-REQ-83, E02-REQ-89, E04-REQ-26: the focus goes «Yo», the name, the drawing, the meters, the keys and the tabs', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     give({ stats: MIDDLE });
     await enter(page);
     const order = [
@@ -1106,9 +1111,9 @@ test.describe('keyboard and screen reader', () => {
     }
   });
 
-  test('E02-REQ-89: cares with the keyboard and announces each meter that changes, in order', async ({
-    page,
-  }) => {
+  test('E02-REQ-89: cares with the keyboard and announces each meter that changes, in order', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     // «Jugar» takes 720 of Energía: 4400 are four segments and 3680, three.
     give({ stats: { ...MIDDLE, happiness: 2000, energy: 4400 } });
     await enter(page);
@@ -1140,9 +1145,9 @@ test.describe('keyboard and screen reader', () => {
 });
 
 test.describe('at 320 px with a default font size of 32 px', () => {
-  test('E02-REQ-82, E02-REQ-83: meters in 2×2 and five keys, without sideways scroll', async ({
-    page,
-  }) => {
+  test('E02-REQ-82, E02-REQ-83: meters in 2×2 and five keys, without sideways scroll', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await doubleTextSize(page);
     give({ stats: { ...MIDDLE, food: 0 }, wellbeing: 'sick' });
@@ -1183,7 +1188,7 @@ test.describe('on a narrow phone', () => {
   for (const large of [false, true]) {
     test(`E02-REQ-82, E02-REQ-83: no label is cut, also on a marked key${
       large ? ', with a default font size of 32 px' : ''
-    }`, async ({ page }) => {
+    }`, { tag: '@desktop' }, async ({ page }) => {
       give({ stats: MIDDLE });
       if (large) await doubleTextSize(page);
       await enter(page);

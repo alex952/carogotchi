@@ -1,4 +1,3 @@
-import { expect, type Page, test } from '@playwright/test';
 import { type Credentials, freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
@@ -30,6 +29,7 @@ import {
   expectOfflineBand,
 } from '../support/entry-notices';
 import { LABELS } from '../support/labels';
+import { expect, type Page, test } from '../support/test';
 
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
 
@@ -132,9 +132,9 @@ async function expectNothingCut(page: Page) {
 const INVALID_CODE = 'ZZZZZ-ZZZZZ';
 
 test.describe('screens that need no Clan', () => {
-  test('E01-REQ-39: asks for the Family code in Spanish, without horizontal scroll', async ({
-    page,
-  }) => {
+  test('E01-REQ-39: asks for the Family code in Spanish, without horizontal scroll', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     const { errors, expect401 } = watchConsole(page);
     expect401(...FIRST_VISIT);
     await page.goto('/');
@@ -360,9 +360,9 @@ test.describe('the clan admin', () => {
     await expect(home(page)).toHaveCount(0);
   });
 
-  test('E01-REQ-94: the PIN pad takes the physical keyboard and sends the fourth digit', async ({
-    page,
-  }) => {
+  test('E01-REQ-94: the PIN pad takes the physical keyboard and sends the fourth digit', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await reachPinPad(page, credentials);
     for (const digit of DIGITS) await expect(key(page, digit)).toBeVisible();
     await expect(eraseKey(page)).toBeVisible();
@@ -379,7 +379,9 @@ test.describe('the clan admin', () => {
     await expect(page.getByText(LABELS.chooseNewPin)).toBeVisible();
   });
 
-  test('E01-REQ-94, E01-REQ-96: the PIN pad works with Tab, Enter and Space', async ({ page }) => {
+  test('E01-REQ-94, E01-REQ-96: the PIN pad works with Tab, Enter and Space', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await reachPinPad(page, credentials);
     for (const digit of DIGITS) await tabTo(page, key(page, digit));
     const pin = credentials.temporaryPin;
@@ -397,9 +399,9 @@ test.describe('the clan admin', () => {
     await expect(page.getByText(LABELS.chooseNewPin)).toBeVisible();
   });
 
-  test('E01-REQ-95, E01-REQ-96: PIN keys have the size, spacing, colours and focus ring of DESIGN.md', async ({
-    page,
-  }) => {
+  test('E01-REQ-95, E01-REQ-96: PIN keys have the size, spacing, colours and focus ring of DESIGN.md', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await reachPinPad(page, credentials);
     await expectPadSpacing(page);
 
@@ -707,9 +709,9 @@ test.describe('the clan admin', () => {
 
   for (const width of [360, 320]) {
     for (const textSize of [100, 200]) {
-      test(`E01-REQ-96: at ${width} px with text at ${textSize} % nothing is cut`, async ({
-        page,
-      }) => {
+      test(`E01-REQ-96: at ${width} px with text at ${textSize} % nothing is cut`, {
+        tag: '@desktop',
+      }, async ({ page }) => {
         await page.setViewportSize({ width, height: 740 });
         if (textSize === 200) await doubleTextSize(page);
         await addNeighbour(page);

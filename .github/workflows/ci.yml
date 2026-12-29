@@ -72,6 +72,9 @@ jobs:
       - if: ${{ !inputs.full }}
         run: pnpm e2e:ci --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - if: ${{ inputs.full }}
+        # Every test on both projects, as `pnpm e2e:all` does.
+        env:
+          E2E_ALL: 1
         run: pnpm e2e:preview --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   preview:
