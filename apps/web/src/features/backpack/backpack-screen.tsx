@@ -8,7 +8,7 @@ import type {
 import type { ItemsResponse } from '@caromagotchi/contracts/items';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
-import { Avatar } from '../../app/avatar';
+import { MeButton } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { ConfirmDialog } from '../../app/confirm-dialog';
 import { ItemIcon } from '../../app/item-icon';
@@ -249,10 +249,7 @@ export function BackpackScreen({
         title="Mochila"
         before={
           <div class="row">
-            <Button variant="avatar" onClick={onMe}>
-              <Avatar id={me.avatarId} />
-              <span class="visually-hidden">Yo</span>
-            </Button>
+            <MeButton avatarId={me.avatarId} onClick={onMe} />
           </div>
         }
       >

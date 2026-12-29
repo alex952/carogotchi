@@ -13,7 +13,7 @@ import {
 } from '@caromagotchi/contracts/items';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
-import { Avatar } from '../../app/avatar';
+import { MeButton } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
 import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
@@ -375,10 +375,7 @@ export function HomeScreen({
       <Screen title="Casa" hideTitle>
         <div class="device-frame">
           <header class="row">
-            <Button variant="avatar" onClick={onMe}>
-              <Avatar id={me.avatarId} />
-              <span class="visually-hidden">Yo</span>
-            </Button>
+            <MeButton avatarId={me.avatarId} onClick={onMe} />
             {pet && !egg ? (
               <Button variant="name" onClick={(element) => startRenaming(pet, element)}>
                 <span class="title">{pet.name}</span>
