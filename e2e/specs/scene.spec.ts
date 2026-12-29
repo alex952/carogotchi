@@ -17,6 +17,7 @@ import {
   readyButton,
   warmKey,
 } from '../support/adoption';
+import { backpackTab, homeTab } from '../support/backpack';
 import {
   careKey,
   countOf,
@@ -475,7 +476,9 @@ test('with forced colours, the scene keeps those of the drawing', async ({ page 
 });
 
 test.describe('focus', () => {
-  test('E03-REQ-28: «Yo», the name, the drawing, the meters and the keys', async ({ page }) => {
+  test('E03-REQ-28, E04-REQ-26: «Yo», the name, the drawing, the meters, the keys and the tabs', async ({
+    page,
+  }) => {
     await atHome(page);
     const meters = ['food', 'hygiene', 'happiness', 'energy'] as const;
     const order = [
@@ -483,6 +486,8 @@ test.describe('focus', () => {
       petButton(page, 'está bien'),
       ...meters.map((stat) => button(page, LABELS.raiseWith[stat])),
       ...(['feed', 'clean', 'play', 'sleep', 'heal'] as const).map((key) => careKey(page, key)),
+      homeTab(page),
+      backpackTab(page),
     ];
 
     await tabTo(page, meButton(page));

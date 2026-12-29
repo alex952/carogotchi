@@ -10,7 +10,7 @@ context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md
 after: [1]
 refined: true
 hitl: true
-risk: medium
+risk: high
 ---
 
 # Cada Miembro usa sus Objetos con sus Carogotchis
@@ -41,7 +41,7 @@ El dueño usa un Objeto desde las teclas de Casa o desde la Mochila: hace el mis
 - **E04-REQ-47 – Tecla sin Objetos:** WHILE el Miembro no tiene ningún Objeto del tipo de la tecla, la web deberá enviar la acción básica al tocarla, sin abrir la hoja, como en E02.
 - **E04-REQ-48 – «Usar» en la ficha:** WHILE la ficha de un Objeto está abierta, la web deberá mostrar el botón «Usar».
 - **E04-REQ-49 – Confirmar al usar desde la Mochila:** WHEN alguien toca «Usar» con la acción disponible, la web deberá preguntar en un diálogo con el artículo definido (por ejemplo «¿Usar la baya con {nombre}?»), con «Usar» y «No», este enfocado, y aplicar el Objeto solo tras «Usar» al Carogotchi mostrado en Casa.
-- **E04-REQ-50 – Acción no disponible desde la Mochila:** IF la acción del Objeto no está disponible para el Carogotchi mostrado, THEN la web deberá mostrar el `toast` del motivo de E02 sin enviar nada.
+- **E04-REQ-50 – Acción no disponible desde la Mochila:** IF la acción del Objeto no está disponible para el Carogotchi mostrado, THEN la web deberá mostrar el `toast` del motivo de E02 sin enviar nada. (Construido: el motivo se lee dentro de la ficha y no en un `toast`: D-E04-36.)
 - **E04-REQ-51 – Sin quien lo use:** IF el Miembro no tiene Carogotchi o el mostrado es un Huevo, THEN la web deberá mostrar «Todavía no puede usarlo» sin enviar nada.
 - **E04-REQ-52 – Ya no queda:** IF un cuidado responde `state_changed` con `no_item`, THEN la web deberá mostrar «Ya no te queda» y volver a leer `GET /api/items`.
 - **E04-REQ-53 – Pruebas del efecto:** WHEN se ejecuta `pnpm test`, las pruebas de `rules` deberán cubrir los efectos de comida, juguete y medicina con las cifras de la galleta, el jarabe, la pelota y la peonza, el `too_tired` de la `peonza` con Energía 1500 y el rechazo de un Objeto del tipo equivocado.
@@ -92,4 +92,5 @@ Verify: En `preview`, desde un móvil, se gana un Objeto, se usa sobre el propio
 - Puede ir en paralelo con historias de E03 y E05; no con la 4.1.
 - Choca en `packages/contracts/src/carogotchi.ts`, el manejador de `carogotchi.care` (también E05 y E06), `packages/rules/src/care.ts`, `apps/web/src/features/home/`, `policy.ts` y `e2e/support/labels.ts`.
 - Adapta las pruebas de navegador de E02 que pulsan Jugar, Comer o Curar cuando ya hay Objetos: ahora se abre la hoja.
+- Va en la misma pull request que la 4.1 (D-E04-13).
 - Paso de persona: probar en un móvil sobre `preview` que se gana, se usa y se ve el efecto.

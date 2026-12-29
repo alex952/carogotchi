@@ -1,4 +1,5 @@
 import type { AvatarId } from '@caromagotchi/contracts/clan';
+import { Button } from './button';
 import { mirror, PixelArt } from './pixel-art';
 
 /** Left halves; the right ones mirror them. Each one has its own outline, not only its colour. */
@@ -32,3 +33,17 @@ export function Avatar({ id }: { readonly id: AvatarId }) {
     </span>
   );
 }
+
+/** To «Yo», from the screens with tabs. */
+export const MeButton = ({
+  avatarId,
+  onClick,
+}: {
+  readonly avatarId: AvatarId;
+  readonly onClick: () => void;
+}) => (
+  <Button variant="avatar" onClick={onClick}>
+    <Avatar id={avatarId} />
+    <span class="visually-hidden">Yo</span>
+  </Button>
+);

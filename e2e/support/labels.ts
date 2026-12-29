@@ -318,4 +318,42 @@ export const LABELS = {
   longSick: 'Ojo: muchos llevan días malitos',
   /** State Patterns, «Métricas sin semanas cerradas». */
   noClosedWeeks: 'Aún no hay semanas cerradas',
+
+  // Story 4.1. The section is of EXPERIENCE.md. PINNED: fixed by CONTRACTS-4.1.md.
+
+  /** Accessibility Floor, «E04 – nombres»: the tab, the title of the screen and its list. */
+  backpack: 'Mochila',
+  /** The same: the name of the tab while something won has not been seen. */
+  backpackNews: 'Mochila, hay cosas nuevas',
+  /** State Patterns, «Mochila vacía». */
+  emptyBackpack: '¡Juega y gana cosas!',
+  goHome: 'Ir a Casa',
+  /** Accessibility Floor, «E04 – nombres»: an item in the backpack. */
+  itemTile: (name: string, quantity: number) => `${name}, tienes ${quantity}`,
+  /** DESIGN.md, «Hoja de un Objeto». */
+  youHave: (quantity: number) => `Tienes ${quantity}`,
+  /** Accessibility Floor, «E04 – nombres»: how an effect is heard. It is seen as «+3». */
+  itemRaises: (meter: 'Comida' | 'Alegría', segments: number) => `${meter}, más ${segments}`,
+  itemHeals: 'Cura',
+  /** Component Patterns, «Ganar un Objeto». */
+  won: (itemWithArticle: string) => `¡Has ganado ${itemWithArticle}!`,
+
+  // Story 4.2. The section is of EXPERIENCE.md.
+
+  /** Component Patterns, «Hoja de cuidado»: the title of the sheet of each key. */
+  careSheets: { feed: '¿Qué le das?', play: '¿Con qué jugáis?', heal: '¿Con qué lo curas?' },
+  /** The same row: its first option, which spends nothing. An item there is named by `itemTile`. */
+  freeCare: { feed: 'Comida de casa', play: 'Jugar sin nada', heal: 'Cuidados de casa' },
+  /** Component Patterns, «Ficha de un Objeto»: the button of the sheet and that of the dialog. */
+  use: 'Usar',
+  /**
+   * «Efecto de los Objetos», last column. «una baya» is «la baya» here, and «un jarabe», «el
+   * jarabe».
+   */
+  useQuestion: (itemWithArticle: string, pet: string) =>
+    `¿Usar ${itemWithArticle.replace(/^una /, 'la ').replace(/^un /, 'el ')} con ${pet}?`,
+  /** State Patterns, «Sin Carogotchi o con Huevo». */
+  cannotUseYet: 'Todavía no puede usarlo',
+  /** State Patterns, «Objeto ya gastado en otro dispositivo». */
+  noneLeft: 'Ya no te queda',
 } as const;

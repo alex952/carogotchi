@@ -225,6 +225,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@caromagotchi/content':
+        specifier: workspace:*
+        version: link:../../packages/content
       '@caromagotchi/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts

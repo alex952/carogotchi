@@ -16,10 +16,14 @@ const CELLS_PER_LINE = 16;
 const GAP = 2;
 const BACKGROUND = 'P';
 const SCALE = 4;
-/** Leaves an icon of 16×16 in the middle of its cell. */
-const ICON_AT = { x: 8, y: 8 };
-
 const BLANK = emptyGrid(SIDE, SIDE);
+
+/** An icon in the middle of its cell: one of 16×16 is 8 px from its sides. */
+const centred = (icon: Grid): Grid =>
+  overlay(BLANK, icon, {
+    x: (SIDE - (icon[0]?.length ?? 0)) / 2,
+    y: (SIDE - icon.length) / 2,
+  });
 
 /** Three lines: the egg with the three silhouettes, the baby and the adult. */
 function speciesLines(sources: ArtSources, id: string): Grid[][] {
@@ -43,13 +47,21 @@ function skyLines({ layers }: ArtSources, name: string): Grid[][] {
   );
 }
 
-/** The whole sheet with one letter per pixel of the drawings: the PNG has 4×4 of its own for each. */
-export function contactSheet(sources: ArtSources, icons: readonly Grid[]): Grid {
+/**
+ * The whole sheet with one letter per pixel of the drawings: the PNG has 4×4 of its own for each.
+ * `items`, those of the backpack, have a line of their own at the end, if there are any.
+ */
+export function contactSheet(
+  sources: ArtSources,
+  icons: readonly Grid[],
+  items: readonly Grid[] = [],
+): Grid {
   const { egg, baby, adult } = sources.unknown;
   const lines = [
     ...[...sources.species.keys()].sort().flatMap((id) => speciesLines(sources, id)),
     ...SCENES.flatMap((name) => skyLines(sources, name)),
-    [egg, baby, adult, ...icons.map((icon) => overlay(BLANK, icon, ICON_AT))],
+    [egg, baby, adult, ...icons.map(centred)],
+    ...(items.length ? [items.map(centred)] : []),
   ];
   const gap = '.'.repeat(GAP);
   const between = emptyGrid(GAP + CELLS_PER_LINE * (SIDE + GAP), GAP);
@@ -73,8 +85,12 @@ const enlarge = (grid: Grid): Grid =>
  * `art:sheet` for a folder with the layout of `apps/web`, inside its repository. Gives the path that
  * it wrote from the root of that repository, or nothing if the pixels were already those.
  */
-export function writeContactSheet(webDir: string, icons: readonly Grid[]): readonly string[] {
+export function writeContactSheet(
+  webDir: string,
+  icons: readonly Grid[],
+  items: readonly Grid[] = [],
+): readonly string[] {
   const sources = soundSources(path.join(webDir, 'art'));
-  const png = encodePng(enlarge(contactSheet(sources, icons)));
+  const png = encodePng(enlarge(contactSheet(sources, icons, items)));
   return writeIfChanged(path.join(webDir, '../..', CONTACT_SHEET), png) ? [CONTACT_SHEET] : [];
 }

@@ -296,7 +296,7 @@ test.describe('Clan (administración)', () => {
     await other.close();
   });
 
-  test('E01-REQ-101, E01-REQ-44: «Anular» says the consequence, and Esc or «No» change nothing', async ({
+  test('E01-REQ-101, E01-REQ-44: «Anular» says the consequence, and Esc, «No» or a forced close change nothing', async ({
     page,
   }) => {
     await atClan(page);
@@ -308,6 +308,8 @@ test.describe('Clan (administración)', () => {
       () => page.keyboard.press('Escape'),
       () => dialogButton(page, LABELS.no).click(),
       () => page.keyboard.press('Enter'),
+      // As a browser does the second time that it is asked to, whatever the page says.
+      () => dialog(page).evaluate((element: HTMLDialogElement) => element.close()),
     ]) {
       await trigger.click();
       await expectDialog(page, LABELS.annulQuestion, LABELS.annulCode);

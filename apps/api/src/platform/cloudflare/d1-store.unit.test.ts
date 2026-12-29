@@ -4,10 +4,11 @@ import { DAILY_MAX, facts, seedCarogotchi, seedUsage } from '../../../test/suppo
 import { TEST_NOW } from '../../../test/support/clock';
 import { resetDatabase } from '../../../test/support/database';
 import { fillFamily, MAX_ACTIVE_MEMBERS, seedClanWith } from '../../../test/support/families';
+import { seedStack } from '../../../test/support/items';
 import { seedClan, seedFamily, seedFamilyCode, seedMember } from '../../../test/support/seed';
 import { clanDay } from '../../features/activity/clan-day';
 import { newFact } from '../../features/activity/facts';
-import { type Guard, RetryableStoreError } from '../../store/store';
+import { type Guard, type ItemQuantityAtLeast, RetryableStoreError } from '../../store/store';
 import { createD1Store } from './d1-store';
 
 it('leaves a CHECK failure other than the guard one as it is', async () => {
@@ -129,6 +130,37 @@ describe('the guards of the game', () => {
     await env.DB.prepare('UPDATE daily_usage SET count = count + 1').run();
     await expect(commit(guard)).rejects.toBeInstanceOf(RetryableStoreError);
     await expect(commit({ ...guard, clanDay: '2026-01-16' })).resolves.toEqual({ facts: [] });
+  });
+});
+
+describe('itemQuantityAtLeast', () => {
+  beforeEach(resetDatabase);
+
+  it('counts the units of that Member and that item, and does not hold without a row', async () => {
+    const family = await seedFamily((await seedClan()).id);
+    const { id: memberId } = await seedMember(family.id);
+    const { id: another } = await seedMember(family.id, { name: 'Clara' });
+    const guard: ItemQuantityAtLeast = {
+      name: 'itemQuantityAtLeast',
+      memberId,
+      itemId: 'one',
+      min: 2,
+    };
+    const commit = (changes: Partial<ItemQuantityAtLeast>) =>
+      createD1Store(env.DB).commitBatch({ guards: [{ ...guard, ...changes }], statements: [] });
+    await seedStack(memberId, 'one', 2);
+    await seedStack(memberId, 'used-up', 0);
+
+    await expect(commit({})).resolves.toEqual({ facts: [] });
+    await expect(commit({ itemId: 'used-up', min: 0 })).resolves.toEqual({ facts: [] });
+    for (const lacking of [
+      { min: 3 },
+      { itemId: 'used-up', min: 1 },
+      { itemId: 'none', min: 0 },
+      { memberId: another, min: 0 },
+    ]) {
+      await expect(commit(lacking)).rejects.toBeInstanceOf(RetryableStoreError);
+    }
   });
 });
 

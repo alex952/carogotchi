@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { displayNameSchema, idSchema } from './clan';
+import { grantedSchema, itemIdSchema } from './items';
 
 /**
  * Requests are strict. Responses ignore the keys that they do not know, so that a page left open
@@ -39,7 +40,14 @@ export type CareRefusal = z.infer<typeof careRefusalSchema>;
 
 /** `details` of `state_changed` in the routes of the game (AD-43). */
 export const stateChangedDetailsSchema = z.object({
-  reason: z.enum([...careRefusalSchema.options, 'not_baby', 'not_ready', 'already_adopted']),
+  reason: z.enum([
+    ...careRefusalSchema.options,
+    'not_baby',
+    'not_ready',
+    'already_adopted',
+    /** The Member has none left of the item of the care (AD-61). */
+    'no_item',
+  ]),
 });
 
 export type StateChangedDetails = z.infer<typeof stateChangedDetailsSchema>;
@@ -124,7 +132,7 @@ export const adoptRequestSchema = z.strictObject({
 
 export type AdoptRequest = z.infer<typeof adoptRequestSchema>;
 
-/** Answer of adopting, hatching, growing and renaming. */
+/** Answer of adopting and renaming. */
 export const carogotchiResponseSchema = z.object({
   serverNow: instantSchema,
   carogotchi: carogotchiViewSchema,
@@ -132,15 +140,25 @@ export const carogotchiResponseSchema = z.object({
 
 export type CarogotchiResponse = z.infer<typeof carogotchiResponseSchema>;
 
+/** Answer of hatching and growing, which can give something. */
+export const grantingCarogotchiResponseSchema = carogotchiResponseSchema.extend({
+  /** Always sent, empty when nothing is won. Absent only in a receipt older than E04. */
+  granted: grantedSchema.optional(),
+});
+
+export type GrantingCarogotchiResponse = z.infer<typeof grantingCarogotchiResponseSchema>;
+
 /** `POST /api/carogotchis/{id}/care` */
 export const careRequestSchema = z.strictObject({
   commandId: commandIdSchema,
   action: careActionSchema,
+  /** One of the items of the owner, spent by this care. Never how many, nor what it does. */
+  itemId: itemIdSchema.optional(),
 });
 
 export type CareRequest = z.infer<typeof careRequestSchema>;
 
-export const careResponseSchema = carogotchiResponseSchema.extend({
+export const careResponseSchema = grantingCarogotchiResponseSchema.extend({
   /** Those that this command has saved, in order of `occurredAt`. */
   transitions: z.array(transitionSchema),
 });

@@ -319,6 +319,13 @@ const CALLS: Call[] = [
   },
   {
     method: 'GET',
+    path: '/api/items',
+    action: 'items.listMine',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'GET',
     path: '/api/admin/metrics',
     action: 'metrics.read',
     caller: 'session',

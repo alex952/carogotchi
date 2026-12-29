@@ -2,7 +2,7 @@
 
 Cola única de los pasos que solo puede hacer una persona, según la sección «Pasos humanos» de `docs/process/epic-loop.md`.
 
-**Historias `built` sin verificar en un móvil real: 13 (la 1.7, la 1.8, la 1.2, la 1.3, la 2.2, la 2.3, la 2.4, la 2.5, la 2.6, la 3.1, la 3.2, la 3.3 y la 3.4). El tope es 2.** La 1.7 pasó el 2026-12-27 una comprobación automática en `preview` y la 1.8 una comprobación por la API. El product owner autorizó al loop a seguir por encima del tope mientras está ausente; las comprobaciones en móvil quedan en esta lista. Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo.
+**Historias `built` sin verificar en un móvil real: 15 (la 1.7, la 1.8, la 1.2, la 1.3, la 2.2, la 2.3, la 2.4, la 2.5, la 2.6, la 3.1, la 3.2, la 3.3, la 3.4, la 4.1 y la 4.2). El tope es 2.** La 1.7 pasó el 2026-12-27 una comprobación automática en `preview` y la 1.8 una comprobación por la API. El product owner autorizó al loop a seguir por encima del tope mientras está ausente; las comprobaciones en móvil quedan en esta lista. Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo.
 
 **Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6).
 
@@ -265,3 +265,16 @@ Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/epic
 | 10. Antes de publicar (historia 1.6): los PNG se guardan un día y un despliegue puede dejar guardada una hoja equivocada (valorar el hash en el nombre o un `max-age` más corto); la prueba de `Cache-Control` solo corre contra la salida compilada, no en la CI de la pull request | `pnpm e2e:preview` y `story-el-juego-abre-en-produccion-con-copias-y-vigilancia.md` | Condición de salida a uso real | pendiente |
 
 La comprobación de lectura cero con un niño (paso 3, E03-REQ-58) y la prueba en dos móviles reales (paso 4) siguen pendientes.
+
+## Épica E04 – Objetos y mochila
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/epic-objetos-y-mochila.md`. Las dos historias van en una sola pull request (D-E04-13). Los pasos 2 y 3 se hacen cuando esté desplegada en `preview`; el push vacía su D1, así que antes hay que arrancar de nuevo el Clan (pasos 1 a 3 de la historia 1.5) y borrar después el secreto de operador. En el móvil, solo datos inventados.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Historia 4.1: aprobar la originalidad de los nueve iconos de Objeto y del saco `UNKNOWN_ITEM` (D-E04-19) | `pnpm art:sheet` y abrir `docs/art/hoja-de-contacto.png`, última línea | La historia 4.1 | hecho: aprobados el 2026-12-29, sobre la hoja del commit `888ad71` (el último que la cambió) |
+| 2. En un móvil, con Safari y con Chrome: cuidar para ganar un Objeto, usarlo desde Casa o desde la Mochila y ver que el medidor sube y la cantidad baja en 1 | La URL de `preview` | E04-REQ-57; mientras no se haga, las historias quedan `built` | pendiente |
+| 3. Con un lector de pantalla: elegir en la hoja de cuidado y usar desde la Mochila, y comprobar que el mensaje que sale al cerrarse la hoja, la ficha o el diálogo se oye, igual que «¡Has ganado …!» | La URL de `preview` | La accesibilidad de la épica | pendiente |
+| 4. Revisar las decisiones D-E04-01 a D-E04-10 y R-E04-01, tomadas al refinar, y D-E04-11 a D-E04-47, tomadas al construir y tras la QA. Con ellas, lo marcado como PINNED o «Decidido por el orquestador» en `apps/api/test/CONTRACTS-4.1.md` y `CONTRACTS-4.2.md`. Decidido por el orquestador; pendiente de revisión del responsable de producto | `epic-objetos-y-mochila.md`, «Decisiones del orquestador pendientes de revisión» | Cerrar las decisiones provisionales | pendiente |
+| 5. Decidir las observaciones abiertas: a 320×480 con el texto al 200 % la línea del efecto de la ficha se corta sin señal de que se desplaza y los diálogos de administración pueden abrirse con «No» fuera de la vista; la prueba del foco en Safari solo corre donde WebKit está instalado, y la integración continua no lo instala | `EXPERIENCE.md`, «Open Questions» (UXQ-155 a UXQ-158) | El siguiente lote de producto y UX | pendiente |
+| 6. Decidir si los próximos commits usan la dirección `noreply` de GitHub: los metadatos de los commits de un repositorio público llevan una dirección de correo | GitHub, Settings, Emails («Keep my email addresses private») y `git config user.email "<dirección noreply>"` | No publicar más direcciones | pendiente |

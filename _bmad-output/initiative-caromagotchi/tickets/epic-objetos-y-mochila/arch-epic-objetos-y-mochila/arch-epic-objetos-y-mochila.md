@@ -6,7 +6,7 @@ version: 1.0.0
 category: delivery
 status: final
 created: "2026-12-27"
-updated: "2026-12-27"
+updated: "2026-12-29"
 sources:
   - ../epic-objetos-y-mochila.md
   - ../tickets/story-cada-miembro-gana-objetos-al-cuidar-y-los-guarda-en-su-mochila.md
@@ -66,25 +66,28 @@ Este documento fija lo que comparten las historias 4.1 y 4.2 de [E04](../epic-ob
 
 ## Codebase grounding
 
-Leído en este worktree el 2026-12-27. Las costuras marcadas «E02 (diseño)» se toman de su diseño: al construir E04, sus nombres mandan sobre los de aquí.
+Comprobado contra el código el 2026-12-28, con E02 y E03 construidas.
 
 | Costura | Qué hace o fija | Qué amplía esta épica |
 |---|---|---|
-| `apps/api/src/store/store.ts` | `query`, `commitBatch({ guards, statements })` y la unión `Guard` de guardas con nombre; E02 (diseño) añade `facts`, `versionIs` de `carogotchis` y `usageBelow` | Guarda `itemQuantityAtLeast` (AD-61) |
+| `apps/api/src/store/store.ts` | `query`, `commitBatch({ guards, statements })` y la unión `Guard` de guardas con nombre, con `facts`, `versionIs` de `carogotchis` y `usageBelow` | Guarda `itemQuantityAtLeast` (AD-61) |
 | `apps/api/src/platform/cloudflare/d1-store.ts` | Traduce cada guarda con `holds(…)` a una inserción en `batch_guard`; reintenta ante `CHECK` de guarda y clave única | Un `case` nuevo en `guardStatement` |
-| `apps/api/src/http/pipeline.ts` | Lee el reloj una vez, después del cuerpo; `Call` lleva `now` pero ninguna semilla | `Call.seed` si E02 no lo ha dejado ya (AD-63) |
-| `apps/api/src/http/platform-ports.ts` | `Clock`, `RateLimiter`, `AppConfig`; no hay puerto de semilla | Puerto `Seed { next(): number }` (AD-63) |
+| `apps/api/src/http/pipeline.ts` | Lee el reloj y la semilla una vez, después del cuerpo; `Call` lleva `now` y `seed` | Nada: `care`, `hatch` y `evolve` pasan a usar `Call.seed` (AD-63) |
+| `apps/api/src/http/platform-ports.ts` | `Clock`, `Seed { next(): number }`, `RateLimiter`, `AppConfig` | Nada (AD-63) |
 | `apps/api/src/http/app.ts` y `routes.ts` | `builtInRoutes`; no arranca con una ruta sin `action` | Una ruta: `GET /api/items` |
 | `apps/api/src/http/policy.ts` | `rules` (acción → regla) con `withSession` | `'items.listMine': withSession` |
-| E02 (diseño): módulos `care`, `grants`, `activity` | El manejador de cuidado, las sentencias de `grants` y `newFact(…)` | `care` llama a `items`; `grants` expone la sentencia de un Objeto y la consulta de claves |
-| E02 (diseño): `packages/rules/src/care.ts` | `applyCare(state, action, ctx, species, care)` con `ctx: { by, now }` | `ctx.item` y `drops.ts` |
+| `apps/api/src/features/{care,grants,activity}` | El manejador de cuidado, las sentencias de `grants` y `newFact(…)` | `care` llama a `items`; `grants` expone la sentencia de un Objeto y la consulta de claves |
+| `packages/rules/src/care.ts` | `applyCare(state, action, ctx, species, care)` con `ctx: { by, now }` | `ctx.item` y `drops.ts` |
 | `apps/api/vitest.config.ts` | Lista cerrada de carpetas en el proyecto `platform` | Carpeta `items` |
 | `apps/api/test/support/database.ts` | Vacía las tablas con `DELETE`, hijas primero | `item_stacks` antes de `members` |
-| `e2e/support/database.ts` | Siembra y limpia la D1 local; borra hijas antes que Miembros | Borra `item_stacks` y las concesiones antes que los Miembros |
-| Pruebas de navegador de E02 (diseño) | Comprueban que no hay barra de pestañas y pulsan Jugar, Comer y Curar | La 4.1 adapta la primera; la 4.2, las segundas cuando ya hay Objetos |
+| `e2e/support/database.ts` | Siembra y limpia la D1 local; `forgetGame` ya borra las concesiones antes que los Miembros | `item_stacks` en `forgetGame` |
+| Pruebas de navegador de E02 | `e2e/specs/adoption.spec.ts` dice que Casa no tiene barra porque no hay `tablist`; otras pulsan Jugar, Comer y Curar | La 4.1 reescribe la primera, porque la barra es un `<nav>` y pasaría sin comprobar nada; la 4.2, las segundas cuando ya hay Objetos |
 | `apps/api/test/entry/all-routes.test.ts` | Falla si una ruta registrada no está en `CALLS` | Fila de `items.listMine` |
 | `apps/api/test/node/sql-and-migrations.test.ts` | Numeración sin huecos, tablas `STRICT`, solo estructura o solo datos, SQL portable | La migración de E04 lo cumple |
-| `apps/web/src/features/entry/home-screen.tsx` | Casa provisional; E02 (diseño) la sustituye por `features/home/` dentro de `app/shell.tsx` | Segunda pestaña y hojas de Comer, Jugar y Curar |
+| `apps/web/src/features/home/` y `apps/web/src/app/shell.tsx` | Casa, sus teclas y el armazón, que solo pinta la barra con dos pestañas o más | Segunda pestaña, cola de avisos y hojas de Comer, Jugar y Curar |
+| `apps/web/src/features/entry/entry.tsx` | Los pasos de la web y lo que se sabe en memoria de cada Miembro | Paso «Mochila», lista de pilas y punto de regalo |
+| `apps/web/src/features/home/rename-sheet.tsx` | El único `sheet` | Se saca de él un `Sheet` común en `app/` |
+| `apps/web/src/app/tab-icon-maps.ts` y `apps/web/scripts/art/contact-sheet.ts` | Iconos de pestaña y hoja de contacto de E03 | `item-icon-maps.ts` y una línea más en la hoja (D-E04-19) |
 
 ## Story seam contracts
 
@@ -103,7 +106,7 @@ Esquemas: `packages/contracts/src/items.ts` (`itemIdSchema`, `itemStackSchema`, 
 
 ### Reglas que el esquema no expresa
 
-- **Lista:** `{ serverNow, items: [{ itemId, quantity }] }`, solo pilas con `quantity > 0` de Objetos que existen en el contenido y no están retirados, en el orden de `items.json`. La consulta lleva `LIMIT 50` y la ordena el código. No lleva `version`: la web descarta una respuesta con `serverNow` menor que la mostrada.
+- **Lista:** `{ serverNow, memberId, items: [{ itemId, quantity }] }`, con el Miembro de la sesión para que la web descarte la lista de otro perfil (D-E04-26), solo pilas con `quantity > 0` de Objetos que existen en el contenido y no están retirados, en el orden de `items.json`. La consulta lleva `LIMIT 50` y la ordena el código. No lleva `version`: la web descarta una respuesta con `serverNow` menor que la mostrada.
 - **`granted`:** el servidor lo envía siempre en `care`, `hatch` y `evolve`, lista vacía si no concede nada, en el orden Objeto de `careDay`, Objeto de `playDay`, Objeto de hito (`hatch` o `evolve`) y, después, huevos (E05 y E07). Desde el primer día el esquema de la web es tolerante: `granted` es opcional (un recibo anterior a E04 no lo lleva), admite cualquier número de entradas e ignora las de un `kind` que no conoce.
 - **`adopt` y `rename`** no conceden nada y sus respuestas no cambian.
 - **`itemId`:** opcional; `^[a-z][a-z0-9-]{0,31}$`. Un valor `null`, un id que no existe, uno retirado, un Objeto del tipo equivocado o un `itemId` con `warm`, `clean`, `sleep` o `wake` responden `validation_failed` con `details.fields: ["itemId"]`.
@@ -127,18 +130,18 @@ El Objeto que se gasta es siempre del actor, que sale de la sesión. Pedir un Ob
 
 ### Reparto por historia
 
-El paso 0 se confirma antes de abrir las pistas de pruebas y de implementación. El número de migración es orientativo: una prueba del repositorio exige numeración sin huecos, así que toma el siguiente libre al fusionar y quien fusiona segundo renumera (AD-19).
+El paso 0 se confirma antes de abrir las pistas de pruebas y de implementación. La migración es la `0009` (D-E04-11): una prueba del repositorio exige numeración sin huecos, así que, si otra épica fusiona antes una `0009`, quien fusiona segundo renumera (AD-19).
 
 | Historia | Migración | Esquemas | Paso 0 |
 |---|---|---|---|
-| 4.1 | `0008_item_stacks` | `items.ts`; `carogotchi.ts` (`granted`); `packages/content`: `items.json`, `drops.json`, `items-schema.ts` | Migración; los dos JSON; firmas de `pick` (`packages/rules/src/pick.ts`, si E05 no la ha creado) y `nextSeed`; puerto `Seed` y `Call.seed` si faltan; módulo `items` con `grantStatements`, `dueItemGrants` y `listStacks` sin lógica; ruta `GET /api/items` respondiendo `internal`; `item_stacks` en `apps/api/test/support/database.ts`; en `e2e/support/database.ts`, borrado de `item_stacks` y de las concesiones antes que los Miembros; carpeta `items` en `apps/api/vitest.config.ts` |
+| 4.1 | `0009_item_stacks` | `items.ts`; `carogotchi.ts` (`granted`); `packages/content`: `items.json`, `drops.json`, `items-schema.ts` | Migración; los dos JSON; firmas de `pick` (`packages/rules/src/pick.ts`, si E05 no la ha creado) y `nextSeed`; módulo `items` con `grantStatements`, `dueItemGrants` sin lógica; `listStacks` y la ruta `GET /api/items` completas, porque una prueba existente no admite una ruta sin lógica; `item_stacks` en `apps/api/test/support/database.ts`; `item_stacks` en `forgetGame` de `e2e/support/database.ts`; carpeta `items` en `apps/api/vitest.config.ts` |
 | 4.2 | Ninguna | `carogotchi.ts` (`itemId`, `no_item`); `payload` de `item.used` y de `care.performed` | Tipo `ItemUse` en `ctx`, motivo `wrong_item` en `rules`, guarda `itemQuantityAtLeast` en `store.ts` y el adaptador, firma de `spend` y etiquetas en `e2e/support/labels.ts`. La carpeta `items` ya existe |
 
 ### Costuras de prueba
 
 | Necesidad | Cómo |
 |---|---|
-| Fijar el Objeto que toca | `createApp({ …, seed })` con un doble de `Seed` de valor fijo (`apps/api/test/support/random-seed.ts`) |
+| Fijar el Objeto que toca | `createApp({ …, seed })` con `TestSeed`, el doble de valor fijo de `apps/api/test/support/clock.ts` |
 | Cambiar de Día del Clan | `TestClock` |
 | Probar `pick` y los efectos sin plataforma | Llamadas directas a `packages/rules` |
 | Intercalar otro comando entre la lectura y el lote | El `Store` de prueba de E01 (`support/store-hooks.ts`) |
@@ -156,7 +159,7 @@ erDiagram
     MEMBERS |o--o{ ACTIVITY : genera
 ```
 
-**`0008_item_stacks.sql`** (número orientativo)
+**`0009_item_stacks.sql`** (D-E04-11)
 
 ```sql
 CREATE TABLE item_stacks (
@@ -298,7 +301,7 @@ applyCare(state, action, ctx: { by: 'owner'; now: number; item?: ItemUse }, spec
   { ok: true; state: CareState; transitions: Transition[] } | { ok: false; reason: CareRefusal | 'wrong_item' }
 ```
 
-- El tipo debe casar con la acción: `food` con `feed`, `toy` con `play`, `medicine` con `heal`. Si no, `wrong_item`, antes que cualquier otro motivo. La API lo convierte en `validation_failed`; no entra en la lista de `state_changed`.
+- El tipo debe casar con la acción: `food` con `feed`, `toy` con `play`, `medicine` con `heal`. Si no, `wrong_item`, antes que cualquier otro motivo. La API lo convierte en `validation_failed`; no entra en la lista de `state_changed`. `takeCare` convierte hoy todo rechazo de la regla en `state_changed` con `refused(result.reason)`, así que la 4.2 tiene que apartar `wrong_item` antes de esa línea (D-E04-30).
 - La disponibilidad no depende del Objeto (D-E04-09): es exactamente la del cuidado básico de E02 (etapa, sueño, medidor no lleno, no enfermo para jugar, `energy − 720 > 1440` para jugar y enfermo para curar). El Objeto solo cambia el efecto y el coste que se descuenta. Una galleta se rige por el medidor de Comida: con Comida llena es `not_needed` aunque Alegría no lo esté.
 - El efecto del Objeto **sustituye** al básico. `food` y `happiness` suman con tope 7200. `energyCost` sustituye al coste de Jugar que se descuenta, no a la condición: con `energy − 720 ≤ 1440`, ningún juguete vale, tampoco uno de coste 0. `healFloor` sustituye al suelo 2880: cada estadística por debajo sube hasta él.
 - El bienestar tras la acción, las transiciones y `carogotchi.recovered` son los de E02.
@@ -360,11 +363,11 @@ No hay filas por unidad: el estado es la cantidad de la pila.
 
 El de E02, con estos añadidos en el manejador (paso 9):
 
-1. En el paso 5, además del reloj, se lee la semilla (`Seed.next()`) una vez.
-2. Cuidado con `itemId`: resolver el Objeto en el contenido y comprobar el tipo; leer la pila.
-3. `advance` y `applyCare` con `ctx.item`.
-4. Si la regla acepta, comprobar el tope del día.
-5. `dueItemGrants`: leer qué claves de las que tocan ya existen y sortear las que faltan, en el orden de [Sorteo](#sorteo), avanzando la semilla solo en cada sorteo hecho.
+1. En el paso 5, además del reloj, se lee la semilla (`Seed.next()`) una vez. E02 ya lo hace.
+2. Cuidado con `itemId`: `advance`, resolver el Objeto en el contenido (uno que no existe o está retirado, `validation_failed`) y `applyCare` con `ctx.item`.
+3. Con `wrong_item`, `validation_failed`. Si no, leer la pila, antes de decir el motivo de la regla: sin unidades, `no_item`.
+4. Si la regla acepta, `dueItemGrants`: leer qué claves de las que tocan ya existen y sortear las que faltan, en el orden de [Sorteo](#sorteo), avanzando la semilla solo en cada sorteo hecho.
+5. Comprobar el tope del día, que en el código es lo último antes del lote (`useCommand`, dentro de `commit`). Con el tope alcanzado no hay lote, así que tampoco concesión.
 6. Confirmar un lote con las guardas, sentencias, hechos y recibo de E02 más los de los Objetos. La respuesta y el recibo llevan `granted`.
 
 ```mermaid
@@ -401,12 +404,12 @@ dueItemGrants(store: Store, input: {
 
 ### Lotes de cada comando
 
-Las guardas, sentencias y hechos de E02 no cambian; aquí va lo que se añade, en orden, detrás de sus sentencias.
+Las guardas, sentencias y hechos de E02 no cambian; aquí va lo que se añade, en orden. Las sentencias van detrás de la que cambia el Carogotchi y delante del uso del día y del recibo, que `commit` pone siempre al final; los hechos, detrás de todos los de E02: en un uso, transiciones pendientes, `care.performed`, transiciones de la acción, `item.used` e `item.granted` (D-E04-38). Todo comando de juego lleva la guarda `memberActive` del dueño (AD-47 de E02): en estos tres el dueño es el actor.
 
 | Comando | Guardas | Sentencias añadidas | Hechos añadidos |
 |---|---|---|---|
 | `carogotchi.care` sin `itemId` | Las de E02 | Por cada concesión: `grants` y aumento de pila | `item.granted` por concesión |
-| `carogotchi.care` con `itemId` | Las de E02 más `itemQuantityAtLeast { min: 1 }` | Gasto de la pila; después las concesiones | `item.used`, `care.performed` con `itemId` e `item.granted` si toca |
+| `carogotchi.care` con `itemId` | Las de E02 más `itemQuantityAtLeast { min: 1 }` | Gasto de la pila; después las concesiones | `care.performed` lleva `itemId`; detrás de los de E02, `item.used` e `item.granted` si toca |
 | `carogotchi.hatch`, `carogotchi.evolve` | Las de E02 | `grants` y aumento de pila del hito, si la clave no existe | `item.granted` |
 | `items.listMine` | – (no escribe) | – | – |
 
@@ -451,15 +454,18 @@ Tras 3 intentos fallidos, `conflict`, como en E02.
 
 Textos y aspecto son de `EXPERIENCE.md` y `DESIGN.md`. Aquí, lo que condiciona el código.
 
-- **Pestañas:** `apps/web/src/features/backpack/` se registra en `shell.tsx` como la 2.ª pestaña. Con dos pestañas se pinta la `tab-bar`, con los iconos `tab-home` y `tab-backpack` de E03 (`TabIcon`, D-E04-08).
-- **Mochila:** rejilla de iconos 16×16 a ×3 con el nombre y la cantidad en Atkinson Hyperlegible negrita. Cada Objeto es un botón con nombre accesible «Baya, tienes 3». Vacía: «¡Juega y gana cosas!» y «Ir a Casa».
+- **Pestañas:** `apps/web/src/features/backpack/` se registra en `shell.tsx` como la 2.ª pestaña. Con dos pestañas se pinta la `tab-bar`, con los iconos `tab-home` y `tab-backpack` de E03 (`TabIcon`, D-E04-08 y D-E04-25). Se ve en Casa, también con un Huevo o sin Carogotchi, y en la Mochila; no en Yo, la administración, la eclosión ni el crecimiento (D-E04-16). Está fija abajo, salvo en ventanas de menos de 480 px de alto, donde se desplaza con la página (D-E04-17). «Atrás» desde la Mochila vuelve a Casa (D-E04-15).
+- **Mochila:** rejilla de iconos 16×16 a ×3 con el nombre y la cantidad en Atkinson Hyperlegible negrita. Cada Objeto es un botón con nombre accesible «Baya, tienes 3». Vacía: «¡Juega y gana cosas!» y «Ir a Casa». Nombre, artículo y efecto salen de `@caromagotchi/content` (D-E04-23).
 - **Ficha de un Objeto:** `sheet` con su nombre, «Cerrar», su dibujo, «Tienes 3» y para qué sirve con iconos de medidor, un segmento por cada 1440 (`ceil(valor / 1440)`): baya «Comida +3», galleta «Comida +2» y «Alegría +1», sopa «Comida +5», pelota «Alegría +3», peonza «Alegría +2», cometa «Alegría +5» y tirita, jarabe e infusión «Cura». En la 4.1 no tiene botón «Usar»; lo añade la 4.2.
-- **Usar desde la Mochila (4.2):** diálogo «¿Usar la baya con {nombre}?» con «Usar» y «No», «No» enfocado. El artículo sale de `nameWithArticle` cambiando «una » por «la » y «un » por «el ». Se aplica al Carogotchi mostrado en Casa. Sin Carogotchi o con Huevo: «Todavía no puede usarlo». Si la acción básica no está disponible, el `toast` del motivo de E02 y no se envía nada, con cualquier Objeto.
+- **Usar desde la Mochila (4.2):** diálogo «¿Usar la baya con {nombre}?» con «Usar» y «No», «No» enfocado. Solo en este diálogo «Usar» es el botón principal, con una propiedad de `ConfirmDialog` (D-E04-21). El artículo sale de `nameWithArticle` cambiando «una » por «la » y «un » por «el ». Se aplica al Carogotchi mostrado en Casa, que la Mochila lee también (D-E04-35). Hasta la respuesta, «Usar» queda hundido y «No» desactivado (D-E04-29). Sin Carogotchi o con Huevo: «Todavía no puede usarlo». Si la acción básica no está disponible, se dice el motivo de E02 dentro de la ficha (D-E04-36) y no se envía nada, con cualquier Objeto.
 - **Casa:** si el Miembro tiene algún Objeto del tipo y la acción básica está disponible (`actions` es `ok`), Comer, Jugar y Curar abren un `sheet`: «¿Qué le das?», «¿Con qué jugáis?» o «¿Con qué lo curas?». La primera opción es siempre la gratis («Comida de casa», «Jugar sin nada», «Cuidados de casa»); debajo, cada Objeto con su cantidad. Tocar una opción actúa y cierra, sin confirmar (D-E04-06). Sin Objetos del tipo, sin disponibilidad o mientras la lista de pilas se está leyendo o ha fallado, la tecla se comporta como en E02, sin hoja.
-- **Lectura de pilas:** Casa y Mochila comparten la lista en memoria. Se lee al entrar en Casa o en Mochila, al recuperar el foco (con `X-Refresh: auto`), tras un cuidado con `itemId` o con `granted` no vacío y tras `no_item`.
-- **Ganar:** un `toast` «¡Has ganado {Objeto con artículo}!» (el `nameWithArticle`) por cada entrada de `granted` de un `kind` conocido, uno detrás de otro; las de otro `kind` se ignoran. La pestaña Mochila muestra un punto con forma de regalo, anunciado «Mochila, hay cosas nuevas», hasta que se abre. El punto vive en memoria (D-E04-07).
+- **Lectura de pilas:** Casa y Mochila comparten la lista en memoria. Se lee al entrar en Casa o en Mochila, al recuperar el foco (con `X-Refresh: auto`), tras un cuidado con `itemId`, haya salido bien o no, o con `granted` no vacío. La Mochila la relee además tras cualquier negativa de un uso. Casa la lee desde la 4.2 y siempre con `X-Refresh: auto`; si falla, no dice nada (D-E04-32). La respuesta de `care` no lleva la cantidad que queda (D-E04-33).
+- **Peticiones que nadie espera:** un cuidado o un crecimiento no se cancela al salir de Casa. Si su respuesta trae un Objeto, una Mochila abierta se vuelve a leer y en otra pantalla se enciende el punto (D-E04-27), también en Casa cuando ya se había dado por vencida a los 10 s (D-E04-42). La de un Miembro que ya no está no cambia el punto (D-E04-43).
+- **Contra los toques sin querer (4.2):** las opciones de la hoja de cuidado y el «Usar» del diálogo no admiten toques los primeros 400 ms (D-E04-34). Los motivos de «Usar» se leen dentro de la ficha (D-E04-36) y los demás mensajes esperan a que se cierre lo que esté encima. La barra de pestañas no admite toques 400 ms después de una elección en una hoja, de un diálogo cerrado o de un nombre guardado (D-E04-41).
+- **A la vista y foco:** «Reintentar» queda por encima de la barra (D-E04-40). La hoja devuelve el foco a lo que la abrió, también en Safari (D-E04-44), y «Reintentar» de un cuidado lo lleva a su tecla (D-E04-45). «¿Usar …?» se desplaza hasta «No» si hace falta (D-E04-46). `Sheet` ignora el cierre tardío de una hoja que ya se ha ido (D-E04-47).
+- **Ganar:** un `toast` «¡Has ganado {Objeto con artículo}!» (el `nameWithArticle`) por cada entrada de `granted` de un `kind` conocido, uno detrás de otro; las de otro `kind` se ignoran. Los mensajes de Casa forman una sola cola: el resultado de la acción y después cada aviso, 3 s cada uno (D-E04-14). La pestaña Mochila muestra un punto con forma de regalo, anunciado «Mochila, hay cosas nuevas», hasta que se abre. El punto vive en memoria (D-E04-07), es de un Miembro y se borra al cambiar de perfil (D-E04-18).
 - **`no_item`:** «Ya no te queda» y la lista se vuelve a leer.
-- **Iconos:** los 9 Objetos como mapas de píxeles 16×16 en `DESIGN.md`, con contorno `K` y 4 colores como máximo, más el icono de pestaña y el punto de regalo. La leyenda de colores es la que fija E03.
+- **Iconos:** los 9 Objetos como mapas de píxeles 16×16 en `DESIGN.md`, con contorno `K` y 4 colores como máximo, más el punto de regalo. La leyenda de colores es la única que fija E03, en la que `E` es `sea` (un Objeto sin dibujo se pinta con `UNKNOWN_ITEM`, D-E04-28): `pixel-art.tsx` no conoce esa letra, así que quien pinta la traduce, como ya hace `TabIcon` con otras, y los mapas no cambian. Los dibujos son de esta épica y van a la hoja de contacto (D-E04-19).
 
 ## Invariants and decisions
 
@@ -490,7 +496,7 @@ La numeración es la de esta épica: AD-60 a AD-69.
 
 - **Binds:** 4.1, E05
 - **Prevents:** azar dentro de `rules`, resultados que cambian al reintentar o pruebas que no pueden fijar el Objeto.
-- **Rule:** Hay una sola `pick`, genérica, en `packages/rules/src/pick.ts`, que comparte E05 y crea quien se construya antes. `nextSeed` vive junto a `pick` en `pick.ts`, y `drops.ts` guarda solo la conversión de una tabla de `drops.json` a entradas. Cada sorteo de una petición consume la semilla actual y la avanza con `nextSeed`, en el orden fijo `careDay`, `playDay`, hito y Huevo; un sorteo que no ocurre no la avanza. La semilla viene del puerto `Seed { next(): number }` (entero de 32 bits sin signo) de `http/platform-ports.ts`, que la tubería lee junto al reloj una sola vez por petición y entrega en `Call.seed`; los reintentos reutilizan el valor. Es el puerto de semilla de la adopción de E02. En producción usa `crypto.getRandomValues`; en pruebas, un doble de valor fijo.
+- **Rule:** Hay una sola `pick`, genérica, en `packages/rules/src/pick.ts`, que comparte E05 y crea quien se construya antes. `nextSeed` vive junto a `pick` en `pick.ts`, y `drops.ts` guarda solo la conversión de una tabla de `drops.json` a entradas. Cada sorteo de una petición consume la semilla actual y la avanza con `nextSeed`, en el orden fijo `careDay`, `playDay`, hito y Huevo; un sorteo que no ocurre no la avanza. La semilla viene del puerto `Seed { next(): number }` (entero de 32 bits sin signo) de `http/platform-ports.ts`, que la tubería lee junto al reloj una sola vez por petición y entrega en `Call.seed`; los reintentos reutilizan el valor. Es el puerto de semilla de la adopción de E02, que ya existe. En producción usa `crypto.getRandomValues`; en pruebas, `TestSeed`, un doble de valor fijo.
 - **Why:** AD-2. Hay sorpresa sin perder la reproducibilidad (D-E04-03).
 
 ### AD-64 – Qué se registra
@@ -546,7 +552,7 @@ E04 no pide ni guarda datos personales nuevos. `activity` dice además qué Obje
 | Reglas | `packages/rules` | `pick` con las semillas de las tablas; `nextSeed`; ejemplos 1 a 10 de efectos; Objeto del tipo equivocado; sin Objeto, los resultados de E02 no cambian |
 | Contenido | `packages/content` | `items.json` y `drops.json` validan; fallan un coste o un suelo fuera de sus límites y un efecto menor que el básico; todo `itemId` de `drops.json` existe y no está retirado; pesos enteros positivos |
 | API | `apps/api/test/items/` | Política de `items.listMine`; cada disparador concede una vez; el segundo cuidado del día no concede y el del día siguiente sí, con `TestClock` y el ejemplo de cambio de día; `wake` no concede; dos concesiones con la semilla 0 (`baya` y `pelota`); carreras 1, 2, 4 y 5; campo extra como `quantity`, `validation_failed`; `no_item`; recorrido de todas las rutas: ninguna crea Objetos fuera de un cuidado, una eclosión o una evolución; hechos `item.granted` e `item.used` y sus columnas; retirar y reactivar conserva las pilas |
-| Navegador | `e2e/specs/backpack.spec.ts` | Ganar el primer Objeto y verlo en la Mochila; su ficha; `granted` con tres entradas, una de `kind` desconocido (4.1); usarlo desde Casa y desde la Mochila; hoja con la opción gratis primero; vacío. La 4.1 adapta la prueba de E02 sin barra de pestañas y la 4.2, las que pulsan Jugar, Comer o Curar |
+| Navegador | `e2e/specs/backpack.spec.ts`, `use-items.spec.ts` y `use-items-defects.spec.ts` | Ganar el primer Objeto y verlo en la Mochila; su ficha; `granted` con tres entradas, una de `kind` desconocido (4.1); usarlo desde Casa y desde la Mochila; hoja con la opción gratis primero; vacío; los fallos corregidos tras la QA. La 4.1 reescribe la prueba de E02 sin barra de pestañas y la 4.2, las que pulsan Jugar, Comer o Curar |
 
 ### Pruebas de navegador con `@ci`
 
@@ -600,20 +606,20 @@ Qué cambia en la reserva de AWS (AD-21 y AD-22). `packages/*`, `http` y los con
 |---|---|
 | Regalar: `spend` del que regala y `grantStatements` o efecto en quien recibe | E06 |
 | Otras clases de `granted` (huevos): la web de E04 ya ignora un `kind` que no conoce | E05 y E07 |
-| Iconos definitivos de Objetos y pestañas | E03 |
+| Panel lateral de escritorio con la Mochila (`EXPERIENCE.md`, puntos de ruptura) | Sin épica: ningún requisito lo cubre (D-E04-20) |
 | Guardar el punto de novedad en el servidor | Ninguna prevista (D-E04-07) |
 
 E04 puede ir a la vez que E03 y E05. Chocan `packages/contracts/src/carogotchi.ts` y el manejador de `carogotchi.care` (también de E05 y E06), `packages/rules/src/care.ts`, `packages/rules/src/pick.ts`, `apps/web/src/features/home/`, `shell.tsx`, `policy.ts`, la tabla de rutas, `e2e/support/labels.ts` y el número de migración.
 
 ## Open questions
 
-Ninguna abierta.
+Ninguna de diseño. Las observaciones para el responsable de producto están en la [épica](../epic-objetos-y-mochila.md), «Observaciones abiertas».
 
-Decidido por el orquestador; pendiente de revisión del responsable de producto, con sus alternativas en la [épica](../epic-objetos-y-mochila.md): D-E04-01 (catálogo), D-E04-02 (cuándo se ganan), D-E04-03 (qué Objeto toca), D-E04-04 (mejoran, no sustituyen), D-E04-05 (sin tope de cantidad), D-E04-06 (elegir en la hoja es confirmar), D-E04-07 (punto de novedad en memoria), D-E04-08 (barra de pestañas), D-E04-09 (la disponibilidad no depende del Objeto), D-E04-10 (sin retroactividad) y la decisión de riesgo R-E04-01 (dinero).
+Decidido por el orquestador; pendiente de revisión del responsable de producto, con sus alternativas en la [épica](../epic-objetos-y-mochila.md): D-E04-01 (catálogo), D-E04-02 (cuándo se ganan), D-E04-03 (qué Objeto toca), D-E04-04 (mejoran, no sustituyen), D-E04-05 (sin tope de cantidad), D-E04-06 (elegir en la hoja es confirmar), D-E04-07 (punto de novedad en memoria), D-E04-08 (barra de pestañas), D-E04-09 (la disponibilidad no depende del Objeto), D-E04-10 (sin retroactividad), D-E04-11 a D-E04-47 (lo decidido al construir) y la decisión de riesgo R-E04-01 (dinero).
 
 ## Assumptions
 
-- **A-E04-1 – Puerto de semilla:** E02 cita una semilla por petición sin fijar su forma; el orquestador la fija como `Seed { next(): number }` y `Call.seed`.
+- **A-E04-1 – Puerto de semilla:** cerrada: E02 lo construyó como `Seed { next(): number }` y `Call.seed`.
 - **A-E04-2 – Orden de las negativas:** la falta de unidades se comprueba antes que la regla, así quien pierde la última unidad recibe `no_item` aunque el medidor ya esté lleno.
 - **A-E04-3 – `wrong_item`:** `rules` distingue el tipo equivocado con un motivo propio que no sale de la API.
 - **A-E04-4 – Forma de `itemId`:** `^[a-z][a-z0-9-]{0,31}$`.
