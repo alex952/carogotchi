@@ -8,15 +8,26 @@ import { care, clan, speciesById } from '@caromagotchi/content/data';
 import type { CarogotchiResponse } from '@caromagotchi/contracts/carogotchi';
 import { comeHome as bringHome, rest as sendToRest } from '@caromagotchi/rules/care';
 import type { Guard } from '../../store/store';
+import { newFact } from '../activity/facts';
 import { bumpMember } from '../clan/member-version';
+import { deliverEgg, speciesOfPendingEgg } from '../grants/grants';
 import {
+  arrivingEgg,
   type Carogotchi,
+  insertCarogotchi,
   stagesAtHome,
   updateCarogotchi,
   versionOf,
   viewForOwner,
 } from './carogotchis';
-import { commit, type JudgedCarogotchi, readJudged, refused, type Services } from './command-parts';
+import {
+  commit,
+  factsOf,
+  type JudgedCarogotchi,
+  readJudged,
+  refused,
+  type Services,
+} from './command-parts';
 import { type Owner, transitionFacts } from './transition-facts';
 
 /** Counted before the batch, so the one that leaves is one of them. */
@@ -50,18 +61,13 @@ export async function comeHome(
   judged: JudgedCarogotchi,
 ): Promise<CarogotchiResponse> {
   const { store, now } = services;
-  const { memberId } = owner;
   const before = await readJudged(store, judged);
   const result = bringHome(before.state, now);
   if (!result.ok) throw refused(result.reason);
-  const max = clan.homeMax;
-  if ((await stagesAtHome(store, memberId)).length >= max) throw refused('home_full');
+  const guard = await placeAtHome(services, owner);
 
   const after = { ...before, state: result.state, version: before.version + 1 };
-  return save(services, owner, before, after, {
-    guard: { name: 'carogotchisAtHomeBelow', memberId, max },
-    facts: [],
-  });
+  return save(services, owner, before, after, { guard, facts: [] });
 }
 
 /**
@@ -69,11 +75,32 @@ export async function comeHome(
  * found to be of this Member; whether it still waits is for this to say.
  */
 export async function claim(
-  _services: Services,
-  _owner: Owner,
-  _grantId: string,
+  services: Services,
+  owner: Owner,
+  grantId: string,
 ): Promise<CarogotchiResponse> {
-  throw new Error('not implemented');
+  const { store, now } = services;
+  const { memberId } = owner;
+  const speciesId = await speciesOfPendingEgg(store, grantId);
+  if (speciesId === undefined) throw refused('already_claimed');
+  const place = await placeAtHome(services, owner);
+
+  const egg = arrivingEgg(memberId, speciesId, now);
+  const delivery = deliverEgg(grantId, egg.id, now);
+  const body = { serverNow: now, carogotchi: viewForOwner(egg, now) };
+  await commit(services, owner, 201, body, {
+    guards: [delivery.guard, place],
+    statements: [insertCarogotchi(egg, now), delivery.statement, bumpMember(memberId)],
+    facts: [newFact({ ...factsOf(egg, owner, now), type: 'carogotchi.adopted', payload: {} })],
+  });
+  return body;
+}
+
+/** There is one now, and the guard says it again inside the batch, which must write the Member. */
+async function placeAtHome({ store }: Services, { memberId }: Owner): Promise<Guard> {
+  const max = clan.homeMax;
+  if ((await stagesAtHome(store, memberId)).length >= max) throw refused('home_full');
+  return { name: 'carogotchisAtHomeBelow', memberId, max };
 }
 
 async function save(

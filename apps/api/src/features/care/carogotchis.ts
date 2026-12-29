@@ -8,6 +8,7 @@ import {
   availableActions,
   type CareState,
   metersOf,
+  newEgg,
 } from '@caromagotchi/rules/care';
 import { readWholeByIds } from '../../store/read-whole';
 import type { SqlValue, Statement, Store, VersionIs } from '../../store/store';
@@ -46,6 +47,18 @@ interface Row {
   rested_at: number | null;
   version: number;
 }
+
+/** A cold egg of that Species that comes to live with the Member. */
+export const arrivingEgg = (ownerId: string, speciesId: string, now: number): Carogotchi => ({
+  id: crypto.randomUUID(),
+  ownerId,
+  speciesId,
+  name: null,
+  state: newEgg(now, speciesById(speciesId)),
+  hatchedAt: null,
+  evolvedAt: null,
+  version: 1,
+});
 
 const SELECT = `SELECT id, member_id, species_id, name, stage, warmth, last_warmed_at, food, hygiene,
     happiness, energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, hatched_at,

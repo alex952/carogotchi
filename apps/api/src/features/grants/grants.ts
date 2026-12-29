@@ -1,7 +1,7 @@
-import type { PendingEgg } from '@caromagotchi/contracts/collection';
+import type { EggGrantReason, PendingEgg } from '@caromagotchi/contracts/collection';
 import type { ItemGrantReason } from '@caromagotchi/contracts/items';
 import { marksFor } from '../../store/read-whole';
-import type { Statement, Store } from '../../store/store';
+import type { Guard, Statement, Store } from '../../store/store';
 import { clanDay } from '../activity/clan-day';
 
 /** Unique in the table: two adoptions at once cannot both be saved (AD-7). */
@@ -63,6 +63,78 @@ export async function loadEggGrant(store: Store, id: string) {
     [id],
   );
   return found ? { grantId: found.id, memberId: found.member_id, version: found.version } : {};
+}
+
+/** The Species of that egg while it waits; nothing once it has been brought home. */
+export async function speciesOfPendingEgg(
+  store: Store,
+  grantId: string,
+): Promise<string | undefined> {
+  const [found] = await store.query<{ content_id: string }>(
+    "SELECT content_id FROM grants WHERE id = ? AND kind = 'egg' AND status = 'pending'",
+    [grantId],
+  );
+  return found?.content_id;
+}
+
+/** That of an adoption has a row and a key of its own: `grantAdoption`. */
+type WinReason = Exclude<EggGrantReason, 'adoption'>;
+
+/** The key of an egg that is won: that of a day for the Member, that of its growth for the pet. */
+export function eggGrantKey(
+  reason: WinReason,
+  of: { readonly memberId: string; readonly carogotchiId: string; readonly clanDay: string },
+): string {
+  switch (reason) {
+    case 'streak':
+      return `streak:${of.memberId}:${of.clanDay}`;
+    case 'evolve':
+      return `evolve-egg:${of.carogotchiId}`;
+  }
+}
+
+/** An egg that waits until its Member brings it home, for ever if need be (AD-73). */
+export function grantEgg({
+  id,
+  key,
+  memberId,
+  speciesId,
+  reason,
+  now,
+}: {
+  readonly id: string;
+  readonly key: string;
+  readonly memberId: string;
+  readonly speciesId: string;
+  readonly reason: WinReason;
+  readonly now: number;
+}): Statement {
+  return {
+    sql: `INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status,
+            carogotchi_id, clan_day, created_at, delivered_at, version)
+          VALUES (?, ?, ?, 'egg', ?, ?, 'pending', NULL, ?, ?, NULL, 1)`,
+    params: [id, key, memberId, speciesId, reason, clanDay(now), now],
+  };
+}
+
+/**
+ * Its egg is at home, as that Carogotchi. Goes after the statement that inserts it, which it refers
+ * to; the guard says that the egg still waits.
+ */
+export function deliverEgg(
+  grantId: string,
+  carogotchiId: string,
+  now: number,
+): { readonly guard: Guard; readonly statement: Statement } {
+  return {
+    guard: { name: 'statusIs', table: 'grants', id: grantId, status: 'pending' },
+    statement: {
+      sql: `UPDATE grants
+            SET status = 'delivered', carogotchi_id = ?, delivered_at = ?, version = version + 1
+            WHERE id = ?`,
+      params: [carogotchiId, now, grantId],
+    },
+  };
 }
 
 /** Which of those keys have been granted already. */

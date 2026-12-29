@@ -30,6 +30,7 @@ import {
 } from '../../store/store';
 import { ApiError } from '../api-error';
 import { reactivationStatements, retirementStatements } from '../care/retirement';
+import { streakReactivation } from '../collection/streaks';
 import { drawTemporaryPin, newFamilyCode } from './crypto';
 import { annulFamilyPasses } from './device-pass';
 import type { Services } from './entry';
@@ -441,16 +442,15 @@ export async function reactivateMember(
   const name = displayName ?? (await readJudged(store, member)).display_name;
   await requirePlace(store, familyId, name);
   const { pin, salt, pinHmac } = await drawTemporaryPin(peppered, id);
-  const restored = await reactivationStatements(
-    store,
-    { memberId: id, familyId },
-    { retiredAt: await openRetirementOf(store, id), now },
-  );
+  const away = { retiredAt: await openRetirementOf(store, id), now };
+  const restored = await reactivationStatements(store, { memberId: id, familyId }, away);
+  const streak = await streakReactivation(store, id, away);
   await administerBatch(services, administrator, about('member_reactivated', member), {
     guards: [
       unchanged('members', member),
       { name: 'activeMembersBelow', familyId, max: MAX_ACTIVE_MEMBERS },
       ...restored.guards,
+      ...streak.guards,
     ],
     statements: [
       {
@@ -473,6 +473,7 @@ export async function reactivateMember(
       closeSessionsOf(id),
       touchFamily(familyId),
       ...restored.statements,
+      ...streak.statements,
     ],
     facts: restored.facts,
   });
