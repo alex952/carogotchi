@@ -6,11 +6,11 @@ info:
     allí. Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es otro, forbidden. Toda respuesta de /api lleva Cache-Control:
     no-store. Una sesión con PIN temporal recibe forbidden. Id, Instant, DisplayName, CommandId, ErrorCode, Error, ValidationFailedDetails
     y los demás componentes sin x-extends son los mismos de E02; los que llevan x-extends son el de E02 más lo que dice x-change.
-    Las rutas con x-extends describen solo lo que cambia de E02. carogotchi.rename y memberCarogotchis.list no cambian de
+    Las rutas con x-extends describen solo lo que cambia de E02; lo que añadió E04 (itemId, granted de Objetos y no_item) sigue igual. carogotchi.rename y memberCarogotchis.list no cambian de
     forma, pero sí de visibilidad: quien descansa es not_found para otros y la lista de otro solo trae los de casa. E05 no
     añade tipos de Actividad. Las peticiones rechazan claves desconocidas; las respuestas las toleran (AD-44).'
 x-status: final
-x-updated: '2026-12-27'
+x-updated: '2026-12-29'
 servers:
 - url: /
 paths:
@@ -400,6 +400,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Carodex'
               example:
+                serverNow: 1799236800000
+                memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
                 total: 8
                 discovered:
                 - speciesId: musguin
@@ -454,6 +456,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/FamilyCarodex'
               example:
+                serverNow: 1799236800000
+                memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
                 total: 8
                 species:
                 - speciesId: musguin
@@ -497,7 +501,7 @@ paths:
       x-caller: sesión
       security:
       - session: []
-      description: Orden resting, created_at, id (primero los de casa); LIMIT 200. pendingEggs por created_at, id; LIMIT 50.
+      description: Orden resting, created_at, id (primero los de casa); LIMIT 200. pendingEggs, desde 5.2, por created_at, id; LIMIT 50.
       responses:
         '200':
           description: Correcto.
@@ -507,6 +511,7 @@ paths:
                 $ref: '#/components/schemas/MyCarogotchis'
               example:
                 serverNow: 1799064000000
+                memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
                 canAdopt: false
                 carogotchis:
                 - id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
@@ -707,6 +712,7 @@ paths:
                 - kind: egg
                   grantId: 5c8a2e94-1f7d-4b36-a2c5-8e0d6b4f9a21
                   speciesId: chispin
+                  reason: streak
         '401':
           description: unauthenticated
           x-codes:
@@ -960,6 +966,7 @@ paths:
                 - kind: egg
                   grantId: 5c8a2e94-1f7d-4b36-a2c5-8e0d6b4f9a21
                   speciesId: chispin
+                  reason: evolve
         '401':
           description: unauthenticated
           x-codes:
@@ -1095,7 +1102,7 @@ x-activity:
   egg.granted:
     x-extends: E02 egg.granted
     x-story: '5.2'
-    x-change: reason es un texto abierto y gana streak y evolve; en ellos carogotchi_id queda vacío y origin es normal.
+    x-change: reason, lista cerrada, gana streak y evolve; en ellos carogotchi_id queda vacío y origin es normal.
     id: UUID v4
     occurredAt: max(now, last_updated_at)
     columns:
@@ -1122,7 +1129,11 @@ x-activity:
           $ref: '#/components/schemas/SpeciesId'
         reason:
           type: string
-          description: Texto abierto. Hoy adoption, streak y evolve; E07 añade friendship.
+          enum:
+          - adoption
+          - streak
+          - evolve
+          description: Lista cerrada en el hecho (D-E05-17). E07 añade friendship.
     example:
       speciesId: chispin
       reason: streak
@@ -1567,7 +1578,7 @@ components:
           description: La web descarta una versión menor que la mostrada o, a igual versión, un serverNow menor.
         resting:
           type: boolean
-          description: Cierto si descansa; su estado está congelado.
+          description: Cierto si descansa; su estado está congelado. Falta en los recibos guardados antes y la web lo toma como falso.
       x-change: resting.
     CarogotchiResponse:
       type: object
@@ -1622,6 +1633,7 @@ components:
       type: object
       required:
       - serverNow
+      - memberId
       - canAdopt
       - carogotchis
       - pendingEggs
@@ -1629,6 +1641,8 @@ components:
       properties:
         serverNow:
           $ref: '#/components/schemas/Instant'
+        memberId:
+          $ref: '#/components/schemas/Id'
         canAdopt:
           type: boolean
         carogotchis:
@@ -1667,6 +1681,7 @@ components:
           - cooling
           - not_ready
           - already_adopted
+          - no_item
           - resting
           - not_resting
           - home_full
@@ -1678,11 +1693,10 @@ components:
       allOf:
       - $ref: '#/components/schemas/CarogotchiResponse'
       - type: object
-        required:
-        - newSpecies
         properties:
           newSpecies:
             type: boolean
+            description: Se envía siempre. Falta solo en los recibos guardados antes.
           granted:
             type: array
             items:
@@ -1721,6 +1735,7 @@ components:
       - kind
       - grantId
       - speciesId
+      - reason
       properties:
         kind:
           const: egg
@@ -1728,6 +1743,8 @@ components:
           $ref: '#/components/schemas/Id'
         speciesId:
           $ref: '#/components/schemas/SpeciesId'
+        reason:
+          $ref: '#/components/schemas/EggReason'
     GrantedItem:
       type: object
       description: Variante de E04; E05 no la produce.
@@ -1770,10 +1787,17 @@ components:
     Carodex:
       type: object
       required:
+      - serverNow
+      - memberId
       - total
       - discovered
       - streak
       properties:
+        serverNow:
+          $ref: '#/components/schemas/Instant'
+        memberId:
+          $ref: '#/components/schemas/Id'
+          description: El Miembro de la sesión (D-E05-22).
         total:
           type: integer
           minimum: 0
@@ -1808,9 +1832,16 @@ components:
     FamilyCarodex:
       type: object
       required:
+      - serverNow
+      - memberId
       - total
       - species
       properties:
+        serverNow:
+          $ref: '#/components/schemas/Instant'
+        memberId:
+          $ref: '#/components/schemas/Id'
+          description: El Miembro de la sesión (D-E05-22).
         total:
           type: integer
           minimum: 0

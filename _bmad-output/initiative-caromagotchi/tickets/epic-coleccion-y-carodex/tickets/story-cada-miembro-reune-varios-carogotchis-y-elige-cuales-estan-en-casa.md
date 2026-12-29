@@ -23,7 +23,7 @@ Cada Miembro puede tener varios Carogotchis, deja en casa como mucho 3 y manda a
 
 ## Requirements
 
-- **E05-REQ-01 – Columnas de descanso:** La integración continua deberá crear con la migración `0009_carogotchi_rest.sql` las columnas `resting` (`INTEGER NOT NULL DEFAULT 0`, 0 o 1) y `rested_at` de `carogotchis`, con `CHECK ((resting = 1) = (rested_at IS NOT NULL))` y el índice `carogotchis_member_home (member_id, resting, created_at, id)`.
+- **E05-REQ-01 – Columnas de descanso:** La integración continua deberá crear con la migración `0010_carogotchi_rest.sql` las columnas `resting` (`INTEGER NOT NULL DEFAULT 0`, 0 o 1) y `rested_at` de `carogotchis`, con `CHECK ((resting = 1) = (rested_at IS NOT NULL))` y el índice `carogotchis_member_home (member_id, resting, created_at, id)`.
 - **E05-REQ-02 – Tres en casa:** El Sistema deberá permitir a cada Miembro tener como mucho `homeMax` (3 en `clan.json`) Carogotchis con `resting = 0`, Huevos incluidos, sin limitar cuántos descansan.
 - **E05-REQ-03 – Descansar:** WHEN el dueño de un adulto llama a `POST /api/carogotchis/{id}/rest` con `commandId` y queda en casa otro Carogotchi que no es Huevo, el Sistema deberá confirmar en un solo lote el estado avanzado hasta `now` con sus transiciones, `resting = 1`, `rested_at = now`, la subida de `members.version` y el recibo, sin ningún hecho de Actividad propio del descanso, y responder 200.
 - **E05-REQ-04 – Descanso no admitido:** IF llega `rest` sobre un Huevo o una cría, sobre un Carogotchi que ya descansa o sobre el último de casa que no es Huevo, THEN el Sistema deberá responder `state_changed` con el primer `reason` que aplique, en este orden: `not_adult`, `resting` y `last_at_home`.
@@ -38,11 +38,11 @@ Cada Miembro puede tener varios Carogotchis, deja en casa como mucho 3 y manda a
 - **E05-REQ-13 – Tope con peticiones simultáneas:** IF llegan 10 peticiones a la vez para volver a casa con una sola plaza libre, THEN el Sistema deberá aceptar exactamente 1 y responder `home_full` a las demás, con la guarda `carogotchisAtHomeBelow` y la subida de `members.version`.
 - **E05-REQ-14 – Carreras del descanso:** IF `rest` coincide con un cuidado del mismo Carogotchi o con la retirada de su dueño, THEN el Sistema deberá resolverlo con las guardas `versionIs` y `memberActive`, de modo que un cuidado repetido tras el descanso reciba `resting`.
 - **E05-REQ-15 – Vista y orden:** WHEN un Miembro llama a `GET /api/carogotchis`, el Sistema deberá devolver hasta 200 Carogotchis propios, primero los de casa (orden `created_at`, `id`) y después los que descansan, cortando por los más nuevos que descansan, cada uno con `resting`, además de `homeMax`.
-- **E05-REQ-16 – Tira de Mis Carogotchis:** WHEN Casa se abre, la web deberá mostrar la tira «Mis Carogotchis» con los de casa en orden estable (miniatura ×2, insignia de estado y la elegida con borde doble) y el acceso «Todos».
-- **E05-REQ-17 – Elegir el de Casa:** WHEN el Miembro toca una miniatura, la web deberá mostrar ese Carogotchi en Casa y conservar la elección en memoria al cambiar de pestaña, con el primero de casa por defecto.
+- **E05-REQ-16 – Tira de Mis Carogotchis:** WHEN Casa se abre y el Miembro tiene dos o más Carogotchis, en casa o descansando, o un Huevo esperando, la web deberá mostrar la tira «Mis Carogotchis» con los de casa en orden estable (miniatura ×2, insignia de estado y la elegida con borde doble) y el acceso «Todos», con los medidores y las teclas a la vista en 360×740 (D-E05-27).
+- **E05-REQ-17 – Elegir el de Casa:** WHEN el Miembro toca una miniatura, la web deberá mostrar ese Carogotchi en Casa y conservar la elección en memoria al cambiar de pestaña, con el primero de casa por defecto y también para «Usar» en la Mochila (D-E05-46).
 - **E05-REQ-18 – Sheet Todos:** WHEN el Miembro toca «Todos», la web deberá abrir un `sheet` con el grupo de los de casa (con dos, «En casa (2 de 3)») y el grupo «Descansando», con la insignia «Z» en los que descansan y las acciones «A descansar» y «A casa».
 - **E05-REQ-19 – Confirmar el descanso:** WHEN el Miembro toca «A descansar», la web deberá pedir confirmación con «¿{nombre} se va a descansar? No habrá que cuidarlo. Nadie podrá visitarlo.» y los botones «A descansar» y «No».
-- **E05-REQ-20 – Estados y casa llena:** IF un Carogotchi descansa o una orden de descanso o de vuelta se rechaza, THEN la web deberá mostrar «Está descansando» (con las teclas desactivadas que lo explican), «Solo descansan los adultos» para `not_adult`, «Tiene que quedar uno en casa» para `last_at_home`, «Ya está en casa» para `not_resting` o «No caben más en casa» para `home_full`.
+- **E05-REQ-20 – Estados y casa llena:** IF un Carogotchi descansa o una orden de descanso o de vuelta se rechaza, THEN la web deberá mostrar «Está descansando» (con las teclas desactivadas que lo explican), «Solo descansan los adultos» para `not_adult`, «Tiene que quedar uno en casa» para `last_at_home`, «Ya está en casa» para `not_resting` o «No caben más en casa» para `home_full`, dentro del `sheet` «Todos» si está abierto (D-E05-45).
 - **E05-REQ-21 – Pruebas de reglas del descanso:** WHEN se ejecutan las pruebas de `rules`, las pruebas de `rules` deberán cubrir `rest` con un adulto y con `not_adult`, `rebase` con `restedAt` y el ejemplo del descanso con y sin una retirada intermedia.
 - **E05-REQ-22 – Pruebas de API del descanso:** WHEN se ejecutan las pruebas de API, las pruebas de API deberán cubrir la política de `rest` y `come-home`, sus rutas en la lista `CALLS` de `all-routes.test.ts`, los motivos de `rest`, el tope con 10 peticiones simultáneas, el `not_found` para otros Miembros y las carreras del descanso, la de dos descansos a la vez incluida.
 - **E05-REQ-23 – Descanso de extremo a extremo:** La integración continua deberá ejecutar con la etiqueta `@ci` la prueba «mandar a descansar y traer a casa».
@@ -87,9 +87,10 @@ Verify: Con 3 Carogotchis en casa y 1 descansando, el dueño manda un adulto a d
 ## Notes
 
 - Orden de construcción: tras las historias 2.4 y 2.5 de E02. Es la primera de la cadena 5.1 → 5.2 → 5.3.
-- Puede ir a la vez que E03 y E04. El paso 0 añade la carpeta `collection` a `apps/api/vitest.config.ts`.
+- E03 y E04 ya están construidas. El paso 0 saca lo común de `care/commands.ts` a `care/command-parts.ts` (D-E05-16) y añade la carpeta `collection` a `apps/api/vitest.config.ts`.
 - El paso 0 añade `rest` y `come-home` a la lista `CALLS` de `apps/api/test/entry/all-routes.test.ts`.
 - Hasta la 5.2 nadie consigue un segundo Carogotchi: las pruebas siembran los estados en D1.
-- La migración `0009_carogotchi_rest.sql` tiene un número orientativo: toma el siguiente libre al fusionarse.
-- Choca en `packages/rules/src/care.ts` (`CareState`, `rebase`), los manejadores de `care`, `hatch` y `evolve`, `contracts/src/carogotchi.ts`, el lote de reactivación de `features/clan`, las guardas del `store`, `shell.tsx` y `features/home`.
+- La migración es `0010_carogotchi_rest.sql` (D-E05-12); la `0009` es de E04.
+- Lo que comparten las pistas está en `apps/api/test/CONTRACTS-5.1.md`.
+- Choca en `packages/rules/src/care.ts` (`CareState`, `rebase`), los manejadores de `care`, `hatch` y `evolve`, `contracts/src/carogotchi.ts`, el lote de reactivación de `features/clan`, las guardas del `store`, `entry.tsx`, la Mochila y `features/home`.
 - Comprobación adicional (riesgo alto): revisión del diff de las dos guardas de casa, de `rebase` y de la visibilidad antes de fusionar.

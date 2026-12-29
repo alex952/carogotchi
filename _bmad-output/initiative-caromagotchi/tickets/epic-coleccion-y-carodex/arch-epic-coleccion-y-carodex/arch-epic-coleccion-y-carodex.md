@@ -6,7 +6,7 @@ version: 1.0.0
 category: delivery
 status: final
 created: "2026-12-27"
-updated: "2026-12-27"
+updated: "2026-12-29"
 sources:
   - ../epic-coleccion-y-carodex.md
   - ../tickets/story-cada-miembro-reune-varios-carogotchis-y-elige-cuales-estan-en-casa.md
@@ -39,7 +39,7 @@ companions:
 
 ## Context and inherited spine
 
-Este documento fija lo que comparten las historias 5.1 a 5.3 de [E05](../epic-coleccion-y-carodex.md). Construye sobre [el diseño de E02](../../epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md): Carogotchi, `advance`, `rebase`, `grants`, `activity`, recibos, tope diario y lotes de retirada. No depende de E03 ni de E04. La forma de cada petición y respuesta está en [contract.yaml](./contract.yaml).
+Este documento fija lo que comparten las historias 5.1 a 5.3 de [E05](../epic-coleccion-y-carodex.md). Construye sobre [el diseño de E02](../../epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md): Carogotchi, `advance`, `rebase`, `grants`, `activity`, recibos, tope diario y lotes de retirada. E03 y E04 ya están construidas y comparte con ellas el arte, el sorteo, `granted` y los lotes. La forma de cada petición y respuesta está en [contract.yaml](./contract.yaml).
 
 | Historia | Qué entrega | Tras |
 |---|---|---|
@@ -60,29 +60,33 @@ Este documento fija lo que comparten las historias 5.1 a 5.3 de [E05](../epic-co
 | Concesiones con clave única (AD-7) | `streak:{memberId}:{clanDay}` y `evolve-egg:{carogotchiId}`; el tope nunca rechaza una concesión |
 | Un solo Día del Clan (AD-9) | La racha cuenta días `clanDay(now)`; ningún SQL calcula fechas |
 | Contenido como datos (AD-10) | 8 Especies en JSON; el código no compara ids de Especie |
-| Migraciones que solo añaden (AD-19) | Dos de estructura y ninguna de datos |
+| Migraciones que solo añaden (AD-19) | Dos de estructura, `0010` y `0011`, y ninguna de datos |
 | Retirada reversible (AD-20) | `restedAt` se desplaza con `rebase` y `last_day` con los días retirados |
 | Portabilidad (AD-22) | SQL portable y guardas con nombre |
 
 ## Codebase grounding
 
-Leído en este worktree el 2026-12-27. E01 está en `apps/`; lo de E02 es diseño sin código, así que sus nombres son los de su arch-epic.
+Releído el 2026-12-29 sobre `b99f809`, con E01 a E04 construidas.
 
 | Costura | Qué hay hoy | Qué amplía esta épica |
 |---|---|---|
-| `apps/api/src/store/store.ts` | `Store`, `Batch { guards, statements }`, `VersionedTable = 'families' \| 'members'`, `StatusTable = 'device_passes' \| 'family_codes'`; E02 añade `facts`, `carogotchis` y `usageBelow` | `versionIs` de `streaks`, `statusIs` de `grants` y guardas `carogotchisAtHomeBelow` y `nonEggAtHomeAtLeast` |
-| `apps/api/src/platform/cloudflare/d1-store.ts` | Guardas como inserciones en `batch_guard`; `versionIs` busca por la columna `id`; reintenta ante `CHECK` de guarda o `UNIQUE constraint failed` | `streaks` se busca por `member_id`; ramas de las dos guardas nuevas |
-| `apps/api/src/http/pipeline.ts` | `runRoute`: un solo `now`, intentos con `loadResource` y `authorise`; `RouteResult.status` 200 o 201 | La semilla y el recibo llegan de E02; sin cambios propios |
-| `apps/api/src/http/policy.ts` | Objeto `rules`, `withSession`, `administration`; `Resource { familyId?, memberId?, role?, version? }`; `Denial` incluye `not_found` | Cinco acciones, `Resource.resting` y `Resource.grantId` |
-| `apps/api/src/http/routes.ts` | No arranca con una ruta sin `action` | Cinco rutas |
-| `apps/api/migrations/` | `0001` a `0003`; 1.3 añade `0004`, E02 `0005` a `0007`, E04 `0008` | `0009` y `0010` |
-| `apps/api/test/node/sql-and-migrations.test.ts` | Numeración sin huecos; solo `CREATE` o `ALTER TABLE … ADD`; un archivo es de estructura o de datos; tablas `STRICT`; prohíbe funciones de fecha | Las dos migraciones la cumplen |
+| `apps/api/src/store/store.ts` | `VersionedTable = 'families' \| 'members' \| 'carogotchis'`, `StatusTable = 'device_passes' \| 'family_codes'`, hechos aparte y las guardas `usageBelow` e `itemQuantityAtLeast` | `versionIs` de `streaks`, `statusIs` de `grants` y guardas `carogotchisAtHomeBelow` y `nonEggAtHomeAtLeast` |
+| `apps/api/src/platform/cloudflare/d1-store.ts` | Guardas como inserciones en `batch_guard`; `versionIs` busca siempre por la columna `id`; reintenta ante el `CHECK` de guarda o `UNIQUE constraint failed`, claves primarias incluidas | Cada tabla con su columna de clave (`streaks`, `member_id`); ramas de las dos guardas nuevas |
+| `apps/api/src/http/pipeline.ts` | `runRoute`: un solo `now` y una sola semilla por petición, recibo en las rutas `idempotent` | Sin cambios |
+| `apps/api/src/http/policy.ts` | `ownerOnly`, `ownerOrAdministrator`, `ofAnyMember` y `withSession`; `Resource` con `carogotchiId` | Cinco acciones, `Resource.resting` y `Resource.grantId` |
+| `apps/api/src/http/carogotchi-routes.ts` | Las rutas de Carogotchi; la de «Sus Carogotchis» no pasa quién pregunta | Dos rutas en 5.1; esa lista recibe al actor |
+| `apps/api/src/features/care/` | `commands.ts` con `adopt`, `takeCare`, `hatch`, `evolve` y `rename`; `queries.ts`, `retirement.ts` y `transition-facts.ts` | `command-parts.ts` con lo común de los comandos y `home.ts` con `rest`, `comeHome` y `claim` (D-E05-16) |
+| `apps/api/src/features/grants/grants.ts` | Único módulo que escribe `grants`: adopción y Objetos, con `grantedKeys` | Huevos pendientes, entrega y `loadEggGrant` |
+| `apps/api/src/features/items/items.ts` | `dueItemGrants` devuelve la semilla que queda para el sorteo siguiente | El sorteo del Huevo la recibe |
+| `apps/api/src/features/activity/facts.ts` | `newFact` exige `carogotchiId` | Admite `null`, siempre dicho de forma explícita |
+| `apps/api/migrations/` | `0001` a `0009` (`0009_item_stacks.sql` es de E04) | `0010` y `0011` |
+| `apps/api/test/node/` | Numeración sin huecos, solo añadir, estructura o datos; ninguna Especie en código, salvo los imports de `data.ts`; solo `features/grants` escribe `grants` | Las dos migraciones lo cumplen; los imports de Especies pasan a `species.ts` |
 | `apps/api/vitest.config.ts` | El proyecto `platform` enumera carpetas de `test/` | Carpeta `collection` |
-| `packages/contracts/src/clan.ts` | `idSchema`, `displayNameSchema`, `avatarIdSchema` (`avatar-1` a `avatar-8`) | Se reutilizan |
-| Diseño de E02: `packages/rules/src/care.ts` | `CareState`, `advance`, `applyCare`, `hatch`, `evolve`, `availableActions`, `rebase` | `restedAt`, `rest`, `comeHome` y el motivo `resting` |
-| Diseño de E02: módulos `care`, `grants`, `activity`, `usage`, `metrics` | `loadVisibleCarogotchi`, `listCarogotchisOf`, `readCarogotchi`, `retirementStatements`, `reactivationStatements` | Filtro de descanso, concesiones pendientes y módulo `collection` nuevo |
-| Diseño de E01: lote `member.reactivate` | `actor`, `versionIs` del Miembro y `activeMembersBelow`; admite sentencias de otros módulos | Desplazamiento de la racha |
-| `apps/web/src/app/` | Sin `sheet` ni `shell.tsx` hoy; E02 los crea | Pestaña Carodex y tira de «Mis Carogotchis» |
+| `packages/contracts/src/` | `carogotchi.ts`, `items.ts` (`grantedSchema`, que hoy solo deja pasar `item`) y `activity.ts` (`reason` de `egg.granted`, solo `adoption`) | `collection.ts`, que importa solo `clan.ts` y guarda `speciesIdSchema`; así `items.ts` y `carogotchi.ts` no se importan en círculo |
+| `packages/rules/src/` | `care.ts` y `pick.ts`, con `pick` y `nextSeed`. Sin `Date`: lo prohíben Biome y una prueba | `restedAt`, `rest`, `comeHome`, el motivo `resting` y `streak.ts` |
+| `packages/content/src/` | Una Especie, `musguin`; `adoptionSpeciesIds` con ella sola; `items.ts` para la web | 8 Especies, `species.ts` para la web, `homeMax` y `streakEggDays` |
+| Lote `member.reactivate` (`features/clan/administration.ts`) | Suma las sentencias de `reactivationStatements` | Desplazamiento de la racha |
+| `apps/web/src/` | `Shell` con Casa y Mochila, `Sheet`, `ConfirmDialog`, `useCover`, `holdTabs`, la cola de mensajes y la escena de E03 con las 8 Especies y sus siluetas; Casa y la Mochila usan el primer Carogotchi de la lista | Tira y `sheet` de «Mis Carogotchis», el elegido en `entry.tsx`, premio y pestaña Carodex |
 
 ## Story seam contracts
 
@@ -98,14 +102,14 @@ Leído en este worktree el 2026-12-27. E01 está en `apps/`; lo de E02 es diseñ
 
 Se amplían: `carogotchis.listMine` (`resting`, `pendingEggs`, `homeMax`, orden), `carogotchi.care` (`granted`, motivo `resting`), `carogotchi.hatch` (`newSpecies`, motivo `resting`), `carogotchi.evolve` (`granted`, motivo `resting`), la vista de Carogotchi y `metrics.read` (`okr4`).
 
-Esquemas: `packages/contracts/src/collection.ts` (nuevo: Carodex, Huevo pendiente) y `carogotchi.ts` (ampliado: `resting`, `pendingEggs`, `homeMax`, `granted`, `newSpecies` y motivos `resting`, `not_resting`, `home_full`, `already_claimed`, `not_adult` y `last_at_home`).
+Esquemas: `packages/contracts/src/collection.ts` (nuevo: Carodex, Huevo pendiente) y `carogotchi.ts` (ampliado: `resting`, `pendingEggs`, `homeMax`, `granted`, `newSpecies` y motivos `resting`, `not_resting`, `home_full`, `already_claimed`, `not_adult` y `last_at_home`). `resting` vale falso si falta y `newSpecies` es opcional, porque los recibos guardados antes no los llevan.
 
-**`granted`, sea cual sea el orden con E04.** Es una sola lista, sin tope de longitud, de entradas con `kind`. `grantedSchema` vive en `packages/contracts/src/items.ts`, como lo fija E04: la historia que llegue primero lo crea ahí y la segunda añade su variante, E05 `{ "kind": "egg", "grantId", "speciesId" }` y E04 `{ "kind": "item", "itemId" }`. La web ignora un `kind` que no conoce y trata un `granted` ausente como vacío: es opcional en las respuestas, porque los recibos guardados antes no lo llevan. Orden: Objetos (`careDay`, `playDay`, hito) y después Huevos.
+**`granted`, compartido con E04.** Es una sola lista, sin tope de longitud, de entradas con `kind`. `grantedSchema` vive en `packages/contracts/src/items.ts`, donde lo creó E04 con `{ "kind": "item", "itemId" }`; E05 añade `{ "kind": "egg", "grantId", "speciesId", "reason" }` (D-E05-40). La web ignora un `kind` que no conoce y trata un `granted` ausente como vacío: es opcional en las respuestas, porque los recibos guardados antes no lo llevan. Orden: Objetos (`careDay`, `playDay`, hito) y después Huevos.
 
 ### Reglas que el esquema no expresa
 
 - **Orden de `listMine`:** `ORDER BY resting, created_at, id`: primero los de casa. `LIMIT 200`: con más, se cortan los más nuevos que descansan (A-E05-1).
-- **`pendingEggs`:** concesiones propias `kind = 'egg'` y `status = 'pending'`, por `created_at, id`, `LIMIT 50`. `reason` es un texto abierto, en la respuesta y en el `payload` de `egg.granted`: hoy `streak` o `evolve` y E07 añade `friendship`.
+- **`pendingEggs`:** concesiones propias `kind = 'egg'` y `status = 'pending'`, por `created_at, id`, `LIMIT 50`. `reason` es un texto abierto en la respuesta y una lista cerrada en el `payload` de `egg.granted` (D-E05-17): hoy `streak` o `evolve` y E07 añade `friendship`.
 - **`homeMax`:** viene de `clan.json` (3).
 - **Vista de un Carogotchi que descansa:** `resting: true`, estado calculado en `rested_at`, las siete `actions` valen `resting`, `serverNow` es el real.
 - **Visibilidad:** quien descansa es `not_found` para todo Miembro que no sea su dueño, administradores incluidos. `memberCarogotchis.list` devuelve hasta 200: a otros, solo los de casa; sobre uno mismo, todos.
@@ -113,8 +117,8 @@ Esquemas: `packages/contracts/src/collection.ts` (nuevo: Carodex, Huevo pendient
 - **Motivos de `state_changed`:** `rest`: `not_adult`, `resting`, `last_at_home`, en ese orden. `come-home`: `not_resting`, `home_full`. `claim`: `already_claimed`, `home_full`. `care`, `hatch` y `evolve`: `resting` se comprueba antes que cualquier otro motivo de la regla. Un cuidado con Objeto de E04 rechaza en este orden: Objeto no válido (`validation_failed`), `no_item`, motivo de juego (`resting` incluido) y tope diario.
 - **Tope del día:** `rest`, `come-home` y `claim` cuentan en `daily_usage` como los de E02. Es la última comprobación; ni rechazos ni repeticiones cuentan.
 - **Respuestas:** `rest` y `come-home`, 200 `{ serverNow, carogotchi }`; `claim`, 201 con la misma forma.
-- **`GET /api/carodex`:** `total` es el número de Especies no retiradas (8); `discovered` va en el orden del contenido; `owned` cuenta los Carogotchis ya nacidos de esa Especie, en casa o descansando (un Huevo sin nacer no cuenta). `streak.current` es la racha **vigente** (ver [Racha](#racha)) y `nextEggAt` el siguiente número que concede Huevo.
-- **`GET /api/carodex/family`:** solo Miembros activos de la Familia del actor, actor incluido, ordenados por nombre (`display_name_key`, `id`). Una Especie sin nadie no aparece. Las Especies van en el orden del contenido (lo ordena el código, no la consulta).
+- **`GET /api/carodex`:** `serverNow`, `memberId` de la sesión (D-E05-22) y `total`, el número de Especies no retiradas (8); `discovered` no lleva las retiradas y va en el orden del contenido; `owned` cuenta los Carogotchis ya nacidos de esa Especie, en casa o descansando (un Huevo sin nacer no cuenta). `streak.current` es la racha **vigente** (ver [Racha](#racha)) y `nextEggAt` el siguiente número que concede Huevo.
+- **`GET /api/carodex/family`:** `serverNow`, `memberId` de la sesión y `total`; solo Miembros activos de la Familia del actor, actor incluido, ordenados por nombre (`display_name_key`, `id`). Una Especie sin nadie no aparece. Las Especies van en el orden del contenido (lo ordena el código, no la consulta).
 - **`newSpecies`:** cierto si al leer, antes del lote, no hay otro Carogotchi ya nacido de esa Especie del mismo Miembro; dos eclosiones simultáneas pueden responder `true` las dos.
 - **Ids mal formados:** `not_found`.
 - **Sin hechos de Actividad** al descansar ni al volver.
@@ -132,7 +136,7 @@ Todo lo que no aparece se deniega. Ningún rol de administración añade permiso
 | `carodex.readMine` | `unauthenticated` | `forbidden` | Sí | – | – | – |
 | `carodex.readFamily` | `unauthenticated` | `forbidden` | Sí, solo su Familia | – | – | – |
 
-Orden de las negativas: sesión, existencia y visibilidad (`not_found`), dueño (`forbidden`). `Resource` gana `resting?: boolean`, que rellena `loadVisibleCarogotchi`; la política responde `not_found` si `resting` y el actor no es el dueño. `Resource` gana también `grantId?`. La tubería solo entrega `:id` al cargador, por eso la ruta es `/api/eggs/{id}/claim`: `loadEggGrant(store, id)` devuelve `{ memberId, grantId, version }` solo si la concesión existe, es `kind = 'egg'` y su dueño está activo; si no, `not_found`. La regla de `egg.claim` responde `not_found` si falta o es de otro.
+Orden de las negativas: sesión, existencia y visibilidad (`not_found`), dueño (`forbidden`). `Resource` gana `resting?: boolean`, que rellena `loadVisibleCarogotchi`; la política responde `not_found` si `resting` y el actor no es el dueño, antes de mirar el rol. `Resource` gana también `grantId?`. La tubería solo entrega `:id` al cargador, por eso la ruta es `/api/eggs/{id}/claim`: `loadEggGrant(store, id)` devuelve `{ memberId, grantId, version }` solo si la concesión existe, es `kind = 'egg'` y su dueño está activo; si no, `not_found`. La regla de `egg.claim` responde `not_found` si falta o es de otro.
 
 ### Reparto por historia
 
@@ -140,13 +144,13 @@ El «paso 0» se confirma antes de abrir las pistas de pruebas y de implementaci
 
 | Historia | Migración | Esquemas y contenido | Paso 0 |
 |---|---|---|---|
-| 5.1 | `0009_carogotchi_rest` | `carogotchi.ts`: `resting`, `pendingEggs`, `homeMax`, motivos `resting`, `not_resting`, `home_full`, `not_adult` y `last_at_home`; `clan-schema.ts` y `clan.json`: `homeMax` | Migración, esquemas, 2 rutas en `CALLS`, `restedAt` en `CareState`, firmas `rest` y `comeHome`, guardas `carogotchisAtHomeBelow` y `nonEggAtHomeAtLeast`, `Resource.resting`, carpeta `collection` en `apps/api/vitest.config.ts`, siembra de varios Carogotchis en `test/support/seed.ts` |
-| 5.2 | `0010_streaks` | `species-schema.ts`, 8 JSON de Especie, `clan.json` (`adoptionSpeciesIds`, `streakEggDays`), `collection.ts`, `granted`, motivo `already_claimed`, `reason` de texto abierto (`streak` y `evolve`) en `egg.granted` | Migración, esquemas, ruta `claim` en `CALLS`, `Resource.grantId`, firmas de `pick.ts` y `streak.ts`, `versionIs` de `streaks`, `statusIs` de `grants`, módulo `collection`, vaciado de `streaks` en `test/support/database.ts` y `e2e/support/database.ts` |
+| 5.1 | `0010_carogotchi_rest` | `carogotchi.ts`: `resting`, `homeMax`, motivos `resting`, `not_resting`, `home_full`, `not_adult` y `last_at_home`; `clan-schema.ts` y `clan.json`: `homeMax` | `care/command-parts.ts`, migración, esquemas, 2 rutas en `CALLS`, `restedAt` en `CareState`, firmas `rest` y `comeHome`, guardas `carogotchisAtHomeBelow` y `nonEggAtHomeAtLeast`, `Resource.resting`, carpeta `collection` en `apps/api/vitest.config.ts`, siembra de varios Carogotchis en `test/support/carogotchis.ts` y `e2e/support/database.ts` |
+| 5.2 | `0011_streaks` | `species-schema.ts`, `species.ts`, 7 JSON de Especie nuevos, `clan.json` (`adoptionSpeciesIds`, `streakEggDays`), `collection.ts`, `pendingEggs`, `granted`, motivo `already_claimed`, `streak` y `evolve` en el `reason` de `egg.granted` | Migración, esquemas, ruta `claim` en `CALLS`, `Resource.grantId`, firmas de `streak.ts`, `versionIs` de `streaks`, `statusIs` de `grants`, módulo `collection`, vaciado de `streaks` en `test/support/database.ts` y `e2e/support/database.ts` |
 | 5.3 (tras 5.2 y 2.6) | Ninguna | `collection.ts`: Carodex y Familia; `newSpecies`; `metrics.ts`: `okr4` | Esquemas, 2 rutas en `CALLS`, firmas de las consultas de `collection` |
 
-- Los números de migración son orientativos: la prueba existente exige numeración sin huecos, así que cada migración toma el siguiente libre al fusionarse y quien fusiona segundo renumera (AD-19). E02 llega hasta `0007` y E04 prevé `0008`.
-- **Orden:** 5.1 → 5.2 → 5.3. E05 puede ir a la vez que E03 y E04. Chocan los manejadores de `care`, `hatch` y `evolve`, `contracts/src/carogotchi.ts`, `rules/src/care.ts`, el lote de reactivación en `features/clan`, `store`, `shell.tsx`, `features/home`, `clan.json` y `species/`.
-- **Sin E03:** las Especies nuevas se pintan con la hoja de reserva `unknown` o el arte provisional de E02.
+- Las migraciones son `0010` y `0011` (D-E05-12): E04 llega hasta `0009`. Si otra épica fusiona antes una `0010`, quien fusiona segundo renumera (AD-19).
+- **Orden:** 5.1 → 5.2 → 5.3, en una sola pull request (D-E05-39). Chocan entre sí en los manejadores de `care`, `hatch` y `evolve`, `contracts/src/carogotchi.ts`, `rules/src/care.ts`, el lote de reactivación en `features/clan`, `store`, `entry.tsx`, `features/home`, `clan.json` y `species/`.
+- **Arte:** las 8 Especies tienen sus hojas desde E03; `unknown` queda para una que no cargue.
 
 ### Costuras de prueba
 
@@ -161,7 +165,7 @@ El «paso 0» se confirma antes de abrir las pistas de pruebas y de implementaci
 
 ## Data schema and migrations
 
-Comprobado con SQLite 3.50.4 el 2026-12-27 sobre `0001` a `0003`, un sustituto de `member_retirements` y las migraciones de E02: el SQL se aplica, los `CHECK` rechazan pares incoherentes y las consultas del Carodex devuelven lo esperado. `CARODEX_ENTRY` es una relación derivada de `carogotchis`, no una tabla.
+Comprobado con SQLite 3.50.4 el 2026-12-27 y, el SQL del descanso, otra vez el 2026-12-29 con SQLite 3.54.0 sobre las migraciones `0001` a `0009`: el SQL se aplica, los `CHECK` rechazan pares incoherentes y las consultas del Carodex devuelven lo esperado. `CARODEX_ENTRY` es una relación derivada de `carogotchis`, no una tabla.
 
 ```mermaid
 erDiagram
@@ -172,7 +176,7 @@ erDiagram
     CAROGOTCHIS |o--o| GRANTS : nace_de
 ```
 
-**`0009_carogotchi_rest.sql`**
+**`0010_carogotchi_rest.sql`**
 
 ```sql
 ALTER TABLE carogotchis ADD COLUMN resting INTEGER NOT NULL DEFAULT 0 CHECK (resting IN (0, 1));
@@ -182,7 +186,7 @@ CREATE INDEX carogotchis_member_home ON carogotchis (member_id, resting, created
 
 SQLite no añade una restricción de **tabla** con `ALTER TABLE`, pero una restricción de **columna** puede referirse a otra columna ya existente. Por eso la coherencia va en la columna `rested_at`, que se añade después de `resting`, sin reconstruir la tabla. El orden de las dos sentencias importa. Las filas existentes quedan con `resting = 0` y `rested_at = NULL` y la cumplen.
 
-**`0010_streaks.sql`**
+**`0011_streaks.sql`**
 
 ```sql
 CREATE TABLE streaks (
@@ -198,7 +202,7 @@ CREATE TABLE streaks (
 
 ### Carodex derivado
 
-No hay tabla ni migración de datos: una Especie está descubierta por un Miembro si tiene (o tuvo, porque los Carogotchis nunca se borran) un Carogotchi suyo con `hatched_at`. Las consultas son de solo lectura y viven en `collection`.
+No hay tabla ni migración de datos: una Especie está descubierta por un Miembro si tiene (o tuvo, porque los Carogotchis nunca se borran) un Carogotchi suyo con `hatched_at`. Las consultas son de solo lectura y viven en las consultas públicas de `care`, que ya excluyen a los retirados (AD-20); `collection` compone con ellas las dos respuestas.
 
 **El mío:** `discoveredAt` es el menor `hatched_at` y `owned` cuántos han nacido.
 
@@ -273,9 +277,9 @@ nextSeed(seed: number): number
 // (seed × 1664525 + 1013904223) mod 2^32
 ```
 
-`seed` es un entero sin signo de 32 bits, uno por petición. Hay una sola `pick`, compartida con E04: quien se construya antes crea `pick.ts`, y `nextSeed` vive junto a ella. La lista del sorteo de Huevos son las Especies `origin = 'normal'` y `retired = false`. Se admiten repetidos.
+`seed` es un entero sin signo de 32 bits, uno por petición. Hay una sola `pick`, que creó E04 en `pick.ts` junto a `nextSeed`. La lista del sorteo de Huevos son las Especies `origin = 'normal'` y `retired = false`. Se admiten repetidos.
 
-**Orden de los sorteos de una petición:** Objeto de `careDay`, Objeto de `playDay`, Objeto de hito (`hatch` o `evolve`) y Huevo. Cada sorteo que ocurre usa la semilla actual y la avanza con `nextSeed`; uno que no ocurre no la avanza. Así el Objeto y el Huevo de un mismo comando no usan el mismo número. Las pruebas de API calculan la Especie esperada con `pick` y `nextSeed`, no con valores fijos, porque construir E04 antes o después cambia qué número le toca al Huevo.
+**Orden de los sorteos de una petición:** Objeto de `careDay`, Objeto de `playDay`, Objeto de hito (`hatch` o `evolve`) y Huevo. Cada sorteo que ocurre usa la semilla actual y la avanza con `nextSeed`; uno que no ocurre no la avanza. Así el Objeto y el Huevo de un mismo comando no usan el mismo número. Las pruebas de API calculan la Especie esperada con `pick` y `nextSeed`, no con valores fijos, porque los sorteos de Objetos de la petición van antes.
 
 | Semilla de la petición | Sorteos anteriores | Semilla del Huevo | Especie |
 |---|---|---|---|
@@ -370,7 +374,7 @@ effectiveStreak(state: StreakState, today: string): number
 nextEggAt(current: number, best: number, rule): number
 ```
 
-La aritmética usa `Date.UTC` solo como calendario, sin leer el reloj.
+La aritmética es de enteros (número de día del calendario gregoriano), sin `Date`: Biome y `care-rules-boundaries.test.ts` lo prohíben en `rules` (D-E05-23). Las pruebas la comparan con `Date.UTC`.
 
 - `recordCareDay`: si `lastDay` no es nulo y `today <= lastDay`, no cambia nada: la racha solo cambia con un Día del Clan **posterior** a `lastDay`. Si `lastDay = previousDay(today)`, `current + 1`; si no, `current = 1`. Después `lastDay = today` y `best = max(best, current)`. Si dos peticiones de días distintos se confirman en orden inverso, la racha puede quedar en 1 en lugar de sumar: se acepta.
 - `isStreakEggDay`: `current = 3` con `bestBefore < 3` (una sola vez por Miembro, con el `best` anterior a ese cuidado), o `current` múltiplo de 7: 7, 14, 21, 28…
@@ -445,14 +449,14 @@ Como en E02: cada guarda usa la versión que el manejador juzgó; los hechos lle
 | `carogotchi.rest` | `memberActive`, `versionIs` del Carogotchi, `nonEggAtHomeAtLeast`, `usageBelow` | Estado avanzado, `resting = 1`, `rested_at`, `version + 1`; `members.version + 1`; uso; recibo | Transiciones pendientes |
 | `carogotchi.comeHome` | `memberActive`, `versionIs`, `carogotchisAtHomeBelow`, `usageBelow` | `rebase`, `resting = 0`, `rested_at = NULL`, `version + 1`; `members.version + 1`; uso; recibo | Ninguno |
 | `egg.claim` | `memberActive`, `statusIs` de `grants` `pending`, `carogotchisAtHomeBelow`, `usageBelow` | Insertar Carogotchi huevo (estadísticas `hatch`, `version` 1); concesión `delivered`; `members.version + 1`; uso; recibo | `carogotchi.adopted` |
-| `carogotchi.care` con día nuevo de racha | Las de E02 y `versionIs` de `streaks` (sin fila, ninguna: decide la clave primaria, con error reintentable) | Carogotchi; insertar o actualizar `streaks`; si toca, concesión `pending`; uso; recibo | Los de E02 y, si toca, `egg.granted` |
+| `carogotchi.care` con día nuevo de racha | Las de E02 y `versionIs` de `streaks` (sin fila, ninguna: decide la clave primaria, con error reintentable) | Carogotchi; unidad gastada; por cada Objeto ganado, su concesión y su pila; insertar o actualizar `streaks`; si toca, concesión `pending` del Huevo; uso; recibo | Los de E02 y E04 y, el último, `egg.granted` si toca |
 | `carogotchi.care` el mismo día | Las de E02 | Las de E02 | Los de E02 |
-| `carogotchi.evolve` | Las de E02 | Carogotchi; concesión `evolve-egg`; uso; recibo | Los de E02 y `egg.granted` |
+| `carogotchi.evolve` | Las de E02 | Carogotchi; concesión y pila del Objeto; concesión `evolve-egg`; uso; recibo | Los de E02 y E04 y `egg.granted` |
 | `carogotchi.hatch` | Las de E02 | Las de E02 (el Carodex no escribe nada) | Los de E02 |
 | `member.retire` (ampliado) | Las de E02, solo con los Carogotchis en casa | Las de E02; quien descansa no se toca | Transiciones de los de casa |
 | `member.reactivate` (ampliado) | Las de E02 y `versionIs` de `streaks` si hay fila | `rebase` de todos, también `rested_at`; `last_day` desplazado | Ninguno |
 
-El Carogotchi se inserta **antes** de actualizar la concesión, porque `grants.carogotchi_id` lo referencia. Retirada y reactivación leen todos los Carogotchis del Miembro, sin `LIMIT`. Si E04 está, sus sentencias de concesión de Objetos van en los mismos lotes y su `granted` en la misma lista.
+El Carogotchi se inserta **antes** de actualizar la concesión, porque `grants.carogotchi_id` lo referencia. Retirada y reactivación leen los Carogotchis del Miembro sin `LIMIT`: la retirada, los de casa; la reactivación, todos. La clave de cada Huevo se lee antes con `grantedKeys` (D-E05-19).
 
 **Hechos.** `egg.granted` de racha o evolución: autor y dueño el Miembro, `carogotchi_id` vacío (el Huevo aún no existe), `origin` `normal`, `payload` `{ "speciesId", "reason": "streak" | "evolve" }`. `carogotchi.adopted` al traerlo: como en E02.
 
@@ -481,7 +485,7 @@ El Carogotchi se inserta **antes** de actualizar la concesión, porque `grants.c
 | 7 | Cuidados de días distintos confirmados en orden inverso | El día sale del `now` de la petición; `today <= lastDay` no cambia nada | El cuidado se aplica sin contar racha, que puede quedar en 1 |
 | 8 | Evolucionar desde dos dispositivos | `versionIs` y clave única `evolve-egg` | `state_changed` `not_baby` |
 | 9 | Reactivar a la vez que nada más | El retirado no tiene sesión | – |
-| 10 | `claim` a la vez que la retirada | `claim` suma 1 a `members.version` | La retirada se repite e incluye el Huevo; o el `claim` recibe `unauthenticated` y el Huevo queda pendiente |
+| 10 | `claim` a la vez que la retirada | `memberActive` en el `claim` | Si gana la retirada, el `claim` recibe `unauthenticated` y el Huevo queda pendiente. Si gana el `claim`, la retirada no se repite, porque no mira `members.version` (D-E02-27): un Huevo no decae y la reactivación lo pone al día |
 | 11 | `come-home` del mismo Carogotchi dos veces | `versionIs` | `not_resting` |
 | 12 | `rest` de uno mientras vuelve o se trae otro | Las dos escriben `members.version` | La que pierde se repite y se aplica si su regla lo sigue admitiendo |
 | 13 | Adopción a la vez que `claim` | No puede ocurrir: sin adopción no hay racha ni evolución que conceda | – |
@@ -492,10 +496,10 @@ En la carrera 5 con un `rest` en un almacén con instantáneas, el `UPDATE` de l
 
 ### Web
 
-- **Casa:** tira «Mis Carogotchis» con los de casa (miniatura ×2, insignia, la elegida con borde doble, orden estable) y «Todos», que abre un `sheet` con «En casa (2 de 3)» (con el número de los de casa), «Descansando» (insignia «Z») y «Huevos esperando». La elegida es estado en memoria (por defecto la primera) y sobrevive al cambio de pestaña. Siempre queda alguien en casa.
-- **Acciones:** «A descansar» pregunta «¿{nombre} se va a descansar? No habrá que cuidarlo. Nadie podrá visitarlo.» («A descansar» y «No»); en Huevos y crías se ve desactivado y al tocarlo explica «Solo descansan los adultos». «A casa»; «Traer a casa». Casa llena al volver: «No caben más en casa». Textos: «Está descansando» (teclas desactivadas que lo explican), «Solo descansan los adultos» (`not_adult`), «Tiene que quedar uno en casa» (`last_at_home`), «Ya está en casa» (`not_resting`), «Ya lo has traído» (`already_claimed`).
-- **Premio:** si `granted` trae un `egg`, pantalla «¡Huevo nuevo!» con «Ver huevo» (hace `claim` y lo muestra en Casa) y «Luego». Debajo del huevo, «Por tu racha» (`streak`) o «Por crecer» (`evolve`), que la web toma del `reason` de `pendingEggs` buscando por `grantId`; con un `reason` que no conoce queda el texto genérico, sin esa línea (también en las filas de «Huevos esperando»). Con la casa llena, en la pantalla y al recibir `home_full` de `claim`: «No caben más en casa. Manda uno a descansar.» solo si se puede mandar a alguno a descansar (un adulto en casa y al menos dos en casa que no son Huevo) o, si no, «No caben más en casa. Espera a que crezcan.», con «Mis Carogotchis» en la pantalla. La web decide «llena» con `listMine` y el servidor responde `home_full` si cambió.
-- **Carodex** (pestaña 5; con Casa hace que `shell.tsx` pinte la barra): segmentos «Mío» y «Familia». «Mío»: «{n} de 8», «Días seguidos: {n}» y «Huevo nuevo a los {n}», nunca en rojo ni con cuenta atrás; rejilla de 8 en orden de contenido: descubierta, sprite ×3, nombre y rareza («Común», «Rara», «Muy rara», «De amistad» con estrellas o corazones); por descubrir, silueta `ink`, «?» y rareza; las de amistad, «Nace de una amistad». «Familia»: lo mismo con avatares y el contador de la Familia. Ficha: huevo, cría y adulto, nombre, rareza, «Tienes {n}» (en «Familia», «Aún no la has descubierto» si yo no la tengo) y, en «Familia», quién. Tocar una por descubrir: «Aún no la has descubierto»; en «Familia», «Aún no la tiene nadie».
+- **Casa:** con dos o más Carogotchis, o un Huevo esperando (D-E05-27), tira «Mis Carogotchis» con los de casa (miniatura ×2, insignia, la elegida con borde doble, orden estable) y «Todos», que abre un `sheet` con «En casa (2 de 3)» (con el número de los de casa), «Descansando» (insignia «Z») y «Huevos esperando». La elegida es estado en memoria de `entry.tsx` (por defecto la primera), sobrevive al cambio de pestaña y vale también en la Mochila (D-E05-46). Tras cada `rest`, `come-home` y `claim` la web vuelve a leer la lista, que es quien da el orden. Siempre queda alguien en casa.
+- **Acciones:** lo que se dice con «Todos» abierto se lee dentro de él (D-E05-45). «A descansar» pregunta «¿{nombre} se va a descansar? No habrá que cuidarlo. Nadie podrá visitarlo.» («A descansar» y «No»); en Huevos y crías se ve desactivado y al tocarlo explica «Solo descansan los adultos». «A casa»; «Traer a casa». Casa llena al volver: «No caben más en casa». Textos: «Está descansando» (teclas desactivadas que lo explican), «Solo descansan los adultos» (`not_adult`), «Tiene que quedar uno en casa» (`last_at_home`), «Ya está en casa» (`not_resting`), «Ya lo has traído» (`already_claimed`).
+- **Premio:** si `granted` trae un `egg`, en Casa o en la Mochila (D-E05-28), pantalla «¡Huevo nuevo!» con «Ver huevo» (hace `claim` y lo muestra en Casa) y «Luego». Debajo del huevo, «Por tu racha» (`streak`) o «Por crecer» (`evolve`), que la web toma del `reason` de la entrada (D-E05-40); con un `reason` que no conoce queda el texto genérico, sin esa línea (también en las filas de «Huevos esperando»). Con la casa llena, en la pantalla y al recibir `home_full` de `claim`: «No caben más en casa. Manda uno a descansar.» solo si se puede mandar a alguno a descansar (un adulto en casa y al menos dos en casa que no son Huevo) o, si no, «No caben más en casa. Espera a que crezcan.», con «Mis Carogotchis» en la pantalla. La web decide «llena» con `listMine` y el servidor responde `home_full` si cambió.
+- **Carodex** (tras Casa y Mochila en la barra que ya existe): segmentos «Mío» y «Familia». «Mío»: «{n} de 8», «Días seguidos: {n}» y «Huevo nuevo a los {n}», nunca en rojo ni con cuenta atrás; rejilla de 8 en orden de contenido: descubierta, sprite ×3, nombre y rareza («Común», «Rara», «Muy rara», «De amistad» con estrellas o corazones); por descubrir, silueta `ink`, «?» y rareza; las de amistad, «Nace de una amistad». «Familia»: lo mismo con avatares y el contador de la Familia. Ficha: huevo, cría y adulto, nombre, rareza, «Tienes {n}» (en «Familia», «Aún no la has descubierto» si yo no la tengo) y, en «Familia», quién. Tocar una por descubrir: «Aún no la has descubierto»; en «Familia», «Aún no la tiene nadie».
 - **Especie nueva:** tras poner el nombre, «¡Nueva especie!» con «Ver en el Carodex» y «¡Vale!».
 - **Accesibilidad:** cada ficha es un botón («Musguín, común, descubierta», «Por descubrir, rara»); los segmentos son pestañas con flechas; contadores en Atkinson Hyperlegible negrita.
 
@@ -535,7 +539,7 @@ Rango de esta épica: AD-70 a AD-79. Usados: AD-70 a AD-78.
 
 - **Binds:** 5.3, E08
 - **Prevents:** una segunda copia de lo descubierto que haya que rellenar, sincronizar o que se desvíe.
-- **Rule:** No hay tabla: una Especie está descubierta si el Miembro tiene un Carogotchi de ella con `hatched_at`. `collection` es dueño de las consultas, de solo lectura y con agregados explícitos; la de Familia se une a los Miembros activos de la Familia del actor y no existe vista de otra Familia.
+- **Rule:** No hay tabla: una Especie está descubierta si el Miembro tiene un Carogotchi de ella con `hatched_at`. `care` es dueño de las consultas, de solo lectura y con agregados explícitos, y `collection` de las respuestas; la de Familia se une a los Miembros activos de la Familia del actor y no existe vista de otra Familia.
 - **Why:** los Carogotchis nunca se borran, así que `carogotchis` ya lo sabe todo (AD-20, AD-22).
 
 ### AD-75 – Guardas de casa y fila ancla
@@ -549,7 +553,7 @@ Rango de esta épica: AD-70 a AD-79. Usados: AD-70 a AD-78.
 
 - **Binds:** 5.1 a 5.3
 - **Prevents:** ruido en Actividad o nombres en los registros.
-- **Rule:** El registro de peticiones es el de E01. Se guardan `egg.granted` (con `reason` nuevo) y `carogotchi.adopted`; descansar, volver, la racha y el Carodex no generan hechos. Ningún registro lleva nombres, cuerpos, semillas ni `commandId`. No hay sucesos de seguridad nuevos.
+- **Rule:** El registro de peticiones es el de E01. Se guardan `egg.granted` (con dos `reason` nuevos, en una lista cerrada) y `carogotchi.adopted`; descansar, volver, la racha y el Carodex no generan hechos. Ningún registro lleva nombres, cuerpos, semillas ni `commandId`. No hay sucesos de seguridad nuevos.
 - **Why:** AD-8 y AD-16.
 
 ### AD-77 – Presupuesto de CPU y de filas
@@ -586,7 +590,7 @@ Uso diario con 40 Miembros, 3 en casa y 50 comandos cada uno: 2 000 comandos × 
 
 - **Binds:** 5.2, E04, E07
 - **Prevents:** dos funciones de sorteo, pesos en el código o una rareza que perjudique.
-- **Rule:** Rareza y peso son datos de la Especie; la rareza solo cambia probabilidad, aspecto y espera del Huevo. Hay una sola `pick` genérica y `nextSeed` en `packages/rules/src/pick.ts`, con el orden de sorteos fijado arriba. El primer Huevo se sortea entre las tres comunes; los demás entre las normales no retiradas con pesos.
+- **Rule:** Rareza y peso son datos de la Especie; la rareza solo cambia probabilidad, aspecto y espera del Huevo. Se usa la única `pick` genérica y `nextSeed` en `packages/rules/src/pick.ts`, con el orden de sorteos fijado arriba. El primer Huevo se sortea entre las tres comunes; los demás entre las normales no retiradas con pesos.
 - **Why:** AD-10 y AD-2.
 
 ## Security and privacy
@@ -661,7 +665,7 @@ El SQL evita `rowid`, fechas y JSON.
 | AD-5 | Guardas `carogotchisAtHomeBelow` y `nonEggAtHomeAtLeast`; `versionIs` admite `streaks` y `statusIs` admite `grants` |
 | AD-7 | Ejemplo de clave `evolve-egg:{carogotchiId}` |
 | AD-20 | Quien descansa no se avanza al retirar y su `rested_at` se desplaza al reactivar; filtro de descanso en las consultas públicas de `care` |
-| AD-8 | `egg.granted` lleva `reason` como texto abierto (gana `streak` y `evolve`) y admite `carogotchi_id` vacío |
+| AD-8 | `egg.granted` lleva `reason` como lista cerrada (gana `streak` y `evolve`) y admite `carogotchi_id` vacío |
 | Contract index | Fila «Colección y Carodex» con este `contract.yaml` y `packages/contracts/src/collection.ts`; `granted` compartido con E04 |
 | Modelo de datos | `CARODEX_ENTRY` es una relación derivada de `CAROGOTCHIS`, no una tabla |
 | Explicitly deferred decisions y Open questions | Cerrar máximo, rachas y rareza (AD-70, AD-72, AD-78); OQ-7 |
@@ -675,11 +679,11 @@ El SQL evita `rowid`, fechas y JSON.
 | Huevos de amistad (`friendship:…`, Trenzo y Farolete, `reason` nuevo en `pendingEggs` y `egg.granted`) | E07 |
 | Ayudas y visitas respetan `readCarogotchi` (nulo si descansa) | E06 |
 | Entradas del Muro de Huevos y Especies | E08 |
-| Arte de las 8 Especies | E03 |
+| Arte de las 8 Especies | Hecho en E03; los signos de rareza, en 5.3 (D-E05-42) |
 
 ## Open questions
 
-Ninguna abierta.
+Ninguna abierta. Las decisiones D-E05-12 a D-E05-46, tomadas el 2026-12-29 antes de construir, están en la [épica](../epic-coleccion-y-carodex.md).
 
 Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, con sus alternativas en la [épica](../epic-coleccion-y-carodex.md): D-E05-01 (tres en casa), D-E05-02 (origen de los Huevos), D-E05-03 (racha sin castigo), D-E05-04 (sorteo), D-E05-05 (rareza), D-E05-06 (espera), D-E05-07 (Huevos que esperan), D-E05-08 (primer Huevo), D-E05-09 (Carodex), D-E05-10 (racha visible), D-E05-11 (quién puede descansar) y la de riesgo R-E05-01 (carga para niños).
 
@@ -696,9 +700,9 @@ Decisiones tomadas por el orquestador y pendientes de revisión del responsable 
 - **A-E05-8 – `egg.granted` pendiente:** sin `carogotchi_id`.
 - **A-E05-9 – Sin efecto retroactivo:** los adultos y los días de cuidado anteriores a 5.2 no conceden Huevos ni racha.
 - **A-E05-10 – Carodex:** `owned` cuenta solo los nacidos; `total` cuenta las Especies no retiradas; una concesión de una Especie retirada después se puede traer.
-- **A-E05-11 – Numeración:** `0010_streaks.sql` es orientativo, como `0009`.
+- **A-E05-11 – Numeración:** cerrada con D-E05-12: `0010_carogotchi_rest.sql` y `0011_streaks.sql`.
 - **A-E05-12 – Visibilidad:** la ruta deja al dueño renombrar a quien descansa, pero ninguna pantalla de E05 lo ofrece; el dueño ve todos en su propia ficha.
 - **A-E05-13 – Métricas:** un tramo enfermo abierto de quien descansa acaba en `rested_at`; los descansos ya terminados no se descuentan, porque no se guarda historial (imprecisión aceptada). Quien descansa la semana entera (sigue descansando con `rested_at` no posterior al inicio de la semana) sale del denominador de la contramétrica de enfermedad.
 - **A-E05-14 – `okr4`:** cuenta toda eclosión de amistad hasta el menor entre el último día de la semana pedida y el de la semana 8, sin límite inferior.
-- **A-E05-15 – Semilla:** entero sin signo de 32 bits, uno por petición, por el puerto de semilla de E02 o E04.
+- **A-E05-15 – Semilla:** entero sin signo de 32 bits, uno por petición, por el puerto `Seed` de `apps/api/src/http/platform-ports.ts`.
 - **A-E05-16 – Coste:** filas, comandos y CPU son estimaciones sin medir.
