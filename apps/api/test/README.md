@@ -86,10 +86,14 @@ Written from the requirements, without reading the implementation.
   `both-commands.test.ts`. Resting as a rule is in `packages/rules/test/rest.test.ts` and, with random
   states, in `properties.test.ts`. Its browser tests are in `e2e/specs/collection.spec.ts`, with their
   steps in `e2e/support/collection.ts` and the Family «Olivo Veintiuno».
-  Those of story 5.2 are for the same folder, with [CONTRACTS-5.2.md](./CONTRACTS-5.2.md). Every seeded
-  Carogotchi comes with the egg of its growth already granted and with the care of that day already
-  counted: a test about eggs or streaks calls `forgetEvolveEgg`, `forgetStreak` or `seedStreak`. Its
-  browser tests are for `e2e/specs/eggs.spec.ts`, with `e2e/support/eggs.ts` and the Family «Olivo
+  Those of story 5.2 are in the same folder, with [CONTRACTS-5.2.md](./CONTRACTS-5.2.md):
+  `streak.test.ts`, `eggs.test.ts`, `claim.test.ts`, `claim-races.test.ts`,
+  `streak-reactivation.test.ts` and `rare-eggs.test.ts`. The streak as a rule is in
+  `packages/rules/test/streak.test.ts`, and the draw of an egg in `pick.test.ts` beside it. Every
+  seeded Carogotchi comes with the egg of its growth already granted and with the care of that day
+  already counted: a test about eggs or streaks calls `forgetEvolveEgg`, `forgetStreak` or
+  `seedStreak`. The kid of `carer` in `collection/setup.ts` has no streak and can care every day. Its
+  browser tests are in `e2e/specs/eggs.spec.ts`, with `e2e/support/eggs.ts` and the Family «Olivo
   Veintidós»; `giveStreak` and `giveEggs` of `e2e/support/database.ts` stand for the days that no
   test waits.
 - `support/seams.ts` is the only file that names implementation modules.
@@ -355,3 +359,14 @@ on `mobile` cannot. In doubt, tag it:
 | E05-REQ-13, 14, 77 | Two batches at the same instant on a deployed D1                          | Local D1 is one process; only `members.version` is asserted |
 | E05-REQ-18 to 20   | A screen reader says what the sheet «Todos» and its question say          | Only roles, names, live regions and the focus are checked   |
 | E05-REQ-02         | Three at home is the right number for a child                             | People tell, in the first weeks                             |
+
+## Not automatable locally – story 5.2
+
+| Requirement    | What a person or a deployed environment must check                    | Reason                                                      |
+| -------------- | --------------------------------------------------------------------- | ----------------------------------------------------------- |
+| E05-REQ-54     | Three real days in a row on `preview` give an egg                     | Needs three days and no push in them (D-E05-43)             |
+| E05-REQ-45     | Two batches at the same instant on a deployed D1                      | Local D1 is one process; only `members.version` is asserted |
+| E05-REQ-47     | A screen reader says the prize as it opens with the focus on a button | Only roles, names and the focus are checked                 |
+| E05-REQ-47     | The back of a real phone goes where the screens say                   | Playwright does not skip an entry that a page added alone   |
+| E05-REQ-20     | The badge of one that rests is understood                             | Tests only tell it from the other badges (D-E05-48)         |
+| E05-REQ-27, 29 | The chances of each Species feel right to a child                     | People tell, in the first weeks                             |

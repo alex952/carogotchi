@@ -107,6 +107,27 @@ describe('species/*.json (E02-REQ-22, E02-REQ-23)', () => {
   });
 });
 
+describe('one of friendship is never drawn (E05-REQ-26)', () => {
+  const { rarity, drawWeight, ...undrawn } = musguin as typeof musguin & {
+    rarity?: unknown;
+    drawWeight?: unknown;
+  };
+  const friend = { ...undrawn, origin: 'friendship' };
+
+  it('E05-REQ-26: is valid without a rarity or a weight', () => {
+    expect([rarity, drawWeight]).toEqual(['common', 24]);
+    expect(speciesSchema.safeParse(friend).success).toBe(true);
+  });
+
+  it.each([
+    ['only a rarity', { rarity }],
+    ['only a weight', { drawWeight }],
+    ['both', { rarity, drawWeight }],
+  ])('E05-REQ-26: is refused with %s', (_, extra) => {
+    expect(speciesSchema.safeParse({ ...friend, ...extra }).success).toBe(false);
+  });
+});
+
 describe('the rules take rates and thresholds from the content (E02-REQ-24)', () => {
   const awake = stats(10, 1, 0, 5);
   const altered: SpeciesRules & { id: string } = {
