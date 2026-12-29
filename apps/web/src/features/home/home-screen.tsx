@@ -77,7 +77,7 @@ interface HomeScreenProps {
   readonly onHatch: (egg: CarogotchiView) => void;
   /** The server has confirmed that it is an adult. */
   readonly onGrown: (answer: GrantingCarogotchiResponse) => void;
-  /** A care has given an item. Also a growth, or a care whose answer comes once Casa has closed. */
+  /** A care has given an item, or a command whose answer comes once Casa has closed. */
   readonly onWon: () => void;
   /** Whether what covers Casa waits for an answer: leaving has to wait too. */
   readonly onHold: (held: boolean) => void;
