@@ -4,7 +4,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { listed } from '../support/adoption';
 import { newBrowser } from '../support/browser';
 import { MINUTE } from '../support/care';
-import { listPetsOf, seedBaby, seedCarogotchi, seedGrownBaby } from '../support/carogotchis';
+import {
+  listPetsOf,
+  seedBaby,
+  seedCarogotchi,
+  seedGrownBaby,
+  seedMany,
+} from '../support/carogotchis';
 import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
@@ -80,16 +86,13 @@ describe('the list of a Member', () => {
     expect(body.carogotchis.at(-1)?.name).toBeNull();
   });
 
-  it('E02-REQ-104: 50 at most, the oldest ones', async () => {
+  it('E02-REQ-104, E05-REQ-07: 200 at most, the oldest ones', async () => {
     const { phone } = await phoneFor(world, 'kid');
-    const ids: string[] = [];
-    for (let at = 0; at < 51; at += 1) {
-      ids.push((await seedBaby(world.other.id, { created_at: TEST_NOW - 100 + at })).id);
-    }
+    const ids = await seedMany(world.other.id, 201, TEST_NOW - 300_000);
 
     const body = await read(await listPetsOf(phone, world.other.id));
 
-    expect(body.carogotchis.map(({ id }) => id)).toEqual(ids.slice(0, 50));
+    expect(body.carogotchis.map(({ id }) => id)).toEqual(ids.slice(0, 200));
   });
 
   it('E02-REQ-104: an active Member without any gives an empty list', async () => {
