@@ -7,9 +7,9 @@ import { TabIcon } from '../../app/tab-icon';
 import { DOUBLE_TOUCH_MS, useSettled } from '../../app/use-settled';
 import { type HeldItem, labelOf } from '../backpack/items';
 
-export interface CareSheetProps {
+interface CareSheetProps {
   /** The key that opened it. */
-  readonly opener: Element;
+  readonly opener: HTMLElement;
   readonly action: ItemAction;
   /** Those for that action, as the list has them now. None if they have run out meanwhile. */
   readonly held: readonly HeldItem[];

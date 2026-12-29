@@ -28,7 +28,7 @@ import { listMyItems, refreshMyItems, rereadItems } from './backpack-api';
 import { ItemSheet } from './item-sheet';
 import { actionOf, type HeldItem, heldOf, labelOf, questionOf, winsOf } from './items';
 
-export interface BackpackScreenProps {
+interface BackpackScreenProps {
   readonly me: Me;
   readonly tabs: readonly Tab[];
   /** What was last known of this Member, to show it at once. */
@@ -89,7 +89,7 @@ export function BackpackScreen({
   /** Nothing on the screen shows them: they say with whom an item is used, and whether it can. */
   const pets = useRef(initialPets);
   /** The tile whose sheet was opened last. */
-  const tile = useRef<Element | null>(null);
+  const tile = useRef<HTMLElement | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const goHome = useRef<HTMLButtonElement>(null);
   const settled = useSettled(undefined, !!open);
@@ -229,12 +229,11 @@ export function BackpackScreen({
   const retry = () => {
     // «Reintentar» goes away, and what is nearest to it is a message: no place for the focus.
     const place = tile.current?.isConnected ? tile.current : list.current?.querySelector('button');
-    if (place instanceof HTMLElement) place.focus();
-    else goHome.current?.focus();
+    (place ?? goHome.current)?.focus();
     using.retry();
   };
 
-  const openSheet = (itemId: string, from: Element) => {
+  const openSheet = (itemId: string, from: HTMLElement) => {
     tile.current = from;
     tell();
     setOpen({ itemId });

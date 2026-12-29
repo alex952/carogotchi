@@ -120,7 +120,7 @@ export function HomeScreen({
   /** One line for each meter that has just changed. */
   const [announced, setAnnounced] = useState<readonly string[]>([]);
   /** The one whose name is being changed, as it was when the sheet opened, and from where. */
-  const [renaming, setRenaming] = useState<{ pet: CarogotchiView; opener: Element }>();
+  const [renaming, setRenaming] = useState<{ pet: CarogotchiView; opener: HTMLElement }>();
   const stopRenaming = () => setRenaming(undefined);
   /** The care whose sheet is open, and its key. */
   const [choosing, setChoosing] = useState<{ action: ItemAction; opener: HTMLElement }>();
@@ -288,7 +288,7 @@ export function HomeScreen({
     command('evolve', () => evolve(id, { commandId }));
   };
 
-  const startRenaming = (named: CarogotchiView, opener: Element) => {
+  const startRenaming = (named: CarogotchiView, opener: HTMLElement) => {
     // Its answer opens another screen, and the sheet would be left over it.
     if (isSending('evolve')) return;
     tell();

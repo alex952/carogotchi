@@ -16,7 +16,7 @@ import { actionOf, effectsOf, type ItemEffect } from './items';
 
 interface ItemSheetProps {
   /** The tile that opened it. */
-  readonly opener: Element | null;
+  readonly opener: HTMLElement | null;
   readonly item: Item;
   readonly quantity: number;
   /** The question takes its place: hidden, with what it holds. */
