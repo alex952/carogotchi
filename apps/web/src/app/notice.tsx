@@ -88,7 +88,7 @@ export const RateLimitedCard = () => <WarningCard>Vas muy deprisa. Espera un min
 /** Goes beside a `Notice` and not inside: the button is not part of the announcement. */
 export function RetryButton({ onRetry }: { readonly onRetry: () => void }) {
   return (
-    <Button onClick={onRetry}>
+    <Button class="retry" onClick={onRetry}>
       <Icon name="retry" />
       Reintentar
     </Button>
