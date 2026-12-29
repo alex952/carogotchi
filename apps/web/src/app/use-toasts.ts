@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import {
   type Message,
   NOTHING_TO_SAY,
@@ -19,6 +19,8 @@ import { useExpiry } from './use-expiry';
 export function useToasts(isAway: boolean, first: ToastQueue = NOTHING_TO_SAY) {
   const [queue, setQueue] = useState(first);
   const told = isAway ? undefined : shown(queue);
+  const latest = useRef(queue);
+  latest.current = queue;
   useExpiry(
     passes(queue) ? told : undefined,
     // Something else may have been said since this render.
@@ -34,5 +36,7 @@ export function useToasts(isAway: boolean, first: ToastQueue = NOTHING_TO_SAY) {
     tell: (message?: Message) => setQueue((now) => say(now, message)),
     /** Items won, to tell after what is said. */
     tellWins: (wins: readonly Message[]) => setQueue((now) => win(now, wins)),
+    /** The items won that nobody has seen whole yet, for whoever takes the place of the screen. */
+    untold: () => latest.current.wins,
   };
 }

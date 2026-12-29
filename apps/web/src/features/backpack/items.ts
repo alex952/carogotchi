@@ -63,8 +63,9 @@ export function questionOf({ nameWithArticle }: Item, petName: string): string {
 }
 
 /**
- * «¡Has ganado una baya!» for each item, in their order. An egg has a screen of its own. Without those of an item that the content of
- * this web does not have yet: a page left open is older than the server.
+ * «¡Has ganado una baya!» for each item, in their order. An egg has a screen of its own. Without
+ * those of an item that the content of this web does not have yet: a page left open is older than the
+ * server.
  */
 export function winsOf(granted: readonly Granted[] = []): readonly Message[] {
   return granted.flatMap((entry) => {

@@ -80,8 +80,8 @@ interface HomeScreenProps {
   readonly onMe: () => void;
   /** «¡Va a nacer!» */
   readonly onHatch: (egg: CarogotchiView) => void;
-  /** The server has confirmed that it is an adult. */
-  readonly onGrown: (answer: GrantingCarogotchiResponse) => void;
+  /** The server has confirmed that it is an adult. `untold` are items won before. */
+  readonly onGrown: (answer: GrantingCarogotchiResponse, untold: readonly Message[]) => void;
   /** A care has given an item, or a command whose answer comes once Casa has closed. */
   readonly onWon: () => void;
   /** A command has given an egg, whether or not somebody is waiting for its answer. */
@@ -165,7 +165,7 @@ export function HomeScreen({
   const isSending = (name: Command) => action.busy && pending === name;
   /** Something takes the place of the message, or covers it. */
   const isAway = !known || !settled || isSending('adopt') || action.failed;
-  const { told, toldKey, tell, tellWins } = useToasts(isAway, arrival);
+  const { told, toldKey, tell, tellWins, untold } = useToasts(isAway, arrival);
   /** An answer can come when Casa is no longer on the screen. */
   const alive = useRef(true);
   const attempts = useRef(0);
@@ -319,7 +319,7 @@ export function HomeScreen({
       if (signal.aborted) return;
       spending.current = false;
       if (!take(answer) || name === 'adopt') return;
-      if (name === 'evolve') return onGrown(answer);
+      if (name === 'evolve') return onGrown(answer, untold());
       // «Dormir» and «Arriba» only change the scene (E03-REQ-44).
       if (name === 'sleep' || name === 'wake') setPlaying(undefined);
       else play(name);
@@ -344,7 +344,8 @@ export function HomeScreen({
   // With less motion there is nothing to wait for. With «Cambiar nombre» open, it waits for it.
   const isPrizeDue = !!prize && !renaming && (!playing || !!pet?.resting || asksLessMotion());
   useEffect(() => {
-    if (prize && isPrizeDue) onPrize(prize);
+    // What an earlier care won and was still to be told waits behind the prize too.
+    if (prize && isPrizeDue) onPrize({ ...prize, wins: [...untold(), ...prize.wins] });
   }, [isPrizeDue]);
 
   const startRenaming = (named: CarogotchiView, opener: HTMLElement) => {

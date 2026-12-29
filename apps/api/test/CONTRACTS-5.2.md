@@ -9,7 +9,7 @@ Of 5.3 and not of this story: the Carodex, its tab, `newSpecies`, «¡Nueva espe
 **Decided by the product owner on 2026-12-29:**
 
 - **Text at 200 % is no longer a requirement for new work** (D-E05-47). No rule and no test of this story is about it. The tests of earlier stories that have it stay as they are and are not extended. The sizes that count are 360×740, 320×480 and 1280×800, and forced colours.
-- **One that rests gets a badge of its own** (D-E05-48), because «Z» also says asleep. It is being drawn apart. Here it is «the resting badge», `BADGE_REST`, which is today's `BADGE_SLEEP` until the drawing is approved. No new test compares its drawing or calls it «Z».
+- **One that rests gets a badge of its own** (D-E05-48), because «Z» also says asleep. It is a deckchair with a parasol, approved on 2026-12-29. Here it is «the resting badge», `BADGE_REST`. No test compares its drawing or calls it «Z» (ruling 9).
 
 ## Who writes what
 
@@ -101,7 +101,7 @@ A day is the text `YYYY-MM-DD` of the Clan. The arithmetic is that of the Gregor
 
 ### Coming back from a retirement
 
-`n = daysBetween(clanDay(retired_at), clanDay(now))` and `last_day = shiftDay(last_day, n)`, in the batch of the reactivation, with `versionIs` of `streaks` and `version + 1`. With `n` of 0 or less, or without a row, the batch has nothing of the streak. `current` and `best` do not change, and retiring touches nothing.
+`n = daysBetween(clanDay(retired_at), clanDay(now))` and `last_day = shiftDay(last_day, n)`, in the batch of the reactivation, with `versionIs` of `streaks` and `version + 1`. With `n` of 0 or less, without a row or with a `last_day` that is null, the batch has nothing of the streak. Its guard and its statement go after those of the Carogotchis (ruling 12). `current` and `best` do not change, and retiring touches nothing.
 
 Retired on `2027-03-27` and back on `2027-04-01`, so `n` is 5:
 
@@ -226,7 +226,7 @@ An adoption through the screen gives any of the three common Species: compare it
 - **The gift mark** (`GiftDot`) is on «Todos», at its upper right corner, still, while an egg waits. The button is then named `allPetsNews`; its seen text does not change, and nor do its size or its place. It is not the mark of Mochila, and seeing the sheet does not turn it off: only the last egg does.
 - **`waitingEggs`** is the third group, after «Descansando», and is not there when it is empty. A list named by its heading, from the oldest to the newest.
 - **Each row**: the egg of its Species ×2, still, hidden from a screen reader and without a badge (PINNED); «Huevo», and under it `becauseStreak` or `becauseGrown`, or no line with a reason that this web does not know; and the button «Traer a casa», named `claimEgg(n, total)`. Neither its text nor its name says the Species.
-- **It does not ask**, looks ready with the house full too, and takes no touch in the first 400 ms of the sheet nor in the 400 ms after another egg has come home (D-E05-53): its row goes away, and the next one takes its place under the finger.
+- **It does not ask**, looks ready with the house full too, and takes no touch in the first 400 ms of the sheet nor in the 400 ms after the row of another one has gone, because it has come home, was already claimed or is not found (D-E05-53, ruling 5): the next one takes its place under the finger.
 
 | What happened                                                  | What is read, inside the sheet                               | Focus                                  |
 | -------------------------------------------------------------- | ------------------------------------------------------------ | -------------------------------------- |
@@ -255,7 +255,7 @@ There is no «Atrás» on the screen: `later` is it. Esc and the back of the bro
 
 **When it opens.**
 
-- **From a care in Casa**: when its animation ends or, with less motion, with the answer. From the answer until then the keys, the meters, the name, the strip and «Todos» do nothing, as while a command is on its way (D-E05-50). Whoever leaves Casa in that time gets no prize: the egg waits (D-E05-29). With «Cambiar nombre» open, the prize waits until it closes.
+- **From a care in Casa**: when its animation ends or, with less motion, with the answer. From the answer until then the keys, the meters, the name, the strip, «Todos», the drawing, «¡Está creciendo!» and «¡Va a nacer!» do nothing and look as always (D-E05-50, rulings 1 and 7). Whoever leaves Casa in that time gets no prize: the egg waits (D-E05-29). With «Cambiar nombre» open, the prize waits until it closes.
 - **From a growth**: after «¡{nombre} ha crecido!». Both «¡Vale!» and back go on to it (D-E05-51).
 - **From «Usar» in Mochila**: with the answer, when the question and the sheet have closed (D-E05-28).
 - **An answer that nobody waits for**, with that screen closed: no prize. In any screen the list is read again, so the mark is on «Todos» when Casa shows it.
@@ -281,7 +281,7 @@ There is no «Atrás» on the screen: `later` is it. Esc and the back of the bro
 - Without a connection `seeEgg` is disabled, with the band; `myPets` and `later` work.
 - **400 ms**: no button of it takes a touch in the first 400 ms, nor those of a full house in the first 400 ms after the change; they look as always. When it closes, whatever the way, the bar takes no touch for 400 ms (`holdTabs`). The keyboard is not held by the bar (D-E05-31).
 
-**What waits behind it** (D-E05-30, D-E05-49). The messages of the command that gave the egg are not said before the prize nor over it. They are said where it goes back to, in Casa or in Mochila: the result, if it had one («¡Ya está bien!», or any with less motion; in Mochila, always), and then each item, 3 s each. When it goes on to the new egg or to «Todos», the result is dropped, because it was about another one, and the items are kept; behind «Todos» they wait as any other message. The mark of Mochila turns on with the answer, as in E04.
+**What waits behind it** (D-E05-30, D-E05-49). The messages of the command that gave the egg are not said before the prize nor over it, and neither are the items of an earlier care that were still to be told, which go before those of this one (ruling 2). They are said where it goes back to, in Casa or in Mochila: the result, if it had one («¡Ya está bien!», or any with less motion; in Mochila, always), and then each item, 3 s each. When it goes on to the new egg or to «Todos», the result is dropped, because it was about another one, and the items are kept; behind «Todos» they wait as any other message. The mark of Mochila turns on with the answer, as in E04, and so not for what is won with Mochila open (ruling 3).
 
 **Focus.** It opens on the main button. On closing, it goes where Casa and Mochila put it when they open (PINNED: an egg on the screen is not a control, so the pet of `EXPERIENCE.md` cannot take it), except with `myPets`.
 
@@ -327,6 +327,7 @@ There is no «Atrás» on the screen: `later` is it. Esc and the back of the bro
 | `claim.test.ts`                 | The table «Who asks» for each role; the exact batch; the reasons and their order; receipts; the limit; a retired Species; `pendingEggs`, its order and its limit of 50                                      | 41 to 44         |
 | `claim-races.test.ts`           | The table «Two commands at once»                                                                                                                                                                            | 45               |
 | `streak-reactivation.test.ts`   | The table of the retirement; the same Clan day; without a row; a clock behind; the batch                                                                                                                    | 46               |
+| `retired-species.test.ts`       | A retired Species comes out of no egg, nor weighs, with the content replaced before the app is loaded                                                                                                       | 29               |
 | `rare-eggs.test.ts`             | «Calor» before and after 240 and 480 minutes; five touches for all                                                                                                                                          | 31, 32           |
 | `adoption/species-draw.test.ts` | Also with the three of the content                                                                                                                                                                          | 30               |
 
@@ -370,6 +371,62 @@ One `@ci` and no other: `pnpm e2e:ci` goes from 64 to 65.
 | Rulings 1 to 12 of 5.1                                                                                                 | –     | They hold. «Whoever has only one has no strip» is now «and no egg that waits»        |
 
 No other browser test of an earlier story changes: none has an egg that waits. The specs of adoption, care, growth, collection, items and scene also ran against that whole implementation of the API. One that breaks is a fault of the web track.
+
+## Ruled when the tracks met
+
+The orchestrator ruled on what the tracks had left open or had read in two ways. Code and tests agree with it.
+
+1. Between the answer of the care and the prize Casa takes no touches at all: besides the keys, the meters, the name, the strip and «Todos», neither do the drawing, «¡Está creciendo!» and «¡Va a nacer!». «Yo» and the bar still leave Casa, and then there is no prize (D-E05-29). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+2. An item won by an earlier care that was still to be told when the prize opens is not lost. It is said where the prize goes back to: the result, then the earlier items and then those of this command, 3 s each. The same holds from Mochila and after a growth that gives an egg. A growth without an egg is as in E04: what is left on leaving Casa is not told. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+3. An item won with «Usar» in Mochila never lights the mark of Mochila, also when the prize takes its place and «Ver huevo» or «Mis Carogotchis» goes on to Casa. The message of the item is still said in Casa. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+4. After «Ver huevo» nothing is said about the egg; the messages of the items are. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+5. The 400 ms of «Traer a casa» also count from `already_claimed`, and from `not_found`, whose row goes away in the same manner. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+6. With less motion the prize opens with the answer, and does not wait for the still layer of the care. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+7. Between the answer and the prize the keys look ready and do nothing: they are not shown disabled. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+8. That the list is read again with `X-Refresh: auto` after an egg or a claim is checked as a request only in the main journey of Casa and in «Todos». Elsewhere only what is seen is checked.
+9. The tests ask that the resting badge is seen and is none of `badge-sleep`, `badge-sad`, `badge-sick` and `badge-egg`. They do not pin its pixels. The product owner approved the deckchair on 2026-12-29, also as it looks at 24 px.
+10. The contact sheet shows the five badges, after the icons of the tabs and in their line, so it does not grow: sad, sick, asleep, resting and egg. That line of the committed sheet is compared with the drawings; `art:check` still does not look at the sheet.
+11. The map from each requirement to its tests is below, as in earlier contracts.
+12. In the batch that reactivates a Member, the guard and the statement of the streak go after those of the Carogotchis. A row of `streaks` whose `last_day` is null is left untouched: neither its guard nor its statement is in the batch.
+
+Of 0 days in a row: it is no day of an egg, although 0 is a multiple of 7. No care leaves a streak of 0, so nothing in the game changes.
+
+## Requirement → where it is tested
+
+In `apps/api/test/collection/` unless it says otherwise. «Browser» is `e2e/specs/eggs.spec.ts`.
+
+| E05-REQ    | Where                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| 25         | `node/art/species.test.ts`, `packages/content/src/data.unit.test.ts`                                                 |
+| 26         | `packages/rules/test/content.test.ts`                                                                                |
+| 27         | `packages/content/src/data.unit.test.ts`                                                                             |
+| 28         | `packages/rules/test/pick.test.ts`                                                                                   |
+| 29         | `eggs.test.ts`, `retired-species.test.ts`, `packages/rules/test/pick.test.ts`                                        |
+| 30         | `adoption/species-draw.test.ts`, `e2e/specs/adoption.spec.ts`                                                        |
+| 31, 32     | `rare-eggs.test.ts`                                                                                                  |
+| 33         | `streak.test.ts`                                                                                                     |
+| 34         | `streak.test.ts`, `packages/rules/test/streak.test.ts`; Browser, a care on each of three days                        |
+| 35         | `streak.test.ts`, `claim-races.test.ts`, `packages/rules/test/streak.test.ts`                                        |
+| 36         | `packages/rules/test/streak.test.ts`, `streak.test.ts`                                                               |
+| 37         | `streak.test.ts`, `eggs.test.ts`, `packages/rules/test/streak.test.ts`                                               |
+| 38, 39     | `eggs.test.ts`                                                                                                       |
+| 40         | `eggs.test.ts`; that the web ignores another `kind`, `e2e/specs/backpack.spec.ts`                                    |
+| 41         | `claim.test.ts`, `eggs.test.ts`                                                                                      |
+| 42, 43, 44 | `claim.test.ts`; Browser, «Ver huevo» and «Huevos esperando»                                                         |
+| 45         | `claim-races.test.ts`, `eggs.test.ts`                                                                                |
+| 46         | `streak-reactivation.test.ts`                                                                                        |
+| 47         | Browser: the prize of a streak, of a growth and from Mochila, what waits behind it, double touches, layout, keyboard |
+| 48         | Browser, «with the house full»                                                                                       |
+| 49         | Browser: the mark of «Todos», «Huevos esperando», double touches, layout                                             |
+| 50         | `packages/rules/test/streak.test.ts`, `packages/rules/test/pick.test.ts`                                             |
+| 51         | `streak.test.ts`, `streak-reactivation.test.ts`, `claim-races.test.ts`; the route `claim`, `all-routes.test.ts`      |
+| 52         | Browser, `@ci`; `claim.test.ts`                                                                                      |
+| 53         | `streak.test.ts`; Browser, «a cut says nothing»                                                                      |
+| 54         | Not testable here: a person, on `preview`                                                                            |
+| 80         | `eggs.test.ts`, `packages/rules/test/pick.test.ts`                                                                   |
+| 81         | `streak.test.ts`                                                                                                     |
+
+The resting badge (D-E05-48): `e2e/specs/collection.spec.ts` and, on the contact sheet, `node/art/contact-sheet.test.ts`.
 
 ## Not testable here
 

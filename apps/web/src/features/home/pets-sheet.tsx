@@ -86,8 +86,8 @@ interface PetsSheetProps {
 }
 
 /**
- * «Todos»: who is at home, who rests and which eggs wait. What is said of an action is read here, because the page is
- * inert behind the sheet (D-E05-45).
+ * «Todos»: who is at home, who rests and which eggs wait. What is said of an action is read here,
+ * because the page is inert behind the sheet (D-E05-45).
  */
 export function PetsSheet({
   opener,
@@ -226,9 +226,8 @@ export function PetsSheet({
         if (!list && isApiError(error, 'not_found')) throw error;
         const text = claimRefusal(error, list ?? { carogotchis: pets, homeMax });
         if (!text) throw error;
-        const isGone = refusalReason(error) === 'already_claimed';
-        if (isGone) setMoved({});
-        const isLost = isGone || isApiError(error, 'not_found');
+        const isLost = refusalReason(error) === 'already_claimed' || isApiError(error, 'not_found');
+        if (isLost) setMoved({});
         return answered(text, isLost ? 'close' : `claim:${grantId}`);
       }
       if (signal.aborted || !onClaimed(grantId, answer)) return;
