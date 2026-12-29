@@ -194,17 +194,14 @@ export function Entry() {
     readonly known: ItemsResponse;
   }>();
   const backpackHere = backpack?.memberId === shownId ? backpack?.known : undefined;
-  const keepBackpack = useCallback(
-    (known: ItemsResponse) => {
-      if (!shownId) return;
-      setBackpack((now) =>
-        now?.memberId === shownId && known.serverNow < now.known.serverNow
-          ? now
-          : { memberId: shownId, known },
-      );
-    },
-    [shownId],
-  );
+  const keepBackpack = useCallback((known: ItemsResponse) => {
+    const { memberId, serverNow } = known;
+    // Asked for by a screen that has closed, and somebody else is here now.
+    if (memberId !== lastMemberId.current) return;
+    setBackpack((now) =>
+      now?.memberId === memberId && serverNow < now.known.serverNow ? now : { memberId, known },
+    );
+  }, []);
 
   /** Who has won something that they have not seen in their backpack. In memory only. */
   const [winnerId, setWinnerId] = useState<string>();

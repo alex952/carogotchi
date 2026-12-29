@@ -36,25 +36,30 @@ export interface HeldItem {
   readonly quantity: number;
 }
 
+/** How a screen reader names it: «Baya, tienes 3». */
+export const labelOf = ({ item, quantity }: HeldItem): string => `${item.name}, tienes ${quantity}`;
+
+const ACTIONS: Record<Item['kind'], ItemAction> = { food: 'feed', toy: 'play', medicine: 'heal' };
+
 /** The care that spends it, by its `kind`. */
-export function actionOf(_item: Item): ItemAction {
-  throw new Error('not implemented');
-}
+export const actionOf = ({ kind }: Item): ItemAction => ACTIONS[kind];
 
 /**
  * Those of a list that this web knows, in its order, and with `action` only the ones for it. None
- * while there is no list.
+ * while there is no list. This page can be older than the server: an item that its content does not
+ * have is left out.
  */
-export function heldOf(
-  _known: ItemsResponse | undefined,
-  _action?: ItemAction,
-): readonly HeldItem[] {
-  throw new Error('not implemented');
+export function heldOf(known: ItemsResponse | undefined, action?: ItemAction): readonly HeldItem[] {
+  return (known?.items ?? []).flatMap(({ itemId, quantity }) => {
+    const item = findItem(itemId);
+    return item && (!action || actionOf(item) === action) ? [{ item, quantity }] : [];
+  });
 }
 
 /** «¿Usar la baya con Musgo?» The article comes from `nameWithArticle`. */
-export function questionOf(_item: Item, _petName: string): string {
-  throw new Error('not implemented');
+export function questionOf({ nameWithArticle }: Item, petName: string): string {
+  const named = nameWithArticle.replace(/^una /, 'la ').replace(/^un /, 'el ');
+  return `¿Usar ${named} con ${petName}?`;
 }
 
 /**

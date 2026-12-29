@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, RefObject } from 'preact';
 import { Icon } from './icon';
 import { FOCUS_HOME } from './use-kept-focus';
 import { useOnline } from './use-online';
@@ -22,12 +22,16 @@ interface ButtonProps {
   readonly pressed?: boolean;
   /** Looks disabled but takes the touch, to say why it cannot be done. Not without connection. */
   readonly unavailable?: boolean;
+  /** Takes no touch for a moment and looks as always: it could be the second of a double one. */
+  readonly settling?: boolean;
   /** Whether what the button opens and closes is open. */
   readonly expanded?: boolean;
   /** The id of what tells this button from others with the same text. */
   readonly describedBy?: string;
   /** Takes the focus of a control beside it that goes away. */
   readonly focusHome?: boolean;
+  /** For whoever gives it the focus. */
+  readonly control?: RefObject<HTMLButtonElement | null>;
   /** Besides those of its variant. */
   readonly class?: string;
   /** Only for what changes nothing outside the screen. */
@@ -46,25 +50,35 @@ export function Button({
   disabled = false,
   pressed = false,
   unavailable = false,
+  settling = false,
   expanded,
   describedBy,
   focusHome = false,
+  control,
   class: extra,
   worksOffline = false,
 }: ButtonProps) {
   const online = useOnline();
   const blocked = disabled || pressed || !(online || worksOffline);
-  const classes = ['button', variant && `button-${variant}`, pressed && 'button-pressed', extra];
+  const looksReady = settling && !blocked && !unavailable;
+  const classes = [
+    'button',
+    variant && `button-${variant}`,
+    pressed && 'button-pressed',
+    looksReady && 'button-settling',
+    extra,
+  ];
   return (
     <button
+      ref={control}
       type={type}
       class={classes.filter(Boolean).join(' ')}
-      aria-disabled={blocked || unavailable}
+      aria-disabled={blocked || unavailable || settling}
       aria-expanded={expanded}
       aria-describedby={describedBy}
       {...(focusHome && FOCUS_HOME)}
       onClick={() => {
-        if (!blocked) onClick?.();
+        if (!blocked && !settling) onClick?.();
       }}
     >
       {children}
