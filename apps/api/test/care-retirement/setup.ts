@@ -95,6 +95,6 @@ export function overtaken(
   read?: () => Promise<unknown>,
 ) {
   const hooked = hookedStore({ before, once, read });
-  const clock = phone.app.clock;
-  return { ...hooked, phone: sameBrowser(phone, { store: hooked.store, clock }) };
+  const { clock, seed } = phone.app;
+  return { ...hooked, phone: sameBrowser(phone, { store: hooked.store, clock, seed }) };
 }
