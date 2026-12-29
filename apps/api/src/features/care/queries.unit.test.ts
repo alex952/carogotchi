@@ -6,6 +6,7 @@ import {
   EMPTY,
   FULL,
   facts,
+  SPECIES,
   seedAdult,
   seedBaby,
   seedCarogotchi,
@@ -18,9 +19,13 @@ import { resetDatabase } from '../../../test/support/database';
 import { seedRoles, signInAs } from '../../../test/support/families';
 import { snapshot } from '../../../test/support/inspect';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
+import type { SqlValue, Store } from '../../store/store';
 import {
+  hasDiscovered,
   listCarogotchisForMetrics,
   listCarogotchisOf,
+  listDiscoveries,
+  listFamilyDiscoveries,
   listForAnyone,
   readCarogotchi,
 } from './queries';
@@ -163,4 +168,30 @@ describe('the reads for other modules', () => {
     expect(await listCarogotchisForMetrics(store, [], until)).toEqual([]);
     expect(await snapshot()).toEqual(before);
   });
+});
+
+it('E05-REQ-57: what is discovered is looked up by its owner, with an index', async () => {
+  const { other } = await seedRoles();
+  await seedBaby(other.id);
+  const asked: { sql: string; params: readonly SqlValue[] }[] = [];
+  const watched: Store = {
+    ...store,
+    query: async <Row>(sql: string, params: readonly SqlValue[] = []) => {
+      asked.push({ sql, params });
+      return store.query<Row>(sql, params);
+    },
+  };
+  await listDiscoveries(watched, other.id);
+  await listFamilyDiscoveries(watched, other.family_id);
+  await hasDiscovered(watched, other.id, SPECIES.id, 'none');
+
+  expect(asked).toHaveLength(3);
+  for (const { sql, params } of asked) {
+    const { results } = await env.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`)
+      .bind(...params)
+      .all<{ detail: string }>();
+    const plan = results.map(({ detail }) => detail).join('\n');
+    expect(plan).toMatch(/SEARCH carogotchis USING INDEX carogotchis_member\w* \(member_id=\?/);
+    expect(plan).not.toMatch(/^SCAN/m);
+  }
 });

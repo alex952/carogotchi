@@ -76,6 +76,16 @@ export const listDeeds = (store: Store, { days }: Week): Promise<Deed[]> =>
 export const FELL_SICK = 'carogotchi.became_sick';
 export const RECOVERED = 'carogotchi.recovered';
 
+/** Everybody's, up to that Clan day included, whatever became of their owner. */
+export async function countFriendshipEggsHatched(store: Store, lastDay: string): Promise<number> {
+  const [row] = await store.query<{ hatched: number }>(
+    `SELECT COUNT(*) AS hatched FROM activity
+     WHERE type = ? AND origin = ? AND clan_day <= ? LIMIT 1`,
+    ['carogotchi.hatched', 'friendship', lastDay],
+  );
+  return row?.hatched ?? 0;
+}
+
 /** A sickness starts or ends. */
 export interface HealthChange {
   /** That of the fact, which is the `transitionId` of the change. */

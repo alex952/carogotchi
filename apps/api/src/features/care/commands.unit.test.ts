@@ -1,4 +1,5 @@
 import { env } from 'cloudflare:workers';
+import { species } from '@caromagotchi/content/data';
 import { carogotchiResponseSchema } from '@caromagotchi/contracts/carogotchi';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type AppOptions, buildApp } from '../../../test/support/app';
@@ -13,9 +14,11 @@ import {
   newCommandId,
   renamePet,
   SPECIES,
+  seedBaby,
   seedCarogotchi,
   seedGrownBaby,
   seedReadyEgg,
+  seedResting,
   seedUsage,
   takeCare,
 } from '../../../test/support/carogotchis';
@@ -328,6 +331,48 @@ describe('the generic path of care', () => {
   });
 });
 
+describe('E05-REQ-56: a new Species', () => {
+  const OTHER_SPECIES = String(species.find(({ id }) => id !== SPECIES.id)?.id);
+  const isNew = async (response: Promise<Response>) => {
+    const { status, body } = await answerOf(await response);
+    expect(status).toBe(200);
+    return (body as { newSpecies?: unknown }).newSpecies;
+  };
+
+  it('is the first one that hatches, and not the second', async () => {
+    const { world, phone } = await signedIn();
+    const kid = world.kid.id;
+    const [first, second] = [await seedReadyEgg(kid), await seedReadyEgg(kid)];
+    // Those of another Species, and those of another Member of the Family, say nothing.
+    await seedBaby(kid, { species_id: OTHER_SPECIES });
+    await seedBaby(world.admin.id);
+
+    expect(await isNew(hatch(phone, first.id))).toBe(true);
+    expect(await isNew(hatch(phone, second.id))).toBe(false);
+  });
+
+  it('is not one of which another rests', async () => {
+    const { world, phone } = await signedIn();
+    const egg = await seedReadyEgg(world.kid.id);
+    await seedResting(world.kid.id);
+
+    expect(await isNew(hatch(phone, egg.id))).toBe(false);
+  });
+
+  it('may be so for both of two at the same time, and each receipt keeps its answer', async () => {
+    const { world, phone } = await signedIn();
+    const [first, second] = [await seedReadyEgg(world.kid.id), await seedReadyEgg(world.kid.id)];
+    const { store } = hookedStore({
+      before: async () => expect(await isNew(hatch(phone, second.id))).toBe(true),
+    });
+    const commandId = newCommandId();
+
+    expect(await isNew(hatch(phoneOn(phone, { store }), first.id, 'Brote', commandId))).toBe(true);
+    expect(await isNew(hatch(phone, first.id, 'Brote', commandId))).toBe(true);
+    expect((await rows('carogotchis')).map(({ stage }) => stage)).toEqual(['baby', 'baby']);
+  });
+});
+
 describe('growing', () => {
   it('saves what time had left before it, also while it is sad and asleep', async () => {
     const { world, phone } = await signedIn();
@@ -424,6 +469,7 @@ it('from the nest to a name', async () => {
   phone.app.clock.advance(90_000);
   const born = await (await hatch(phone, adopted.id)).json<{ carogotchi: object }>();
 
+  expect(born).toHaveProperty('newSpecies', true);
   expect(born.carogotchi).toMatchObject({ stage: 'baby', name: 'Brote', egg: null, version: 7 });
   expect(await (await listMine(phone)).json()).toMatchObject({
     canAdopt: false,

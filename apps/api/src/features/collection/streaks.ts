@@ -4,7 +4,9 @@ import { clan } from '@caromagotchi/content/data';
 import type { MyCarodex } from '@caromagotchi/contracts/collection';
 import {
   daysBetween,
+  effectiveStreak,
   isStreakEggDay,
+  nextEggAt,
   recordCareDay,
   type StreakState,
   shiftDay,
@@ -107,9 +109,11 @@ export async function streakReactivation(
 
 /** What the Carodex says of the streak, on the Clan day of `now` (E05-REQ-59). */
 export async function streakShown(
-  _store: Store,
-  _memberId: string,
-  _now: number,
+  store: Store,
+  memberId: string,
+  now: number,
 ): Promise<MyCarodex['streak']> {
-  throw new Error('not implemented');
+  const streak = (await findStreak(store, memberId)) ?? NEVER_CARED;
+  const current = effectiveStreak(streak, clanDay(now));
+  return { current, nextEggAt: nextEggAt(current, streak.best, clan.streakEggDays) };
 }

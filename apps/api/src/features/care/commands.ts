@@ -49,6 +49,7 @@ import {
   refused,
   type Services,
 } from './command-parts';
+import { hasDiscovered } from './queries';
 import { type Owner, transitionFacts } from './transition-facts';
 
 /** For the commands that draw something. */
@@ -188,11 +189,15 @@ export async function hatch(
     hatchedAt: now,
     version: before.version + 1,
   };
-  const won = await winItems(services, owner, after, ['hatch']);
+  const [won, discovered] = await Promise.all([
+    winItems(services, owner, after, ['hatch']),
+    hasDiscovered(services.store, owner.memberId, species.id, after.id),
+  ]);
   const body = {
     serverNow: now,
     carogotchi: viewForOwner(after, now),
     granted: [...won.granted],
+    newSpecies: !discovered,
   };
   await commit(services, owner, 200, body, {
     ...saved(before, after, won),
