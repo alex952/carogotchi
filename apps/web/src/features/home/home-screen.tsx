@@ -92,6 +92,8 @@ interface HomeScreenProps {
   readonly onPrize: (prize: Prize) => void;
   /** Casa opens with «Todos» open, from the prize. */
   readonly startWithAll: boolean;
+  /** Casa opens with the focus on its pet, from «¡Nueva especie!». */
+  readonly startOnPet: boolean;
   /** Whether what covers Casa waits for an answer: leaving has to wait too. */
   readonly onHold: (held: boolean) => void;
   /** What back closes before it leaves Casa, while there is something. */
@@ -120,6 +122,7 @@ export function HomeScreen({
   eggs,
   onPrize,
   startWithAll,
+  startOnPet,
   onHold,
   onCover,
   onSomebodyElse,
@@ -160,6 +163,10 @@ export function HomeScreen({
   const eggsShown = useRef(initial?.pendingEggs);
   const allButton = useRef<HTMLButtonElement>(null);
   const wantsAll = useRef(startWithAll);
+  // After the focus that `Screen` takes. An egg is not a control: there the screen keeps it.
+  useLayoutEffect(() => {
+    if (startOnPet) document.querySelector<HTMLElement>('button.pet-scene')?.focus();
+  }, []);
   useCover(!!renaming || !!choosing, renaming ? stopRenaming : stopChoosing, onCover);
   const settled = useSettled(undefined, !!renaming || !!choosing || !!allOpener);
   const action = useAction({ givesUp: true });
