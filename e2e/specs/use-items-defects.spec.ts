@@ -308,6 +308,13 @@ test('a late win of the Member before does not take away the dot of the one who 
 /** Safari does not give the focus to a button that is clicked: nor does `click()` of an element. */
 async function safariClick(target: Locator) {
   await expect(target).not.toHaveAttribute('aria-disabled', 'true');
+  // Chromium tells a dialog of its closing at the next frame, and no finger is quicker than that:
+  // without this wait, the event of the sheet that has gone closes the one opened after it.
+  await target
+    .page()
+    .evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
   await target.page().evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await target.evaluate((element) => (element as HTMLElement).click());
 }
@@ -400,6 +407,8 @@ test('in WebKit, a sheet opened by pointer gives the focus back to what opened i
     await atHome(page);
     const key = careKey(page, 'feed');
     await key.tap();
+    // A sheet comes up in steps, and between two of them it looks still: a tap would miss «Cerrar».
+    await stopped(closeCareSheet(page, 'feed'));
     await closeCareSheet(page, 'feed').tap();
     await expect(key, 'after «Cerrar»').toBeFocused();
     await key.tap();
@@ -409,6 +418,7 @@ test('in WebKit, a sheet opened by pointer gives the focus back to what opened i
     await openBackpack(page);
     const item = tile(page, FOOD, 3);
     await item.tap();
+    await stopped(closeSheet(page, FOOD));
     await closeSheet(page, FOOD).tap();
     await expect(item, 'after «Cerrar» in Mochila').toBeFocused();
   } finally {
