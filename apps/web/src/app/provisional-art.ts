@@ -92,6 +92,26 @@ export const BADGE_SLEEP = [
   '................',
 ];
 
+/** A deckchair with a parasol: one that rests. «Z» is only for one that sleeps (D-E05-48). */
+export const BADGE_REST = [
+  '................',
+  '.....KK.........',
+  '...KKRCKK.......',
+  '..KRRCCRRK......',
+  '.KRCCCCCCRK.....',
+  'KRRCCRRCCRRK....',
+  'KKKKKKKKKKKK....',
+  '.....KK......KK.',
+  '.....KK.....KRK.',
+  '.....KK....KRK..',
+  '.....KK...KRK...',
+  'KKKKKKKKKKRK....',
+  'KRRRRRRRRRK.....',
+  'KKKKKKKKKKKK....',
+  '.KK.......KK....',
+  '................',
+];
+
 export const BADGE_EGG = [
   '................',
   '......KKKK......',

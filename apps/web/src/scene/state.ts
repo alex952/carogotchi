@@ -8,7 +8,7 @@ export type PetState = 'asleep' | 'sick' | 'sad' | 'well';
 export interface Scene {
   readonly state: PetState;
   readonly phrase: StatePhrase;
-  readonly badge?: 'sleep' | 'sick' | 'sad';
+  readonly badge?: 'rest' | 'sleep' | 'sick' | 'sad';
   /** The keys that are marked as needed. */
   readonly needed: readonly CareAction[];
 }
@@ -47,7 +47,7 @@ export function stateOf({
 export function sceneOf(pet: CarogotchiView): Scene {
   const state = stateOf(pet);
   // Frozen: nothing is needed, and it says so before how it was left.
-  if (pet.resting) return { state, phrase: 'está descansando', badge: 'sleep', needed: [] };
+  if (pet.resting) return { state, phrase: 'está descansando', badge: 'rest', needed: [] };
   if (state === 'asleep') {
     return {
       state,
