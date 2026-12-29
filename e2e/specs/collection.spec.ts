@@ -65,6 +65,7 @@ import {
   egg,
   enter,
   expectPressed,
+  expectRestingBadge,
   expectSaidInside,
   FAMILY,
   GIL,
@@ -439,8 +440,7 @@ test.describe('the sheet «Todos»', () => {
       const rests = at > 1;
       // Also the one that was sick when it went.
       if (rests) {
-        const badge = row.locator('svg').first();
-        expect(await drawingOf(badge, 16)).toEqual(drawnBadge('badge-sleep'));
+        await expectRestingBadge(row.locator('svg').first());
       }
       await expect(
         row.getByText(rests ? 'A casa' : 'A descansar', { exact: true }),
@@ -449,6 +449,28 @@ test.describe('the sheet «Todos»', () => {
     }
     expect(await movingIn(rows.first())).toBe(0);
     await expectNumericFigures(page);
+  });
+
+  test('E05-REQ-18 (D-E05-48): one that rests and one that is asleep have different badges', async ({
+    page,
+  }) => {
+    const asleep = STATES.asleep.seed;
+    const sheet = await atAllPets(
+      page,
+      adult(BROTE, asleep),
+      resting(MUSGO),
+      resting(NUBE, asleep),
+    );
+    const badgeOf = (name: string) =>
+      sheet.getByRole('listitem').filter({ hasText: name }).locator('svg').first();
+
+    expect(await drawingOf(badgeOf(BROTE), 16)).toEqual(drawnBadge('badge-sleep'));
+    const rests = await expectRestingBadge(badgeOf(MUSGO));
+    // Also one that was asleep when it went to rest.
+    expect(await expectRestingBadge(badgeOf(NUBE))).toEqual(rests);
+    // And in Casa, over the drawing of the one on the screen.
+    const over = scene(page).locator('.badge svg');
+    expect(await drawingOf(over, 16)).toEqual(drawnBadge('badge-sleep'));
   });
 
   test('E05-REQ-18: without anybody at rest there is no «Descansando»', async ({ page }) => {
@@ -1160,7 +1182,7 @@ test.describe('the one on the screen, sent to rest from another device', () => {
     await expect(shown(page, RESTS)).toBeVisible();
   }
 
-  test('E05-REQ-20: stays, with «Z», its meters and its keys, which say «Está descansando»', async ({
+  test('E05-REQ-20: stays, with the resting badge, its meters and its keys, which say «Está descansando»', async ({
     page,
   }) => {
     await restsOnTheScreen(page);
@@ -1168,8 +1190,7 @@ test.describe('the one on the screen, sent to rest from another device', () => {
 
     expect(await namesInStrip(page)).toEqual([alt(BROTE)]);
     await expectPressed(page, null);
-    const badge = scene(page).locator('.badge svg');
-    expect(await drawingOf(badge, 16)).toEqual(drawnBadge('badge-sleep'));
+    await expectRestingBadge(scene(page).locator('.badge svg'));
     await expectMeters(page, { food: 3, hygiene: 3, happiness: 3, energy: 3 });
     for (const key of KEYS) {
       await expect(careKey(page, key)).toHaveAttribute('aria-disabled', 'true');
@@ -1281,9 +1302,7 @@ test.describe('the one on the screen, sent to rest from another device', () => {
     await page.waitForTimeout(100);
     expect(await markedKeys(page)).toEqual([]);
     expect(await thickKeys(page)).toEqual([]);
-    expect(await drawingOf(scene(page).locator('.badge svg'), 16)).toEqual(
-      drawnBadge('badge-sleep'),
-    );
+    await expectRestingBadge(scene(page).locator('.badge svg'));
   });
 
   test('E05-REQ-20 (PINNED): touching its drawing plays nothing', async ({ page }) => {

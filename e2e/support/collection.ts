@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { home, LIST } from './adoption';
-import { ITEMS_PATH } from './backpack';
+import { drawingOf, ITEMS_PATH } from './backpack';
 import { MIDDLE, type PetState, scene } from './care';
 import { dialog } from './clan-admin';
 import { localRow, localSql, type PetSeed } from './database';
@@ -256,6 +256,20 @@ export function drawnBadge(name: Badge): string[] {
     .trim()
     .replace(/[A-Z]/g, (letter) => OF_ONE_LEGEND[letter] ?? letter)
     .split('\n');
+}
+
+/**
+ * The badge of one that rests: a drawing of its own, and none of the others (D-E05-48). Which one is
+ * not compared: a person approves it on the contact sheet.
+ */
+export async function expectRestingBadge(icon: Locator) {
+  await expect(icon).toBeVisible();
+  const drawn = await drawingOf(icon, 16);
+  expect(drawn.join('').replaceAll('.', ''), 'it has a drawing').not.toBe('');
+  for (const other of ['badge-sleep', 'badge-sad', 'badge-sick', 'badge-egg'] as const) {
+    expect(drawn, `it is not «${other}»`).not.toEqual(drawnBadge(other));
+  }
+  return drawn;
 }
 
 /** The box that holds the icon of a badge: the nearest one with a border inside `within`. */
