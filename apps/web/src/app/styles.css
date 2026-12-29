@@ -412,6 +412,11 @@ main:focus {
   margin-top: 1rem;
 }
 
+/* A button that is scrolled to comes with its focus ring. */
+.dialog > .row .button {
+  scroll-margin-block: 8px;
+}
+
 /* `sheet` of DESIGN.md: it comes up from the bottom, and only what is between its title and its
    button scrolls. Its sides are in px: with large text the room is for the name. */
 .sheet {

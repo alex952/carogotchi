@@ -436,3 +436,32 @@ for (const [what, key, choose] of [
     await expect(careKey(page, key)).toBeFocused();
   });
 }
+
+test('at 320×480 with text at 200 %, the focused «No» of the question is whole inside it', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await doubleTextSize(page);
+  await atHome(page);
+  await openBackpack(page);
+  await openSheet(page, FOOD, 3);
+  await ask(page, FOOD);
+  await expect(no(page, FOOD)).toBeFocused();
+
+  const cut = await no(page, FOOD).evaluate((element) => {
+    const dialog = element.closest('dialog') as HTMLDialogElement;
+    const top = dialog.getBoundingClientRect().top + dialog.clientTop;
+    const box = element.getBoundingClientRect();
+    return {
+      overflows: dialog.scrollHeight > dialog.clientHeight,
+      above: Math.max(0, Math.round(top - box.top)),
+      below: Math.max(0, Math.round(box.bottom - (top + dialog.clientHeight))),
+    };
+  });
+
+  expect(cut, 'it overflows, and «No» is in view all the same').toEqual({
+    overflows: true,
+    above: 0,
+    below: 0,
+  });
+});
