@@ -4,7 +4,16 @@
  * in `support/labels.ts`. The 400 ms and the 3 s are counted on a stopped clock, and answers are held
  * to look at what is in between.
  */
-import { CARE, commands, failure, LIST, loseAnswer, retry, said } from '../support/adoption';
+import {
+  CARE,
+  commands,
+  failure,
+  hatchButton,
+  LIST,
+  loseAnswer,
+  retry,
+  said,
+} from '../support/adoption';
 import {
   alterNext,
   backpack,
@@ -23,7 +32,7 @@ import {
   watchFor,
   wonText,
 } from '../support/backpack';
-import { careKey, expectMeters, MIDDLE, raiseButton, scene } from '../support/care';
+import { careKey, expectMeters, MIDDLE, markedKeys, raiseButton, scene } from '../support/care';
 import { freshClanAdmin } from '../support/clan';
 import { dialog } from '../support/clan-admin';
 import { useOwnAddress } from '../support/client';
@@ -66,6 +75,7 @@ import {
   SPECIES,
 } from '../support/database';
 import {
+  aDayGoesBy,
   CATALOGUE,
   CLAIM,
   claimButton,
@@ -77,6 +87,7 @@ import {
   eitherAll,
   enter,
   FAMILY,
+  forgetStreak,
   GIL,
   giftMark,
   lastEgg,
@@ -94,6 +105,7 @@ import {
   RARE,
   READY_MS,
   seeEgg,
+  streakOf,
   VERY_RARE,
   waitingCount,
   waitingGroup,
@@ -116,7 +128,13 @@ import {
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp, expectInSight, expectNumericFigures } from '../support/pin-session';
 import { sprite } from '../support/scene';
-import { answerOf, expectRoom, holdOne, placesOfControls } from '../support/scene-states';
+import {
+  answerOf,
+  expectRoom,
+  holdOne,
+  placesOfControls,
+  watchScene,
+} from '../support/scene-states';
 import { expect, type Locator, type Page, test } from '../support/test';
 import {
   ask as askToUse,
@@ -125,8 +143,10 @@ import {
   expectNothingBehind,
   FOOD,
   MEDICINE,
+  OTHER_FOOD,
   readsOf,
   SICK,
+  TOY,
   untilThere,
   yes as useIt,
 } from '../support/use-items';
@@ -248,6 +268,7 @@ test.describe('the prize of a streak', () => {
     expect(text).not.toMatch(/\d/);
     await expect.poll(() => reads.length, 'the list is read again').toBeGreaterThan(0);
     expect(new Set(reads), 'none renews the session').toEqual(new Set(['auto']));
+    const before = reads.length;
 
     await seeEgg(page).click();
 
@@ -259,6 +280,8 @@ test.describe('the prize of a streak', () => {
     await expect(allPetsButton(page), 'no egg waits').toBeVisible();
     await expect(giftMark(page)).toHaveCount(0);
     await expect(page.getByText(LABELS.eggAtHome)).toHaveCount(0);
+    // Casa reads it too as it opens, which does renew the session.
+    await expect.poll(() => reads.slice(before), 'and again after the claim').toContain('auto');
     expect(sent.map(({ path }) => path)).toEqual([`/api/eggs/${won[0]?.grantId}/claim`]);
     expect(Object.keys(sent[0]?.body ?? {})).toEqual(['commandId']);
     expect(await claimByApi(page, String(won[0]?.grantId))).toEqual({
@@ -266,6 +289,31 @@ test.describe('the prize of a streak', () => {
       code: 'state_changed',
       reason: 'already_claimed',
     });
+  });
+
+  test('E05-REQ-34, E05-REQ-37, E05-REQ-47: a care on each of three days in a row: the third opens it', async ({
+    page,
+  }) => {
+    givePet(NOA, adult(BROTE));
+    forgetStreak(NOA);
+    await enter(page);
+    const prizes = await watchPrize(page);
+
+    for (const key of ['clean', 'play'] as const) {
+      const answered = answerOf(page, '/care');
+      await careKey(page, key).click();
+      expect((await (await answered).json()).granted).toEqual([]);
+      await page.waitForTimeout(2000);
+      expect(await prizes()).toBe(0);
+      aDayGoesBy(NOA);
+    }
+    expect(streakOf(NOA)).toMatchObject({ current: 2, best: 2 });
+    await careKey(page, 'feed').click();
+
+    await prizeReady(page);
+    await expect(prize(page).getByText(LABELS.becauseStreak, { exact: true })).toBeVisible();
+    expect(streakOf(NOA)).toMatchObject({ current: 3, best: 3 });
+    expect(waitingCount()).toBe(1);
   });
 
   for (const [days, best, opens] of [
@@ -510,6 +558,7 @@ test.describe('the prize from Mochila', () => {
       expect(waitingCount()).toBe(1);
       await homeTab(page).click();
       await untilThere(page, newsButton(page));
+      await expect(newsTab(page)).toHaveCount(0);
     });
   }
 
@@ -530,6 +579,9 @@ test.describe('the prize from Mochila', () => {
     expect(told.map(({ text }) => text)).toEqual([wonText(MEDICINE)]);
     expectThreeSeconds(told[0]);
     expect(await ever(), 'the result was about another one').toEqual([]);
+    // Won with Mochila open: nothing of it is news, as in E04.
+    await expect(button(tabBar(page), LABELS.backpack)).toBeVisible();
+    await expect(newsTab(page)).toHaveCount(0);
   });
 
   test('E05-REQ-48: with the house full, «Mis Carogotchis» goes to Casa with «Todos» open', async ({
@@ -952,11 +1004,76 @@ test.describe('from the care to its prize', () => {
     await expect(dialog(page)).toHaveCount(0);
     await expectPressed(page, alt(BROTE));
     await expect(page.getByText(LABELS.isHealthy)).toHaveCount(0);
+    expect(await markedKeys(page), 'the meter points at no key').toEqual([]);
     expect(sent.map(({ path }) => path.split('/').at(-1))).toEqual(['care']);
     await expect(prize(page)).toHaveCount(0);
     await page.clock.runFor(3000);
     await untilThere(page, prize(page));
     expect(sent).toHaveLength(1);
+  });
+
+  for (const [what, pet, key, isPlaying, target] of [
+    [
+      'the drawing',
+      adult(BROTE),
+      LABELS.keys.clean,
+      (page: Page) => scene(page).locator('[data-layer="bubbles"]'),
+      (page: Page) => shown(page, alt(BROTE)),
+    ],
+    [
+      '«¡Está creciendo!»',
+      { ...baby(BROTE), growthMinutes: MINUTES_TO_GROW },
+      LABELS.keys.clean,
+      (page: Page) => scene(page).locator('[data-layer="bubbles"]'),
+      growButton,
+    ],
+    ['«¡Va a nacer!»', egg(4), LABELS.warmth, hatchButton, hatchButton],
+  ] as const) {
+    test(`E05-REQ-47 (D-E05-50): during the animation ${what} takes no touch either`, async ({
+      page,
+    }) => {
+      await page.clock.install();
+      await aboutToWin(page, pet);
+      const sent = commands(page);
+      await stopTheClock(page);
+      await button(page, key).click();
+      await untilThere(page, isPlaying(page));
+      await expect(prize(page), 'control: it is not there yet').toHaveCount(0);
+      const played = await watchScene(page);
+
+      await touch(target(page));
+      await page.clock.runFor(10);
+
+      await expect(home(page)).toBeVisible();
+      expect(await played(), 'nothing else is played').toHaveLength(1);
+      await page.clock.runFor(3000);
+      await untilThere(page, prize(page));
+      expect(sent.map(({ path }) => path.split('/').at(-1))).toEqual(['care']);
+      await expect(grownHeading(page)).toHaveCount(0);
+    });
+  }
+
+  test('E05-REQ-47 (D-E05-50): during the animation the keys look as ready as before', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await aboutToWin(page);
+    // The marks of what is needed change with the care: the look of one that can be used does not.
+    const lookOf = (key: Locator) =>
+      key.evaluate((element) => {
+        const { borderTopStyle, backgroundColor, boxShadow } = getComputedStyle(element);
+        return { borderTopStyle, backgroundColor, boxShadow };
+      });
+    const before = await lookOf(careKey(page, 'play'));
+    await stopTheClock(page);
+    await careKey(page, 'clean').click();
+    await untilThere(page, scene(page).locator('[data-layer="bubbles"]'));
+
+    for (const key of ['feed', 'play', 'sleep'] as const) {
+      await expect(careKey(page, key)).toHaveAttribute('aria-disabled', 'false');
+    }
+    expect(await lookOf(careKey(page, 'play'))).toEqual(before);
+    await expect(prize(page)).toHaveCount(0);
   });
 
   test('E05-REQ-47 (D-E05-29, D-E05-50): whoever leaves Casa meanwhile gets no prize, and the egg waits', async ({
@@ -1077,10 +1194,15 @@ test.describe('from the care to its prize', () => {
     await aboutToWin(page);
     await stopTheClock(page);
 
+    const answered = answerOf(page, '/care');
     await careKey(page, 'clean').click();
+    await answered;
+    const now = () => page.evaluate(() => Date.now());
+    const before = await now();
     await untilThere(page, prize(page));
 
-    // With motion there would still be more than a second to go.
+    // The still layer of the care stays for 2 s, and the prize does not wait for it.
+    expect((await now()) - before).toBeLessThan(1000);
     await expect(prizeEgg(page)).toBeVisible();
     expect(
       await sprite(prize(page)).evaluate(
@@ -1172,6 +1294,91 @@ test.describe('what waits behind the prize (D-E05-30, D-E05-49)', () => {
     const told = await listenFor(page, 5000, [LABELS.healed, wonText(FOOD)]);
     expect(told.map(({ text }) => text)).toEqual([wonText(FOOD)]);
     expect(await ever()).toEqual([]);
+  });
+});
+
+test.describe('an item of an earlier care that was still to be told', () => {
+  /** With less motion every care has a result, and its prize comes with its answer. */
+  async function wonBefore(page: Page, pet: PetSeed, items: Record<string, number> = {}) {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.clock.install();
+    givePet(NOA, pet);
+    giveItems(NOA, items);
+    await enter(page);
+    await stopTheClock(page);
+    await winItemsToo(page, CARE, FOOD);
+  }
+
+  test('E05-REQ-47 (D-E05-30): in Casa it is told after the prize: the result, that one and the new one', async ({
+    page,
+  }) => {
+    await wonBefore(page, adult(BROTE));
+    await careKey(page, 'clean').click();
+    await untilSaid(page, LABELS.results.clean);
+    // The next care is that of the third day in a row.
+    giveStreak(NOA, 2);
+    await winItemsToo(page, CARE, MEDICINE);
+    await careKey(page, 'play').click();
+    await untilThere(page, prize(page));
+    await page.clock.runFor(READY_MS + 100);
+    for (const item of [FOOD, MEDICINE]) {
+      await expect(page.getByText(wonText(item)), 'not over the prize').toHaveCount(0);
+    }
+
+    await later(page).click();
+
+    const texts = [LABELS.results.play, wonText(FOOD), wonText(MEDICINE)];
+    await untilSaid(page, LABELS.results.play);
+    const told = await listenFor(page, 10_000, [LABELS.results.clean, ...texts]);
+    expect(told.map(({ text }) => text)).toEqual(texts);
+    for (const one of told) expectThreeSeconds(one);
+  });
+
+  test('E05-REQ-47 (D-E05-30): in Mochila too, and with «Ver huevo» in Casa', async ({ page }) => {
+    await wonBefore(page, adult(BROTE), { [OTHER_FOOD.id]: 1, [TOY.id]: 1 });
+    await openBackpack(page);
+    const use = async (item: typeof TOY) => {
+      await openSheet(page, item, 1);
+      // Neither «Usar» takes a touch at first (D-E04-34).
+      await page.clock.runFor(READY_MS + 100);
+      await askToUse(page, item, BROTE);
+      await page.clock.runFor(READY_MS + 100);
+      await useIt(page, item, BROTE).click();
+    };
+    await use(OTHER_FOOD);
+    await untilSaid(page, LABELS.results.feed);
+    giveStreak(NOA, 2);
+    await winItemsToo(page, CARE, MEDICINE);
+    await use(TOY);
+    await untilThere(page, prize(page));
+    await page.clock.runFor(READY_MS + 100);
+
+    await seeEgg(page).click();
+
+    await untilThere(page, shown(page, NEW_EGG));
+    const texts = [wonText(FOOD), wonText(MEDICINE)];
+    await untilSaid(page, wonText(FOOD));
+    const told = await listenFor(page, 7000, [LABELS.results.feed, LABELS.results.play, ...texts]);
+    expect(told.map(({ text }) => text)).toEqual(texts);
+  });
+
+  test('E05-REQ-47 (D-E05-30): after a growth too', async ({ page }) => {
+    await wonBefore(page, { ...baby(BROTE), growthMinutes: MINUTES_TO_GROW, givesEgg: true });
+    await careKey(page, 'clean').click();
+    await untilSaid(page, LABELS.results.clean);
+    await winItemsToo(page, EVOLVE, MEDICINE);
+    await growButton(page).click();
+    await untilThere(page, grownHeading(page));
+    await okayButton(page).click();
+    await untilThere(page, prize(page));
+    await page.clock.runFor(READY_MS + 100);
+
+    await later(page).click();
+
+    const texts = [wonText(FOOD), wonText(MEDICINE)];
+    await untilSaid(page, wonText(FOOD));
+    const told = await listenFor(page, 7000, [LABELS.results.clean, ...texts]);
+    expect(told.map(({ text }) => text)).toEqual(texts);
   });
 });
 
@@ -1641,6 +1848,35 @@ test.describe('touches that come twice (D-E05-31, D-E05-53)', () => {
     await expect.poll(() => sent.length).toBe(2);
     expect(sent[1]?.path).not.toBe(sent[0]?.path);
   });
+
+  for (const [what, gone, text] of [
+    ['`already_claimed`', claimElsewhere, LABELS.alreadyClaimed],
+    ['`not_found`', eggGone, LABELS.hasChanged],
+  ] as const) {
+    test(`E05-REQ-49 (D-E05-53): nor the next one in the 400 ms after ${what} has taken a row away`, async ({
+      page,
+    }) => {
+      await page.clock.install();
+      const [first] = await withEggs(page, [adult(BROTE)], [{}, {}]);
+      const sent = claimsOf(page);
+      await openWaiting(page);
+      await settled(claimButton(page, 1, 2));
+      await stopTheClock(page);
+      gone(first);
+      await claimButton(page, 1, 2).click();
+      await untilThere(page, allPets(page).getByText(text).first());
+
+      await touch(claimButton(page, 1, 1));
+      await page.clock.runFor(150);
+      await touch(claimButton(page, 1, 1));
+      await page.clock.runFor(50);
+      expect(sent).toHaveLength(1);
+
+      await page.clock.runFor(READY_MS);
+      await claimButton(page, 1, 1).click();
+      await expect.poll(() => sent.length).toBe(2);
+    });
+  }
 
   for (const [what, open, target] of [
     ['«Ver huevo»', (page: Page) => atPrize(page), seeEgg],

@@ -112,7 +112,7 @@ export function BackpackScreen({
   const list = useRef<HTMLUListElement>(null);
   const goHome = useRef<HTMLButtonElement>(null);
   const settled = useSettled(undefined, !!open);
-  const { told, toldKey, tell, tellWins } = useToasts(
+  const { told, toldKey, tell, tellWins, untold } = useToasts(
     !settled || using.busy || using.failed,
     arrival,
   );
@@ -249,7 +249,7 @@ export function BackpackScreen({
       if (egg) {
         // The question and the sheet close first, also a sheet opened during «Reintentar».
         close();
-        return onPrize({ egg, said, wins });
+        return onPrize({ egg, said, wins: [...untold(), ...wins] });
       }
       stopUsing();
       tell(said);

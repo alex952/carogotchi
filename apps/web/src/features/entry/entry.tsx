@@ -218,6 +218,9 @@ export function Entry() {
     setBackpack((now) => (now?.memberId === memberId && serverNow < now.serverNow ? now : answer));
   }, []);
 
+  const isBackpack = step.name === 'backpack';
+  const isBackpackOpen = useRef(isBackpack);
+  isBackpackOpen.current = isBackpack;
   /** Who has won something that they have not seen in their backpack. In memory only. */
   const [winnerId, setWinnerId] = useState<string>();
   /** Each win answered in this page, for a Mochila that is already open. */
@@ -225,10 +228,10 @@ export function Entry() {
   const haveWon = (me: Me) => {
     // Told late by a screen that has closed, and somebody else is here now.
     if (me.id !== lastMemberId.current) return;
-    setWinnerId(me.id);
+    // With Mochila open it is seen there, also if the prize of an egg comes over it.
+    if (!isBackpackOpen.current) setWinnerId(me.id);
     setWins((count) => count + 1);
   };
-  const isBackpack = step.name === 'backpack';
   useLayoutEffect(() => {
     // The next one to use this browser forgets it too, also for when the first one comes back.
     if (shownId && (isBackpack || shownId !== winnerId)) setWinnerId(undefined);
@@ -282,10 +285,16 @@ export function Entry() {
     readonly allPets?: boolean;
   }>();
   const forgetArrival = useCallback(() => setArrival(undefined), []);
-  /** `granted` is what the milestone gave, after `message`. */
-  const arrive = (me: Me, message?: Message, granted?: readonly Granted[]) => {
+  /** `granted` is what the milestone gave, after `message` and what was `untold`. */
+  const arrive = (
+    me: Me,
+    message?: Message,
+    granted?: readonly Granted[],
+    untold: readonly Message[] = [],
+  ) => {
     const wins = winsOf(granted);
-    setArrival({ memberId: me.id, queue: win(say(NOTHING_TO_SAY, message), wins) });
+    const queue = win(say(NOTHING_TO_SAY, message), [...untold, ...wins]);
+    setArrival({ memberId: me.id, queue });
     if (wins.length) haveWon(me);
   };
 
@@ -572,11 +581,12 @@ export function Entry() {
           onArrived={forgetArrival}
           onMe={() => toMe(step.me)}
           onHatch={(egg) => push({ name: 'hatch', me: step.me, egg })}
-          onGrown={(answer) => {
+          onGrown={(answer, untold) => {
             // Casa has not told what it has just learnt. By now it has told whose they are.
             keepPets(keepNewest(pets.current?.known, answer));
-            arrive(step.me, undefined, answer.granted);
             const egg = eggOf(answer.granted);
+            // Without a prize, what is left on leaving Casa is not told, as in E04.
+            arrive(step.me, undefined, answer.granted, egg && untold);
             push({ name: 'grown', me: step.me, pet: answer.carogotchi, egg });
           }}
           onWon={() => haveWon(step.me)}

@@ -64,6 +64,20 @@ export const waitingCount = (member = NOA) =>
 export const petCount = (member = NOA) =>
   Number(localRow(`SELECT COUNT(*) AS n FROM carogotchis WHERE member_id = ${idOf(member)}`)?.n);
 
+export const streakOf = (member: string) =>
+  localRow(`SELECT current, best, last_day FROM streaks WHERE member_id = ${idOf(member)}`);
+
+/** As if that Member had never cared for anybody. */
+export const forgetStreak = (member: string) =>
+  localSql(`DELETE FROM streaks WHERE member_id = ${idOf(member)}`);
+
+/** As if their last care had been a day before: the next one is that of another day. */
+export function aDayGoesBy(member: string) {
+  const last = Date.parse(`${streakOf(member)?.last_day}T00:00:00Z`);
+  const before = new Date(last - 86_400_000).toISOString().slice(0, 10);
+  localSql(`UPDATE streaks SET last_day = '${before}' WHERE member_id = ${idOf(member)}`);
+}
+
 /** As if another device had brought home that egg, and what came out of it had not been read yet. */
 export const claimElsewhere = (grantId: string) =>
   localSql(
