@@ -53,6 +53,7 @@ import {
   homeGroup,
   namesInStrip,
   pageHeight,
+  petButton,
   resting,
   sendButton,
   sendToRest,
@@ -275,6 +276,7 @@ test.describe('the prize of a streak', () => {
 
     await expect(home(page)).toBeVisible();
     await expect(shown(page, NEW_EGG)).toBeVisible();
+    await expect(page.getByRole('main'), 'an egg is not a control').toBeFocused();
     await expectPressed(page, NEW_EGG);
     expect(await namesInStrip(page)).toEqual([alt(BROTE), NEW_EGG]);
     await expect(sprite(scene(page))).toHaveAttribute('data-species', String(won[0]?.speciesId));
@@ -413,7 +415,7 @@ test.describe('the prize of a streak', () => {
       await leave(page);
 
       await expect(home(page)).toBeVisible();
-      await expect(shown(page, alt(BROTE))).toBeVisible();
+      await expect(petButton(page, alt(BROTE))).toBeFocused();
       await expect(newsButton(page)).toBeVisible();
       expect(waitingCount()).toBe(1);
       expect(sent).toEqual([]);
@@ -507,7 +509,7 @@ test.describe('the prize of a growth', () => {
 
     await later(page).click();
 
-    await expect(shown(page, alt(BROTE))).toBeVisible();
+    await expect(petButton(page, alt(BROTE))).toBeFocused();
     await expect(newsButton(page)).toBeVisible();
     await page.goForward();
     await page.waitForTimeout(300);
@@ -792,7 +794,7 @@ test.describe('«Ver huevo» that the server refuses', () => {
 
       await expect(home(page)).toBeVisible();
       await expect(said(page, text)).toBeVisible();
-      await expect(shown(page, alt(MUSGO))).toBeVisible();
+      await expect(petButton(page, alt(MUSGO))).toBeFocused();
       await expectPressed(page, alt(MUSGO));
       await expect(retry(page)).toHaveCount(0);
       expect(petCount()).toBe(2);

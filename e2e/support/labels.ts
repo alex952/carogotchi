@@ -436,6 +436,10 @@ export const LABELS = {
     names.length === 1
       ? `La tiene ${names[0]}`
       : `La tienen ${names.slice(0, -1).join(', ')} y ${names.at(-1)}`,
+  /** Ruling 1 of CONTRACTS-5.3.md: those of a card that are not drawn, and how it is heard then. */
+  moreAvatars: (count: number) => `+${count}`,
+  howManyHaveIt: (...names: readonly string[]) =>
+    `La tienen ${names.length}: ${names.slice(0, -1).join(', ')} y ${names.at(-1)}`,
   /** State Patterns, «Ficha por descubrir tocada». */
   notDiscovered: 'Aún no la has descubierto',
   nobodyHasIt: 'Aún no la tiene nadie',

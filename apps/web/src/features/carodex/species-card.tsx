@@ -3,7 +3,14 @@ import { useId } from 'preact/hooks';
 import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { Sprite } from '../../scene/sprite';
-import { BORN_OF_FRIENDSHIP, cardName, type Species, signOf, whoHasIt } from './catalogue';
+import {
+  AVATARS_IN_CARD,
+  BORN_OF_FRIENDSHIP,
+  cardName,
+  type Species,
+  signOf,
+  whoHasIt,
+} from './catalogue';
 import { RaritySigns } from './rarity-signs';
 
 /** Who of the Family has a Species. */
@@ -50,9 +57,12 @@ export function SpeciesCard({ species, discovered, holders, onTouch }: SpeciesCa
       {holders && (
         <>
           <span class="species-holders" aria-hidden="true">
-            {holders.map(({ id, avatarId }) => (
+            {holders.slice(0, AVATARS_IN_CARD).map(({ id, avatarId }) => (
               <Avatar key={id} id={avatarId} />
             ))}
+            {holders.length > AVATARS_IN_CARD && (
+              <span class="species-more">{`+${holders.length - AVATARS_IN_CARD}`}</span>
+            )}
           </span>
           <span id={descriptionId} class="visually-hidden">
             {whoHasIt(holders.map(({ displayName }) => displayName))}

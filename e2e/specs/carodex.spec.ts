@@ -12,6 +12,7 @@ import {
   hatchAs,
   hatchButton,
   hold,
+  home,
   isForScreenReadersOnly,
   LIST,
   openNaming,
@@ -74,6 +75,7 @@ import {
   main,
   membersWithIt,
   NOA,
+  nameOfCard,
   newSpeciesScreen,
   OF_FAMILY,
   ORDER,
@@ -112,6 +114,7 @@ import {
   drawnBadge,
   egg,
   pageHeight,
+  petButton,
   resting,
   shown,
   touch,
@@ -141,6 +144,7 @@ import {
   sidewaysScroll,
 } from '../support/families';
 import { LABELS } from '../support/labels';
+import { builtOutput } from '../support/local-server';
 import { comeBackToTheApp, expectInSight, expectNumericFigures } from '../support/pin-session';
 import { animationName, sprite } from '../support/scene';
 import { answerOf, expectRoom, holdOne } from '../support/scene-states';
@@ -224,6 +228,8 @@ test('una racha concede un Huevo, eclosiona y su Especie aparece en el Carodex y
   await expect(card(page, RARE)).toBeFocused();
   await expect(panel(page).getByText(LABELS.daysInARow(3), { exact: true })).toBeVisible();
   await expect(panel(page).getByText(LABELS.nextEggAt(7), { exact: true })).toBeVisible();
+  // The segments take no touch as it opens (D-E05-66).
+  await page.waitForTimeout(READY_MS + 100);
   await openFamily(page);
   await expect(counter(page, 2)).toBeVisible();
   await expect(card(page, RARE).locator('.avatar')).toHaveCount(1);
@@ -442,6 +448,44 @@ test.describe('«Familia»', () => {
     await openFamily(page);
 
     await expect(card(page, COMMON)).toHaveAccessibleDescription(`La tienen ${GIL} y ${NOA}`);
+  });
+
+  test('E05-REQ-68 (D-E05-64): four avatars at most, in one line, and «+N» for the others', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    const [ANA, EVA, IAN, LIA] = ['Ana 23', 'Eva 23', 'Ian 23', 'Lia 23'];
+    addMembers(FAMILY.name, [ANA, EVA, IAN, LIA], PIN);
+    const five = [ANA, EVA, GIL, IAN, LIA];
+    five.forEach((who, at) => {
+      setAvatar(who, at + 1);
+      const first = of(COMMON, adult(BROTE));
+      givePets(who, at < 4 ? [first, of(RARE, adult(MUSGO))] : [first]);
+    });
+    const faces = await atCarodex(page, NOA, five);
+
+    await openFamily(page);
+
+    for (const [one, who, more] of [
+      [RARE, five.slice(0, 4), 0],
+      [COMMON, five, 1],
+    ] as const) {
+      const its = card(page, one);
+      expect(await facesIn(its), one.name).toEqual(five.slice(0, 4).map((name) => faces[name]));
+      const rest = its.getByText(/^\+\d+$/);
+      await expect(rest).toHaveCount(more ? 1 : 0);
+      if (more) {
+        await expect(rest).toHaveText(LABELS.moreAvatars(more));
+        expect(await rest.ariaSnapshot(), 'the description says it').toBe('');
+      }
+      await expect(its).toHaveAccessibleName(nameOfCard(one, true));
+      await expect(its).toHaveAccessibleDescription(
+        more ? LABELS.howManyHaveIt(...who) : LABELS.whoHasIt(...who),
+      );
+    }
+    // Nobody is missing from its sheet.
+    await openSheet(page, COMMON);
+    await expect(membersWithIt(page, COMMON).getByRole('listitem')).toHaveText(five);
   });
 
   test('E05-REQ-68: with nobody born, it says so under the counter', async ({ page }) => {
@@ -758,7 +802,7 @@ test.describe('«¡Nueva especie!»', () => {
       await leave(page);
 
       await expectBar(page, 'Casa');
-      await expect(shown(page, alt(NUBE, 'está bien', 'cría'))).toBeVisible();
+      await expect(petButton(page, alt(NUBE, 'está bien', 'cría'))).toBeFocused();
       const ever = await watchNewSpecies(page);
       await page.goForward();
       await page.waitForTimeout(500);
@@ -885,6 +929,37 @@ test.describe('«¡Nueva especie!»', () => {
     });
   }
 
+  test('E05-REQ-71 (D-E05-62): one of a Species that has been retired goes straight to Casa, though the API says that it is new', async ({
+    page,
+  }) => {
+    test.skip(builtOutput, 'the content of a build cannot be changed');
+    // No published Species is retired, so the page is served one that is. The answer is the real one.
+    let changed = 0;
+    await page.route(new RegExp(`/species/${RARE.id}\\.json`), async (route) => {
+      const response = await route.fetch();
+      const module = await response.text();
+      const retired = module.replace(/(retired"?\s*[:=]\s*)false/g, '$1true');
+      if (retired !== module) changed += 1;
+      await route.fulfill({ response, body: retired });
+    });
+    givePets(NOA, [ready(RARE)]);
+    await enter(page);
+    expect(changed, 'control: the page has it retired').toBe(1);
+    const ever = await watchNewSpecies(page);
+    const answered = answerOf(page, '/hatch');
+
+    await hatchAs(page, NUBE);
+
+    expect(await (await answered).json()).toMatchObject({
+      newSpecies: true,
+      carogotchi: { speciesId: RARE.id },
+    });
+    await expectBar(page, 'Casa');
+    await expect(babyDrawing(page, NUBE)).toBeVisible();
+    await expect(said(page, LABELS.hello(NUBE))).toBeVisible();
+    expect(await ever()).toBe(false);
+  });
+
   test('E05-REQ-71: with less motion, after its still image, with the first frame of the baby', async ({
     page,
   }) => {
@@ -949,6 +1024,33 @@ test.describe('what is said after it (D-E05-58)', () => {
       await expect(newsTab(page), 'the mark of Mochila is on').toBeVisible();
     });
   }
+
+  test('E05-REQ-71 (D-E04-14): with no item behind it, the greeting stays in Casa and goes from the Carodex after 3 s', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    for (const [leave, there, stays] of [
+      [okay, scene, true],
+      [seeInCarodex, carodex, false],
+    ] as const) {
+      givePets(NOA, [ready(RARE)]);
+      if (stays) await enter(page);
+      else await page.reload();
+      await hatchNew(page, NUBE);
+      await page.clock.runFor(READY_MS + 100);
+      await stopTheClock(page);
+
+      await leave(page).click();
+
+      await untilThere(page, there(page));
+      await untilSaid(page, LABELS.hello(NUBE));
+      await page.clock.runFor(2500);
+      await expect(said(page, LABELS.hello(NUBE))).toBeVisible();
+      await page.clock.runFor(3500);
+      await expect(page.getByText(LABELS.hello(NUBE))).toHaveCount(stays ? 1 : 0);
+      await page.clock.resume();
+    }
+  });
 
   test('E05-REQ-71: each is said once, also after going from the Carodex to Casa', async ({
     page,
@@ -1029,6 +1131,68 @@ test.describe('touches that come twice (D-E05-58)', () => {
       await untilThere(page, backpack(page));
     });
   }
+});
+
+test.describe('touches on the Carodex as it opens (D-E05-66)', () => {
+  /** The Carodex from «¡Nueva especie!», with its cards drawn and its clock stopped. */
+  async function justOpened(page: Page) {
+    await page.clock.install();
+    givePets(NOA, [of(COMMON, adult(BROTE)), ready(RARE)]);
+    await atCarodex(page);
+    await homeTab(page).click();
+    await choose(page, LABELS.eggAlt(5));
+    await hatchNew(page, NUBE);
+    await page.clock.runFor(READY_MS + 100);
+    await stopTheClock(page);
+    await seeInCarodex(page).click();
+    await expect(cards(page)).toHaveCount(TOTAL);
+  }
+
+  test('E05-REQ-71: neither its cards nor its segments take one for 400 ms after «Ver en el Carodex»', async ({
+    page,
+  }) => {
+    await justOpened(page);
+
+    await card(page, COMMON).click();
+    await card(page, VERY_RARE).click();
+    await segment(page, LABELS.ofFamily).click();
+    await page.clock.runFor(200);
+    await card(page, COMMON).click();
+    await segment(page, LABELS.ofFamily).click();
+    await page.clock.runFor(50);
+    await expect(anySheet(page)).toHaveCount(0);
+    await expect(page.getByText(LABELS.notDiscovered)).toHaveCount(0);
+    await expectSegment(page, LABELS.mine);
+
+    await page.clock.runFor(READY_MS);
+    await card(page, COMMON).click();
+    await expect(sheet(page, COMMON)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await segment(page, LABELS.ofFamily).click();
+    await expectSegment(page, LABELS.ofFamily);
+  });
+
+  test('E05-REQ-72: the keyboard is not held', async ({ page }) => {
+    await justOpened(page);
+
+    await card(page, COMMON).focus();
+    await page.keyboard.press('Enter');
+    await expect(sheet(page, COMMON)).toBeVisible();
+  });
+
+  test('E05-REQ-64: nor is a touch, when it opens from the bar', async ({ page }) => {
+    givePet(NOA, of(COMMON, adult(BROTE)));
+    await atCarodex(page);
+    await homeTab(page).click();
+    await expect(home(page)).toBeVisible();
+    await page.clock.install();
+    await stopTheClock(page);
+
+    await carodexTab(page).click();
+    await card(page, COMMON).click();
+
+    await expect(sheet(page, COMMON)).toBeVisible();
+  });
 });
 
 test.describe('sheets of sprites that fail', () => {
@@ -1452,6 +1616,55 @@ test.describe('moving', () => {
     await expect.poll(() => scrollTop(page)).toBe(320);
   });
 
+  for (const [width, height] of [
+    [360, 740],
+    [1280, 800],
+  ] as const) {
+    test(`E05-REQ-64 (D-E05-65): at ${width}×${height} the segments stay in view while the cards scroll`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      givePet(NOA, of(COMMON, adult(BROTE)));
+      await atCarodex(page);
+      await openFamily(page);
+      await scrollDown(page);
+      const far = await scrollTop(page);
+      expect(far, 'control: it scrolls').toBeGreaterThan(100);
+
+      for (const name of [LABELS.mine, LABELS.ofFamily]) await expectInSight(segment(page, name));
+      await expectInSight(cardAt(page, TOTAL - 1));
+      expect(await scrollTop(page), 'nothing has moved it').toBe(far);
+      // With a finger, from where the cards are.
+      await segment(page, LABELS.mine).click();
+      await expectSegment(page, LABELS.mine);
+      await expect.poll(() => scrollTop(page)).toBe(0);
+      await segment(page, LABELS.ofFamily).click();
+      await expect.poll(() => scrollTop(page)).toBe(far);
+
+      // Nor do they cover the card that takes the focus on the way up.
+      await cardAt(page, TOTAL - 1).focus();
+      for (let place = TOTAL - 2; place >= 0; place -= 1) {
+        await page.keyboard.press('Shift+Tab');
+        await expect(cardAt(page, place)).toBeFocused();
+        await expectInSight(cardAt(page, place));
+      }
+    });
+  }
+
+  test('E05-REQ-64 (D-E05-65): at 320×480 the segments go with the cards, which keep two rows in view', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    givePet(NOA, of(COMMON, adult(BROTE)));
+    await atCarodex(page);
+    await openFamily(page);
+
+    await cardAt(page, 2).evaluate((one) => one.scrollIntoView({ behavior: 'instant' }));
+
+    await expect(segment(page, LABELS.mine)).not.toBeInViewport();
+    for (const place of [2, 3, 4, 5]) await expectInSight(cardAt(page, place));
+  });
+
   test('E05-REQ-64: a session that ends asks for the PIN and returns there, in «Mío»', async ({
     page,
   }) => {
@@ -1556,16 +1769,21 @@ test.describe('layout', () => {
         await expectApart(tabBar(page), [cardAt(page, TOTAL - 1), cardAt(page, TOTAL - 2)]);
       }
 
-      // Twelve avatars on as many lines as it takes, inside their card.
+      // Of twelve, four avatars and «+8» in one line, inside their card (D-E05-64).
       const its = await boxOf(card(page, COMMON));
       const avatars = card(page, COMMON).locator('.avatar');
-      await expect(avatars).toHaveCount(12);
-      for (const avatar of await avatars.all()) {
-        const box = await boxOf(avatar);
+      await expect(avatars).toHaveCount(4);
+      const more = card(page, COMMON).getByText(LABELS.moreAvatars(8), { exact: true });
+      await expect(more).toBeVisible();
+      const middles = new Set<number>();
+      for (const part of [...(await avatars.all()), more]) {
+        const box = await boxOf(part);
+        middles.add(Math.round(box.y + box.height / 2));
         expect(box.x).toBeGreaterThanOrEqual(its.x);
         expect(box.x + box.width).toBeLessThanOrEqual(its.x + its.width);
         expect(box.y + box.height).toBeLessThanOrEqual(its.y + its.height);
       }
+      expect(Math.max(...middles) - Math.min(...middles), 'one line').toBeLessThanOrEqual(1);
     });
 
     test(`E05-REQ-69: at ${width}×${height}, the sheet, with its three drawings in one row`, {

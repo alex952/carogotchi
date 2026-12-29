@@ -381,9 +381,9 @@ on `mobile` cannot. In doubt, tag it:
 
 ## Not automatable locally – story 5.3
 
-| Requirement    | What a person or a deployed environment must check                          | Reason                                                       |
-| -------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| E05-REQ-66     | The star and the hearts are original and are understood                     | A person judges them on the contact sheet (D-E05-42)         |
-| E05-REQ-72     | A screen reader says the segments, a card with its description and the news | Only roles, names, descriptions and the focus are checked    |
-| E05-REQ-56     | Two hatchings at the same instant on a deployed D1                          | Local D1 is one process                                      |
-| E05-REQ-71     | In a browser, a Species that the content has retired hatches                | None is retired: only one that the web does not know is seen |
+| Requirement | What a person or a deployed environment must check                          | Reason                                                       |
+| ----------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| E05-REQ-66  | The star and the hearts are original and are understood                     | A person judges them on the contact sheet (D-E05-42)         |
+| E05-REQ-72  | A screen reader says the segments, a card with its description and the news | Only roles, names, descriptions and the focus are checked    |
+| E05-REQ-56  | Two hatchings at the same instant on a deployed D1                          | Local D1 is one process                                      |
+| E05-REQ-71  | In a browser, a Species that the content has retired hatches                | None is retired: only one that the web does not know is seen |

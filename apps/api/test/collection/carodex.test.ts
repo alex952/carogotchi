@@ -8,6 +8,7 @@ import {
   CATALOGUE,
   expectIndexed,
   expectOnlyRead,
+  familyOf,
   MINE,
   mineOf,
   REFUSED,
@@ -58,6 +59,20 @@ describe('who asks', () => {
       expect(await snapshot()).toEqual(before);
     },
   );
+
+  it('E05-REQ-61: a session of a temporary PIN reads neither until another PIN is chosen, and then both', async () => {
+    const { world } = await setUp();
+    await seedAdult(world.kid.id);
+    const phone = await refusedPhone(world, 'a Member with a temporary PIN');
+    for (const path of BOTH) {
+      expect(await answerOf(await phone.get(path)), path).toBe('403 forbidden');
+    }
+
+    await success(await phone.post('/api/me/pin/choose', { newPin: '6284' }));
+
+    expect((await mineOf(phone)).discovered).toEqual([]);
+    expect((await familyOf(phone)).species).toHaveLength(1);
+  });
 
   it('E05-REQ-61, E05-REQ-59: each role reads their own, and nothing of anybody else', async () => {
     const { world, phoneOf } = await setUp();

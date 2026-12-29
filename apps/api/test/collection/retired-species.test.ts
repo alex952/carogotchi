@@ -100,9 +100,10 @@ it('E05-REQ-56, E05-REQ-60 (D-E05-62): one still hatches, and is in neither', as
   const { phone, kid } = await kidAtHome();
   const egg = await seedReadyEgg(kid.id, { species_id: speciesAt(0) });
 
-  expect((await success(await hatch(phone, egg.id))).body.carogotchi).toMatchObject({
-    stage: 'baby',
-    speciesId: speciesAt(0),
+  // It is new, and it is the web that shows no «¡Nueva especie!» of it.
+  expect((await success(await hatch(phone, egg.id))).body).toMatchObject({
+    carogotchi: { stage: 'baby', speciesId: speciesAt(0) },
+    newSpecies: true,
   });
 
   expect((await mineOf(phone)).discovered).toEqual([]);

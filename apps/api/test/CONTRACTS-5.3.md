@@ -1,6 +1,6 @@
 # Contracts for the three tracks – story 5.3
 
-What the tracks of story 5.3 share: «El Carodex enseña lo descubierto por mí y por mi Familia», E05-REQ-55 to 76. The design is `arch-epic-coleccion-y-carodex.md` (AD-74 and «Carodex derivado»), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E05-01 to D-E05-63 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-5.2.md](./CONTRACTS-5.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
+What the tracks of story 5.3 share: «El Carodex enseña lo descubierto por mí y por mi Familia», E05-REQ-55 to 76. The design is `arch-epic-coleccion-y-carodex.md` (AD-74 and «Carodex derivado»), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E05-01 to D-E05-68 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-5.2.md](./CONTRACTS-5.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. It was decided during the build and the product owner has yet to review it.
 
@@ -138,7 +138,7 @@ So **a closed week can change** when somebody comes home, unlike what 2.6 said (
 
 ### The segments
 
-`tablist` named «Carodex», with two `tab`, `mine` and `ofFamily`, and a `tabpanel` named by its tab. One stop for the Tab key. The left and right arrows move the focus and change the segment at once, and go round; Home and End go to the first and the last (PINNED). Half the width each, 48 px high at least. Each segment keeps its own scroll.
+`tablist` named «Carodex», with two `tab`, `mine` and `ofFamily`, and a `tabpanel` named by its tab. One stop for the Tab key. The left and right arrows move the focus and change the segment at once, and go round; Home and End go to the first and the last (PINNED). Half the width each, 48 px high at least. Each segment keeps its own scroll, and both stay in view while the cards scroll, except in a window lower than 560 px (ruling 3).
 
 ### What is in «Mío»
 
@@ -156,15 +156,15 @@ So **a closed week can change** when somebody comes home, unlike what 2.6 said (
 
 The whole card is one button, 176 px high at least, in an item of the list.
 
-|                          | Discovered                                                                                     | To be discovered                                                                 |
-| ------------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Drawing                  | The baby ×3, the first frame of `idle`, still                                                  | The silhouette of the baby ×3                                                    |
-| In the place of the name | Its name                                                                                       | `unknownSpecies`, «?»                                                            |
-| Rarity                   | Its signs and its word                                                                         | The same                                                                         |
-| Under it                 | In «Familia», the avatars at 24 px of who has it, in their order, on as many lines as it takes | In one of friendship, `bornOfFriendship`                                         |
-| Name of the button       | `discoveredCard`                                                                               | `undiscoveredCard`                                                               |
-| Description              | In «Familia», `whoHasIt` (D-E05-57)                                                            | In one of friendship, `bornOfFriendship`                                         |
-| Touching it              | Opens its sheet                                                                                | «Mío»: `notDiscovered`. «Familia»: `nobodyHasIt`. A message of 3 s, and no sheet |
+|                          | Discovered                                                                                                                        | To be discovered                                                                 |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Drawing                  | The baby ×3, the first frame of `idle`, still                                                                                     | The silhouette of the baby ×3                                                    |
+| In the place of the name | Its name                                                                                                                          | `unknownSpecies`, «?»                                                            |
+| Rarity                   | Its signs and its word                                                                                                            | The same                                                                         |
+| Under it                 | In «Familia», the avatars at 24 px of the first 4 who have it, in their order and in one line, and «+N» for the others (ruling 1) | In one of friendship, `bornOfFriendship`                                         |
+| Name of the button       | `discoveredCard`                                                                                                                  | `undiscoveredCard`                                                               |
+| Description              | In «Familia», `whoHasIt` (D-E05-57), or `howManyHaveIt` with more than 4 (ruling 1)                                               | In one of friendship, `bornOfFriendship`                                         |
+| Touching it              | Opens its sheet                                                                                                                   | «Mío»: `notDiscovered`. «Familia»: `nobodyHasIt`. A message of 3 s, and no sheet |
 
 - **Rarity**: 1 star `common`, 2 `rare`, 3 `very_rare`, one drawing of two hearts for friendship, at ×1, and the word of `rarities`, under them if it does not fit beside them. The drawings are hidden from a screen reader.
 - The name of the Species that is to be discovered is nowhere: neither seen, nor in a name, nor in a description. Its `data-species` may be there (PINNED).
@@ -197,15 +197,15 @@ After «Listo» and the animation of the birth (with less motion, after its stil
 | `okay`, back, Esc | Casa, with the one just born on the screen as today                                                |
 
 - It opens once: neither a reload nor forward brings it back, and it does not close by itself. There is no «Atrás» on the screen.
-- **As the prize of 5.2** (D-E05-58): its buttons take no touch in its first 400 ms and look as always, and when it closes the bar takes none for 400 ms.
-- «¡Hola, {nombre}!» and then the items won are said on the screen that it goes to, the Carodex included, 3 s each. The mark of Mochila turns on with the answer, as in E04.
+- **As the prize of 5.2** (D-E05-58): its buttons take no touch in its first 400 ms and look as always, and when it closes the bar takes none for 400 ms, nor do the cards and the segments of the Carodex (ruling 6).
+- «¡Hola, {nombre}!» and then the items won are said on the screen that it goes to, the Carodex included, 3 s each. With no item behind it, the greeting stays in Casa, as in E04, and goes from the Carodex after its 3 s (ruling 4). The mark of Mochila turns on with the answer, as in E04.
 - With a Species that is retired, or that this web does not know, there is no such screen: straight to Casa (D-E05-62). The same without `newSpecies`.
 - The card takes the focus as soon as the cards are drawn: if nothing had been read, after the read. If the person has moved the focus by then, it stays where they put it (PINNED).
 - It needs nothing of the server, so it works without a connection.
 
 ### Focus
 
-The order is «Yo», segments, cards and bar. The Carodex opens with the focus on `main`, as Mochila; the sheet, on «Cerrar»; «¡Nueva especie!», on `seeInCarodex`. A read that comes in moves no focus and no scroll.
+The order is «Yo», segments, cards and bar. The Carodex opens with the focus on `main`, as Mochila; the sheet, on «Cerrar»; «¡Nueva especie!», on `seeInCarodex`. A read that comes in moves no focus and no scroll. When Casa opens after «¡Vale!», back or Esc, the focus is on the pet; so it is after the prize of 5.2 (ruling 5).
 
 ### Layout
 
@@ -229,6 +229,7 @@ All of them are in `LABELS`, «Story 5.3», each with its section of `EXPERIENCE
 | `discoveredCard`, `undiscoveredCard` | «Musguín, común, descubierta», «Por descubrir, rara», «Por descubrir, de amistad» |
 | `bornOfFriendship`                   | Nace de una amistad                                                               |
 | `whoHasIt`                           | «La tiene Leo», «La tienen Leo y Marta», «La tienen Leo, Marta y Sara»            |
+| `howManyHaveIt`, `moreAvatars(1)`    | «La tienen 5: Ana, Eva, Gil, Ian y Lia», +1                                       |
 | `notDiscovered`, `nobodyHasIt`       | Aún no la has descubierto, Aún no la tiene nadie                                  |
 | `nobodyBorn`                         | Aún no ha nacido ninguno                                                          |
 | `egg`, `baby`, `adult`               | Huevo, Cría, Adulto                                                               |
@@ -273,38 +274,68 @@ One `@ci` and no other: `pnpm e2e:ci` goes from 65 to **66**.
 
 ## What changes of earlier stories
 
-It was checked on 2026-12-29 with a whole implementation of the API, since thrown away. With the changes marked «Done» in place, of its 5370 tests only four gave something else: `care/queries.unit.test.ts`, now done too, `metrics.unit.test.ts` and the two of the test track that are not of the browser. The list of browser specs comes from reading them, and was not run against a whole web.
+It was checked on 2026-12-29 with a whole implementation of the API, since thrown away. With the changes marked «Done» in place, of its 5370 tests only four gave something else: `care/queries.unit.test.ts`, now done too, `metrics.unit.test.ts` and the two of the test track that are not of the browser. The list of browser specs came from reading them; it was corrected when the tracks met.
 
-| Test                                                                                                                     | Who   | Why                                                                                                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------------------ | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `metrics/{access,figures,query}.test.ts`, `metrics.unit.test.ts` of the contracts, `e2e/support/metrics.ts`              | Done  | `okr4` in exact answers                                                                                                                                                                           |
-| `metrics/care-query.test.ts`, `care/queries.unit.test.ts`                                                                | Done  | `restedAt`                                                                                                                                                                                        |
-| `node/art/contact-sheet.test.ts`                                                                                         | Done  | The four signs, at the end of the line of the items                                                                                                                                               |
-| `families/unimplemented-routes.test.ts`                                                                                  | Tests | `PENDING` is empty again                                                                                                                                                                          |
-| `items/milestones.test.ts`, «hatch»                                                                                      | Tests | Its exact keys gain `newSpecies`                                                                                                                                                                  |
-| `features/metrics/metrics.unit.test.ts`                                                                                  | API   | One query more: 5 and not 4                                                                                                                                                                       |
-| `expectBar` of `e2e/support/backpack.ts`                                                                                 | Tests | Three tabs                                                                                                                                                                                        |
-| Whatever hatches through the screen, in `adoption`, `backpack`, `collection`, `growth-names`, `scene` and `scene-states` | Tests | «¡Nueva especie!» comes between the birth and Casa. A test that is about something else closes it with «¡Vale!», in one shared step. Those that time the birth in Casa answer `newSpecies: false` |
+| Test                                                                                                                                                                | Who   | Why                                                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `metrics/{access,figures,query}.test.ts`, `metrics.unit.test.ts` of the contracts, `e2e/support/metrics.ts`                                                         | Done  | `okr4` in exact answers                                                                                                                                                                           |
+| `metrics/care-query.test.ts`, `care/queries.unit.test.ts`                                                                                                           | Done  | `restedAt`                                                                                                                                                                                        |
+| `node/art/contact-sheet.test.ts`                                                                                                                                    | Done  | The four signs, at the end of the line of the items                                                                                                                                               |
+| `families/unimplemented-routes.test.ts`                                                                                                                             | Tests | `PENDING` is empty again                                                                                                                                                                          |
+| `items/milestones.test.ts`, «hatch»                                                                                                                                 | Tests | Its exact keys gain `newSpecies`                                                                                                                                                                  |
+| `features/metrics/metrics.unit.test.ts`                                                                                                                             | API   | One query more: 5 and not 4                                                                                                                                                                       |
+| `expectBar` of `e2e/support/backpack.ts`                                                                                                                            | Tests | Three tabs                                                                                                                                                                                        |
+| Whatever hatches through the screen, in `adoption`, `backpack`, `growth-names`, `scene` and `scene-states`. `collection.spec.ts` hatches nothing and did not change | Tests | «¡Nueva especie!» comes between the birth and Casa. A test that is about something else closes it with «¡Vale!», in one shared step. Those that time the birth in Casa answer `newSpecies: false` |
+| `care.spec.ts`, the screen that offers an adoption                                                                                                                  | Tests | It goes through the bar, which has one tab more                                                                                                                                                   |
+| `backpack.spec.ts`, the width of the tabs                                                                                                                           | Tests | Each is a third of the bar, and not a half                                                                                                                                                        |
+| `eggs.spec.ts`, what closes the prize                                                                                                                               | Tests | The focus goes to the pet (ruling 5)                                                                                                                                                              |
 
 One that breaks and is not here is a fault of the track that broke it.
 
+## Ruled when the tracks met
+
+The orchestrator ruled on what the tracks had left open or had read in two ways. Code and tests agree with it.
+
+1. A card of «Familia» draws 4 avatars at most, in one line, and «+N» for the others. The whole list is in the sheet of the Species. «+N» is hidden from a screen reader: the name of the card stays that of `EXPERIENCE.md`, and its description says how many before who, «La tienen 5: Ana, Eva, Gil, Ian y Lia». With 4 or fewer, that of D-E05-57 (D-E05-64). Acordado por el responsable de producto el 2026-12-29.
+2. With large text the word of a tab grows only as far as three tabs fit in 320 px without a scroll sideways. The tests of 200 % of earlier stories still hold; nothing new is asked for at that size (D-E05-68). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+3. The segments stay in view at the top while the cards scroll. Not in a window lower than 560 px: at 320×480 they would leave 348 px between them and the bar, and two rows of cards need 360, so there they go with the cards, as before (D-E05-65). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+4. «¡Hola, {nombre}!» with no item behind it stays in Casa until the next action, as in E04 (D-E04-14: «un mensaje sin nada detrás se comporta como hasta ahora»), and goes from the Carodex after 3 s. `EXPERIENCE.md` gives it no time in Casa, so nothing there disagrees. With items behind it, 3 s each in both (D-E05-67). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+5. When Casa opens after «¡Vale!», back or Esc the focus goes to the pet, as `EXPERIENCE.md` says in «E05 – foco». That sentence covers «¡Huevo nuevo!» too, so the prize of 5.2 does the same: after «Luego», back, Esc and a claim that is refused. After «Ver huevo» there is an egg, which is not a control: the screen keeps it. After «Mis Carogotchis», the sheet has it. Back in Mochila, its screen. The focus does not scroll Casa.
+6. After «Ver en el Carodex» its cards and segments take no touch for 400 ms either. The keyboard is not held (D-E05-66). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+7. For a retired Species the API answers `newSpecies: true` and the web shows no «¡Nueva especie!» (D-E05-62). Both halves are tested: the API with the content replaced, and the page with that Species retired in what it is served and the real answer of the API. No published Species is retired, so there is no such journey without replacing the content.
+8. Both routes are `forbidden` with a temporary PIN, whatever the role. The test track had written it (`REFUSED` in `support/carodex.ts`). What was added is that the same session reads both once it has chosen its PIN.
+9. The map below and the list of earlier tests above are complete.
+
 ## Requirement → where it is tested
 
-The test track completes this map when the tracks meet.
+In `apps/api/test/collection/` unless it says otherwise. «Browser» is `e2e/specs/carodex.spec.ts`.
 
-| E05-REQ    | Where                                                                                          |
-| ---------- | ---------------------------------------------------------------------------------------------- |
-| 55, 57, 59 | `carodex.test.ts`                                                                              |
-| 56         | `new-species.test.ts`                                                                          |
-| 58         | `metrics/rest-and-sickness.test.ts`                                                            |
-| 60, 74     | `family-carodex.test.ts`; Browser, «Familia»                                                   |
-| 61         | `carodex.test.ts`, `family-carodex.test.ts`, `entry/all-routes.test.ts`, `policy.unit.test.ts` |
-| 62         | `new-species.test.ts`                                                                          |
-| 63         | `metrics/friendship-eggs.test.ts`                                                              |
-| 64 to 73   | Browser                                                                                        |
-| 66         | Also `node/art/rarity-icons.test.ts`                                                           |
-| 75         | The files of the API above                                                                     |
-| 76         | Browser, `@ci`                                                                                 |
+| E05-REQ | Where                                                                                                                                                                |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 55      | `carodex.test.ts`; Browser, «an egg, at home or waiting, discovers nothing»                                                                                          |
+| 56      | `new-species.test.ts`, `retired-species.test.ts`; Browser, «the second one of a Species goes straight to Casa»                                                       |
+| 57      | `carodex.test.ts`, `family-carodex.test.ts` (the index and the columns)                                                                                              |
+| 58      | `metrics/rest-and-sickness.test.ts`, `figures.unit.test.ts` of `features/metrics`                                                                                    |
+| 59      | `carodex.test.ts`, `retired-species.test.ts`, `carodex.unit.test.ts` and `streaks.unit.test.ts` of `features/collection`; Browser, «the Carodex of another Member»   |
+| 60      | `family-carodex.test.ts`, `retired-species.test.ts`; Browser, «Familia» and «nothing of another Family is asked for or shown»                                        |
+| 61      | `carodex.test.ts`, `family-carodex.test.ts`, `entry/all-routes.test.ts`, `policy.unit.test.ts` of `http`; Browser, «nothing of another Family is asked for or shown» |
+| 62      | `new-species.test.ts`                                                                                                                                                |
+| 63      | `metrics/friendship-eggs.test.ts`                                                                                                                                    |
+| 64      | Browser: `@ci`, «Mío», «reading», «moving», layout                                                                                                                   |
+| 65      | Browser, «Mío»: with 1 of 8, the egg before its line, «Días seguidos: 0»                                                                                             |
+| 66      | `node/art/rarity-icons.test.ts`, `node/art/contact-sheet.test.ts`; Browser, «the stars and the hearts…»                                                              |
+| 67      | Browser, «Mío»: with 1 of 8, an egg discovers nothing                                                                                                                |
+| 68      | Browser, «Familia»: who has each one, with two, four avatars and «+N», nobody                                                                                        |
+| 69      | Browser, «the sheet of a Species», and its layout                                                                                                                    |
+| 70      | Browser, «touching one that is to be discovered»                                                                                                                     |
+| 71      | Browser: `@ci`, «¡Nueva especie!», «what is said after it», «touches that come twice», «touches on the Carodex as it opens», layout                                  |
+| 72      | Browser: «keyboard and colours», layout, and the names in «Mío» and «Familia»                                                                                        |
+| 73      | Browser, «sheets of sprites that fail»                                                                                                                               |
+| 74      | `family-carodex.test.ts`; Browser, «a Member who is retired goes»                                                                                                    |
+| 75      | The files of the API above                                                                                                                                           |
+| 76      | Browser, `@ci`                                                                                                                                                       |
+
+The focus on the pet after the prize (ruling 5): `e2e/specs/eggs.spec.ts`. The word of a tab with large text (ruling 2): `e2e/specs/backpack.spec.ts`, at 320 px with text at 200 %.
 
 ## Not testable here
 
