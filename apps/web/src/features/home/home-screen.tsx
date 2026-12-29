@@ -125,11 +125,11 @@ export function HomeScreen({
   const [choosing, setChoosing] = useState<ItemAction>();
   const stopChoosing = () => setChoosing(undefined);
   useCover(!!renaming || !!choosing, renaming ? stopRenaming : stopChoosing, onCover);
-  const settled = useSettled(undefined, !!choosing);
+  const settled = useSettled(undefined, !!renaming || !!choosing);
   const action = useAction({ givesUp: true });
   const isSending = (name: Command) => action.busy && pending === name;
   /** Something takes the place of the message, or covers it. */
-  const isAway = !known || !settled || !!renaming || isSending('adopt') || action.failed;
+  const isAway = !known || !settled || isSending('adopt') || action.failed;
   const { told, toldKey, tell, tellWins } = useToasts(isAway, arrival);
   /** An answer can come when Casa is no longer on the screen. */
   const alive = useRef(true);
@@ -352,7 +352,7 @@ export function HomeScreen({
     );
   }
 
-  /** Neither seen nor heard behind the care sheet. */
+  /** Neither seen nor heard behind a sheet. */
   const hasFailed = action.failed && settled;
 
   return (

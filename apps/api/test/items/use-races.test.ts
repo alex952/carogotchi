@@ -435,6 +435,43 @@ describe('three attempts that collide', () => {
     expect(await usesTold()).toBe(1);
   });
 
+  it('E04-REQ-43 (E02): a twin saved during the third attempt: conflict, and a resend has its answer', async () => {
+    const { phone, pet, kid } = await holder({ baya: 2 });
+    const commandId = newCommandId();
+    let batches = 0;
+    let twin: Awaited<ReturnType<typeof answer>> | undefined;
+    const { store, guardedBatches } = hookedStore({
+      once: false,
+      before: async () => {
+        batches += 1;
+        if (batches < 3) return setStack(kid.id, 'baya', 0);
+        twin = await answer(await takeCareWith(another(phone), pet.id, 'feed', 'baya', commandId));
+      },
+      after: async () => {
+        if (batches < 3) await setStack(kid.id, 'baya', 2);
+      },
+    });
+    const { clock, seed } = phone.app;
+    const slow = sameBrowser(phone, { store, clock, seed });
+
+    await expectEnvelope(
+      await takeCareWith(slow, pet.id, 'feed', 'baya', commandId),
+      409,
+      'conflict',
+    );
+
+    expect(guardedBatches()).toBe(3);
+    expect(twin?.status).toBe(200);
+    const before = await everything();
+    expect(await answer(await takeCareWith(phone, pet.id, 'feed', 'baya', commandId))).toEqual(
+      twin,
+    );
+    expect(await everything()).toEqual(before);
+    expect(await stackOf(kid.id, 'baya')).toEqual({ quantity: 1, version: 2 });
+    expect(await usesTold()).toBe(1);
+    expect((await usageOf(kid.id))[0]?.count).toBe(1);
+  });
+
   it('E04-REQ-39: a unit that comes back before the second attempt is spent by it', async () => {
     const { phone, pet, kid } = await holder({ baya: 1 });
     const { store, guardedBatches } = hookedStore({

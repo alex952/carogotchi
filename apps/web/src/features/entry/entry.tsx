@@ -188,6 +188,11 @@ export function Entry() {
     [shownId],
   );
 
+  useLayoutEffect(() => {
+    // The session is over: whoever comes next reads them before anything is decided with them.
+    if (!shownId) pets.current = undefined;
+  }, [shownId]);
+
   /** What the backpack last had, and whose it is. In memory only. */
   const [backpack, setBackpack] = useState<{
     readonly memberId: string;
