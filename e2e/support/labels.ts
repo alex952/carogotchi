@@ -269,7 +269,8 @@ export const LABELS = {
   petAlt: (
     name: string,
     stage: 'cría' | 'adulto',
-    state: 'está bien' | 'está triste' | 'está malito' | 'está dormido',
+    // «está descansando» is PINNED by CONTRACTS-5.1.md.
+    state: 'está bien' | 'está triste' | 'está malito' | 'está dormido' | 'está descansando',
   ) => `${name}, ${stage}, ${state}`,
   /** Key Flows, UX-5: healing always says so. */
   healed: '¡Ya está bien!',
