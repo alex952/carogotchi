@@ -157,6 +157,7 @@ export function HomeScreen({
   const [, setChosen] = useState<string>();
   /** Given by the last care and not yet shown: until then Casa takes no touch (D-E05-50). */
   const [prize, setPrize] = useState<Prize>();
+  const eggsShown = useRef(initial?.pendingEggs);
   const allButton = useRef<HTMLButtonElement>(null);
   const wantsAll = useRef(startWithAll);
   useCover(!!renaming || !!choosing, renaming ? stopRenaming : stopChoosing, onCover);
@@ -462,7 +463,10 @@ export function HomeScreen({
     );
   }
 
-  const hasEggs = !!known.pendingEggs?.length;
+  // The prize is what tells of its egg: until it opens, Casa shows those of before (D-E05-56).
+  if (!prize) eggsShown.current = known.pendingEggs;
+  const waitingEggs = eggsShown.current ?? [];
+  const hasEggs = waitingEggs.length > 0;
   /** Neither seen nor heard behind a sheet. */
   const hasFailed = action.failed && settled;
 
@@ -613,7 +617,7 @@ export function HomeScreen({
           opener={allOpener}
           pets={known.carogotchis}
           homeMax={known.homeMax ?? 0}
-          eggs={known.pendingEggs ?? []}
+          eggs={waitingEggs}
           choice={choice}
           onAnswer={take}
           onClaimed={claimed}

@@ -1,6 +1,6 @@
 # Contracts for the three tracks – story 5.2
 
-What the tracks of story 5.2 share: «Las rachas y los hitos conceden Huevos nuevos», E05-REQ-25 to 54, 80 and 81. The design is `arch-epic-coleccion-y-carodex.md` (AD-72, AD-73, AD-75, AD-76 and AD-78), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E05-01 to D-E05-55 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-5.1.md](./CONTRACTS-5.1.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
+What the tracks of story 5.2 share: «Las rachas y los hitos conceden Huevos nuevos», E05-REQ-25 to 54, 80 and 81. The design is `arch-epic-coleccion-y-carodex.md` (AD-72, AD-73, AD-75, AD-76 and AD-78), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E05-01 to D-E05-56 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-5.1.md](./CONTRACTS-5.1.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. It was decided during the build and the product owner has yet to review it.
 
@@ -388,6 +388,7 @@ The orchestrator ruled on what the tracks had left open or had read in two ways.
 10. The contact sheet shows the five badges, after the icons of the tabs and in their line, so it does not grow: sad, sick, asleep, resting and egg. That line of the committed sheet is compared with the drawings; `art:check` still does not look at the sheet.
 11. The map from each requirement to its tests is below, as in earlier contracts.
 12. In the batch that reactivates a Member, the guard and the statement of the streak go after those of the Carogotchis. A row of `streaks` whose `last_day` is null is left untouched: neither its guard nor its statement is in the batch.
+13. Nothing of the egg that a care has won shows in Casa before its prize opens: neither the gift mark, nor the name `allPetsNews`, nor the strip that comes with it, although the list has been read. They come when the prize closes with `later`; with `seeEgg`, whatever its answer gives. What was already on the screen stays: the mark of an earlier egg, or the one that the list brought after 10 s without an answer (D-E05-54). With less motion the prize opens with the answer, and from Mochila too, so nothing changes there (D-E05-56). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 Of 0 days in a row: it is no day of an egg, although 0 is a multiple of 7. No care leaves a streak of 0, so nothing in the game changes.
 

@@ -1100,6 +1100,78 @@ test.describe('from the care to its prize', () => {
     await expect(prize(page)).toHaveCount(0);
   });
 
+  /** «Baño» on a stopped clock, up to its animation, with the list that has the egg already read. */
+  async function winAndHold(page: Page) {
+    const listed = answerOf(page, LIST);
+    await careKey(page, 'clean').click();
+    await untilThere(page, scene(page).locator('[data-layer="bubbles"]'));
+    const { pendingEggs } = (await (await listed).json()) as { pendingEggs: unknown[] };
+    // The page takes the list in, and paints it if it is going to.
+    await page.clock.runFor(200);
+    await expect(prize(page), 'control: it is not there yet').toHaveCount(0);
+    return pendingEggs.length;
+  }
+
+  test('E05-REQ-47 (D-E05-56): with one Carogotchi nothing moves until the prize, and the strip comes after it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.clock.install();
+    await aboutToWin(page);
+    const sceneBox = () => scene(page).boundingBox();
+    const [controls, drawing] = [await placesOfControls(page), await sceneBox()];
+    await stopTheClock(page);
+
+    expect(await winAndHold(page), 'control: the page knows of the egg').toBe(1);
+
+    await expect(strip(page)).toHaveCount(0);
+    await expect(eitherAll(page)).toHaveCount(0);
+    expect(await sceneBox()).toEqual(drawing);
+    expect(await placesOfControls(page)).toEqual(controls);
+    await page.clock.runFor(3000);
+    await untilThere(page, prize(page));
+    await page.clock.runFor(READY_MS + 100);
+    await later(page).click();
+    await untilThere(page, newsButton(page));
+    await expect(giftMark(page)).toBeVisible();
+    expect(await namesInStrip(page)).toEqual([alt(BROTE)]);
+  });
+
+  test('E05-REQ-49 (D-E05-56): with several the mark comes on «Todos» only after the prize', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await aboutToWin(page, adult(BROTE), adult(MUSGO));
+    await stopTheClock(page);
+
+    expect(await winAndHold(page), 'control: the page knows of the egg').toBe(1);
+
+    await expect(allPetsButton(page), 'nor is it in its name').toBeVisible();
+    await expect(giftMark(page)).toHaveCount(0);
+    await page.clock.runFor(3000);
+    await untilThere(page, prize(page));
+    await page.clock.runFor(READY_MS + 100);
+    await later(page).click();
+    await untilThere(page, newsButton(page));
+    await expect(giftMark(page)).toBeVisible();
+  });
+
+  test('E05-REQ-49 (D-E05-56): the mark of an egg that waited already stays until the prize', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    givePet(NOA, adult(BROTE));
+    giveStreak(NOA, 2);
+    giveEggs(NOA, [{}]);
+    await enter(page);
+    await stopTheClock(page);
+
+    expect(await winAndHold(page)).toBe(2);
+
+    await expect(newsButton(page)).toBeVisible();
+    await expect(giftMark(page)).toBeVisible();
+  });
+
   test('E05-REQ-47 (D-E05-29, D-E05-50): whoever leaves Casa meanwhile gets no prize, and the egg waits', async ({
     page,
   }) => {

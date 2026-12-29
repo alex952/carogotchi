@@ -684,7 +684,7 @@ El SQL evita `rowid`, fechas y JSON.
 
 ## Open questions
 
-Ninguna abierta. Las decisiones D-E05-12 a D-E05-55, tomadas el 2026-12-29, están en la [épica](../epic-coleccion-y-carodex.md); D-E05-47 y D-E05-48 son del responsable de producto.
+Ninguna abierta. Las decisiones D-E05-12 a D-E05-56, tomadas el 2026-12-29, están en la [épica](../epic-coleccion-y-carodex.md); D-E05-47 y D-E05-48 son del responsable de producto.
 
 Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, con sus alternativas en la [épica](../epic-coleccion-y-carodex.md): D-E05-01 (tres en casa), D-E05-02 (origen de los Huevos), D-E05-03 (racha sin castigo), D-E05-04 (sorteo), D-E05-05 (rareza), D-E05-06 (espera), D-E05-07 (Huevos que esperan), D-E05-08 (primer Huevo), D-E05-09 (Carodex), D-E05-10 (racha visible), D-E05-11 (quién puede descansar) y la de riesgo R-E05-01 (carga para niños).
 
