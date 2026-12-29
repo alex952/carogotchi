@@ -1,20 +1,32 @@
-import { findItem } from '@caromagotchi/content/items';
 import type { Me } from '@caromagotchi/contracts/auth';
+import type {
+  CareResponse,
+  CarogotchiResponse,
+  CarogotchiView,
+  MyCarogotchis,
+} from '@caromagotchi/contracts/carogotchi';
 import type { ItemsResponse } from '@caromagotchi/contracts/items';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
+import { ConfirmDialog } from '../../app/confirm-dialog';
 import { ItemIcon } from '../../app/item-icon';
-import { FailureToast, Notice, RetryButton } from '../../app/notice';
+import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { useAction } from '../../app/use-action';
 import { useCover } from '../../app/use-cover';
+import { useHold } from '../../app/use-hold';
 import { useReturn } from '../../app/use-return';
-import type { Known } from '../home/freshness';
-import { listMyItems, refreshMyItems } from './backpack-api';
+import { useSettled } from '../../app/use-settled';
+import { useToasts } from '../../app/use-toasts';
+import { RESULTS, refusedText } from '../home/changed-text';
+import { type Known, keepNewest } from '../home/freshness';
+import { refreshMyCarogotchis, takeCare } from '../home/home-api';
+import { listMyItems, refreshMyItems, rereadItems } from './backpack-api';
 import { ItemSheet } from './item-sheet';
+import { actionOf, type HeldItem, heldOf, labelOf, questionOf, winsOf } from './items';
 
 export interface BackpackScreenProps {
   readonly me: Me;
@@ -47,6 +59,13 @@ export interface BackpackScreenProps {
 /** How many boxes stand for a list that is on its way. */
 const BOXES = 6;
 
+/** An item whose sheet is open. */
+interface Opened {
+  readonly itemId: string;
+  /** The question is over the sheet: what it asks stays, whatever a read brings meanwhile. */
+  readonly asked?: { readonly held: HeldItem; readonly pet: CarogotchiView };
+}
+
 /** «Mochila» */
 export function BackpackScreen({
   me,
@@ -54,6 +73,10 @@ export function BackpackScreen({
   known,
   wins,
   onKnown,
+  pets: initialPets,
+  onPets,
+  onWon,
+  onHold,
   onMe,
   onHome,
   onCover,
@@ -61,8 +84,14 @@ export function BackpackScreen({
   onClosed,
 }: BackpackScreenProps) {
   const opening = useAction();
-  /** The item whose sheet is open. */
-  const [openId, setOpenId] = useState<string>();
+  const using = useAction({ givesUp: true });
+  const [open, setOpen] = useState<Opened>();
+  /** Nothing on the screen shows them: they say with whom an item is used, and whether it can. */
+  const pets = useRef(initialPets);
+  /** The tile whose sheet was opened last. */
+  const tile = useRef<Element | null>(null);
+  const settled = useSettled(undefined, !!open);
+  const { told, toldKey, tell, tellWins } = useToasts(!settled || using.busy || using.failed);
   /** An answer can come when Mochila is no longer on the screen. */
   const alive = useRef(true);
 
@@ -81,9 +110,41 @@ export function BackpackScreen({
     }
   };
 
+  const takePets = (answer: MyCarogotchis | CarogotchiResponse): Known => {
+    pets.current = keepNewest(pets.current, answer);
+    onPets(pets.current);
+    return pets.current;
+  };
+
+  /** The read of the list, beside it, is what says that the session is over. */
+  const refreshPets = async () => {
+    try {
+      const answer = await refreshMyCarogotchis();
+      if (alive.current && answer.memberId === me.id) takePets(answer);
+    } catch {
+      // What was known stays.
+    }
+  };
+
+  /** For «Usar», when nothing is known yet. */
+  const findPets = async (): Promise<Known | undefined> => {
+    try {
+      const answer = await refreshMyCarogotchis();
+      if (!alive.current) return;
+      if (answer.memberId === me.id) return takePets(answer);
+      onSomebodyElse();
+    } catch (error) {
+      if (!alive.current) return;
+      if (isApiError(error, 'unauthenticated')) onClosed(error);
+      else if (isApiError(error, 'forbidden')) onSomebodyElse();
+      else throw error;
+    }
+  };
+
   useEffect(() => {
     alive.current = true;
     opening.run(() => read(listMyItems));
+    refreshPets();
     return () => {
       alive.current = false;
     };
@@ -92,7 +153,10 @@ export function BackpackScreen({
   const refresh = () => {
     read(refreshMyItems).catch(() => {});
   };
-  useReturn(refresh);
+  useReturn(() => {
+    refresh();
+    refreshPets();
+  });
   const seenWins = useRef(wins);
   useEffect(() => {
     if (wins === seenWins.current) return;
@@ -100,22 +164,81 @@ export function BackpackScreen({
     refresh();
   }, [wins]);
 
-  // This page can be older than the server: an item that its content does not have is not shown.
-  const stacks = known?.items.flatMap(({ itemId, quantity }) => {
-    const item = findItem(itemId);
-    return item ? [{ item, quantity }] : [];
-  });
+  const stacks = known && heldOf(known);
 
-  const opened = stacks?.find(({ item }) => item.id === openId);
-  const close = () => setOpenId(undefined);
-  useCover(!!opened, close, onCover);
-  const isGone = !!openId && !opened;
+  const asked = open?.asked;
+  const opened = asked?.held ?? stacks?.find(({ item }) => item.id === open?.itemId);
+  const close = () => setOpen(undefined);
+  const stopAsking = () => setOpen((now) => now && { itemId: now.itemId });
+  useCover(!!opened, asked ? stopAsking : close, onCover);
+  useHold(!!asked && using.busy, onHold);
+  const isGone = !!open && !opened;
   useEffect(() => {
     // None is left: its sheet does not come back with the next one.
     if (isGone) close();
   }, [isGone]);
 
+  /** An answer closes its own question, and not a sheet opened during «Reintentar». */
+  const stopUsing = () => setOpen((now) => (now?.asked ? undefined : now));
+  useLayoutEffect(() => {
+    if (!using.failed) return;
+    // The server may have done it all the same.
+    stopUsing();
+    refresh();
+    refreshPets();
+  }, [using.failed]);
+
+  /** «Reintentar» runs the same closure, so it sends the same request and never spends two. */
+  const spend = ({ item }: HeldItem, { id }: CarogotchiView) => {
+    const action = actionOf(item);
+    const request = { commandId: crypto.randomUUID(), action, itemId: item.id };
+    using.run(async (signal) => {
+      tell();
+      let answer: CareResponse;
+      try {
+        answer = await takeCare(id, request);
+      } catch (error) {
+        if (signal.aborted) return;
+        if (isApiError(error, 'unauthenticated')) return onClosed(error);
+        if (isApiError(error, 'forbidden')) return onSomebodyElse();
+        const text = refusedText(error, action, true);
+        if (!text) throw error;
+        stopUsing();
+        tell({ text });
+        refresh();
+        refreshPets();
+        return;
+      }
+      const wins = winsOf(answer.granted);
+      // A win makes whoever has the backpack open read it again. This one may have closed.
+      if (wins.length) onWon();
+      else rereadItems(me.id, onKnown);
+      if (!alive.current) return;
+      if (answer.carogotchi.ownerId !== me.id) return onSomebodyElse();
+      takePets(answer);
+      refreshPets();
+      if (signal.aborted) return;
+      stopUsing();
+      tell({ text: RESULTS[action], done: true });
+      tellWins(wins);
+    });
+  };
+
+  const retry = () => {
+    // «Reintentar» goes away.
+    if (tile.current instanceof HTMLElement) tile.current.focus();
+    using.retry();
+  };
+
+  const openSheet = (itemId: string) => {
+    tile.current = document.activeElement;
+    tell();
+    setOpen({ itemId });
+  };
+
   const failed = !stacks && opening.failed;
+  /** Neither seen nor heard behind a sheet, as any other message. */
+  const hasFailedToUse = using.failed && settled;
 
   return (
     <Shell tabs={tabs}>
@@ -157,8 +280,8 @@ export function BackpackScreen({
           <ul class="item-grid" aria-label="Mochila">
             {stacks.map(({ item, quantity }) => (
               <li key={item.id}>
-                <Button variant="item" worksOffline focusHome onClick={() => setOpenId(item.id)}>
-                  <span class="visually-hidden">{`${item.name}, tienes ${quantity}`}</span>
+                <Button variant="item" worksOffline focusHome onClick={() => openSheet(item.id)}>
+                  <span class="visually-hidden">{labelOf({ item, quantity })}</span>
                   <span class="quantity-badge" aria-hidden="true">
                     {quantity}
                   </span>
@@ -171,8 +294,43 @@ export function BackpackScreen({
             ))}
           </ul>
         )}
+        <Notice reveal={hasFailedToUse ? 'failed' : (told?.text ?? false)}>
+          {hasFailedToUse ? (
+            <FailureToast error={using.error} />
+          ) : using.busy && settled ? (
+            <p>Un momento…</p>
+          ) : (
+            told && <Toast key={toldKey} message={told} />
+          )}
+        </Notice>
+        {using.failed && <RetryButton onRetry={retry} />}
       </Screen>
-      {opened && <ItemSheet item={opened.item} quantity={opened.quantity} onClose={close} />}
+      {/* Before the sheet, so that on leaving both the page is free when the sheet gives the focus
+          back to its tile. */}
+      {asked && (
+        <ConfirmDialog
+          question={questionOf(asked.held.item, asked.pet.name ?? '')}
+          yes="Usar"
+          main="yes"
+          busy={using.busy}
+          onYes={() => spend(asked.held, asked.pet)}
+          onNo={stopAsking}
+        />
+      )}
+      {opened && (
+        <ItemSheet
+          key={opened.item.id}
+          item={opened.item}
+          quantity={opened.quantity}
+          hidden={!!asked}
+          busy={using.busy}
+          pets={() => pets.current}
+          readPets={findPets}
+          onUse={() => tell()}
+          onAsk={(pet) => setOpen({ itemId: opened.item.id, asked: { held: opened, pet } })}
+          onClose={close}
+        />
+      )}
     </Shell>
   );
 }
