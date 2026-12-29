@@ -1,6 +1,6 @@
 /** What a Member does with a Carogotchi. The rules decide; this reads and saves. */
 
-import { care, clan, speciesById } from '@caromagotchi/content/data';
+import { care, clan, findItem, speciesById } from '@caromagotchi/content/data';
 import type {
   AdoptRequest,
   CareAction,
@@ -16,7 +16,7 @@ import type {
 } from '@caromagotchi/contracts/carogotchi';
 import type { Role } from '@caromagotchi/contracts/clan';
 import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
-import type { ItemGrantReason } from '@caromagotchi/contracts/items';
+import { type ItemGrantReason, itemActionSchema } from '@caromagotchi/contracts/items';
 import {
   applyCare,
   evolve as evolveBaby,
@@ -31,7 +31,7 @@ import type { AccessTokens } from '../clan/access';
 import { bumpMember } from '../clan/member-version';
 import { passOfSession, recordSecurityEvent } from '../clan/security-log';
 import { grantAdoption, hasAdopted } from '../grants/grants';
-import { dueItemGrants, type ItemGrants } from '../items/items';
+import { dueItemGrants, type ItemGrants, quantityOf, spend } from '../items/items';
 import { useCommand } from '../usage/daily-usage';
 import {
   advanceTo,
@@ -128,11 +128,17 @@ export async function takeCare(
   judged: JudgedCarogotchi,
   { action, itemId }: CareRequest,
 ): Promise<CareResponse> {
-  if (itemId !== undefined) throw new Error('not implemented');
   const { now } = services;
   const { before, species, state, pending } = await advanceJudged(services, judged);
-  const result = applyCare(state, action, { by: 'owner', now }, species, care);
-  if (!result.ok) throw result.reason === 'wrong_item' ? invalidItem() : refused(result.reason);
+  const item = itemId === undefined ? undefined : itemInUse(itemId);
+  const result = applyCare(state, action, { by: 'owner', now, item }, species, care);
+  // Having none left is told before the reason of the rule, and after an item that does not fit.
+  if (!result.ok) {
+    if (result.reason === 'wrong_item') throw invalidItem();
+    await requireUnit(services, owner, itemId);
+    throw refused(result.reason);
+  }
+  await requireUnit(services, owner, itemId);
 
   const after = { ...before, state: result.state, version: before.version + 1 };
   const won = await winItems(services, owner, after, occasionsOf(action));
@@ -144,14 +150,29 @@ export async function takeCare(
   };
   const fact = factsOf(after, owner, now);
   await commit(services, owner, 200, body, {
-    ...saved(before, after, won),
+    ...saved(before, after, won, itemId === undefined ? undefined : spend(owner.memberId, itemId)),
     facts: [
       ...transitionFacts(pending, after, owner, now),
       // Waking it up is not taking care of it.
       ...(action === 'wake'
         ? []
-        : [newFact({ ...fact, type: 'care.performed', payload: { action } })]),
+        : [
+            newFact({
+              ...fact,
+              type: 'care.performed',
+              payload: { action, ...(itemId !== undefined && { itemId }) },
+            }),
+          ]),
       ...transitionFacts(result.transitions, after, owner, now),
+      ...(itemId === undefined
+        ? []
+        : [
+            newFact({
+              ...fact,
+              type: 'item.used',
+              payload: { itemId, action: itemActionSchema.parse(action) },
+            }),
+          ]),
       ...won.facts,
     ],
   });
@@ -289,6 +310,23 @@ const refused = (reason: StateChangedReason) =>
 const invalidItem = () =>
   new ApiError('validation_failed', { fields: ['itemId'] } satisfies ValidationFailedDetails);
 
+function itemInUse(itemId: string) {
+  const item = findItem(itemId);
+  if (!item || item.retired) throw invalidItem();
+  return item;
+}
+
+/** The guard of `spend` repeats it inside the batch. */
+async function requireUnit(
+  { store }: Services,
+  { memberId }: Owner,
+  itemId: string | undefined,
+): Promise<void> {
+  if (itemId !== undefined && (await quantityOf(store, memberId, itemId)) === 0) {
+    throw refused('no_item');
+  }
+}
+
 /** The same version that was authorised, or the attempt starts again. */
 async function readJudged(store: Store, { id, version }: JudgedCarogotchi): Promise<Carogotchi> {
   const found = await findCarogotchi(store, id);
@@ -326,9 +364,15 @@ const winItems = (
     occurredAt: factsOf(after, owner, now).occurredAt,
   });
 
-const saved = (before: Carogotchi, after: Carogotchi, won: ItemGrants) => ({
-  guards: [versionOf(before)],
-  statements: [updateCarogotchi(after), ...won.statements],
+/** The unit that is spent goes before what is won: it had to be there already. */
+const saved = (
+  before: Carogotchi,
+  after: Carogotchi,
+  won: ItemGrants,
+  spent?: ReturnType<typeof spend>,
+) => ({
+  guards: [versionOf(before), ...(spent ? [spent.guard] : [])],
+  statements: [updateCarogotchi(after), ...(spent ? [spent.statement] : []), ...won.statements],
 });
 
 /** Adds what every command of the game saves: who acts, the use of the day and the receipt. */
