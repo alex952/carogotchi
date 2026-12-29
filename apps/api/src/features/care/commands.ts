@@ -133,12 +133,9 @@ export async function takeCare(
   const item = itemId === undefined ? undefined : itemInUse(itemId);
   const result = applyCare(state, action, { by: 'owner', now, item }, species, care);
   // Having none left is told before the reason of the rule, and after an item that does not fit.
-  if (!result.ok) {
-    if (result.reason === 'wrong_item') throw invalidItem();
-    await requireUnit(services, owner, itemId);
-    throw refused(result.reason);
-  }
+  if (!result.ok && result.reason === 'wrong_item') throw invalidItem();
   await requireUnit(services, owner, itemId);
+  if (!result.ok) throw refused(result.reason);
 
   const after = { ...before, state: result.state, version: before.version + 1 };
   const won = await winItems(services, owner, after, occasionsOf(action));

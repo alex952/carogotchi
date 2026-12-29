@@ -132,11 +132,11 @@ export async function listStacks(store: Store, memberId: string): Promise<ItemSt
     'SELECT item_id, quantity FROM item_stacks WHERE member_id = ? AND quantity > 0 LIMIT 50',
     [memberId],
   );
-  const inUse = items.filter(({ retired }) => !retired).map(({ id }) => id);
-  return rows
-    .filter(({ item_id: id }) => inUse.includes(id))
-    .sort((one, other) => inUse.indexOf(one.item_id) - inUse.indexOf(other.item_id))
-    .map(({ item_id: itemId, quantity }) => ({ itemId, quantity }));
+  const left = new Map(rows.map(({ item_id: id, quantity }) => [id, quantity]));
+  return items.flatMap(({ id, retired }) => {
+    const quantity = left.get(id);
+    return quantity && !retired ? [{ itemId: id, quantity }] : [];
+  });
 }
 
 export const listMyItems = async (
