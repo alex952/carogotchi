@@ -115,8 +115,8 @@ export const carogotchiRoutes: readonly Route[] = [
     path: '/api/members/:id/carogotchis',
     action: 'memberCarogotchis.list',
     loadResource: loadActiveMember,
-    handler: async ({ store, resource, now }) => ({
-      body: await listForAnyone(store, ownerOf(resource).memberId, now),
+    handler: async ({ store, actor, resource, now }) => ({
+      body: await listForAnyone(store, ownerOf(resource).memberId, memberOf(actor).memberId, now),
     }),
   }),
 ];

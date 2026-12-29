@@ -34,7 +34,7 @@ import {
   advanceTo,
   type Carogotchi,
   insertCarogotchi,
-  listVisibleCarogotchis,
+  listOwnCarogotchis,
   renameStatement,
   updateCarogotchi,
   versionOf,
@@ -60,7 +60,7 @@ interface DrawingServices extends Services {
 export async function listMine({ store, now }: Services, memberId: string): Promise<MyCarogotchis> {
   const [adopted, carogotchis] = await Promise.all([
     hasAdopted(store, memberId),
-    listVisibleCarogotchis(store, memberId),
+    listOwnCarogotchis(store, memberId),
   ]);
   return {
     serverNow: now,

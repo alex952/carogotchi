@@ -7,7 +7,9 @@ import {
   type Carogotchi,
   findVisibleCarogotchi,
   listCarogotchisOfAll,
+  listOwnCarogotchis,
   listVisibleCarogotchis,
+  MAX_LISTED,
   viewOf,
 } from './carogotchis';
 
@@ -22,27 +24,43 @@ export interface CarogotchiReading {
   readonly pendingTransitions: readonly Transition[];
 }
 
-/** Those of an active Member, from the oldest to the newest; none if they are retired. */
+/** Of the reads for other modules. */
+const MAX_READ = 50;
+
+/**
+ * Those that an active Member has at home, from the oldest to the newest; none if they are retired.
+ * It is for the others, so it says nothing of those that rest (AD-70).
+ */
 export async function listCarogotchisOf(
   store: Store,
   memberId: string,
   now: number,
 ): Promise<readonly CarogotchiReading[]> {
-  const found = await listVisibleCarogotchis(store, memberId);
+  const found = await listVisibleCarogotchis(store, memberId, MAX_READ);
   return found.map((carogotchi) => readingOf(carogotchi, now));
 }
 
-/** What anybody of the Clan is told about those of a Member, also about their own. */
+/**
+ * What `askerId` is told about those of a Member: only those at home, or all of them when they ask
+ * about themselves. Never with `actions`.
+ */
 export async function listForAnyone(
   store: Store,
   memberId: string,
+  askerId: string,
   now: number,
 ): Promise<MemberCarogotchis> {
-  const found = await listCarogotchisOf(store, memberId, now);
-  return { serverNow: now, carogotchis: found.map(({ carogotchi }) => carogotchi) };
+  const found =
+    askerId === memberId
+      ? await listOwnCarogotchis(store, memberId)
+      : await listVisibleCarogotchis(store, memberId, MAX_LISTED);
+  return {
+    serverNow: now,
+    carogotchis: found.map((carogotchi) => viewOf(carogotchi, advanceTo(carogotchi, now))),
+  };
 }
 
-/** `null` if there is no such one, or its owner is retired. */
+/** `null` if there is no such one, it rests or its owner is retired. */
 export async function readCarogotchi(
   store: Store,
   id: string,

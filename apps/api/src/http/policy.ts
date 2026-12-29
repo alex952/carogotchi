@@ -81,13 +81,20 @@ const withSession: Rule = {
   },
 };
 
+/**
+ * Whether there is such a Carogotchi for who asks. One that rests exists only for its owner, and an
+ * administrator is not told either (D-E05-20): it goes before any look at the role.
+ */
+const isFound = (actor: MemberActor, { carogotchiId, memberId, resting }: Resource): boolean =>
+  carogotchiId !== undefined && (!resting || actor.memberId === memberId);
+
 /** Each one takes care of their own, whatever their role (INV-7). */
 const ownerOnly: Rule = {
   caller: 'session',
   denial: (actor, resource) => {
     const denial = withSession.denial(actor, resource);
     if (denial || actor.kind !== 'member') return denial;
-    if (!resource.carogotchiId) return 'not_found';
+    if (!isFound(actor, resource)) return 'not_found';
     return actor.memberId === resource.memberId ? null : 'forbidden';
   },
 };
@@ -150,7 +157,7 @@ const ownerOrAdministrator: Rule = {
   denial: (actor, resource) => {
     const denial = withSession.denial(actor, resource);
     if (denial || actor.kind !== 'member') return denial;
-    if (!resource.carogotchiId) return 'not_found';
+    if (!isFound(actor, resource)) return 'not_found';
     if (actor.memberId === resource.memberId) return null;
     if (!ADMINS.includes(actor.role)) return 'forbidden';
     return withinReach(actor, resource) ?? recentPin(actor, resource);
