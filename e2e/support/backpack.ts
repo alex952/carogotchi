@@ -55,6 +55,11 @@ export const backpackTab = (page: Page) => button(tabBar(page), LABELS.backpack)
 export const newsTab = (page: Page) => button(tabBar(page), LABELS.backpackNews);
 const eitherTab = (page: Page) => backpackTab(page).or(newsTab(page));
 
+/** For how long the bar takes no tap after a choice closes a sheet or a question. */
+const TAB_HOLD_MS = 400;
+/** After a choice, until the bar takes a tap again. Nothing on the page shows it. */
+export const tabsReady = (page: Page) => page.waitForTimeout(TAB_HOLD_MS + 100);
+
 export async function expectBar(page: Page, current: 'Casa' | 'Mochila') {
   await expect(tabBar(page)).toHaveCount(1);
   await expect(tabBar(page)).toBeVisible();

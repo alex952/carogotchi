@@ -25,6 +25,7 @@ import {
   openSheet,
   stopTheClock,
   tabBar,
+  tabsReady,
   tile,
   untilSaid,
   winNext,
@@ -347,8 +348,7 @@ async function focusReturnsInCasa(page: Page) {
 }
 
 async function focusReturnsInMochila(page: Page) {
-  // The bar takes no tap for a moment after a choice.
-  await page.waitForTimeout(500);
+  await tabsReady(page);
   await openBackpack(page);
   const item = tile(page, FOOD, 2);
   await safariClick(item);
