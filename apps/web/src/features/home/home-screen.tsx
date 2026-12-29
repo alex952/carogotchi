@@ -119,11 +119,11 @@ export function HomeScreen({
   };
   /** One line for each meter that has just changed. */
   const [announced, setAnnounced] = useState<readonly string[]>([]);
-  /** The one whose name is being changed, as it was when the sheet opened. */
-  const [renaming, setRenaming] = useState<CarogotchiView>();
+  /** The one whose name is being changed, as it was when the sheet opened, and from where. */
+  const [renaming, setRenaming] = useState<{ pet: CarogotchiView; opener: Element }>();
   const stopRenaming = () => setRenaming(undefined);
-  /** The care whose sheet is open. */
-  const [choosing, setChoosing] = useState<ItemAction>();
+  /** The care whose sheet is open, and its key. */
+  const [choosing, setChoosing] = useState<{ action: ItemAction; opener: Element }>();
   const stopChoosing = () => setChoosing(undefined);
   useCover(!!renaming || !!choosing, renaming ? stopRenaming : stopChoosing, onCover);
   const settled = useSettled(undefined, !!renaming || !!choosing);
@@ -284,11 +284,11 @@ export function HomeScreen({
     command('evolve', () => evolve(id, { commandId }));
   };
 
-  const startRenaming = (named: CarogotchiView) => {
+  const startRenaming = (named: CarogotchiView, opener: Element) => {
     // Its answer opens another screen, and the sheet would be left over it.
     if (isSending('evolve')) return;
     tell();
-    setRenaming(named);
+    setRenaming({ pet: named, opener });
   };
 
   const renamed = (answer: CarogotchiResponse) => {
@@ -321,7 +321,7 @@ export function HomeScreen({
     command(name, () => takeCare(id, request), !!itemId);
   };
 
-  const touchKey = (name: CareAction) => {
+  const touchKey = (name: CareAction, key: Element) => {
     // While a command is on its way no key does anything, not even say its text.
     if (action.busy) return;
     const { data: spends } = itemActionSchema.safeParse(name);
@@ -330,7 +330,7 @@ export function HomeScreen({
     }
     // A «Reintentar» on offer stays until something is chosen.
     tell();
-    setChoosing(spends);
+    setChoosing({ action: spends, opener: key });
   };
 
   const choose = (name: ItemAction, itemId?: string) => {
@@ -369,7 +369,7 @@ export function HomeScreen({
               <span class="visually-hidden">Yo</span>
             </Button>
             {pet && !egg ? (
-              <Button variant="name" onClick={() => startRenaming(pet)}>
+              <Button variant="name" onClick={(element) => startRenaming(pet, element)}>
                 <span class="title">{pet.name}</span>
               </Button>
             ) : (
@@ -441,7 +441,7 @@ export function HomeScreen({
                   focusHome
                   pressed={isSending('warm')}
                   unavailable={pet.actions?.warm !== 'ok'}
-                  onClick={() => touchKey('warm')}
+                  onClick={(key) => touchKey('warm', key)}
                 >
                   <WarmthIcon scale={2} />
                   Calor
@@ -468,8 +468,9 @@ export function HomeScreen({
       </Screen>
       {renaming && (
         <RenameSheet
+          opener={renaming.opener}
           memberId={me.id}
-          pet={renaming}
+          pet={renaming.pet}
           onHold={onHold}
           onClose={stopRenaming}
           onRenamed={renamed}
@@ -478,9 +479,10 @@ export function HomeScreen({
       )}
       {choosing && (
         <CareSheet
-          action={choosing}
-          held={heldOf(items, choosing)}
-          onChoose={(itemId) => choose(choosing, itemId)}
+          opener={choosing.opener}
+          action={choosing.action}
+          held={heldOf(items, choosing.action)}
+          onChoose={(itemId) => choose(choosing.action, itemId)}
           onClose={stopChoosing}
         />
       )}

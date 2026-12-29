@@ -60,6 +60,8 @@ interface Question {
 /** «Cambiar nombre», over the screen. */
 interface Renaming {
   readonly pet: CarogotchiView;
+  /** «Cambiar nombre», which opened the sheet. */
+  readonly opener: Element;
   /** Where «Guardado» goes. */
   readonly here: string;
   /** Where the message goes when it can never be done, because `here` may go away. */
@@ -310,6 +312,7 @@ export function useAdministration({
       {/* Before the PIN, so that its dialog has closed when that screen takes the focus. */}
       {renaming && (
         <RenameSheet
+          opener={renaming.opener}
           memberId={me.id}
           pet={renaming.pet}
           covered={hidden}

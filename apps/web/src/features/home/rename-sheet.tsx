@@ -19,6 +19,8 @@ export interface RenameRefusal {
 }
 
 interface RenameSheetProps {
+  /** What was activated to open it. */
+  readonly opener: Element;
   /** The profile that the screen shows: the owner, or whoever administers them. */
   readonly memberId: string;
   /** Not an egg. */
@@ -37,6 +39,7 @@ interface RenameSheetProps {
 
 /** «Cambiar nombre», for the owner and for whoever administers them. */
 export function RenameSheet({
+  opener,
   memberId,
   pet,
   covered = false,
@@ -89,6 +92,7 @@ export function RenameSheet({
 
   return (
     <Sheet
+      opener={opener}
       title="Cambiar nombre"
       initialFocus={field}
       hidden={covered || !!answer}

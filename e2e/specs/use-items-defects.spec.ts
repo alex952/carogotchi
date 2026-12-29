@@ -2,7 +2,16 @@
  * Defects of story 4.2 found by QA and review: what a failed use leaves in view, double taps, late
  * answers and where the focus ends. Screens in `apps/api/test/CONTRACTS-4.2.md`.
  */
-import { expect, type Locator, type Page, test } from '@playwright/test';
+import { existsSync } from 'node:fs';
+import {
+  type BrowserContext,
+  devices,
+  expect,
+  type Locator,
+  type Page,
+  test,
+  webkit,
+} from '@playwright/test';
 import { CARE, retry, said } from '../support/adoption';
 import {
   backpack,
@@ -21,17 +30,18 @@ import {
   winNext,
   wonText,
 } from '../support/backpack';
-import { careKey } from '../support/care';
+import { careKey, PET } from '../support/care';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import { addFamily, addMembers, giveItems, removeFamily } from '../support/database';
-import { doubleTextSize, home, profile, signOut, typePin } from '../support/entry';
+import { button, doubleTextSize, home, profile, signOut, typePin } from '../support/entry';
 import { LABELS } from '../support/labels';
 import {
   ALL_NINE,
   ask,
   careSheet,
   caresOf,
+  closeCareSheet,
   countArrivals,
   enter,
   FAMILY,
@@ -290,4 +300,117 @@ test('a late win of the Member before does not take away the dot of the one who 
   await page.waitForTimeout(500);
 
   await expect(newsTab(page)).toBeVisible();
+});
+
+/* ---------- Where the focus goes back to ---------- */
+
+/** Safari does not give the focus to a button that is clicked: nor does `click()` of an element. */
+async function safariClick(target: Locator) {
+  await expect(target).not.toHaveAttribute('aria-disabled', 'true');
+  await target.page().evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await target.evaluate((element) => (element as HTMLElement).click());
+}
+
+async function focusReturnsInCasa(page: Page) {
+  await atHome(page, { [TOY.id]: 2 });
+  const key = careKey(page, 'feed');
+  await safariClick(key);
+  await safariClick(closeCareSheet(page, 'feed'));
+  await expect(key, 'after «Cerrar»').toBeFocused();
+  await safariClick(key);
+  await expect(careSheet(page, 'feed')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(key, 'after Esc').toBeFocused();
+  await safariClick(key);
+  await safariClick(itemOption(page, 'feed', FOOD, 3));
+  await expect(careSheet(page, 'feed')).toHaveCount(0);
+  await expect(key, 'after a use').toBeFocused();
+
+  await failNext(page);
+  await safariClick(careKey(page, 'play'));
+  await safariClick(itemOption(page, 'play', TOY, 2));
+  await expect(said(page, LABELS.actionFailed)).toBeVisible();
+  await expect(careKey(page, 'play'), 'after a use that fails').toBeFocused();
+
+  const name = button(page, PET);
+  await safariClick(name);
+  await safariClick(button(page.getByRole('dialog'), LABELS.close));
+  await expect(name, 'after «Cambiar nombre»').toBeFocused();
+}
+
+async function focusReturnsInMochila(page: Page) {
+  // The bar takes no tap for a moment after a choice.
+  await page.waitForTimeout(500);
+  await openBackpack(page);
+  const item = tile(page, FOOD, 2);
+  await safariClick(item);
+  await safariClick(closeSheet(page, FOOD));
+  await expect(item, 'after «Cerrar»').toBeFocused();
+  await safariClick(item);
+  await expect(button(page.getByRole('dialog'), LABELS.close)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(item, 'after Esc').toBeFocused();
+}
+
+test('a sheet opened without focus gives it back to what opened it', async ({ page }) => {
+  await focusReturnsInCasa(page);
+  await focusReturnsInMochila(page);
+});
+
+/**
+ * WebKit drops the `__Host-` cookies over plain `http://localhost`, so the test keeps them for it:
+ * it sends them with each request to the API and takes what the answers set.
+ */
+async function keepCookies(context: BrowserContext) {
+  const jar = new Map<string, string>();
+  await context.route('**/api/**', async (route) => {
+    const cookie = [...jar].map(([name, value]) => `${name}=${value}`).join('; ');
+    const response = await route.fetch({
+      headers: { ...(await route.request().allHeaders()), cookie },
+    });
+    for (const { name, value } of response.headersArray()) {
+      if (name.toLowerCase() !== 'set-cookie') continue;
+      const [pair = ''] = value.split(';');
+      const at = pair.indexOf('=');
+      const [key, kept] = [pair.slice(0, at), pair.slice(at + 1)];
+      if (!kept || /max-age=0/i.test(value)) jar.delete(key);
+      else jar.set(key, kept);
+    }
+    await route.fulfill({ response });
+  });
+}
+
+test('in WebKit, a sheet opened by pointer gives the focus back to what opened it', async ({
+  baseURL,
+}) => {
+  // CI installs Chromium alone: there, the test above stands for Safari.
+  test.skip(!existsSync(webkit.executablePath()), 'WebKit is not installed');
+  const browser = await webkit.launch();
+  try {
+    const context = await browser.newContext({
+      ...devices['iPhone 13'],
+      viewport: { width: 360, height: 740 },
+      baseURL,
+      locale: 'es-ES',
+    });
+    await useOwnAddress(context, baseURL as string);
+    await keepCookies(context);
+    const page = await context.newPage();
+    await atHome(page);
+    const key = careKey(page, 'feed');
+    await key.tap();
+    await closeCareSheet(page, 'feed').tap();
+    await expect(key, 'after «Cerrar»').toBeFocused();
+    await key.tap();
+    await expect(careSheet(page, 'feed')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(key, 'after Esc').toBeFocused();
+    await openBackpack(page);
+    const item = tile(page, FOOD, 3);
+    await item.tap();
+    await closeSheet(page, FOOD).tap();
+    await expect(item, 'after «Cerrar» in Mochila').toBeFocused();
+  } finally {
+    await browser.close();
+  }
 });

@@ -8,6 +8,8 @@ import { DOUBLE_TOUCH_MS, useSettled } from '../../app/use-settled';
 import { type HeldItem, labelOf } from '../backpack/items';
 
 export interface CareSheetProps {
+  /** The key that opened it. */
+  readonly opener: Element;
   readonly action: ItemAction;
   /** Those for that action, as the list has them now. None if they have run out meanwhile. */
   readonly held: readonly HeldItem[];
@@ -24,13 +26,13 @@ const TEXTS: Record<ItemAction, { readonly title: string; readonly free: string 
 };
 
 /** «¿Qué le das?», «¿Con qué jugáis?» or «¿Con qué lo curas?» */
-export function CareSheet({ action, held, onChoose, onClose }: CareSheetProps) {
+export function CareSheet({ opener, action, held, onChoose, onClose }: CareSheetProps) {
   const free = useRef<HTMLButtonElement>(null);
   // The sheet comes up where the key was: the second touch of a double one falls on an option.
   const ready = useSettled(DOUBLE_TOUCH_MS);
   const { title, free: freeName } = TEXTS[action];
   return (
-    <Sheet title={title} initialFocus={free} onClose={onClose}>
+    <Sheet opener={opener} title={title} initialFocus={free} onClose={onClose}>
       <ul class="sheet-body care-options">
         <li>
           <Button

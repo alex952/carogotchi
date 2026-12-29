@@ -4,6 +4,11 @@ import { Button } from './button';
 import { useKeptFocus } from './use-kept-focus';
 
 export interface SheetProps {
+  /**
+   * What was activated to open it, which takes the focus back. Not `document.activeElement`: Safari
+   * does not focus a button that is clicked.
+   */
+  readonly opener: Element | null;
   /** Its heading, which names the dialog. */
   readonly title: string;
   readonly children: ComponentChildren;
@@ -22,6 +27,7 @@ export interface SheetProps {
  * to what opened it.
  */
 export function Sheet({
+  opener,
   title,
   children,
   initialFocus,
@@ -30,7 +36,8 @@ export function Sheet({
   onClose,
 }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const opener = useRef(document.activeElement);
+  /** As it was when the sheet opened. */
+  const from = useRef(opener);
   const titleId = useId();
   const open = !hidden;
   useKeptFocus(dialog);
@@ -47,7 +54,7 @@ export function Sheet({
   useLayoutEffect(() => {
     initialFocus?.current?.focus();
     return () => {
-      if (opener.current instanceof HTMLElement) opener.current.focus();
+      if (from.current instanceof HTMLElement) from.current.focus();
     };
   }, []);
 
