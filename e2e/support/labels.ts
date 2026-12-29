@@ -331,7 +331,7 @@ export const LABELS = {
   goHome: 'Ir a Casa',
   /** Accessibility Floor, «E04 – nombres»: an item in the backpack. */
   itemTile: (name: string, quantity: number) => `${name}, tienes ${quantity}`,
-  /** DESIGN.md, «Hoja de un Objeto». */
+  /** DESIGN.md, «Hoja de un Objeto», and EXPERIENCE.md, «Ficha de especie». */
   youHave: (quantity: number) => `Tienes ${quantity}`,
   /** Accessibility Floor, «E04 – nombres»: how an effect is heard. It is seen as «+3». */
   itemRaises: (meter: 'Comida' | 'Alegría', segments: number) => `${meter}, más ${segments}`,
@@ -405,4 +405,47 @@ export const LABELS = {
   alreadyClaimed: 'Ya lo has traído',
   /** Component Patterns, «Mis Carogotchis»: the name of «Todos» while an egg waits. */
   allPetsNews: 'Todos, hay huevos esperando',
+
+  // Story 5.3. The section is of EXPERIENCE.md.
+
+  /** Information Architecture: the third tab, and the title of its screen. */
+  carodex: 'Carodex',
+  /** Component Patterns, «Carodex»: the two segments and what is under them. */
+  mine: 'Mío',
+  ofFamily: 'Familia',
+  discovered: (count: number, total: number) => `${count} de ${total}`,
+  /** Component Patterns, «Línea de racha». */
+  daysInARow: (days: number) => `Días seguidos: ${days}`,
+  nextEggAt: (days: number) => `Huevo nuevo a los ${days}`,
+  /** Component Patterns, «Carodex»: the word of each rarity, as it is seen. */
+  rarities: {
+    common: 'Común',
+    rare: 'Rara',
+    very_rare: 'Muy rara',
+    friendship: 'De amistad',
+  },
+  /** Accessibility Floor, «E05 – nombres»: the name of a card. `rarity` is one of `rarities`. */
+  discoveredCard: (species: string, rarity: string) =>
+    `${species}, ${rarity.toLowerCase()}, descubierta`,
+  undiscoveredCard: (rarity: string) => `Por descubrir, ${rarity.toLowerCase()}`,
+  /** Component Patterns, «Carodex»: in the place of the name, and what those of friendship add. */
+  unknownSpecies: '?',
+  bornOfFriendship: 'Nace de una amistad',
+  /** Accessibility Floor, «E05 – nombres»: the description of a card of «Familia» (D-E05-57). */
+  whoHasIt: (...names: readonly string[]) =>
+    names.length === 1
+      ? `La tiene ${names[0]}`
+      : `La tienen ${names.slice(0, -1).join(', ')} y ${names.at(-1)}`,
+  /** State Patterns, «Ficha por descubrir tocada». */
+  notDiscovered: 'Aún no la has descubierto',
+  nobodyHasIt: 'Aún no la tiene nadie',
+  /** State Patterns, «Familia sin descubrimientos». */
+  nobodyBorn: 'Aún no ha nacido ninguno',
+  /** Component Patterns, «Ficha de especie». Its egg is named `egg`, and how many, `youHave`. */
+  baby: 'Cría',
+  adult: 'Adulto',
+  membersWithIt: 'Quién la tiene',
+  /** Component Patterns, «"¡Nueva especie!"». Its other button is `okay`. */
+  newSpecies: '¡Nueva especie!',
+  seeInCarodex: 'Ver en el Carodex',
 } as const;

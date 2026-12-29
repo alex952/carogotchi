@@ -9,6 +9,7 @@ import type {
   CarogotchiResponse,
   GrantingCarogotchiResponse,
   HatchRequest,
+  HatchResponse,
   MyCarogotchis,
   RenameCarogotchiRequest,
 } from '@caromagotchi/contracts/carogotchi';
@@ -174,7 +175,7 @@ export async function hatch(
   owner: Owner,
   judged: JudgedCarogotchi,
   { name }: HatchRequest,
-): Promise<GrantingCarogotchiResponse> {
+): Promise<HatchResponse> {
   const { now } = services;
   const { before, species, state, pending } = await advanceJudged(services, judged);
   const result = hatchEgg(state, now, species, care);

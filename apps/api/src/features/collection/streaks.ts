@@ -1,6 +1,7 @@
 /** The streak of each Member. The only module that writes `streaks` (AD-72). */
 
 import { clan } from '@caromagotchi/content/data';
+import type { MyCarodex } from '@caromagotchi/contracts/collection';
 import {
   daysBetween,
   isStreakEggDay,
@@ -102,4 +103,13 @@ export async function streakReactivation(
       },
     ],
   };
+}
+
+/** What the Carodex says of the streak, on the Clan day of `now` (E05-REQ-59). */
+export async function streakShown(
+  _store: Store,
+  _memberId: string,
+  _now: number,
+): Promise<MyCarodex['streak']> {
+  throw new Error('not implemented');
 }

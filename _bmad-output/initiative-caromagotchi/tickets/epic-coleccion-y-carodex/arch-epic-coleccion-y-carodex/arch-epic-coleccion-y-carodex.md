@@ -684,7 +684,7 @@ El SQL evita `rowid`, fechas y JSON.
 
 ## Open questions
 
-Ninguna abierta. Las decisiones D-E05-12 a D-E05-56, tomadas el 2026-12-29, están en la [épica](../epic-coleccion-y-carodex.md); D-E05-47 y D-E05-48 son del responsable de producto.
+Ninguna abierta. Las decisiones D-E05-12 a D-E05-63, tomadas el 2026-12-29, están en la [épica](../epic-coleccion-y-carodex.md); D-E05-47 y D-E05-48 son del responsable de producto.
 
 Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, con sus alternativas en la [épica](../epic-coleccion-y-carodex.md): D-E05-01 (tres en casa), D-E05-02 (origen de los Huevos), D-E05-03 (racha sin castigo), D-E05-04 (sorteo), D-E05-05 (rareza), D-E05-06 (espera), D-E05-07 (Huevos que esperan), D-E05-08 (primer Huevo), D-E05-09 (Carodex), D-E05-10 (racha visible), D-E05-11 (quién puede descansar) y la de riesgo R-E05-01 (carga para niños).
 
@@ -703,7 +703,7 @@ Decisiones tomadas por el orquestador y pendientes de revisión del responsable 
 - **A-E05-10 – Carodex:** `owned` cuenta solo los nacidos; `total` cuenta las Especies no retiradas; una concesión de una Especie retirada después se puede traer.
 - **A-E05-11 – Numeración:** cerrada con D-E05-12: `0010_carogotchi_rest.sql` y `0011_streaks.sql`.
 - **A-E05-12 – Visibilidad:** la ruta deja al dueño renombrar a quien descansa, pero ninguna pantalla de E05 lo ofrece; el dueño ve todos en su propia ficha.
-- **A-E05-13 – Métricas:** un tramo enfermo abierto de quien descansa acaba en `rested_at`; los descansos ya terminados no se descuentan, porque no se guarda historial (imprecisión aceptada). Quien descansa la semana entera (sigue descansando con `rested_at` no posterior al inicio de la semana) sale del denominador de la contramétrica de enfermedad.
+- **A-E05-13 – Métricas:** un tramo enfermo abierto de quien descansa acaba en `rested_at`; los descansos ya terminados no se descuentan, porque no se guarda historial (imprecisión aceptada). Quien descansa la semana entera (sigue descansando con `rested_at` no posterior al inicio de la semana) sale del denominador de la contramétrica de enfermedad. Por eso las cifras de una semana cerrada pueden cambiar cuando uno vuelve a casa (D-E05-63).
 - **A-E05-14 – `okr4`:** cuenta toda eclosión de amistad hasta el menor entre el último día de la semana pedida y el de la semana 8, sin límite inferior.
 - **A-E05-15 – Semilla:** entero sin signo de 32 bits, uno por petición, por el puerto `Seed` de `apps/api/src/http/platform-ports.ts`.
 - **A-E05-16 – Coste:** filas, comandos y CPU son estimaciones sin medir.

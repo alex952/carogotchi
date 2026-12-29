@@ -147,12 +147,14 @@ describe('the reads for other modules', () => {
       id: egg.id,
       ownerId: other.id,
       hatchedAt: null,
+      restedAt: null,
       pendingTransitions: [],
     });
     expect(found).toContainEqual({
       id: baby.id,
       ownerId: retired.id,
       hatchedAt: TEST_NOW,
+      restedAt: null,
       pendingTransitions: [
         expect.objectContaining({ type: 'carogotchi.became_sad' }),
         { type: 'carogotchi.became_sick', occurredAt: until },

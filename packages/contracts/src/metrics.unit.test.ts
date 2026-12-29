@@ -12,6 +12,7 @@ const WEEK = {
     okr1SingleMemberFamilies: { count: 1, activeFamilies: 2, alarm: false },
     okr2LongSick: { count: 0, carogotchis: 4, alarm: false },
   },
+  okr4: { friendshipEggsHatched: 0 },
 };
 
 describe('the query', () => {

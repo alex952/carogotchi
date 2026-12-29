@@ -188,12 +188,15 @@ const RESTING_MATRIX: typeof MATRIX = [
   ),
 ];
 
-/** E05: an egg is of its Member and, for anybody else, of nobody. */
+/** E05: an egg is of its Member and, for anybody else, of nobody. Any session reads a Carodex. */
 const EGG_MATRIX: typeof MATRIX = [
   ['egg.claim', 'their own', eggOf('me'), ANY_ROLE],
   ['egg.claim', 'that of another', eggOf('somebody'), NOBODY_FINDS],
   ['egg.claim', 'their own Carogotchi', carogotchiOf('me'), NOBODY_FINDS],
   ['egg.claim', 'nothing', NOTHING, NOBODY_FINDS],
+  // The Carodex: no resource, because whose it is comes from the session.
+  ['carodex.readMine', 'their own', NOTHING, ANY_ROLE],
+  ['carodex.readFamily', 'that of their Family', NOTHING, ANY_ROLE],
 ];
 
 const ROLES: readonly Role[] = ['member', 'family_admin', 'clan_admin'];

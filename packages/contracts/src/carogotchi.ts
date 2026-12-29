@@ -180,13 +180,20 @@ export const careResponseSchema = grantingCarogotchiResponseSchema.extend({
 
 export type CareResponse = z.infer<typeof careResponseSchema>;
 
-/** `POST /api/carogotchis/{id}/hatch` */
+/** `POST /api/carogotchis/{id}/hatch`. Its answer is `hatchResponseSchema`. */
 export const hatchRequestSchema = z.strictObject({
   commandId: commandIdSchema,
   name: displayNameSchema,
 });
 
 export type HatchRequest = z.infer<typeof hatchRequestSchema>;
+
+export const hatchResponseSchema = grantingCarogotchiResponseSchema.extend({
+  /** The first of its Species for its owner. Always sent; absent only in a receipt older than E05. */
+  newSpecies: z.boolean().optional(),
+});
+
+export type HatchResponse = z.infer<typeof hatchResponseSchema>;
 
 /** `POST /api/carogotchis/{id}/evolve` */
 export const evolveRequestSchema = z.strictObject({ commandId: commandIdSchema });

@@ -40,6 +40,7 @@ import {
   BADGE_SICK,
   BADGE_SLEEP,
 } from '../../../../web/src/app/provisional-art.ts';
+import { FRIENDSHIP_HEARTS, RARITY_STARS } from '../../../../web/src/app/rarity-icon-maps.ts';
 import { TAB_ICONS } from '../../../../web/src/app/tab-icon-maps.ts';
 import { exists, ROOT, read, walk } from '../../support/repo';
 import {
@@ -187,8 +188,17 @@ const REAL_ICONS: Grid[] = [
   ...[BADGE_SAD, BADGE_SICK, BADGE_SLEEP, BADGE_REST, BADGE_EGG],
 ];
 
-/** What the command gives for the last line: the nine, the one without a drawing and the dot. */
-const REAL_ITEMS: Grid[] = [...Object.values(ITEM_ICONS), UNKNOWN_ITEM, GIFT_DOT];
+/**
+ * What the command gives for the last line: the nine, the one without a drawing, the dot and the signs
+ * of rarity (D-E05-42).
+ */
+const REAL_ITEMS: Grid[] = [
+  ...Object.values(ITEM_ICONS),
+  UNKNOWN_ITEM,
+  GIFT_DOT,
+  ...Object.values(RARITY_STARS),
+  FRIENDSHIP_HEARTS,
+];
 
 /** Items of the two sizes that there are, told apart by their marks. */
 const ITEMS: Grid[] = [
@@ -482,6 +492,7 @@ describe('the command', () => {
   const ICON_MAPS = [
     'src/app/tab-icon-maps.ts',
     'src/app/item-icon-maps.ts',
+    'src/app/rarity-icon-maps.ts',
     'src/app/provisional-art.ts',
   ];
 

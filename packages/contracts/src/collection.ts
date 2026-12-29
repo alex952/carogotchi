@@ -1,6 +1,9 @@
-/** The Species and the eggs. It imports only `clan.ts`: `items.ts` and `carogotchi.ts` import it. */
+/**
+ * The Species, the eggs and the Carodex. It imports only `clan.ts`: `items.ts` and `carogotchi.ts`
+ * import it.
+ */
 import { z } from 'zod';
-import { idSchema } from './clan';
+import { avatarIdSchema, displayNameSchema, idSchema } from './clan';
 
 /** Of the content of the game. Which ones exist is not part of the contract (AD-10). */
 export const speciesIdSchema = z.string().min(1);
@@ -37,3 +40,51 @@ export const claimEggRequestSchema = z.strictObject({
 });
 
 export type ClaimEggRequest = z.infer<typeof claimEggRequestSchema>;
+
+/** What both Carodex have. Milliseconds since the epoch, as `instantSchema` of `carogotchi.ts`. */
+const carodexSchema = z.object({
+  serverNow: z.int(),
+  /** The Member of the session: on a shared device it may be another one by now (D-E05-22). */
+  memberId: idSchema,
+  /** How many Species there are to discover, without those retired. */
+  total: z.int().min(0),
+});
+
+/** `GET /api/carodex` */
+export const myCarodexSchema = carodexSchema.extend({
+  /** Those that the Member has seen hatch, in the order of the content. */
+  discovered: z.array(
+    z.object({
+      speciesId: speciesIdSchema,
+      /** When the first of them hatched. */
+      discoveredAt: z.int(),
+      /** How many have hatched, at home or resting. */
+      owned: z.int().min(0),
+    }),
+  ),
+  streak: z.object({
+    /** Days in a row up to today or yesterday; 0 if it is broken. */
+    current: z.int().min(0),
+    /** The number of days that gives the next egg. */
+    nextEggAt: z.int().min(3),
+  }),
+});
+
+export type MyCarodex = z.infer<typeof myCarodexSchema>;
+
+/** `GET /api/carodex/family` */
+export const familyCarodexSchema = carodexSchema.extend({
+  /** Those that somebody of the Family has seen hatch, in the order of the content. */
+  species: z.array(
+    z.object({
+      speciesId: speciesIdSchema,
+      /** The active Members of the Family of the session that have it, by name. */
+      members: z
+        .array(z.object({ id: idSchema, displayName: displayNameSchema, avatarId: avatarIdSchema }))
+        .min(1)
+        .max(12),
+    }),
+  ),
+});
+
+export type FamilyCarodex = z.infer<typeof familyCarodexSchema>;
