@@ -20,7 +20,7 @@ export interface RenameRefusal {
 
 interface RenameSheetProps {
   /** What was activated to open it. */
-  readonly opener: Element;
+  readonly opener: HTMLElement;
   /** The profile that the screen shows: the owner, or whoever administers them. */
   readonly memberId: string;
   /** Not an egg. */

@@ -61,7 +61,7 @@ interface Question {
 interface Renaming {
   readonly pet: CarogotchiView;
   /** «Cambiar nombre», which opened the sheet. */
-  readonly opener: Element;
+  readonly opener: HTMLElement;
   /** Where «Guardado» goes. */
   readonly here: string;
   /** Where the message goes when it can never be done, because `here` may go away. */
