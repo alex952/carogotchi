@@ -6,6 +6,7 @@
 
 import {
   announced,
+  closeNewSpecies,
   commands,
   expectBorn,
   failure,
@@ -364,6 +365,7 @@ test.describe('within reach of the thumb', () => {
       const naming = await under(page, readyButton(page));
       await petName(page).fill(PET);
       await readyButton(page).click();
+      await closeNewSpecies(page);
       await expectBorn(page, PET);
       changePet(KID, `growth_minutes = ${MINUTES_TO_GROW}`);
       await page.reload();

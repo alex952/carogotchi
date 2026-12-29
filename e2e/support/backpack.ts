@@ -60,17 +60,25 @@ const TAB_HOLD_MS = 400;
 /** After a choice, until the bar takes a tap again. Nothing on the page shows it. */
 export const tabsReady = (page: Page) => page.waitForTimeout(TAB_HOLD_MS + 100);
 
-export async function expectBar(page: Page, current: 'Casa' | 'Mochila') {
+export const carodexTab = (page: Page) => button(tabBar(page), LABELS.carodex);
+
+/** Three tabs since story 5.3, and the one of the screen is told from the others. */
+export async function expectBar(page: Page, current: 'Casa' | 'Mochila' | 'Carodex') {
   await expect(tabBar(page)).toHaveCount(1);
   await expect(tabBar(page)).toBeVisible();
   const tabs = tabBar(page).getByRole('button');
-  await expect(tabs).toHaveCount(2);
-  const [first, second] = [homeTab(page), eitherTab(page)];
+  await expect(tabs).toHaveCount(3);
   await expect(tabs.nth(0)).toHaveText(LABELS.home);
   await expect(tabs.nth(1)).toContainText(LABELS.backpack);
-  const [on, off] = current === LABELS.home ? [first, second] : [second, first];
-  await expect(on).toHaveAttribute('aria-current', 'page');
-  await expect(off).not.toHaveAttribute('aria-current', /./);
+  await expect(tabs.nth(2)).toHaveText(LABELS.carodex);
+  for (const [name, tab] of [
+    [LABELS.home, homeTab(page)],
+    [LABELS.backpack, eitherTab(page)],
+    [LABELS.carodex, carodexTab(page)],
+  ] as const) {
+    if (name === current) await expect(tab).toHaveAttribute('aria-current', 'page');
+    else await expect(tab).not.toHaveAttribute('aria-current', /./);
+  }
 }
 
 export const expectNoBar = (page: Page) => expect(tabBar(page)).toHaveCount(0);
