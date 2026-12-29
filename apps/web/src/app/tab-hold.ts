@@ -1,0 +1,14 @@
+import { DOUBLE_TOUCH_MS } from './use-settled';
+
+let until = 0;
+
+/**
+ * A sheet or a question is closing because the person has chosen something: the second tap of a
+ * double one could fall on the bar of the tabs, which was under it.
+ */
+export function holdTabs(): void {
+  until = performance.now() + DOUBLE_TOUCH_MS;
+}
+
+/** `clicks` is the `detail` of the click: 0 from the keyboard, which is never held. */
+export const isTabHeld = (clicks: number): boolean => clicks > 0 && performance.now() < until;

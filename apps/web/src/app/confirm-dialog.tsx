@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { Button } from './button';
+import { holdTabs } from './tab-hold';
 import { DOUBLE_TOUCH_MS, useSettled } from './use-settled';
 
 interface ConfirmDialogProps {
@@ -48,7 +49,10 @@ export function ConfirmDialog({
     // The buttons come last: with large text they may be out of sight, and the question comes first.
     safe.current?.querySelector('button')?.focus({ preventScroll: true });
     element?.scrollTo(0, 0);
-    return () => element?.close();
+    return () => {
+      element?.close();
+      holdTabs();
+    };
   }, []);
   return (
     <dialog
