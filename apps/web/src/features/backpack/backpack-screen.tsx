@@ -97,6 +97,14 @@ export function BackpackScreen({
   /** An answer can come when Mochila is no longer on the screen. */
   const alive = useRef(true);
 
+  /** Whether `error` is about the session, and so another screen takes the place of this one. */
+  const hasEnded = (error: unknown): boolean => {
+    if (isApiError(error, 'unauthenticated')) onClosed(error);
+    else if (isApiError(error, 'forbidden')) onSomebodyElse();
+    else return false;
+    return true;
+  };
+
   /** Throws what says nothing about the session. */
   const read = async (get: () => Promise<ItemsResponse>): Promise<void> => {
     try {
@@ -105,10 +113,7 @@ export function BackpackScreen({
       if (answer.memberId !== me.id) return onSomebodyElse();
       onKnown(answer);
     } catch (error) {
-      if (!alive.current) return;
-      if (isApiError(error, 'unauthenticated')) return onClosed(error);
-      if (isApiError(error, 'forbidden')) return onSomebodyElse();
-      throw error;
+      if (alive.current && !hasEnded(error)) throw error;
     }
   };
 
@@ -136,10 +141,7 @@ export function BackpackScreen({
       if (answer.memberId === me.id) return takePets(answer);
       onSomebodyElse();
     } catch (error) {
-      if (!alive.current) return;
-      if (isApiError(error, 'unauthenticated')) onClosed(error);
-      else if (isApiError(error, 'forbidden')) onSomebodyElse();
-      else throw error;
+      if (alive.current && !hasEnded(error)) throw error;
     }
   };
 
@@ -200,9 +202,7 @@ export function BackpackScreen({
       try {
         answer = await takeCare(id, request);
       } catch (error) {
-        if (signal.aborted) return;
-        if (isApiError(error, 'unauthenticated')) return onClosed(error);
-        if (isApiError(error, 'forbidden')) return onSomebodyElse();
+        if (signal.aborted || hasEnded(error)) return;
         const text = refusedText(error, action, true);
         if (!text) throw error;
         stopUsing();
