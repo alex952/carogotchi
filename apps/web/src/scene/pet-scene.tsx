@@ -77,7 +77,7 @@ export function PetScene({ carogotchi, playing, still, onTouch, children }: PetS
         still={still || look.still}
       />
       {look.stateLayers.map((layer) => (
-        <SheetLayer key={layer.name} name={layer.name} scale="home" still={layer.still} />
+        <SheetLayer key={layer.name} name={layer.name} scale="home" still={still || layer.still} />
       ))}
       {look.actionLayer && (
         <SheetLayer key={`action-${count}`} name={look.actionLayer} scale="home" />

@@ -24,6 +24,7 @@ import { useToasts } from '../../app/use-toasts';
 import { RESULTS, refusedText } from '../home/changed-text';
 import { type Known, keepNewest } from '../home/freshness';
 import { refreshMyCarogotchis, takeCare } from '../home/home-api';
+import type { PetChoice } from '../home/pet-choice';
 import { listMyItems, refreshMyItems, rereadItems } from './backpack-api';
 import { ItemSheet } from './item-sheet';
 import { actionOf, type HeldItem, heldOf, labelOf, questionOf, winsOf } from './items';
@@ -37,9 +38,11 @@ interface BackpackScreenProps {
   readonly wins: number;
   /** Whoever keeps it drops an answer with an earlier `serverNow` than the one it has. */
   readonly onKnown: (answer: ItemsResponse) => void;
-  /** The Carogotchis of this Member, as last known: an item is used with the first one. */
+  /** The Carogotchis of this Member, as last known: an item is used with the one of Casa. */
   readonly pets: Known | undefined;
   readonly onPets: (known: Known) => void;
+  /** Which of them is the one of Casa. */
+  readonly choice: PetChoice;
   /** A use has given an item. */
   readonly onWon: () => void;
   /** Whether a use waits for its answer over the screen: leaving has to wait too. */
@@ -75,6 +78,7 @@ export function BackpackScreen({
   onKnown,
   pets: initialPets,
   onPets,
+  choice,
   onWon,
   onHold,
   onMe,
@@ -332,6 +336,7 @@ export function BackpackScreen({
           busy={using.busy}
           pets={() => pets.current}
           readPets={findPets}
+          shownOf={(list) => choice.shown(list)}
           onUse={() => tell()}
           onAsk={(pet) => setOpen({ itemId: opened.item.id, asked: { held: opened, pet } })}
           onClose={close}

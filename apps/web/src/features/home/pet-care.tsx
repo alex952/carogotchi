@@ -123,7 +123,7 @@ export function PetCare({ pet, needed, sending, onMeter, onKey, children }: PetC
       <div class="keys keys-care">
         {keys.map((action) => {
           const isNeeded = needed.includes(action);
-          const marked = isNeeded || pointed?.action === action;
+          const marked = !pet.resting && (isNeeded || pointed?.action === action);
           return (
             <Button
               // «Arriba» is the same button as «Dormir», so the focus stays on it.

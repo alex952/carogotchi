@@ -1,7 +1,7 @@
 import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import type { Granted, ItemsResponse } from '@caromagotchi/contracts/items';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ApiError, isApiError, isSessionExpired } from '../../app/api-client';
 import { ForbiddenScreen } from '../../app/forbidden-screen';
 import type { ProfileDraft } from '../../app/profile-form';
@@ -20,6 +20,7 @@ import { type Known, keepNewest } from '../home/freshness';
 import { GrownScreen } from '../home/grown-screen';
 import { HatchScreen } from '../home/hatch-screen';
 import { HomeScreen } from '../home/home-screen';
+import { createPetChoice } from '../home/pet-choice';
 import { ConfirmPinScreen } from '../me/confirm-pin-screen';
 import { changePin } from '../me/me-api';
 import { MeScreen } from '../me/me-screen';
@@ -192,6 +193,9 @@ export function Entry() {
     // The session is over: whoever comes next reads them before anything is decided with them.
     if (!shownId) pets.current = undefined;
   }, [shownId]);
+
+  /** Which Carogotchi of this Member is on the screen. In memory only. */
+  const choice = useMemo(createPetChoice, [shownId]);
 
   /** What the backpack last had. In memory only. */
   const [backpack, setBackpack] = useState<ItemsResponse>();
@@ -489,6 +493,7 @@ export function Entry() {
           tabs={tabsFor(step.me)}
           known={knownHere}
           onKnown={keepPets}
+          choice={choice}
           items={backpackHere}
           onItems={keepBackpack}
           arrival={arrival?.memberId === step.me.id ? arrival.queue : undefined}
@@ -519,6 +524,7 @@ export function Entry() {
           onKnown={keepBackpack}
           pets={knownHere}
           onPets={keepPets}
+          choice={choice}
           onWon={() => haveWon(step.me)}
           onHold={hold}
           onMe={() => toMe(step.me)}
