@@ -75,7 +75,9 @@ paths:
       description: 'La 4.1 añade granted; la 4.2, itemId y el motivo no_item. La disponibilidad no depende del Objeto. Orden
         de las negativas: itemId no válido (validation_failed, details.fields ["itemId"]), sin unidades (no_item), motivo de
         juego (también resting cuando exista E05) y tope del día. La respuesta no lleva la cantidad que queda: la web vuelve
-        a leer GET /api/items (D-E04-33).'
+        a leer GET /api/items (D-E04-33). El mismo commandId con otro itemId, o con él y sin él, es validation_failed con details.fields
+        ["commandId"]. Orden de los hechos de un uso: transiciones pendientes, care.performed, transiciones de la acción,
+        item.used e item.granted (D-E04-38).'
       x-extends: E02 carogotchi_care
       x-action: carogotchi.care
       x-story: '4.1'

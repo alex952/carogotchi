@@ -23,6 +23,21 @@ Each of these is «Decidido por el orquestador; pendiente de revisión del respo
 - **`not_found` in a use**: «Ha cambiado. Mira otra vez», without «Reintentar», and the Carogotchis are read again.
 - **`keepBackpack`** of `Entry` looks at the Member of the answer, and not at the one who asked.
 
+## Fixed after QA and review
+
+Each of these is «Decidido por el orquestador; pendiente de revisión del responsable de producto» (D-E04-40 to D-E04-47 of the epic). Their tests are in `e2e/specs/use-items-defects.spec.ts`.
+
+- **«Reintentar» is whole over the tab bar** after a failed care or use; where the message and the button do not both fit, it is the button.
+- **The tab bar takes no tap for 400 ms** after a choice in the care sheet, a closed confirmation, or «Cambiar nombre» of Casa closing on a saved or a refused name. The keyboard is never held and «Cerrar» is not a choice.
+- **A win answered after the give-up of 10 s**, with Casa open, puts the dot on at once, and «Reintentar» tells it once.
+- **A late answer of the Member before** does not change the dot of the one who is here.
+- **A sheet gives the focus back to what was activated**, also in WebKit: `Sheet` takes it as `opener`.
+- **After «Reintentar» of a care** the focus goes to the key that sent it.
+- **Only «¿Usar …?»** scrolls its focused «No» into view. The other questions open at their start.
+- **A sheet opened as the one before it closes** stays open.
+
+The WebKit test runs only where WebKit is installed: CI installs Chromium alone.
+
 ## Who writes what
 
 No file is in two tracks. Each track formats only its own.
