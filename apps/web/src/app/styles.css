@@ -203,8 +203,9 @@ main:focus {
   touch-action: manipulation;
 }
 
+/* `button-settling` looks as always. `:where` keeps this rule under those of the variants. */
 .button:active,
-.button[aria-disabled="true"] {
+.button[aria-disabled="true"]:where(:not(.button-settling)) {
   box-shadow: none;
 }
 
@@ -275,7 +276,7 @@ main:focus {
   border: 0;
 }
 
-.button[aria-disabled="true"] {
+.button[aria-disabled="true"]:where(:not(.button-settling)) {
   border-style: dashed;
   background: var(--mist);
   color: var(--ink);
@@ -466,6 +467,13 @@ main:focus {
   font-size: min(1.5rem, 11vw);
 }
 
+/* «Usar» stays in sight under what scrolls. */
+.sheet-end {
+  flex: none;
+  width: 100%;
+  margin-top: 12px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:not(.less-motion) .sheet[open] {
     animation: come-up 200ms steps(4);
@@ -556,6 +564,12 @@ html:has(.tab-bar) {
   text-align: center;
   /* No last word on a line of its own. */
   text-wrap: balance;
+}
+
+/* Why an item cannot be used, between what scrolls and «Usar». */
+.sheet > .notice {
+  flex: none;
+  margin-top: 8px;
 }
 
 /* Out of the flow, so that it leaves no gap either. */
@@ -1176,6 +1190,35 @@ button.pet-scene {
 
 .empty-backpack {
   text-align: center;
+}
+
+/* The care sheet: one option under another, the free one first. */
+.care-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+/* The words for a screen reader stay inside it, and so inside what scrolls. */
+.care-option {
+  position: relative;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 64px;
+  padding: 4px 8px;
+  text-align: start;
+}
+
+/* Down to its longest word. */
+.care-option-name {
+  flex: 1;
+  min-width: min-content;
+}
+
+.care-option > .quantity-badge {
+  flex: none;
+  align-self: center;
 }
 
 /* The sheet of an item. */

@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { isApiError } from './api-client';
 import { Button } from './button';
 import { Icon } from './icon';
+import type { Message } from './toast-queue';
 import { FOCUS_HOME } from './use-kept-focus';
 import { useOnline } from './use-online';
 
@@ -81,21 +82,20 @@ export function RetryButton({ onRetry }: { readonly onRetry: () => void }) {
   );
 }
 
+/** Goes in a `Notice`. */
+export const Toast = ({ message: { text, done } }: { readonly message: Message }) => (
+  <p class="toast">
+    <span aria-hidden="true">{done ? '✓' : '!'}</span> {text}
+  </p>
+);
+
 /** The Member has already saved every game command of the day. */
 export const DAILY_LIMIT = 'Por hoy ya está. Vuelve mañana';
 
-export const DailyLimitToast = () => (
-  <p class="toast">
-    <span aria-hidden="true">!</span> {DAILY_LIMIT}
-  </p>
-);
+export const DailyLimitToast = () => <Toast message={{ text: DAILY_LIMIT }} />;
 
 /** `error` is what the action threw. */
 export function FailureToast({ error }: { readonly error?: unknown }) {
   if (isApiError(error, 'rate_limited')) return <RateLimitedCard />;
-  return (
-    <p class="toast">
-      <span aria-hidden="true">!</span> No ha podido ser
-    </p>
-  );
+  return <Toast message={{ text: 'No ha podido ser' }} />;
 }
