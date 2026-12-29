@@ -26,7 +26,7 @@ import { rows, snapshotExceptRenewal } from '../../../test/support/inspect';
 import { reactivateMember } from '../../../test/support/retirement';
 import { hookedStore } from '../../../test/support/store-hooks';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
-import { streakOfCare, streakReactivation } from './streaks';
+import { streakOfCare, streakReactivation, streakShown } from './streaks';
 
 // The days that count, the races for the row and what a retirement does to it. The acceptance tests
 // are in `test/collection`.
@@ -341,4 +341,40 @@ it('leaves no fact of its own', async () => {
     'care.performed',
     'item.granted',
   ]);
+});
+
+describe('what the Carodex says of it', () => {
+  // `TEST_NOW` is on 15 January.
+  it.each([
+    ['of today', { current: 2, last_day: '2026-01-15' }, { current: 2, nextEggAt: 3 }],
+    ['of yesterday', { current: 3, last_day: '2026-01-14' }, { current: 3, nextEggAt: 7 }],
+    ['broken', { current: 9, last_day: '2026-01-13' }, { current: 0, nextEggAt: 7 }],
+    ['broken before its egg', { current: 2, last_day: '2026-01-13' }, { current: 0, nextEggAt: 3 }],
+    [
+      'that gave an egg today',
+      { current: 7, last_day: '2026-01-15' },
+      { current: 7, nextEggAt: 14 },
+    ],
+    [
+      'short, after a longer one',
+      { current: 1, best: 3, last_day: '2026-01-15' },
+      { current: 1, nextEggAt: 7 },
+    ],
+    ['without a day', { current: 0, last_day: null }, { current: 0, nextEggAt: 3 }],
+  ])('E05-REQ-59: one %s', async (_case, stored, shown) => {
+    const { kid } = await kidAt();
+    await seedStreak(kid, stored);
+    expect(await streakShown(store, kid, TEST_NOW)).toEqual(shown);
+  });
+
+  it('E05-REQ-59: nobody who never cared has a row, and the day is that of the Clan', async () => {
+    const { kid } = await kidAt();
+    expect(await streakShown(store, kid, TEST_NOW)).toEqual({ current: 0, nextEggAt: 3 });
+
+    await seedStreak(kid, { current: 1, last_day: '2026-01-15' });
+    // Midnight in the Clan is at 23:00 UTC in January.
+    const broken = Date.UTC(2026, 0, 16, 23);
+    expect(await streakShown(store, kid, broken - 1)).toMatchObject({ current: 1 });
+    expect(await streakShown(store, kid, broken)).toMatchObject({ current: 0 });
+  });
 });

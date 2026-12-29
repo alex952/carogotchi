@@ -114,12 +114,14 @@ export interface Discovery {
 }
 
 /** Those of one Member, in no order: that of the catalogue is for whoever answers. */
-export async function listDiscoveries(
-  _store: Store,
-  _memberId: string,
-): Promise<readonly Discovery[]> {
-  throw new Error('not implemented');
-}
+export const listDiscoveries = (store: Store, memberId: string): Promise<readonly Discovery[]> =>
+  store.query<Discovery>(
+    `SELECT species_id AS "speciesId", MIN(hatched_at) AS "discoveredAt", COUNT(*) AS owned
+     FROM carogotchis
+     WHERE member_id = ? AND hatched_at IS NOT NULL
+     GROUP BY species_id`,
+    [memberId],
+  );
 
 /** That a Member of a Family has a Species. */
 export interface FamilyDiscovery {
@@ -132,20 +134,43 @@ export interface FamilyDiscovery {
  * retired (AD-20).
  */
 export async function listFamilyDiscoveries(
-  _store: Store,
-  _familyId: string,
+  store: Store,
+  familyId: string,
 ): Promise<readonly FamilyDiscovery[]> {
-  throw new Error('not implemented');
+  const rows = await store.query<{
+    species_id: string;
+    id: string;
+    display_name: string;
+    avatar_id: Profile['avatarId'];
+  }>(
+    `SELECT DISTINCT carogotchis.species_id, members.display_name_key, members.id,
+       members.display_name, members.avatar_id
+     FROM members
+     JOIN carogotchis ON carogotchis.member_id = members.id
+     WHERE members.family_id = ? AND members.status = 'active'
+       AND carogotchis.hatched_at IS NOT NULL
+     ORDER BY carogotchis.species_id, members.display_name_key, members.id`,
+    [familyId],
+  );
+  return rows.map((row) => ({
+    speciesId: row.species_id,
+    member: { id: row.id, displayName: row.display_name, avatarId: row.avatar_id },
+  }));
 }
 
 /** Whether another one of that Species, and not `exceptId`, has hatched for the Member. */
 export async function hasDiscovered(
-  _store: Store,
-  _memberId: string,
-  _speciesId: string,
-  _exceptId: string,
+  store: Store,
+  memberId: string,
+  speciesId: string,
+  exceptId: string,
 ): Promise<boolean> {
-  throw new Error('not implemented');
+  const [row] = await store.query<{ hatched: number }>(
+    `SELECT COUNT(*) AS hatched FROM carogotchis
+     WHERE member_id = ? AND species_id = ? AND hatched_at IS NOT NULL AND id <> ?`,
+    [memberId, speciesId, exceptId],
+  );
+  return row !== undefined && row.hatched > 0;
 }
 
 function readingOf(carogotchi: Carogotchi, now: number): CarogotchiReading {
