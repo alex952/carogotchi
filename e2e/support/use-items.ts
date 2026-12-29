@@ -95,6 +95,13 @@ export async function openCareSheet(page: Page, key: ItemKey) {
   return careSheet(page, key);
 }
 
+/** A sheet comes up in 200 ms: waits until what is in it, or the sheet itself, is in its place. */
+export const stopped = (target: Locator) =>
+  target.evaluate(async (element) => {
+    const sheet = element.closest('dialog');
+    await Promise.all((sheet?.getAnimations() ?? []).map(({ finished }) => finished));
+  });
+
 /* ---------- «Usar» ---------- */
 
 export const useButton = (page: Page, item: Item) => button(itemSheet(page, item), LABELS.use);

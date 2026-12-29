@@ -90,6 +90,8 @@ export function BackpackScreen({
   const pets = useRef(initialPets);
   /** The tile whose sheet was opened last. */
   const tile = useRef<Element | null>(null);
+  const list = useRef<HTMLUListElement>(null);
+  const goHome = useRef<HTMLButtonElement>(null);
   const settled = useSettled(undefined, !!open);
   const { told, toldKey, tell, tellWins } = useToasts(!settled || using.busy || using.failed);
   /** An answer can come when Mochila is no longer on the screen. */
@@ -225,8 +227,10 @@ export function BackpackScreen({
   };
 
   const retry = () => {
-    // «Reintentar» goes away.
-    if (tile.current instanceof HTMLElement) tile.current.focus();
+    // «Reintentar» goes away, and what is nearest to it is a message: no place for the focus.
+    const place = tile.current?.isConnected ? tile.current : list.current?.querySelector('button');
+    if (place instanceof HTMLElement) place.focus();
+    else goHome.current?.focus();
     using.retry();
   };
 
@@ -271,13 +275,13 @@ export function BackpackScreen({
         {stacks?.length === 0 && (
           <div class="stack empty-backpack">
             <p>¡Juega y gana cosas!</p>
-            <Button variant="primary" worksOffline focusHome onClick={onHome}>
+            <Button variant="primary" worksOffline focusHome control={goHome} onClick={onHome}>
               Ir a Casa
             </Button>
           </div>
         )}
         {!!stacks?.length && (
-          <ul class="item-grid" aria-label="Mochila">
+          <ul ref={list} class="item-grid" aria-label="Mochila">
             {stacks.map(({ item, quantity }) => (
               <li key={item.id}>
                 <Button variant="item" worksOffline focusHome onClick={() => openSheet(item.id)}>

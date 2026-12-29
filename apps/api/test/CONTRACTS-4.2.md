@@ -6,6 +6,23 @@ What the tracks of story 4.2 share: «Cada Miembro usa sus Objetos con sus Carog
 
 There is no migration and no new route. «Regalar» is of E06.
 
+## Ruled when the tracks met
+
+Each of these is «Decidido por el orquestador; pendiente de revisión del responsable de producto».
+
+- **«No» in the question works from the start.** A double touch on «Usar» that lands on it closes the question and spends nothing. Only «Usar» and the options of the care sheet wait 400 ms.
+- **A reason that is said again** counts as said again when its text arrives again, in the same element or in a new one.
+- **A use from the session of another Member** takes the old screen away, and if nobody can tell whose session it is, «Reintentar» shows, as when adopting.
+- **When the session ends**, `Entry` forgets the Carogotchis. After the PIN, «Usar» in Mochila reads them first, and Casa opens with its first read.
+- **A `ConfirmDialog` that the browser closes by itself**, with nothing waiting for an answer, is a «No». This holds for every dialog of the game.
+- **«Reintentar» in Mochila** stays when a tile is touched, until another use is sent, as in Casa.
+- **«No ha podido ser»** is not there while a sheet is open, «Cambiar nombre» included, and comes back when it closes. Its «Reintentar» stays.
+- **«Usar» in a sheet opened during a «Reintentar»** is disabled until the answer, which does not close that sheet.
+- **«Usar» without any Carogotchi known**: if that read answers `unauthenticated`, the PIN; if it answers `forbidden` or is of another Member, whoever has the session.
+- **After «Reintentar» in Mochila** the focus goes to the tile of the item. Without it, to the first tile left, or to «Ir a Casa». Never to a message.
+- **`not_found` in a use**: «Ha cambiado. Mira otra vez», without «Reintentar», and the Carogotchis are read again.
+- **`keepBackpack`** of `Entry` looks at the Member of the answer, and not at the one who asked.
+
 ## Who writes what
 
 No file is in two tracks. Each track formats only its own.

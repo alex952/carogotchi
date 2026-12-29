@@ -544,7 +544,10 @@ test.describe('winning', () => {
     const ever = await watchFor(page, [...WON, LABELS.backpackNews]);
     await careKey(page, 'feed').click();
     await held.reached;
+    // Casa has read the list, so Mochila shows it before its own read, which has to be over.
+    const opened = answerOf(page, ITEMS_PATH);
     await openBackpack(page);
+    await opened;
     // Control: the server has not had the care yet.
     await expect(empty(page)).toBeVisible();
     const reads = listReads(page);
