@@ -46,6 +46,7 @@ import {
   enter,
   FAMILY,
   FOOD,
+  freeOption,
   GIL,
   give,
   itemOption,
@@ -414,3 +415,24 @@ test('in WebKit, a sheet opened by pointer gives the focus back to what opened i
     await browser.close();
   }
 });
+
+for (const [what, key, choose] of [
+  ['with an item', 'feed', (page: Page) => itemOption(page, 'feed', FOOD, 3)],
+  ['free, from its sheet', 'feed', (page: Page) => freeOption(page, 'feed')],
+  ['without a sheet', 'clean', null],
+] as const) {
+  test(`after a «Reintentar» of a care ${what}, the focus goes to its key`, async ({ page }) => {
+    await atHome(page);
+    await failNext(page);
+    await careKey(page, key).click();
+    if (choose) await choose(page).click();
+    await expect(said(page, LABELS.actionFailed)).toBeVisible();
+
+    await retry(page).click();
+
+    await expect(retry(page)).toHaveCount(0);
+    await expect(careKey(page, key)).toBeFocused();
+    await expect(careKey(page, key)).not.toHaveClass(/button-pressed/);
+    await expect(careKey(page, key)).toBeFocused();
+  });
+}
