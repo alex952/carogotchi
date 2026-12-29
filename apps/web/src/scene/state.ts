@@ -1,6 +1,7 @@
 import type { CareAction, CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 
-export type StatePhrase = 'está bien' | 'está triste' | 'está malito' | 'está dormido';
+export type StatePhrase =
+  'está bien' | 'está triste' | 'está malito' | 'está dormido' | 'está descansando';
 
 export type PetState = 'asleep' | 'sick' | 'sad' | 'well';
 
@@ -45,6 +46,8 @@ export function stateOf({
 /** How a Carogotchi that is not an egg is shown. */
 export function sceneOf(pet: CarogotchiView): Scene {
   const state = stateOf(pet);
+  // Frozen: nothing is needed, and it says so before how it was left.
+  if (pet.resting) return { state, phrase: 'está descansando', badge: 'sleep', needed: [] };
   if (state === 'asleep') {
     return {
       state,
