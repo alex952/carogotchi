@@ -69,8 +69,9 @@ export function Sheet({
       }}
       // A browser may close it all the same the second time that it is asked to.
       onClose={() => {
-        if (!open || dialog.current?.open) return;
-        if (busy) dialog.current?.showModal();
+        // The event comes late: by then the sheet can have gone, or be open again.
+        if (!open || !dialog.current || dialog.current.open) return;
+        if (busy) dialog.current.showModal();
         else onClose();
       }}
     >
