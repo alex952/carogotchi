@@ -254,7 +254,7 @@ The list is read on entering Mochila (`GET /api/items`, which keeps the session 
 
 ### `Sheet`
 
-`apps/web/src/app/sheet.tsx`, with `title`, `children`, `initialFocus`, `hidden`, `busy` and `onClose`. It has all of what `RenameSheet` does today: modal dialog named by its heading, «Cerrar» that works offline, Esc, the browser that closes it by force, the focus kept inside and given back to what opened it, `come-up` with motion. `RenameSheet` uses it and keeps its own form, its `hidden` (covered or answered) and the 100 ms after closing. **No browser test of `RenameSheet` changes.** `useCover` stays with whoever opens the sheet. `.sheet` scrolls what is between its title and its end.
+`apps/web/src/app/sheet.tsx`, with `opener` (added by 4.2, D-E04-44), `title`, `children`, `initialFocus`, `hidden`, `busy` and `onClose`. It has all of what `RenameSheet` does today: modal dialog named by its heading, «Cerrar» that works offline, Esc, the browser that closes it by force, the focus kept inside and given back to what opened it, `come-up` with motion. `RenameSheet` uses it and keeps its own form, its `hidden` (covered or answered) and the 100 ms after closing. **No browser test of `RenameSheet` changes.** `useCover` stays with whoever opens the sheet. `.sheet` scrolls what is between its title and its end.
 
 ### Mochila
 
