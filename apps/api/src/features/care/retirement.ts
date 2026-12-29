@@ -1,12 +1,14 @@
 /**
  * What retiring and reactivating a Member adds to their batch, for `clan` (AD-47). Both read the
- * Carogotchis on every attempt, all of them and without a limit, and return what to add.
+ * Carogotchis on every attempt and without a limit, and return what to add: retiring, of those at
+ * home; reactivating, of all of them.
  */
 import { type CareState, rebase, type Transition } from '@caromagotchi/rules/care';
 import type { Batch, Store } from '../../store/store';
 import {
   advanceTo,
   type Carogotchi,
+  listAllAtHome,
   listAllCarogotchis,
   updateCarogotchi,
   versionOf,
@@ -16,7 +18,8 @@ import { type Owner, transitionFacts } from './transition-facts';
 type CareBatch = Required<Batch>;
 
 /**
- * Saves each Carogotchi as it is at `retiredAt`, with the changes of wellbeing that time had left.
+ * Saves each Carogotchi at home as it is at `retiredAt`, with the changes of wellbeing that time had
+ * left. One that rests is frozen already, and its row is not touched (AD-71).
  *
  * Nothing depends on it to be frozen: once its owner is retired, no command can change it. What
  * this did not see, or could not save, is settled by `reactivationStatements`.
@@ -26,7 +29,7 @@ export async function retirementStatements(
   owner: Owner,
   retiredAt: number,
 ): Promise<CareBatch> {
-  const found = await listAllCarogotchis(store, owner.memberId);
+  const found = await listAllAtHome(store, owner.memberId);
   return savingAll(found, owner, retiredAt, (carogotchi) => advanceTo(carogotchi, retiredAt));
 }
 

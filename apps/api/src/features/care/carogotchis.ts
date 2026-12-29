@@ -54,13 +54,31 @@ const SELECT = `SELECT id, member_id, species_id, name, stage, warmth, last_warm
 
 /**
  * Every one of them, from the oldest to the newest, also if their owner is retired. Only for
- * retiring and reactivating: without a limit, because none may be left out.
+ * reactivating: without a limit, because none may be left out.
  */
 export async function listAllCarogotchis(store: Store, ownerId: string): Promise<Carogotchi[]> {
   const rows = await store.query<Row>(`${SELECT} WHERE member_id = ? ORDER BY created_at, id`, [
     ownerId,
   ]);
   return rows.map(fromRow);
+}
+
+/** Those at home, from the oldest to the newest. Only for retiring, and so without a limit. */
+export async function listAllAtHome(store: Store, ownerId: string): Promise<Carogotchi[]> {
+  const rows = await store.query<Row>(
+    `${SELECT} WHERE member_id = ? AND resting = 0 ORDER BY created_at, id`,
+    [ownerId],
+  );
+  return rows.map(fromRow);
+}
+
+/** The stage of each one that the Member has at home, for the two counts of AD-75. */
+export async function stagesAtHome(store: Store, ownerId: string): Promise<CareState['stage'][]> {
+  const rows = await store.query<Pick<Row, 'stage'>>(
+    'SELECT stage FROM carogotchis WHERE member_id = ? AND resting = 0',
+    [ownerId],
+  );
+  return rows.map(({ stage }) => stage);
 }
 
 /** Those of several Members, also if they are retired. Only for `listCarogotchisForMetrics`. */
@@ -85,20 +103,45 @@ export async function findCarogotchi(store: Store, id: string): Promise<Carogotc
 const OWNER_IS_ACTIVE = `EXISTS (SELECT 1 FROM members
   WHERE members.id = carogotchis.member_id AND members.status = 'active')`;
 
-/** Those of an active Member, from the oldest to the newest. */
-export async function listVisibleCarogotchis(store: Store, ownerId: string): Promise<Carogotchi[]> {
+/** Of the answers with a list of Carogotchis. */
+export const MAX_LISTED = 200;
+
+/**
+ * What an active Member sees of their own: those at home and then those that rest, each group from
+ * the oldest to the newest. Past the limit, the newest that rest are left out.
+ */
+export async function listOwnCarogotchis(store: Store, ownerId: string): Promise<Carogotchi[]> {
   const rows = await store.query<Row>(
-    `${SELECT} WHERE member_id = ? AND ${OWNER_IS_ACTIVE} ORDER BY created_at, id LIMIT 50`,
-    [ownerId],
+    `${SELECT} WHERE member_id = ? AND ${OWNER_IS_ACTIVE}
+     ORDER BY resting, created_at, id LIMIT ?`,
+    [ownerId, MAX_LISTED],
   );
   return rows.map(fromRow);
 }
 
+/** What the others see of an active Member: those at home, from the oldest to the newest (AD-70). */
+export async function listVisibleCarogotchis(
+  store: Store,
+  ownerId: string,
+  max: number,
+): Promise<Carogotchi[]> {
+  const rows = await store.query<Row>(
+    `${SELECT} WHERE member_id = ? AND resting = 0 AND ${OWNER_IS_ACTIVE}
+     ORDER BY created_at, id LIMIT ?`,
+    [ownerId, max],
+  );
+  return rows.map(fromRow);
+}
+
+/** For the others: one that rests is as one that does not exist. */
 export async function findVisibleCarogotchi(
   store: Store,
   id: string,
 ): Promise<Carogotchi | undefined> {
-  const [row] = await store.query<Row>(`${SELECT} WHERE id = ? AND ${OWNER_IS_ACTIVE}`, [id]);
+  const [row] = await store.query<Row>(
+    `${SELECT} WHERE id = ? AND resting = 0 AND ${OWNER_IS_ACTIVE}`,
+    [id],
+  );
   return row && fromRow(row);
 }
 

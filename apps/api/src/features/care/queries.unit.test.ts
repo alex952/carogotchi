@@ -4,9 +4,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { newBrowser } from '../../../test/support/browser';
 import {
   EMPTY,
+  FULL,
   facts,
+  seedAdult,
   seedBaby,
   seedCarogotchi,
+  seedInOrder,
+  seedResting,
   takeCare,
 } from '../../../test/support/carogotchis';
 import { TEST_NOW } from '../../../test/support/clock';
@@ -14,7 +18,12 @@ import { resetDatabase } from '../../../test/support/database';
 import { seedRoles, signInAs } from '../../../test/support/families';
 import { snapshot } from '../../../test/support/inspect';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
-import { listCarogotchisForMetrics, listCarogotchisOf, readCarogotchi } from './queries';
+import {
+  listCarogotchisForMetrics,
+  listCarogotchisOf,
+  listForAnyone,
+  readCarogotchi,
+} from './queries';
 
 beforeEach(resetDatabase);
 
@@ -70,6 +79,41 @@ describe('the reads for other modules', () => {
     for (const unknown of [id, crypto.randomUUID(), 'not-an-id', '']) {
       expect(await readCarogotchi(store, unknown, TEST_NOW)).toBeNull();
     }
+  });
+
+  it('say nothing of one that rests, except to its owner', async () => {
+    const { other, admin } = await seedRoles();
+    const [resting, home] = await seedInOrder(other.id, [
+      (id, seed) => seedResting(id, TEST_NOW, seed),
+      seedAdult,
+    ]);
+    const idsFor = async (askerId: string) =>
+      (await listForAnyone(store, other.id, askerId, DAYS_ALONE)).carogotchis.map(({ id }) => id);
+
+    expect(await readCarogotchi(store, String(resting?.id), DAYS_ALONE)).toBeNull();
+    expect(
+      (await listCarogotchisOf(store, other.id, DAYS_ALONE)).map(({ carogotchi }) => carogotchi.id),
+    ).toEqual([home?.id]);
+    expect(await idsFor(admin.id)).toEqual([home?.id]);
+    expect(await idsFor(other.id)).toEqual([home?.id, resting?.id]);
+    const { carogotchis } = await listForAnyone(store, other.id, other.id, DAYS_ALONE);
+    expect(carogotchis[1]).toMatchObject({ resting: true, stats: FULL, wellbeing: 'well' });
+    for (const one of carogotchis) expect(one).not.toHaveProperty('actions');
+  });
+
+  it('give other modules 50 at most, and the answer of the route more', async () => {
+    const { other, kid } = await seedRoles();
+    for (let number = 0; number < 51; number += 1) await seedCarogotchi(other.id);
+    expect(await listCarogotchisOf(store, other.id, TEST_NOW)).toHaveLength(50);
+    const { carogotchis } = await listForAnyone(store, other.id, kid.id, TEST_NOW);
+    expect(carogotchis).toHaveLength(51);
+  });
+
+  it('E05-REQ-05: give `metrics` no change of wellbeing after it went to rest', async () => {
+    const { other } = await seedRoles();
+    await seedResting(other.id);
+    const found = await listCarogotchisForMetrics(store, [other.id], DAYS_ALONE);
+    expect(found).toMatchObject([{ pendingTransitions: [] }]);
   });
 
   it('stop giving a transition once a command has saved it, with the same id', async () => {
