@@ -557,6 +557,24 @@ test.describe('the sheet «Todos»', () => {
     await askToRest(page, MUSGO);
   });
 
+  test('E05-REQ-19: forward, after back has closed the question, leaves the sheet as it is', async ({
+    page,
+  }) => {
+    const sheet = await atAllPets(page, adult(BROTE), adult(MUSGO));
+    await askToRest(page, MUSGO);
+    await page.goBack();
+    await expect(sheet).toBeVisible();
+
+    await page.goForward();
+    await page.waitForTimeout(300);
+
+    await expect(sheet).toBeVisible();
+    await expect(dialog(page)).toHaveCount(1);
+    await page.goBack();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(home(page)).toBeVisible();
+  });
+
   test('E05-REQ-19: the question has its text and its warning, and «No» is the main button', async ({
     page,
   }) => {
@@ -610,6 +628,24 @@ test.describe('what the page was saying when «Todos» opens', () => {
 
     await expect(said(page, LABELS.results.clean)).toBeVisible();
     await expect(announced(page, LABELS.results.clean)).toBeAttached();
+  });
+
+  test('E05-REQ-20: what was said of one that then goes to rest is not said of the next one', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await atCasa(page, adult(BROTE), adult(MUSGO));
+    await careKey(page, 'clean').click();
+    await expect(said(page, LABELS.results.clean)).toBeVisible();
+    await openAllPets(page);
+
+    await sendToRest(page, BROTE);
+    await expectSaidInside(page, LABELS.nowResting(BROTE));
+    await closeAllPets(page).click();
+
+    await expect(shown(page, alt(MUSGO))).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(page.getByText(LABELS.results.clean)).toHaveCount(0);
   });
 
   test('E05-REQ-18: a «Reintentar» on offer waits behind it and still works', async ({ page }) => {
@@ -1154,6 +1190,20 @@ test.describe('the one on the screen, sent to rest from another device', () => {
     await expect(shown(page, RESTS)).toBeVisible();
     await expectPressed(page, null);
     expect(await namesInStrip(page)).toEqual([alt(BROTE)]);
+  });
+
+  test('E05-REQ-20: also after this device had tried to and had been refused', async ({ page }) => {
+    await atAllPets(page, adult(MUSGO), adult(BROTE));
+    await failNext(page, REST, refusal('not_adult'));
+    await sendToRest(page, MUSGO);
+    await expectSaidInside(page, LABELS.onlyAdultsRest);
+    await closeAllPets(page).click();
+    restElsewhere(MUSGO);
+
+    await comeBackToTheApp(page);
+
+    await expect(shown(page, RESTS)).toBeVisible();
+    await expectPressed(page, null);
   });
 
   for (const [state, { seed, words }] of Object.entries(STATES)) {
