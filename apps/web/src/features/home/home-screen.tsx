@@ -6,40 +6,36 @@ import type {
   GrantingCarogotchiResponse,
   MyCarogotchis,
 } from '@caromagotchi/contracts/carogotchi';
-import type { ItemsResponse } from '@caromagotchi/contracts/items';
+import {
+  type ItemAction,
+  type ItemsResponse,
+  itemActionSchema,
+} from '@caromagotchi/contracts/items';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
-import { DAILY_LIMIT, FailureToast, Notice, RetryButton } from '../../app/notice';
+import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { PixelArt } from '../../app/pixel-art';
 import { BADGE_SAD, BADGE_SICK, BADGE_SLEEP } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
-import {
-  type Message,
-  NOTHING_TO_SAY,
-  next,
-  passes,
-  say,
-  shown,
-  TOAST_MS,
-  type ToastQueue,
-  win,
-} from '../../app/toast-queue';
+import type { ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { useCover } from '../../app/use-cover';
-import { useExpiry } from '../../app/use-expiry';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
+import { useToasts } from '../../app/use-toasts';
 import type { Playing } from '../../scene/look';
 import { PetScene } from '../../scene/pet-scene';
 import { sceneOf } from '../../scene/state';
 import { type Played, stepsOf } from '../../scene/use-playing';
-import { winsOf } from '../backpack/items';
+import { rereadItems } from '../backpack/backpack-api';
+import { heldOf, winsOf } from '../backpack/items';
 import { LoadingScreen } from '../entry/loading-screen';
-import { changedText, HAS_CHANGED, refusalText } from './changed-text';
+import { CareSheet } from './care-sheet';
+import { changedText, HAS_CHANGED, RESULTS, refusalText, refusedText } from './changed-text';
 import { EggBadge, WarmthIcon } from './egg-icons';
 import { type Known, keepNewest } from './freshness';
 import { adopt, evolve, listMyCarogotchis, refreshMyCarogotchis, takeCare } from './home-api';
@@ -49,16 +45,6 @@ import { type RenameRefusal, RenameSheet } from './rename-sheet';
 const REFRESH_MS = 60_000;
 
 const BADGES = { sad: BADGE_SAD, sick: BADGE_SICK, sleep: BADGE_SLEEP };
-
-/** What is said of an accepted care when nothing moves. «Curar» always says its own. */
-const RESULTS: Partial<Record<CareAction, string>> = {
-  feed: 'Ha comido',
-  clean: 'Está limpio',
-  play: 'Ha jugado',
-  sleep: 'A dormir',
-  wake: '¡Arriba!',
-  warm: 'Más calentito',
-};
 
 type Command = 'adopt' | 'evolve' | CareAction;
 
@@ -99,6 +85,8 @@ export function HomeScreen({
   tabs,
   known: initial,
   onKnown,
+  items,
+  onItems,
   arrival,
   onArrived,
   onMe,
@@ -117,9 +105,6 @@ export function HomeScreen({
     failed: boolean;
     error?: unknown;
   }>({ attempt: 0, failed: false });
-  const [queue, setQueue] = useState(arrival ?? NOTHING_TO_SAY);
-  /** In the place of what was said; without a message, that goes away. No item won does. */
-  const tell = (message?: Message) => setQueue((now) => say(now, message));
   const [pending, setPending] = useState<Command>();
   /** What the drawing is playing. A new object each time, so that it starts again. */
   const [playing, setPlaying] = useState<Played>();
@@ -136,9 +121,16 @@ export function HomeScreen({
   /** The one whose name is being changed, as it was when the sheet opened. */
   const [renaming, setRenaming] = useState<CarogotchiView>();
   const stopRenaming = () => setRenaming(undefined);
-  useCover(!!renaming, stopRenaming, onCover);
-  const settled = useSettled();
+  /** The care whose sheet is open. */
+  const [choosing, setChoosing] = useState<ItemAction>();
+  const stopChoosing = () => setChoosing(undefined);
+  useCover(!!renaming || !!choosing, renaming ? stopRenaming : stopChoosing, onCover);
+  const settled = useSettled(undefined, !!choosing);
   const action = useAction({ givesUp: true });
+  const isSending = (name: Command) => action.busy && pending === name;
+  /** Something takes the place of the message, or covers it. */
+  const isAway = !known || !settled || !!renaming || isSending('adopt') || action.failed;
+  const { told, toldKey, tell, tellWins } = useToasts(isAway, arrival);
   /** An answer can come when Casa is no longer on the screen. */
   const alive = useRef(true);
   const attempts = useRef(0);
@@ -182,13 +174,20 @@ export function HomeScreen({
     }
   };
 
+  /** Says which keys open a sheet. The read of the Carogotchis is what keeps the session alive. */
+  const readItems = () => rereadItems(me.id, onItems);
+
   const latest = useRef(refresh);
   latest.current = refresh;
-  useReturn(refresh);
+  useReturn(() => {
+    refresh();
+    readItems();
+  });
   useEffect(() => {
     alive.current = true;
     onArrived();
     open();
+    readItems();
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') latest.current();
     }, REFRESH_MS);
@@ -223,48 +222,54 @@ export function HomeScreen({
     if (changed.length) setAnnounced(changed);
   }, [pet]);
 
+  /** A care with an item is on its way: nobody knows yet whether it has been spent. */
+  const spending = useRef(false);
+  useEffect(() => {
+    // Given up on, without an answer. What was answered has read the list already.
+    if (action.failed && spending.current) readItems();
+  }, [action.failed]);
+
   /** One per touch: «Reintentar» runs the same closure, so it sends the same request. */
   const command = (
     name: Command,
     send: (signal: AbortSignal) => Promise<GrantingCarogotchiResponse>,
+    withItem = false,
   ) =>
     action.run(async (signal) => {
       setPending(name);
+      spending.current = withItem;
       tell();
       let answer: GrantingCarogotchiResponse;
       try {
         answer = await send(signal);
       } catch (error) {
+        if (withItem) readItems();
         if (signal.aborted) return;
+        spending.current = false;
         if (isApiError(error, 'unauthenticated')) return onClosed(error);
         if (isApiError(error, 'forbidden')) return onSomebodyElse();
-        if (isApiError(error, 'daily_limit_reached')) {
-          return tell({ text: DAILY_LIMIT });
-        }
-        if (!isApiError(error, 'state_changed', 'not_found')) throw error;
-        await refresh();
-        if (!signal.aborted) {
-          const key = name === 'adopt' || name === 'evolve' ? undefined : name;
-          tell({ text: changedText(error, key) });
-        }
+        const key = name === 'adopt' || name === 'evolve' ? undefined : name;
+        const text = refusedText(error, key, withItem);
+        if (!text) throw error;
+        if (!isApiError(error, 'daily_limit_reached')) await refresh();
+        if (!signal.aborted) tell({ text });
         return;
       }
       const wins = winsOf(answer.granted);
-      if (signal.aborted) {
-        // Casa has closed meanwhile: it is not told, but it is new in the backpack.
-        if (!alive.current && wins.length) onWon();
-        return;
-      }
+      // Casa has closed meanwhile: it is not told, but it is new in the backpack, which reads its
+      // list again if it is open.
+      if (!alive.current && wins.length) return onWon();
+      if (withItem || wins.length) readItems();
+      if (signal.aborted) return;
+      spending.current = false;
       if (!take(answer) || name === 'adopt') return;
       if (name === 'evolve') return onGrown(answer);
       // «Dormir» and «Arriba» only change the scene (E03-REQ-44).
       if (name === 'sleep' || name === 'wake') setPlaying(undefined);
       else play(name);
-      const result = asksLessMotion() ? RESULTS[name] : undefined;
-      const text = name === 'heal' ? '¡Ya está bien!' : result;
-      if (text) tell({ text, done: true });
+      if (name === 'heal' || asksLessMotion()) tell({ text: RESULTS[name], done: true });
       if (!wins.length) return;
-      setQueue((now) => win(now, wins));
+      tellWins(wins);
       onWon();
     });
 
@@ -301,18 +306,33 @@ export function HomeScreen({
     if (alive.current) tell({ text: changedText(error) });
   };
 
-  const isSending = (name: Command) => action.busy && pending === name;
-
-  const care = ({ id, actions }: CarogotchiView, name: CareAction) => {
-    // While a command is on its way no key does anything, not even say its text.
-    if (action.busy) return;
-    const can = actions?.[name];
-    if (can !== 'ok') {
+  /** Without `itemId`, the basic care. If it cannot be done now, it only says why. */
+  const care = (name: CareAction, itemId?: string) => {
+    const can = pet?.actions?.[name];
+    if (!pet || can !== 'ok') {
       action.dismiss();
       return tell({ text: refusalText(name, can) ?? HAS_CHANGED });
     }
-    const commandId = crypto.randomUUID();
-    command(name, () => takeCare(id, { commandId, action: name }));
+    const { id } = pet;
+    const request = { commandId: crypto.randomUUID(), action: name, itemId };
+    command(name, () => takeCare(id, request), !!itemId);
+  };
+
+  const touchKey = (name: CareAction) => {
+    // While a command is on its way no key does anything, not even say its text.
+    if (action.busy) return;
+    const { data: spends } = itemActionSchema.safeParse(name);
+    if (!spends || pet?.actions?.[name] !== 'ok' || !heldOf(items, spends).length) {
+      return care(name);
+    }
+    // A «Reintentar» on offer stays until something is chosen.
+    tell();
+    setChoosing(spends);
+  };
+
+  const choose = (name: ItemAction, itemId?: string) => {
+    stopChoosing();
+    care(name, itemId);
   };
 
   /** Calls nobody, so a «Reintentar» on offer stays. */
@@ -320,16 +340,6 @@ export function HomeScreen({
     tell();
     play('touch');
   };
-
-  /** Something takes the place of the message, or covers it: nobody would see it go by. */
-  const isAway = !known || !settled || !!renaming || isSending('adopt') || action.failed;
-  const told = isAway ? undefined : shown(queue);
-  useExpiry(
-    passes(queue) ? told : undefined,
-    // Something else may have been said since this render.
-    () => setQueue((now) => (shown(now) === told ? next(now) : now)),
-    TOAST_MS,
-  );
 
   if (!known) {
     return (
@@ -341,6 +351,9 @@ export function HomeScreen({
       />
     );
   }
+
+  /** Neither seen nor heard behind the care sheet. */
+  const hasFailed = action.failed && settled;
 
   return (
     <Shell tabs={tabs}>
@@ -374,7 +387,7 @@ export function HomeScreen({
               needed={scene.needed}
               sending={action.busy ? pending : undefined}
               onMeter={() => tell()}
-              onKey={(name) => care(pet, name)}
+              onKey={touchKey}
             >
               {pet.evolveReady && (
                 <Button variant="primary" pressed={isSending('evolve')} onClick={() => grow(pet)}>
@@ -424,7 +437,7 @@ export function HomeScreen({
                   focusHome
                   pressed={isSending('warm')}
                   unavailable={pet.actions?.warm !== 'ok'}
-                  onClick={() => care(pet, 'warm')}
+                  onClick={() => touchKey('warm')}
                 >
                   <WarmthIcon scale={2} />
                   Calor
@@ -438,18 +451,13 @@ export function HomeScreen({
             <p key={line}>{line}</p>
           ))}
         </div>
-        <Notice reveal={action.failed ? 'failed' : (told?.text ?? false)}>
+        <Notice reveal={hasFailed ? 'failed' : (told?.text ?? false)}>
           {isSending('adopt') ? (
             <p>Un momento…</p>
-          ) : action.failed ? (
+          ) : hasFailed ? (
             <FailureToast error={action.error} />
           ) : (
-            told && (
-              // Each item won is an element of its own, so that two of the same are announced twice.
-              <p key={told === queue.said ? 'said' : told} class="toast">
-                <span aria-hidden="true">{told.done ? '✓' : '!'}</span> {told.text}
-              </p>
-            )
+            told && <Toast key={toldKey} message={told} />
           )}
         </Notice>
         {action.failed && <RetryButton onRetry={action.retry} />}
@@ -462,6 +470,14 @@ export function HomeScreen({
           onClose={stopRenaming}
           onRenamed={renamed}
           onRefused={refuseName}
+        />
+      )}
+      {choosing && (
+        <CareSheet
+          action={choosing}
+          held={heldOf(items, choosing)}
+          onChoose={(itemId) => choose(choosing, itemId)}
+          onClose={stopChoosing}
         />
       )}
     </Shell>
