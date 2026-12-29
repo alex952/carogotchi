@@ -32,8 +32,8 @@ export function useSteps<Step extends { readonly name: string }>(
 
   /** Closes what covers the step, such as a question. */
   const closeCover = useRef<(() => void) | undefined>(undefined);
-  /** The cover has an entry of its own, one deeper than the step. */
-  const coverEntry = useRef(false);
+  /** The entries of its own that the cover has, deeper than the step. */
+  const coverEntries = useRef(0);
 
   // The browser moves later than it is asked to, so our own moves wait for each other.
   const moves = useRef(Promise.resolve());
@@ -71,14 +71,18 @@ export function useSteps<Step extends { readonly name: string }>(
         trip.current = undefined;
         return;
       }
-      const here = depth.current + (coverEntry.current ? 1 : 0);
+      const here = depth.current + coverEntries.current;
       if (to === here) return;
       if (latest.current.isHeld()) return travel(here);
       if (closeCover.current) {
         // With an entry of its own the browser has already gone back; without it, nothing moves.
-        if (!coverEntry.current) travel(here);
-        else if (to !== depth.current) travel(depth.current);
-        coverEntry.current = false;
+        if (!coverEntries.current) travel(here);
+        // An entry of what has closed is still ahead.
+        else if (to > here) return travel(here);
+        else {
+          coverEntries.current -= 1;
+          if (to !== here - 1) travel(here - 1);
+        }
         return closeCover.current();
       }
       const from = steps.current[depth.current];
@@ -102,7 +106,7 @@ export function useSteps<Step extends { readonly name: string }>(
     (next: Step) => {
       steps.current = [next];
       depth.current = 0;
-      coverEntry.current = false;
+      coverEntries.current = 0;
       travel(0);
       show(next);
     },
@@ -155,17 +159,24 @@ export function useSteps<Step extends { readonly name: string }>(
   /**
    * Says how to close what covers the step, or that nothing does any more. Back closes it before it
    * moves. On the first step back would leave the page, so there the cover gets an entry to go back
-   * from.
+   * from, and one more for each thing over it (`layers`). Each is added by the touch that opens it:
+   * a browser skips on the way back an entry that the page added by itself.
    */
   const cover = useCallback(
-    (close: (() => void) | undefined) => {
+    (close: (() => void) | undefined, layers = 1) => {
       closeCover.current = close;
-      if (close && depth.current === 0) {
-        coverEntry.current = true;
-        moves.current = moves.current.then(() => history.pushState({ depth: 1 }, ''));
-      } else if (!close && coverEntry.current) {
-        coverEntry.current = false;
-        travel(depth.current);
+      const has = coverEntries.current;
+      const wants = close ? layers : 0;
+      if (wants > has && depth.current === 0) {
+        coverEntries.current = wants;
+        moves.current = moves.current.then(() => {
+          for (let entry = has + 1; entry <= wants; entry += 1) {
+            history.pushState({ depth: entry }, '');
+          }
+        });
+      } else if (wants < has) {
+        coverEntries.current = wants;
+        travel(depth.current + wants);
       }
     },
     [travel],

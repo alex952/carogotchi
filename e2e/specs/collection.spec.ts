@@ -9,6 +9,8 @@ import {
   CARE,
   commands,
   failure,
+  HATCH,
+  hatchAs,
   LIST,
   loseAnswer,
   retry,
@@ -96,6 +98,7 @@ import {
   giveItems,
   givePet,
   givePets,
+  MINUTES_TO_GROW,
   type PetSeed,
   reachDailyLimit,
   removeFamily,
@@ -103,7 +106,7 @@ import {
 import { button, doubleTextSize, home, profile, signOut, tabTo, typePin } from '../support/entry';
 import { expectDisabledStyle, expectOfflineBand } from '../support/entry-notices';
 import { expectUncut, meButton, openMe, sidewaysScroll } from '../support/families';
-import { headerName } from '../support/growth-names';
+import { EVOLVE, growButton, headerName } from '../support/growth-names';
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp, expectInSight, expectNumericFigures } from '../support/pin-session';
 import { measure, sprite } from '../support/scene';
@@ -527,6 +530,33 @@ test.describe('the sheet «Todos»', () => {
     });
   }
 
+  test('E05-REQ-19: the back of the browser from the question adds no entry to its history', async ({
+    page,
+  }) => {
+    await atAllPets(page, adult(BROTE), adult(MUSGO));
+    await askToRest(page, MUSGO);
+    // Chrome skips on the way back an entry that a page added without a touch: the next back would
+    // leave the app, and Playwright cannot show it.
+    await page.evaluate(() => {
+      const add = history.pushState.bind(history);
+      history.pushState = (...entry) => {
+        document.documentElement.dataset.added = 'yes';
+        add(...entry);
+      };
+    });
+
+    await page.goBack();
+    await expect(allPets(page)).toBeVisible();
+    await page.goBack();
+    await expect(dialog(page)).toHaveCount(0);
+
+    await expect(home(page)).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-added');
+    // And the way in is still there.
+    await openAllPets(page);
+    await askToRest(page, MUSGO);
+  });
+
   test('E05-REQ-19: the question has its text and its warning, and «No» is the main button', async ({
     page,
   }) => {
@@ -558,6 +588,44 @@ test.describe('the sheet «Todos»', () => {
     await closeAllPets(page).click();
 
     await untilSaid(page, wonText(FOOD));
+  });
+});
+
+test.describe('what the page was saying when «Todos» opens', () => {
+  test('E05-REQ-18 (D-E04-36): a plain result waits behind it too, and is said when it closes', async ({
+    page,
+  }) => {
+    // With less motion Casa says «Está limpio».
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await atCasa(page, adult(BROTE), adult(MUSGO));
+    await careKey(page, 'clean').click();
+    await expect(said(page, LABELS.results.clean)).toBeVisible();
+
+    await openAllPets(page);
+    await expect(page.getByText(LABELS.results.clean)).toHaveCount(0);
+    await touch(sendButton(page, BROTE));
+    await refuseRest(page, BROTE).click();
+    await expect(page.getByText(LABELS.results.clean)).toHaveCount(0);
+    await closeAllPets(page).click();
+
+    await expect(said(page, LABELS.results.clean)).toBeVisible();
+    await expect(announced(page, LABELS.results.clean)).toBeAttached();
+  });
+
+  test('E05-REQ-18: a «Reintentar» on offer waits behind it and still works', async ({ page }) => {
+    await atCasa(page, adult(BROTE), adult(MUSGO));
+    await failNext(page, CARE, null);
+    await careKey(page, 'clean').click();
+    await expect(retry(page)).toBeVisible();
+
+    const sheet = await openAllPets(page);
+    await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
+    await closeAllPets(page).click();
+    await expect(sheet).toHaveCount(0);
+
+    await expect(said(page, LABELS.actionFailed)).toBeVisible();
+    await retry(page).click();
+    await expectMeters(page, { hygiene: 5 });
   });
 });
 
@@ -649,22 +717,27 @@ test.describe('what is said of a rest and of a coming home', () => {
   /** What the server cannot be made to say, or that is the same whoever says it. */
   const OUTCOMES = [
     ['`not_adult`', refusal('not_adult'), LABELS.onlyAdultsRest, 'the button'],
-    ['a reason that this web does not know', refusal('from_the_future'), LABELS.hasChanged, null],
+    [
+      'a reason that this web does not know',
+      refusal('from_the_future'),
+      LABELS.hasChanged,
+      'the button',
+    ],
     ['`not_found`', failure(404, 'not_found'), LABELS.hasChanged, '«Cerrar»'],
   ] as const;
   for (const [what, answer, text, focus] of OUTCOMES) {
     test(`E05-REQ-20: ${what}: «${text}» inside, without «Reintentar»`, async ({ page }) => {
       await atAllPets(page, adult(BROTE), adult(MUSGO));
+      const reads = readsOf(page, LIST);
       await failNext(page, REST, answer);
 
       await sendToRest(page, MUSGO);
 
       await expectSaidInside(page, text);
       await expect(retry(page)).toHaveCount(0);
-      if (focus) {
-        const target = focus === '«Cerrar»' ? closeAllPets(page) : sendButton(page, MUSGO);
-        await expect(target).toBeFocused();
-      }
+      const target = focus === '«Cerrar»' ? closeAllPets(page) : sendButton(page, MUSGO);
+      await expect(target).toBeFocused();
+      expect(reads.length, 'the list is read again').toBeGreaterThan(0);
     });
   }
 
@@ -713,6 +786,51 @@ test.describe('what is said of a rest and of a coming home', () => {
     await expect(shown(page, alt(BROTE))).toBeVisible();
     await expectPressed(page, alt(BROTE));
   });
+});
+
+test.describe('coming home never changes the one on the screen', () => {
+  for (const [how, bring] of [
+    [
+      'from «Todos»',
+      async (page: Page) => {
+        await openAllPets(page);
+        await bringButton(page, BROTE).click();
+        await expectSaidInside(page, LABELS.nowAtHome(BROTE));
+        await closeAllPets(page).click();
+      },
+    ],
+    [
+      'from another device',
+      async (page: Page) => {
+        comeHomeElsewhere(BROTE);
+        await comeBackToTheApp(page);
+      },
+    ],
+  ] as const) {
+    for (const chosen of [false, true]) {
+      test(`E05-REQ-17: an older one that comes home ${how}, with the one shown ${chosen ? '' : 'not '}chosen`, async ({
+        page,
+      }) => {
+        await atCasa(page, resting(BROTE), adult(MUSGO), adult(NUBE));
+        const mine = chosen ? NUBE : MUSGO;
+        if (chosen) await choose(page, alt(NUBE));
+        await expectPressed(page, alt(mine));
+
+        await bring(page);
+
+        await expect(thumbnails(page)).toHaveCount(3);
+        expect(await namesInStrip(page)).toEqual([alt(BROTE), alt(MUSGO), alt(NUBE)]);
+        await expect(shown(page, alt(mine))).toBeVisible();
+        await expectPressed(page, alt(mine));
+        // Mochila is with the same one, and a reload goes back to the first.
+        await openBackpack(page);
+        await openSheet(page, FOOD, 2);
+        await askToUse(page, FOOD, mine);
+        await page.reload();
+        await expectPressed(page, alt(BROTE));
+      });
+    }
+  }
 });
 
 /** The two commands, each with what it says once it is done. */
@@ -860,22 +978,54 @@ test.describe('when the answer is slow or does not come', () => {
     await settled(sendButton(page, BROTE));
   });
 
+  test('E05-REQ-20: while «A casa» waits nothing closes the sheet, until it gives up at 10 s', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    const sheet = await atAllPets(page, adult(BROTE), resting(MUSGO));
+    const sent = movesOf(page);
+    await page.route(`**${COME_HOME}`, () => {}, { times: 1 });
+    await bringButton(page, MUSGO).click();
+    await expect.poll(() => sent.length).toBe(1);
+
+    await expectDisabledStyle(closeAllPets(page));
+    await touch(closeAllPets(page));
+    for (let times = 0; times < 3; times += 1) await page.keyboard.press('Escape');
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await expect(sheet).toBeVisible();
+    await expect(retry(page)).toHaveCount(0);
+
+    await page.clock.runFor(10_500);
+
+    await expectSaidInside(page, LABELS.actionFailed);
+    await settled(closeAllPets(page));
+    await page.goBack();
+    await expect(sheet).toHaveCount(0);
+    await expect(home(page), 'the first back had left the history as it was').toBeVisible();
+  });
+
   test('E05-REQ-20: without a connection the strip and «Todos» work, and nobody can be moved', async ({
     page,
   }) => {
-    await atCasa(page, adult(BROTE), adult(MUSGO), resting(NUBE));
+    await atCasa(page, adult(BROTE), adult(MUSGO), egg(1), resting(NUBE));
     const sent = movesOf(page);
     await page.context().setOffline(true);
     await expectOfflineBand(page);
 
     await choose(page, alt(MUSGO));
     await openAllPets(page);
-    for (const one of [sendButton(page, BROTE), bringButton(page, NUBE)]) {
+    for (const one of [
+      sendButton(page, BROTE),
+      sendButton(page, LABELS.egg),
+      bringButton(page, NUBE),
+    ]) {
       await expectDisabledStyle(one);
       await touch(one);
     }
 
     await expect(dialog(page)).toHaveCount(1);
+    await expect(allPets(page).getByText(LABELS.onlyAdultsRest)).toHaveCount(0);
     await closeAllPets(page).click();
     await expect(dialog(page)).toHaveCount(0);
     await page.context().setOffline(false);
@@ -992,6 +1142,79 @@ test.describe('the one on the screen, sent to rest from another device', () => {
     // No screen of E05 renames one that rests.
     await expect(headerName(page, MUSGO)).toHaveCount(0);
     await expect(page.getByText(MUSGO, { exact: true }).first()).toBeVisible();
+  });
+
+  test('E05-REQ-20: also when nobody had been chosen', async ({ page }) => {
+    await atCasa(page, adult(MUSGO), adult(BROTE));
+    await expectPressed(page, alt(MUSGO));
+    restElsewhere(MUSGO);
+
+    await comeBackToTheApp(page);
+
+    await expect(shown(page, RESTS)).toBeVisible();
+    await expectPressed(page, null);
+    expect(await namesInStrip(page)).toEqual([alt(BROTE)]);
+  });
+
+  for (const [state, { seed, words }] of Object.entries(STATES)) {
+    test(`E05-REQ-05, E05-REQ-20: one that rests ${state} keeps its pose and its weather, and nothing moves`, async ({
+      page,
+    }) => {
+      await atCasa(page, adult(BROTE), adult(MUSGO, seed));
+      await choose(page, alt(MUSGO, words));
+      const look = () =>
+        scene(page).evaluate((screen) => ({
+          sky: screen.querySelector('[data-scene]')?.getAttribute('data-scene'),
+          drawn: [...screen.querySelectorAll('[data-layer], [data-animation]')].map((part) => [
+            part.getAttribute('data-layer'),
+            part.getAttribute('data-animation'),
+          ]),
+        }));
+      const before = await look();
+      expect(before.sky).toBeTruthy();
+      expect(before.drawn.length).toBeGreaterThan(0);
+      expect(await movingIn(scene(page)), 'control: it moves at home').toBeGreaterThan(0);
+      restElsewhere(MUSGO);
+
+      await comeBackToTheApp(page);
+
+      await expect(shown(page, RESTS)).toBeVisible();
+      expect(await look()).toEqual(before);
+      expect(await movingIn(scene(page))).toBe(0);
+    });
+  }
+
+  test('E05-REQ-20: what was playing stops when it rests', async ({ page }) => {
+    await atCasa(page, adult(BROTE), adult(MUSGO));
+    await choose(page, alt(MUSGO));
+    const held = await holdOne(page, LIST);
+    // The care plays for more than a second, and the news comes in the middle.
+    await careKey(page, 'clean').click();
+    await expect(scene(page).locator('[data-layer="bubbles"]')).toBeVisible();
+    restElsewhere(MUSGO);
+    await comeBackToTheApp(page);
+    await held.reached;
+    held.release();
+
+    await expect(shown(page, RESTS)).toBeVisible();
+    await expect(scene(page).locator('[data-layer="bubbles"]')).toHaveCount(0, { timeout: 300 });
+    expect(await movingIn(scene(page))).toBe(0);
+  });
+
+  test('E05-REQ-06: a growth and a birth refused with `resting` say «Está descansando»', async ({
+    page,
+  }) => {
+    await atCasa(page, baby(BROTE, { growthMinutes: MINUTES_TO_GROW }), egg(5));
+    await failNext(page, EVOLVE, refusal('resting'));
+    await growButton(page).click();
+    await expect(said(page, LABELS.isResting)).toBeVisible();
+    await expect(retry(page)).toHaveCount(0);
+
+    await choose(page, LABELS.eggAlt(5));
+    await failNext(page, HATCH, refusal('resting'));
+    await hatchAs(page, NUBE);
+    await expect(home(page)).toBeVisible();
+    await expect(said(page, LABELS.isResting)).toBeVisible();
   });
 
   test('E05-REQ-20: no key is marked, also if it was sick when it went', async ({ page }) => {
@@ -1142,8 +1365,22 @@ test.describe('layout', () => {
       for (const text of [WIDE_NAME, TWO_WORDS, LAST]) {
         const one = thumbnail(page, alt(text));
         await bringIntoView(one);
-        // With text at 200 % one alone may be wider than what the strip has in view.
-        await expect(one).toBeInViewport({ ratio: doubled ? 0.4 : 0.99 });
+        // With text at 200 % one alone may be wider than what the strip has in view: then each of
+        // its two sides can be brought there.
+        if (doubled) {
+          for (const inline of ['start', 'end'] as const) {
+            await one.evaluate(
+              (element, side) =>
+                element.scrollIntoView({ block: 'center', inline: side, behavior: 'instant' }),
+              inline,
+            );
+            const [room, its] = [await boxOf(strip(page)), await boxOf(one)];
+            if (inline === 'start') expect(its.x).toBeGreaterThanOrEqual(room.x - 1);
+            else expect(its.x + its.width).toBeLessThanOrEqual(room.x + room.width + 1);
+          }
+        } else {
+          await expect(one).toBeInViewport({ ratio: 0.99 });
+        }
         await expect(one.getByText(text, { exact: true })).toBeVisible();
         expect((await boxOf(allPetsButton(page))).x, '«Todos» does not move').toBeCloseTo(at, 0);
         expect(await page.evaluate(() => window.scrollX)).toBe(0);
@@ -1213,6 +1450,85 @@ test.describe('layout', () => {
       expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
     });
   }
+
+  /** Which rows are first and last in their group, and one in the middle. */
+  const ROWS = [
+    ['the first at home', BROTE, sendToRest, REST],
+    ['the last at home', NUBE, sendToRest, REST],
+    ['the first that rests', 'Copo', bringRow, COME_HOME],
+    ['the last that rests', 'Pipa', bringRow, COME_HOME],
+  ] as const;
+  function bringRow(page: Page, name: string) {
+    return bringButton(page, name).click();
+  }
+
+  for (const [width, height, doubled] of SIZES) {
+    const where = `at ${width}×${height}${doubled ? ' with text at 200 %' : ''}`;
+    // There the title, the message and its button take the whole sheet, which then scrolls.
+    const tiny = height === 480 && doubled;
+
+    for (const [which, name, start, path] of ROWS) {
+      test(`E05-REQ-20 (D-E05-45): ${where} what is said of ${which} hides neither its row nor a heading`, {
+        tag: '@desktop',
+      }, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        if (doubled) await doubleTextSize(page);
+        const sheet = await atAllPets(
+          page,
+          adult(BROTE),
+          adult(MUSGO),
+          adult(NUBE),
+          resting('Copo'),
+          resting('Lino'),
+          resting('Pipa'),
+        );
+        const row = sheet.getByRole('listitem').filter({ hasText: name });
+
+        const expectSeen = async (text: string, ...others: Locator[]) => {
+          await expectSaidInside(page, text);
+          const message = sheet.getByText(text).first();
+          for (const one of [message, ...others]) await expectInSight(one);
+          if (tiny) {
+            await bringIntoView(row);
+            await expectUncut(row.getByText(name, { exact: true }));
+            return;
+          }
+          await expectInSight(row);
+          const { y: end } = await boxOf(message);
+          expect((await boxOf(row)).y + (await boxOf(row)).height).toBeLessThanOrEqual(end);
+          for (const heading of await sheet.getByRole('heading', { level: 3 }).all()) {
+            const cut = await heading.evaluate((title) => {
+              const { top, bottom } = title.getBoundingClientRect();
+              const list = title.closest('.sheet-body')?.getBoundingClientRect();
+              return !!list && top < list.bottom && bottom > list.bottom;
+            });
+            expect(cut, 'no heading is half behind the message').toBe(false);
+          }
+        };
+
+        await failNext(page, path, null);
+        await start(page, name);
+        await expectSeen(LABELS.actionFailed, retry(page));
+        await failNext(page, path, refusal('from_the_future'));
+        await retry(page).click();
+        await expectSeen(LABELS.hasChanged);
+      });
+    }
+  }
+
+  test('E05-REQ-20 (D-E05-45): in a sheet that does not scroll, the message leaves the row it is about in view', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    const sheet = await atAllPets(page, adult(BROTE), adult(MUSGO), egg(1), resting(NUBE));
+    await failNext(page, COME_HOME, null);
+
+    await bringButton(page, NUBE).click();
+
+    await expectSaidInside(page, LABELS.actionFailed);
+    await expectInSight(retry(page));
+    await expectInSight(sheet.getByRole('listitem').filter({ hasText: NUBE }));
+  });
 
   for (const [width, height] of [
     [360, 740],
