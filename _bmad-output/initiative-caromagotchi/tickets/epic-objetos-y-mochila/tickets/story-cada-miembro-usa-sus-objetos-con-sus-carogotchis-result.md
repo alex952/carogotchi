@@ -9,7 +9,7 @@ baseline_revision: "4f36390"
 
 # Story 4.2 – build result
 
-Decisions of the build: `ba784cc`. Contracts commit: `7bca73c`. Implementation: `aa84dc8`, `17953d2`, `ff3dfc5` (API and rules), `420613b`, `866756e` and `f0b9018` (web). Acceptance tests: `712a705` and `760ce60`. Merges: `faf8918` and `1697275`. Rulings of the convergence: `954d407`; tests from the mutation checks: `489739c`. Fixes after QA and review: `7169596`, `1908f50`, `55e79d3`, `c5cdb78`, `03c3b43`, `6bcbf2a`, `a976c35` and `25db9b8`, with their tests in `b5cf712`, `06928d4` and `1bb7d48`. Simplification: `29797d8` to `8c40555` and `9bba4b0`.
+Decisions of the build: `ba784cc`. Contracts commit: `7bca73c`. Implementation: `aa84dc8`, `17953d2`, `ff3dfc5` (API and rules), `420613b`, `866756e` and `f0b9018` (web). Acceptance tests: `712a705` and `760ce60`. Merges: `faf8918` and `1697275`. Rulings of the convergence: `954d407`; tests from the mutation checks: `489739c`. Fixes after QA and review: `7169596`, `1908f50`, `55e79d3`, `c5cdb78`, `03c3b43`, `6bcbf2a`, `a976c35` and `25db9b8`, with their tests in `b5cf712`, `06928d4` and `1bb7d48`. Simplification: `03ae0c4` to `2f576e7` and `9be8cc2`.
 
 ## Convergence
 
@@ -19,7 +19,7 @@ The first run of the merged branch had lint, typecheck and `pnpm test` green. On
 
 At its end: Vitest 5,161 tests (`apps/api` 4,478, `rules` 516, `contracts` 160, `content` 7); `pnpm e2e:ci` 63 runs (58 `@ci` tests on `mobile`). Independent review: nothing critical, high or medium, and two low findings, fixed. QA: two major defects and one cosmetic, fixed, plus two focus defects. The final gates of the block belong to the pull request.
 
-Full browser suite: pending
+Full browser suite: not completed for this block. The run was stopped at the owner's request after 743 of 2,016 tests, all passing, because of its length; the stories rest on the `@ci` subset and the specs of the epic, run in full on mobile.
 
 ## Verification & AC Proof
 

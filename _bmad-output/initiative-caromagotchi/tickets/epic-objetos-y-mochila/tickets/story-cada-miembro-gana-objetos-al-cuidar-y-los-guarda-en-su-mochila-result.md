@@ -19,7 +19,7 @@ What was settled when the tracks met is in `apps/api/test/CONTRACTS-4.1.md`, «R
 
 At its end: Vitest 5,161 tests (`apps/api` 4,478, `rules` 516, `contracts` 160, `content` 7); `pnpm e2e:ci` 63 runs (58 `@ci` tests on `mobile`). Independent review: nothing critical, high or medium, and two low findings, fixed. QA: two major defects and one cosmetic, fixed, plus two focus defects. The final gates of the block belong to the pull request.
 
-Full browser suite: pending
+Full browser suite: not completed for this block. The run was stopped at the owner's request after 743 of 2,016 tests, all passing, because of its length; the stories rest on the `@ci` subset and the specs of the epic, run in full on mobile.
 
 ## Verification & AC Proof
 
