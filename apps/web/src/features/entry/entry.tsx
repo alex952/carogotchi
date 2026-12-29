@@ -1,6 +1,6 @@
 import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
-import type { ItemsResponse } from '@caromagotchi/contracts/items';
+import type { Granted, ItemsResponse } from '@caromagotchi/contracts/items';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ApiError, isApiError, isSessionExpired } from '../../app/api-client';
 import { ForbiddenScreen } from '../../app/forbidden-screen';
@@ -193,19 +193,14 @@ export function Entry() {
     if (!shownId) pets.current = undefined;
   }, [shownId]);
 
-  /** What the backpack last had, and whose it is. In memory only. */
-  const [backpack, setBackpack] = useState<{
-    readonly memberId: string;
-    readonly known: ItemsResponse;
-  }>();
-  const backpackHere = backpack?.memberId === shownId ? backpack?.known : undefined;
-  const keepBackpack = useCallback((known: ItemsResponse) => {
-    const { memberId, serverNow } = known;
+  /** What the backpack last had. In memory only. */
+  const [backpack, setBackpack] = useState<ItemsResponse>();
+  const backpackHere = backpack?.memberId === shownId ? backpack : undefined;
+  const keepBackpack = useCallback((answer: ItemsResponse) => {
+    const { memberId, serverNow } = answer;
     // Asked for by a screen that has closed, and somebody else is here now.
     if (memberId !== lastMemberId.current) return;
-    setBackpack((now) =>
-      now?.memberId === memberId && serverNow < now.known.serverNow ? now : { memberId, known },
-    );
+    setBackpack((now) => (now?.memberId === memberId && serverNow < now.serverNow ? now : answer));
   }, []);
 
   /** Who has won something that they have not seen in their backpack. In memory only. */
@@ -231,7 +226,7 @@ export function Entry() {
   }>();
   const forgetArrival = useCallback(() => setArrival(undefined), []);
   /** `granted` is what the milestone gave, after `message`. */
-  const arrive = (me: Me, message?: Message, granted?: Parameters<typeof winsOf>[0]) => {
+  const arrive = (me: Me, message?: Message, granted?: readonly Granted[]) => {
     const wins = winsOf(granted);
     setArrival({ memberId: me.id, queue: win(say(NOTHING_TO_SAY, message), wins) });
     if (wins.length) haveWon(me);
