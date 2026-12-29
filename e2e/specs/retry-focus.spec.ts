@@ -2,7 +2,7 @@
  * «Reintentar» goes away when it is touched. Wherever it is, the focus ends on something that is
  * there to be seen, and not on the message that its answer has emptied.
  */
-import { expect, type Page, test } from '@playwright/test';
+
 import { ADOPT, enterAs, expectEgg, home, FAMILY as NESTS, retry, SARA } from '../support/adoption';
 import { type Credentials, freshClanAdmin } from '../support/clan';
 import { openClan } from '../support/clan-admin';
@@ -20,6 +20,7 @@ import { enterFamily, FAMILY, PIN, TUTOR } from '../support/growth-names';
 import { LABELS } from '../support/labels';
 import { memberItem } from '../support/members';
 import { retiredToggle } from '../support/retirement';
+import { expect, type Page, test } from '../support/test';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -53,7 +54,7 @@ async function atCasaOfClanAdmin(page: Page) {
   return String(localRow('SELECT name FROM clans')?.name);
 }
 
-test('the list of Families', async ({ page }) => {
+test('the list of Families', { tag: '@desktop' }, async ({ page }) => {
   const clanName = await atCasaOfClanAdmin(page);
   await failOnce(page, '**/api/admin/families');
   await openClan(page, clanName);
@@ -64,7 +65,7 @@ test('the list of Families', async ({ page }) => {
   await expectFocusOn(page, LABELS.retiredMembers);
 });
 
-test('«Miembros retirados»', async ({ page }) => {
+test('«Miembros retirados»', { tag: '@desktop' }, async ({ page }) => {
   await openClan(page, await atCasaOfClanAdmin(page));
   await failOnce(page, '**/api/members/retired');
   await retiredToggle(page).click();
@@ -75,7 +76,7 @@ test('«Miembros retirados»', async ({ page }) => {
   await expectFocusOn(page, LABELS.retiredMembers);
 });
 
-test('the Members of «Mi Familia»', async ({ page }) => {
+test('the Members of «Mi Familia»', { tag: '@desktop' }, async ({ page }) => {
   addFamily(FAMILY.name, FAMILY.code);
   addMembers(FAMILY.name, [TUTOR], PIN);
   makeFamilyAdmin(TUTOR);
@@ -90,7 +91,7 @@ test('the Members of «Mi Familia»', async ({ page }) => {
   await expectFocusOn(page, LABELS.addMember);
 });
 
-test('adopting in Casa', async ({ page }) => {
+test('adopting in Casa', { tag: '@desktop' }, async ({ page }) => {
   addFamily(NESTS.name, NESTS.code);
   addMembers(NESTS.name, [SARA], PIN);
   await enterAs(page, SARA);

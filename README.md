@@ -165,13 +165,14 @@ Las pruebas de navegador usan Playwright en tamaño móvil y de escritorio. La p
 
 ```sh
 pnpm --filter @caromagotchi/e2e exec playwright install chromium
-pnpm e2e           # contra el servidor de desarrollo, que arranca si no hay nada en el puerto 5173
-pnpm e2e:preview   # construye la versión compilada, la sirve en el puerto 4173 y la prueba
+pnpm e2e           # contra el servidor de desarrollo: todas en móvil, y en escritorio las que dependen de él
+pnpm e2e:preview   # lo mismo contra la versión compilada
+pnpm e2e:all       # todas en los dos tamaños: obligatorio antes de publicar en producción
 ```
 
-La integración continua de cada pull request ejecuta las cuatro comprobaciones anteriores y un subconjunto de las pruebas de navegador, las etiquetadas `@ci` (`pnpm e2e:ci`), contra la versión compilada y repartidas en tres partes. La suite completa (`pnpm e2e` y `pnpm e2e:preview`) se ejecuta en local. También se puede lanzar a mano en GitHub Actions contra la versión compilada (flujo `CI`, opción `full`).
+La integración continua de cada pull request ejecuta las cuatro comprobaciones anteriores y un subconjunto de las pruebas de navegador, las etiquetadas `@ci` (`pnpm e2e:ci`), contra la versión compilada y repartidas en tres partes. En local, `pnpm e2e` se ejecuta en cada pull request. La suite completa en los dos tamaños también se puede lanzar a mano en GitHub Actions contra la versión compilada (flujo `CI`, opción `full`).
 
-Las pruebas de navegador modifican la base local (entre otras cosas, el PIN y el código del Administrador del Clan): no las lances contra un servidor que alguien esté usando.
+Estas tres órdenes reparten los archivos de pruebas entre cuatro procesos (`E2E_WORKERS` cambia el número), cada uno con su propio servidor y su propia base de datos, así que no tocan la de `pnpm dev`. En cambio, `pnpm e2e:ci` modifica la base local de siempre (entre otras cosas, el PIN y el código del Administrador del Clan).
 
 ## Estructura del repositorio
 

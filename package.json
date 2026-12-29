@@ -21,6 +21,7 @@
     "art:sheet": "node apps/web/scripts/build-art.ts --sheet",
     "seed:invented": "node apps/api/scripts/seed-invented.ts",
     "e2e": "pnpm --filter @caromagotchi/e2e e2e",
+    "e2e:all": "E2E_ALL=1 pnpm e2e",
     "e2e:preview": "E2E_TARGET=preview pnpm e2e",
     "e2e:ci": "pnpm --filter @caromagotchi/e2e e2e:ci"
   },

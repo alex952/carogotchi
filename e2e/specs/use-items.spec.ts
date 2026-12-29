@@ -4,7 +4,7 @@
  * The two tests of CI are in `backpack.spec.ts`. The 400 ms of a double touch and the seconds of the
  * messages are counted on a stopped clock, and answers are held to look at what is in between.
  */
-import { expect, type Locator, type Page, test } from '@playwright/test';
+
 import {
   adoptButton,
   announced,
@@ -73,6 +73,7 @@ import { LABELS } from '../support/labels';
 import { comeBackToTheApp, expectInSight, expectNumericFigures } from '../support/pin-session';
 import { layer } from '../support/scene';
 import { answerOf, holdOne, watchScene } from '../support/scene-states';
+import { expect, type Locator, type Page, test } from '../support/test';
 import {
   ALL_NINE,
   actionOf,
@@ -168,8 +169,11 @@ async function atBackpack(
   seed: PetSeed = {},
 ) {
   await atHome(page, quantities, seed);
+  // It reads both as it opens. What a test changes next in the database must not reach them.
+  const reads = Promise.all([listRead(page), answerOf(page, LIST)]);
   await openBackpack(page);
   await expect(tiles(page)).toHaveCount(Object.keys(quantities).length);
+  await reads;
 }
 
 /** A touch on something that Playwright takes for disabled, because of its `aria-disabled`. */
@@ -447,9 +451,9 @@ test.describe('what Casa reads', () => {
 
 test.describe('the care sheet', () => {
   for (const key of ITEM_KEYS) {
-    test(`E04-REQ-45: of «${LABELS.keys[key]}»: the free one first and then its items, in the order of the backpack`, async ({
-      page,
-    }) => {
+    test(`E04-REQ-45: of «${LABELS.keys[key]}»: the free one first and then its items, in the order of the backpack`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await atHome(page, ALL_NINE, seedFor(key));
       const sheet = await openCareSheet(page, key);
 
@@ -834,9 +838,9 @@ test.describe('the care sheet', () => {
     expect(sent, 'nothing waits in a queue').toEqual([]);
   });
 
-  test('E04-REQ-45: opens with the focus on the free one, which stays inside, over an inert page', async ({
-    page,
-  }) => {
+  test('E04-REQ-45: opens with the focus on the free one, which stays inside, over an inert page', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atHome(page, { [FOOD.id]: 2 });
     await tabTo(page, careKey(page, 'feed'));
 
@@ -848,7 +852,9 @@ test.describe('the care sheet', () => {
   });
 
   for (const pressed of ['Enter', 'Space']) {
-    test(`E04-REQ-46: with the keyboard, ${pressed} on an item uses it`, async ({ page }) => {
+    test(`E04-REQ-46: with the keyboard, ${pressed} on an item uses it`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await atHome(page, { [FOOD.id]: 2 });
       const sent = caresOf(page);
       await tabTo(page, careKey(page, 'feed'));
@@ -1160,9 +1166,9 @@ test.describe('what comes of a use in Casa', () => {
 });
 
 test.describe('«Usar» in the sheet of an item', () => {
-  test('E04-REQ-48: under what each one is for, as wide as the sheet and with the focus', async ({
-    page,
-  }) => {
+  test('E04-REQ-48: under what each one is for, as wide as the sheet and with the focus', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atBackpack(page, ALL_NINE);
 
     for (const [at, item] of ITEMS.entries()) {
@@ -1887,7 +1893,9 @@ test.describe('what comes of a use in Mochila', () => {
     told.forEach(expectThreeSeconds);
   });
 
-  test('E04-REQ-49: what is said is over the bar and covers no tile', async ({ page }) => {
+  test('E04-REQ-49: what is said is over the bar and covers no tile', { tag: '@desktop' }, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await atBackpack(page, ALL_NINE);
     const quantity = ALL_NINE[FOOD.id] as number;
@@ -2233,9 +2241,9 @@ test.describe('layout, keyboard and colours', () => {
   for (const [width, height, doubled] of SIZES) {
     const where = `at ${width}×${height}${doubled ? ' with text at 200 %' : ''}`;
 
-    test(`E04-REQ-45: ${where} every option of the three sheets can be read and touched`, async ({
-      page,
-    }) => {
+    test(`E04-REQ-45: ${where} every option of the three sheets can be read and touched`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height });
       if (doubled) await doubleTextSize(page);
       for (const key of ITEM_KEYS) {
@@ -2265,9 +2273,9 @@ test.describe('layout, keyboard and colours', () => {
       }
     });
 
-    test(`E04-REQ-48, E04-REQ-49: ${where} «Usar», a reason and the question can be read and touched`, async ({
-      page,
-    }) => {
+    test(`E04-REQ-48, E04-REQ-49: ${where} «Usar», a reason and the question can be read and touched`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height });
       if (doubled) await doubleTextSize(page);
       await atBackpack(page, MANY);
@@ -2308,7 +2316,9 @@ test.describe('layout, keyboard and colours', () => {
     });
   }
 
-  test('E04-REQ-49: with the keyboard alone, from the tile to the result', async ({ page }) => {
+  test('E04-REQ-49: with the keyboard alone, from the tile to the result', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atBackpack(page, { [FOOD.id]: 3, [TOY.id]: 1 });
     await tabTo(page, tile(page, FOOD, 3));
     await page.keyboard.press('Enter');
@@ -2345,9 +2355,9 @@ test.describe('layout, keyboard and colours', () => {
     });
   }
 
-  test('E04-REQ-45, E04-REQ-49: with forced colours, controls keep a line and what is disabled a dashed one', async ({
-    page,
-  }) => {
+  test('E04-REQ-45, E04-REQ-49: with forced colours, controls keep a line and what is disabled a dashed one', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.emulateMedia({ forcedColors: 'active' });
     await atHome(page, { [FOOD.id]: 3 });
     const line = (target: Locator) =>

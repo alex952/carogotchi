@@ -2,7 +2,7 @@
  * Story 2.5: retiring a Member freezes their Carogotchis and reactivating restores them. Screens in
  * `apps/api/test/CONTRACTS-2.5.md`; texts in `support/labels.ts`.
  */
-import { type Browser, expect, type Page, test } from '@playwright/test';
+
 import { adoptButton, expectEgg, nest } from '../support/adoption';
 import { expectMeters, petImage } from '../support/care';
 import {
@@ -46,6 +46,7 @@ import { LABELS } from '../support/labels';
 import { memberItem, openMyFamily, phoneOfFamily } from '../support/members';
 import { comeBackToTheApp } from '../support/pin-session';
 import { openRetired, seeMembers } from '../support/retirement';
+import { type Browser, expect, type Page, test } from '../support/test';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));

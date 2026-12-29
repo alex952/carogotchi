@@ -2,7 +2,7 @@
  * Slice B of story 1.2: Clan (administración). Contracts in `apps/api/test/CONTRACTS-1.2.md`; the
  * texts that EXPERIENCE.md does not give are those of the rulings of the build.
  */
-import { type Browser, expect, type Page, test } from '@playwright/test';
+
 import { type Credentials, freshClanAdmin } from '../support/clan';
 import {
   CODE,
@@ -64,6 +64,7 @@ import {
 } from '../support/families';
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp, expectNumericFigures, watchAnswers } from '../support/pin-session';
+import { type Browser, expect, type Page, test } from '../support/test';
 
 const PIN = '4071';
 const WRONG_PIN = '8305';
@@ -516,9 +517,9 @@ test.describe('what the questions say, and where the focus goes', () => {
     expect(focused).toContain(LABELS.familyTaken);
   });
 
-  test('E01-REQ-101, E01-REQ-96: at 320 px with text at 200 % a question opens at its start, and all of it is in reach', async ({
-    page,
-  }) => {
+  test('E01-REQ-101, E01-REQ-96: at 320 px with text at 200 % a question opens at its start, and all of it is in reach', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atClan(page);
     await page.setViewportSize({ width: 320, height: 640 });
     await doubleTextSize(page);
@@ -539,9 +540,9 @@ test.describe('what the questions say, and where the focus goes', () => {
     await expect(dialogButton(page, LABELS.annulCode)).toBeInViewport({ ratio: 1 });
   });
 
-  test('E01-REQ-167: at 320 px with text at 200 % a short name breaks between its words only', async ({
-    page,
-  }) => {
+  test('E01-REQ-167: at 320 px with text at 200 % a short name breaks between its words only', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     addFamily('Los Nogales', '5555NVGA55');
     try {
       await atClan(page);
@@ -836,9 +837,9 @@ test.describe('how the screens behave', () => {
 
   for (const doubled of [false, true]) {
     const text = doubled ? 'text at 200 %' : 'text at its size';
-    test(`E01-REQ-167: at 320 px with ${text}, long names wrap and nothing scrolls sideways`, async ({
-      page,
-    }) => {
+    test(`E01-REQ-167: at 320 px with ${text}, long names wrap and nothing scrolls sideways`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       addFamily(LONG_FAMILY.name, LONG_FAMILY.code);
       addMembers(LONG_FAMILY.name, ['WWWWWWWW 007'], PIN);
       storeClanName(LONG_CLAN);

@@ -90,7 +90,7 @@ Written from the requirements, without reading the implementation.
 - `node/seed-invented.test.ts` runs `pnpm seed:invented` in a temporary copy of `apps/api` with its
   own D1, and enters through the real Worker with what the command prints.
 - The browser tests of story 1.5 are in `e2e/specs/entry.spec.ts`; their texts are all in
-  `e2e/support/labels.ts`. They run one at a time against the local database.
+  `e2e/support/labels.ts`.
 - The browser smoke test is in `e2e/specs/platform-smoke.spec.ts`.
 - The browser tests of story 1.4 are in `e2e/specs/pin-session.spec.ts`, with their steps in
   `e2e/support/pin-session.ts`. `e2e/support/database.ts` changes the local D1 to start a wait,
@@ -98,13 +98,16 @@ Written from the requirements, without reading the implementation.
 - `pin-session/rate-limit.test.ts` drives the real Worker and the local simulation of the limiter
   binding, to check which address it counts by.
 
-## Which browser tests run in pull-request CI
+## Which browser tests run, and where
 
 Pull-request CI runs `pnpm e2e:ci`: the tests tagged `@ci`, against the built output, on the
-`mobile` project (the platform smoke spec on both), in three shards. The full suite (`pnpm e2e` and
-`pnpm e2e:preview`) is a local gate of the loop, and a run of the CI workflow by hand with `full`
-runs it against the built output. Each shard starts from an empty database, so no spec file may rely
-on what another left behind.
+`mobile` project (the platform smoke spec on both), in three shards. Each shard starts from an empty
+database, and locally each spec file does, so no spec file may rely on what another left behind.
+
+`pnpm e2e` is the local gate of every pull request: every test on `mobile`, and on `desktop` the
+platform smoke spec and the tests tagged `@desktop`. `pnpm e2e:all` runs every test on both, and so
+does a run of the CI workflow by hand with `full`, against the built output. It is required before a
+production release.
 
 Tag a new test `{ tag: '@ci' }` when it is one of these:
 
@@ -118,6 +121,15 @@ Tag a new test `{ tag: '@ci' }` when it is one of these:
 Leave untagged: variants of validation and of wording, layout at 320 px or with text at 200 %,
 reduced motion, focus details, cases with two tabs or windows and the offline band. Keep the subset
 at about 40 to 60 tests.
+
+Tag a new test `@desktop` when its run on a wide window without touch can tell something that the one
+on `mobile` cannot. In doubt, tag it:
+
+- It measures the layout: sizes, places, what is in view, scroll or sideways scroll, text at 200 %.
+  Also when it sets a window of its own, because only `mobile` has overlay scrollbars and a viewport
+  of a phone.
+- It uses forced colours.
+- Its subject is the physical keyboard, the order of the focus or its ring, or the mouse.
 
 ## Not automatable locally – story 1.1
 
