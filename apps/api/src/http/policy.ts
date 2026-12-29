@@ -239,6 +239,9 @@ const rules = {
   'egg.claim': eggOwnerOnly,
   'memberCarogotchis.list': ofAnyMember,
   'items.listMine': withSession,
+  // Neither takes an id: whose it is comes from the session.
+  'carodex.readMine': withSession,
+  'carodex.readFamily': withSession,
   'metrics.read': administration(CLAN_ADMIN),
 } satisfies Record<string, Rule>;
 

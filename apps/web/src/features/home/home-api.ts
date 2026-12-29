@@ -10,6 +10,8 @@ import {
   type GrantingCarogotchiResponse,
   grantingCarogotchiResponseSchema,
   type HatchRequest,
+  type HatchResponse,
+  hatchResponseSchema,
   type MemberCarogotchis,
   type MyCarogotchis,
   memberCarogotchisSchema,
@@ -44,10 +46,8 @@ export const hatch = async (
   id: string,
   request: HatchRequest,
   signal: AbortSignal,
-): Promise<GrantingCarogotchiResponse> =>
-  grantingCarogotchiResponseSchema.parse(
-    await apiPost(`/api/carogotchis/${id}/hatch`, request, signal),
-  );
+): Promise<HatchResponse> =>
+  hatchResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/hatch`, request, signal));
 
 export const evolve = async (
   id: string,

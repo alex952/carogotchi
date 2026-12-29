@@ -43,6 +43,8 @@ async function figuresOf(store: Store, week: Week, latest: number): Promise<Metr
     okr1,
     okr2: constancyFigures(active, deeds),
     counters: { okr1SingleMemberFamilies, okr2LongSick: await longSick(store, active, week) },
+    // Nobody gives an egg of friendship until E07, and nothing counts them yet.
+    okr4: { friendshipEggsHatched: 0 },
   };
 }
 

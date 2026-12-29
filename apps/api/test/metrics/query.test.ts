@@ -20,6 +20,7 @@ const quietWeek = (week: number, latestClosedWeek: number) => ({
     okr1SingleMemberFamilies: { count: 0, activeFamilies: 0, alarm: false },
     okr2LongSick: { count: 0, carogotchis: 0, alarm: false },
   },
+  okr4: { friendshipEggsHatched: 0 },
 });
 
 async function read(instant: number, query: string) {

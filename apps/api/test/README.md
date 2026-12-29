@@ -96,6 +96,10 @@ Written from the requirements, without reading the implementation.
   browser tests are in `e2e/specs/eggs.spec.ts`, with `e2e/support/eggs.ts` and the Family «Olivo
   Veintidós»; `giveStreak` and `giveEggs` of `e2e/support/database.ts` stand for the days that no
   test waits.
+  Those of story 5.3 are for the same folder and for `metrics/`, with
+  [CONTRACTS-5.3.md](./CONTRACTS-5.3.md). Its browser tests are for `e2e/specs/carodex.spec.ts`, with
+  `e2e/support/carodex.ts` and the Family «Olivo Veintitrés». `node/art/rarity-icons.test.ts` compares
+  the signs of rarity with DESIGN.md.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.

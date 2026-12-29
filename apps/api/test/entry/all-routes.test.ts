@@ -343,6 +343,20 @@ const CALLS: Call[] = [
   },
   {
     method: 'GET',
+    path: '/api/carodex',
+    action: 'carodex.readMine',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'GET',
+    path: '/api/carodex/family',
+    action: 'carodex.readFamily',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'GET',
     path: '/api/items',
     action: 'items.listMine',
     caller: 'session',

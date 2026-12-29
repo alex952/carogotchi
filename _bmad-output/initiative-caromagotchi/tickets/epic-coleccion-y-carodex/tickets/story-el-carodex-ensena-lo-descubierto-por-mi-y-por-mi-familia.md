@@ -84,5 +84,6 @@ Verify: Al eclosionar el Huevo de una racha, la web muestra «¡Nueva especie!»
 - Las 8 Especies tienen su arte desde E03. Los signos de rareza son nuevos: paso de persona, aprobarlos en la hoja de contacto antes del primer push (D-E05-42).
 - `carogotchi.hatched` ya lleva el `origin` del catálogo (E05-REQ-62): falta demostrarlo con una Especie de amistad.
 - No añade migraciones ni tablas: el Carodex se deriva de `carogotchis`.
+- Lo fijado para las tres pistas está en `apps/api/test/CONTRACTS-5.3.md`. El texto al 200 % no es un requisito (D-E05-47).
 - El paso 0 añade las dos rutas a la lista `CALLS` de `apps/api/test/entry/all-routes.test.ts`.
 - Choca en el manejador de `hatch`, `contracts/src/carogotchi.ts`, `features/metrics`, `policy.ts`, la tabla de rutas, `entry.tsx`, `styles.css` y `e2e/support/labels.ts`.

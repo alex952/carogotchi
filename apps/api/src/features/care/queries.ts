@@ -1,4 +1,5 @@
 /** What other modules read of the Carogotchis (AD-46). It never writes. */
+import type { Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView, MemberCarogotchis } from '@caromagotchi/contracts/carogotchi';
 import type { Transition } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
@@ -76,6 +77,8 @@ export interface CarogotchiForMetrics {
   readonly ownerId: string;
   /** Null in an egg. Retiring its owner does not move it. */
   readonly hatchedAt: number | null;
+  /** Since when it rests, or null at home. Of the rests that are over nothing is kept. */
+  readonly restedAt: number | null;
   /** Those up to `until` that no command has saved yet, in order of `occurredAt`. */
   readonly pendingTransitions: readonly Transition[];
 }
@@ -97,8 +100,52 @@ export async function listCarogotchisForMetrics(
     id: carogotchi.id,
     ownerId: carogotchi.ownerId,
     hatchedAt: carogotchi.hatchedAt,
+    restedAt: carogotchi.state.restedAt,
     pendingTransitions: advanceTo(carogotchi, until).transitions,
   }));
+}
+
+/** A Species that a Member has seen hatch, whether those of it are at home or rest. */
+export interface Discovery {
+  readonly speciesId: string;
+  /** When the first one hatched. */
+  readonly discoveredAt: number;
+  readonly owned: number;
+}
+
+/** Those of one Member, in no order: that of the catalogue is for whoever answers. */
+export async function listDiscoveries(
+  _store: Store,
+  _memberId: string,
+): Promise<readonly Discovery[]> {
+  throw new Error('not implemented');
+}
+
+/** That a Member of a Family has a Species. */
+export interface FamilyDiscovery {
+  readonly speciesId: string;
+  readonly member: Profile;
+}
+
+/**
+ * Once for each Species and active Member of that Family, by name within each Species. Nobody who is
+ * retired (AD-20).
+ */
+export async function listFamilyDiscoveries(
+  _store: Store,
+  _familyId: string,
+): Promise<readonly FamilyDiscovery[]> {
+  throw new Error('not implemented');
+}
+
+/** Whether another one of that Species, and not `exceptId`, has hatched for the Member. */
+export async function hasDiscovered(
+  _store: Store,
+  _memberId: string,
+  _speciesId: string,
+  _exceptId: string,
+): Promise<boolean> {
+  throw new Error('not implemented');
 }
 
 function readingOf(carogotchi: Carogotchi, now: number): CarogotchiReading {
