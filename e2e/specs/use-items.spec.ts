@@ -35,6 +35,7 @@ import {
   openSheet,
   stopTheClock,
   tabBar,
+  tabsReady,
   tile,
   tiles,
   untilSaid,
@@ -1127,6 +1128,7 @@ test.describe('what comes of a use in Casa', () => {
     await useFood(page);
     await held.reached;
     const ever = await watchFor(page, [LABELS.results.feed, LABELS.actionFailed]);
+    await tabsReady(page);
     await openBackpack(page);
     await expect(tile(page, FOOD, 3)).toBeVisible();
 
@@ -1620,6 +1622,7 @@ test.describe('what comes of a use in Mochila', () => {
       expect(usesOf(NOA)).toBe(1);
       await expect.poll(() => pets.length).toBeGreaterThan(0);
 
+      await tabsReady(page);
       await homeTab(page).click();
       await expect(home(page)).toBeVisible();
       await expectMeters(page, RAISED[key]);
