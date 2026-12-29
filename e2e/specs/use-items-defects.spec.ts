@@ -73,7 +73,7 @@ test.beforeEach(async ({ request, baseURL }) => {
 });
 test.afterEach(() => removeFamily(FAMILY.name));
 
-/** Casa with that many of `FOOD`, and the list already read. */
+/** Casa with three of `FOOD`, besides those others, and the list already read. */
 async function atHome(page: Page, others: Readonly<Record<string, number>> = {}) {
   give();
   giveItems(NOA, { ...others, [FOOD.id]: 3 });
