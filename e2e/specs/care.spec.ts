@@ -693,6 +693,8 @@ test.describe('the drawing', () => {
   test('a touch on a well one makes it happy and calls nobody', async ({ page }) => {
     give({ stats: MIDDLE });
     await enter(page);
+    // What Casa reads by itself when it opens has already gone out.
+    await page.waitForTimeout(300);
     const requests: string[] = [];
     page.on('request', (request) => requests.push(request.url()));
 
