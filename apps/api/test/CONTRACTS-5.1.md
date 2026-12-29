@@ -155,10 +155,10 @@ Local D1 runs one batch at a time, so no race shows that `bumpMember` is missing
 
 The id of the chosen Carogotchi and whose it is, in memory only. Casa and Mochila receive it. A choice of another Member, or of one that is not in the list, does not count.
 
-- **Without a choice**, the first one at home. A reload goes back to it.
+- **Without a choice**, the first one at home when Casa opens. From then on the one on the screen stays, chosen or not (ruling 2). A reload goes back to the first.
 - **Mochila**: «Usar» is with the chosen one (D-E05-46), and `useQuestion` has its name. If it rests, the sheet of the item says `isResting` and nothing is sent.
-- **If the chosen one goes to rest from this device**, Casa shows the first one at home. Bringing one home does not choose it (PINNED).
-- **If another device sends it to rest**, it stays on the screen until the person chooses another: frozen, badge «Z», no key marked, and the keys unavailable and saying `isResting` as a message of the page. Its name is not a button then, since no screen of E05 renames one that rests, and touching the drawing plays nothing (PINNED). Its alternative text ends in «está descansando» (PINNED). In the strip none is pressed.
+- **If the chosen one goes to rest from this device**, or that was there without a choice, Casa shows the first one at home. Bringing one home does not change the one on the screen (ruling 2).
+- **If another device sends it to rest**, it stays on the screen, chosen or not, until the person chooses another: frozen, badge «Z», no key marked, and the keys unavailable and saying `isResting` as a message of the page. Its name is not a button then, since no screen of E05 renames one that rests, and touching the drawing plays nothing (PINNED). Its alternative text ends in «está descansando» (PINNED). In the strip none is pressed.
 
 After every `rest` and `come-home`, accepted or refused, the web reads `GET /api/carogotchis` again with `X-Refresh: auto`. The order is always that of the server.
 
@@ -195,6 +195,7 @@ A `Sheet` titled `myPets`, opened by «Todos». It opens with the focus on «Cer
 | It has come home                            | `nowAtHome(name)`                                            | `sendToRest(name)`                                      |
 | `not_adult`, `resting`, `last_at_home`      | `onlyAdultsRest`, `isResting`, `oneHasToStay`                | The button that was touched, or «Cerrar» if it has gone |
 | `not_resting`, `home_full`                  | `alreadyAtHome`, `homeFull`                                  | The same                                                |
+| A reason that this web does not know        | «Ha cambiado. Mira otra vez»                                 | The same (ruling 7)                                     |
 | `not_found`                                 | «Ha cambiado. Mira otra vez»                                 | «Cerrar»                                                |
 | `daily_limit_reached`                       | «Por hoy ya está. Vuelve mañana»                             | The button that was touched                             |
 | 10 s without an answer, a fault, `conflict` | `actionFailed` and `retry`, which sends the same `commandId` | `retry`                                                 |
@@ -268,9 +269,31 @@ One `@ci` and no other: `pnpm e2e:ci` goes from 63 to 64.
 
 No browser test of an earlier story changes: with one Carogotchi there is no strip. One that breaks is a fault of the web track.
 
+## Ruled when the tracks met
+
+The orchestrator ruled on what the tracks had left open or had read in two ways. Code and tests agree with it.
+
+1. `listCarogotchisOf` keeps its limit of 50 (E02-REQ-75). Only the two routes with a list go up to 200.
+2. Bringing a Carogotchi home never changes which one is on the screen: Casa stays on the one that it shows, chosen or not. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+3. The one on the screen that another device sends to rest stays there, shown as resting, whether it was chosen or not. One sent to rest from this device gives way to the first one at home. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+4. While «A casa» or «A descansar» waits for its answer the sheet cannot be closed: «Cerrar», Esc and back do nothing until it gives up at 10 s. Then «No ha podido ser» and «Reintentar», with the same `commandId`. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+5. Without a connection the buttons of the rows of «Todos» are disabled, as every action. The strip and opening «Todos» still work. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+6. `rest` with a clock behind the saved state sets `restedAt = now`, and no other instant goes back.
+7. A reason that this web does not know says «Ha cambiado. Mira otra vez», reads the list again and leaves the focus as the other refusals do. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+8. With text at 200 % a thumbnail may be wider than what the strip shows. Nothing is cut for good, since the strip scrolls to both of its sides, and «Todos» stays within reach. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+9. Any message that Casa was saying when «Todos» opens waits behind it and is said when it closes (D-E04-36), plain results such as «Ha comido» included. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+10. What is said inside «Todos» hides neither the row that it is about nor the heading of a group: the list scrolls, and the message and «Reintentar» are whole. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+11. Casa is the first step of the history. Back closes the question, then the sheet, and never leaves the app before that. Each has an entry of its own, added by the touch that opens it: Chrome skips on the way back an entry that a page adds without a touch.
+12. One that rests keeps its pose and its weather, and nothing moves, not even what was playing. A growth or a birth refused with `resting` says «Está descansando». Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+Of 10, at 320×480 with text at 200 % the title, one row, the message and «Reintentar» do not fit in the 80 % of the window that a `sheet` may take. There the message and its button are whole, the sheet scrolls and the row can be brought into view.
+
+Open for the product owner, and not changed: the «Z» badge says both that one sleeps at home and that one rests.
+
 ## Not testable here
 
 - The `ALTER TABLE` with a check between columns on a deployed D1: the first deploy to `preview`.
 - Two batches at the same instant on a deployed D1.
+- That the back of a real phone follows ruling 11: Playwright moves through the history without what makes Chrome skip an entry.
 - What a real screen reader says of the sheet and of the question.
 - That three at home is the right number for a child: people, in the first weeks.

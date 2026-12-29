@@ -7,7 +7,7 @@ import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { Sheet } from '../../app/sheet';
 import type { Message } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
-import { useCover } from '../../app/use-cover';
+import { type OnCover, useCover } from '../../app/use-cover';
 import { useHold } from '../../app/use-hold';
 import { DOUBLE_TOUCH_MS, useSettled } from '../../app/use-settled';
 import { ONLY_ADULTS_REST, refusedText } from './changed-text';
@@ -28,6 +28,30 @@ const DONE: Record<Kind, (name: string) => string> = {
 /** A row, by the button that it has, or one of the two other places of the focus. */
 type Target = `${Kind}:${string}` | 'close' | 'retry';
 
+/** The room between what is brought into view and the edge of the list. */
+const EDGE_PX = 6;
+
+/**
+ * Leaves the whole of `row` in what the list shows over the message, and no heading half hidden
+ * there.
+ */
+function showOverMessage(list: HTMLElement, row: Element | null): void {
+  const dialog = list.closest('dialog');
+  if (!dialog) return;
+  // Where not everything fits, the sheet scrolls too: the message and its button are at its end.
+  dialog.scrollTop = dialog.scrollHeight;
+  if (!row) return;
+  const top = Math.max(list.getBoundingClientRect().top, dialog.getBoundingClientRect().top);
+  const { bottom } = list.getBoundingClientRect();
+  const its = row.getBoundingClientRect();
+  if (its.bottom > bottom - EDGE_PX) list.scrollTop += its.bottom - bottom + EDGE_PX;
+  else if (its.top < top + EDGE_PX) list.scrollTop -= top + EDGE_PX - its.top;
+  for (const heading of list.querySelectorAll('h3')) {
+    const { top: from, bottom: to } = heading.getBoundingClientRect();
+    if (from < bottom && to > bottom) list.scrollTop += to - bottom + EDGE_PX;
+  }
+}
+
 interface PetsSheetProps {
   /** «Todos». */
   readonly opener: HTMLElement;
@@ -41,7 +65,7 @@ interface PetsSheetProps {
   /** The server has confirmed that one has gone to rest. */
   readonly onRested: (id: string) => void;
   readonly onHold: (held: boolean) => void;
-  readonly onCover: (close: (() => void) | undefined) => void;
+  readonly onCover: OnCover;
   readonly onClose: () => void;
   readonly onSomebodyElse: () => void;
   readonly onClosed: (error: unknown) => void;
@@ -72,6 +96,8 @@ export function PetsSheet({
   const [sent, setSent] = useState<Target>();
   /** A new object each time, so that the same one is announced again. */
   const [told, setTold] = useState<Message>();
+  /** The one that what is said is about. */
+  const [aboutId, setAboutId] = useState<string>();
   /** Where the focus goes once what has changed is on the screen. */
   const [wanted, setWanted] = useState<{ readonly target: Target }>();
   const body = useRef<HTMLDivElement>(null);
@@ -101,7 +127,7 @@ export function PetsSheet({
     setAsked(undefined);
     setWanted({ target: `rest:${asked.id}` });
   };
-  useCover(true, asked ? stopAsking : onClose, onCover);
+  useCover(true, asked ? stopAsking : onClose, onCover, asked ? 2 : 1);
   useHold(action.busy, onHold);
 
   useLayoutEffect(() => {
@@ -111,6 +137,15 @@ export function PetsSheet({
     // The server may have done it all the same.
     onReread();
   }, [action.failed]);
+
+  const isAboutResting = pets.find(({ id }) => id === aboutId)?.resting;
+  // After the focus and the notice, which bring only themselves into view. Again if its row changes
+  // of group.
+  useLayoutEffect(() => {
+    if (!body.current || asked || !(told || action.failed)) return;
+    const row = body.current.querySelector(`[data-pet="${aboutId}"]`);
+    showOverMessage(body.current, row);
+  }, [told, action.failed, asked, settled, aboutId, isAboutResting]);
 
   const answered = (text: string, target: Target, done = false) => {
     setAsked(undefined);
@@ -124,6 +159,7 @@ export function PetsSheet({
     action.run(async (signal) => {
       setSent(`${kind}:${id}`);
       setTold(undefined);
+      setAboutId(id);
       if (kind === 'rest') choice.restSent(id);
       let answer: CarogotchiResponse;
       try {
@@ -155,8 +191,9 @@ export function PetsSheet({
     setAsked(pet);
   };
 
-  const sayOnlyAdults = () => {
+  const sayOnlyAdults = ({ id }: CarogotchiView) => {
     action.dismiss();
+    setAboutId(id);
     setTold({ text: ONLY_ADULTS_REST });
   };
 
@@ -175,7 +212,7 @@ export function PetsSheet({
     const isSending = action.busy && sent === target;
     const isGrown = pet.stage === 'adult';
     return (
-      <li key={pet.id} class="card pet-row" data-row={target}>
+      <li key={pet.id} class="card pet-row" data-row={target} data-pet={pet.id}>
         <PetThumb pet={pet} />
         <span class="title pet-row-name">{name}</span>
         <Button
@@ -189,7 +226,7 @@ export function PetsSheet({
             if (action.busy) return;
             if (kind === 'home') return send(kind, pet);
             if (isGrown) ask(pet);
-            else sayOnlyAdults();
+            else sayOnlyAdults(pet);
           }}
         >
           {kind === 'rest' ? 'A descansar' : 'A casa'}
@@ -221,7 +258,7 @@ export function PetsSheet({
         busy={action.busy}
         onClose={onClose}
       >
-        <div ref={body} class="stack sheet-body">
+        <div ref={body} class="stack sheet-body pets-body">
           <h3 id={atHomeId} class="title">{`En casa (${atHome.length} de ${homeMax})`}</h3>
           <ul class="list" aria-labelledby={atHomeId}>
             {atHome.map((pet) => row('rest', pet))}

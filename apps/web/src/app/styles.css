@@ -957,6 +957,11 @@ button.pet-scene {
   aspect-ratio: auto;
 }
 
+/* At least a whole row over what is said of it, also with large text. */
+.sheet > .pets-body {
+  min-height: 7rem;
+}
+
 /* A row of «Todos»: the button goes below when it does not fit beside the name. */
 .pet-row {
   display: flex;

@@ -24,7 +24,7 @@ import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
 import type { ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
-import { useCover } from '../../app/use-cover';
+import { type OnCover, useCover } from '../../app/use-cover';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
@@ -79,7 +79,7 @@ interface HomeScreenProps {
   /** Whether what covers Casa waits for an answer: leaving has to wait too. */
   readonly onHold: (held: boolean) => void;
   /** What back closes before it leaves Casa, while there is something. */
-  readonly onCover: (close: (() => void) | undefined) => void;
+  readonly onCover: OnCover;
   /** The session in this browser is now of another profile. */
   readonly onSomebodyElse: () => void;
   /** The session is over. */
@@ -428,7 +428,7 @@ export function HomeScreen({
           )}
           <PetScene
             carogotchi={pet ?? null}
-            playing={playing}
+            playing={pet?.resting ? undefined : playing}
             still={pet?.resting}
             onTouch={pet?.resting ? undefined : touchDrawing}
           >
