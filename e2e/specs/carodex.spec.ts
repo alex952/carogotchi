@@ -41,6 +41,7 @@ import {
   openBackpack,
   stopTheClock,
   tabBar,
+  tabsReady,
   untilSaid,
   watchFor,
   wonText,
@@ -125,18 +126,20 @@ import {
   givePet,
   givePets,
   giveStreak,
+  localSql,
   type PetSeed,
   removeFamily,
   retireProfile,
   takePetAway,
 } from '../support/database';
 import { prizeReady, seeEgg } from '../support/eggs';
-import { backButton, button, profile, signOut, tabTo, typePin } from '../support/entry';
+import { backButton, button, profile, redeemCode, signOut, tabTo, typePin } from '../support/entry';
 import { expectOfflineBand } from '../support/entry-notices';
 import {
   expectFocusOn,
   expectStill,
   expectUncut,
+  headingOne,
   meButton,
   openMe,
   scrollDown,
@@ -632,6 +635,22 @@ test.describe('the sheet of a Species', () => {
     );
   });
 
+  test('E05-REQ-69: in «Mío» it does not say who has it, though «Familia» has been read', async ({
+    page,
+  }) => {
+    givePet(NOA, of(COMMON, adult(BROTE)));
+    givePet(GIL, of(COMMON, adult(MUSGO)));
+    await atCarodex(page);
+    await openFamily(page);
+    await segment(page, LABELS.mine).click();
+
+    const its = await openSheet(page, COMMON);
+
+    await expect(its.getByText(LABELS.youHave(1), { exact: true })).toBeVisible();
+    await expect(its.getByText(LABELS.membersWithIt)).toHaveCount(0);
+    await expect(its.getByText(GIL)).toHaveCount(0);
+  });
+
   test('E05-REQ-69: in «Familia», without it: «Aún no la has descubierto», and who has it', async ({
     page,
   }) => {
@@ -721,6 +740,22 @@ test.describe('touching one that is to be discovered', () => {
       expectThreeSeconds(told[0]);
       await expect(anySheet(page)).toHaveCount(0);
     }
+  });
+
+  test('E05-REQ-70: what was said of a card in one segment goes when the other is shown', async ({
+    page,
+  }) => {
+    givePet(NOA, of(COMMON, adult(BROTE)));
+    await atCarodex(page);
+    await openFamily(page);
+    await segment(page, LABELS.mine).click();
+    await card(page, FRIENDLY).click();
+    await expect(said(page, LABELS.notDiscovered)).toBeVisible();
+
+    await segment(page, LABELS.ofFamily).click();
+
+    // At once, and not when its 3 s are over.
+    await expect(page.getByText(LABELS.notDiscovered)).toHaveCount(0, { timeout: 1000 });
   });
 
   test('E05-REQ-70 (D-E05-36): in «Familia» «Aún no la tiene nadie», and one that another has opens', async ({
@@ -1478,6 +1513,60 @@ test.describe('the Carodex of another Member (D-E05-22, INV-1)', () => {
     expect(await ever()).toEqual([]);
   });
 
+  test('E05-REQ-60, E05-REQ-61: nor is what one Family had to a Member of another, not even while it is read', async ({
+    page,
+  }) => {
+    const [OTHERS, MAR] = [{ name: 'Olivo Veinticuatro', code: '2424CARD24' }, 'Mar 24'];
+    addFamily(OTHERS.name, OTHERS.code);
+    addMembers(OTHERS.name, [MAR], PIN);
+    try {
+      givePet(NOA, of(COMMON, adult(BROTE)));
+      givePet(GIL, of(RARE, adult(MUSGO)));
+      givePet(MAR, of(VERY_RARE, adult(NUBE)));
+      await atCarodex(page);
+      await openFamily(page);
+      await expectCards(page, [COMMON, RARE]);
+      await signOut(page);
+      await button(page, LABELS.otherFamily).click();
+      await button(page, LABELS.yes).click();
+      await redeemCode(page, OTHERS.code);
+      await profile(page, MAR).click();
+      await typePin(page, PIN);
+      await expectBar(page, 'Casa');
+      // The question of «Otra familia» has just closed (D-E04-41).
+      await tabsReady(page);
+      await openCarodex(page);
+      const ever = await watchFor(page, [NOA, GIL, LABELS.discovered(2, TOTAL), RARE.name]);
+      const release = await hold(page, OF_FAMILY);
+
+      await segment(page, LABELS.ofFamily).click();
+
+      await expect(announced(page, LABELS.loading)).toBeAttached();
+      release();
+      await expectCards(page, [VERY_RARE]);
+      await expect(card(page, VERY_RARE)).toHaveAccessibleDescription(LABELS.whoHasIt(MAR));
+      expect(await ever()).toEqual([]);
+    } finally {
+      removeFamily(OTHERS.name);
+    }
+  });
+
+  for (const [name, path] of READS) {
+    test(`E05-REQ-61: when «${name}» is refused because the PIN is temporary now, the web asks for a new one`, async ({
+      page,
+    }) => {
+      givePet(NOA, of(COMMON, adult(BROTE)));
+      await enter(page);
+      if (path === OF_FAMILY) await openCarodex(page);
+      localSql(`UPDATE members SET pin_temporary = 1 WHERE display_name = '${NOA}'`);
+
+      await (path === MINE ? carodexTab(page) : segment(page, LABELS.ofFamily)).click();
+
+      await expect(headingOne(page, LABELS.chooseNewPin)).toBeVisible();
+      await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
+    });
+  }
+
   for (const [name, path] of READS) {
     test(`E05-REQ-59, E05-REQ-60: a tab left open does not take «${name}» of the other as its own`, async ({
       page,
@@ -1529,6 +1618,18 @@ test.describe('moving', () => {
       await expect(careKey(page, 'feed')).toBeVisible();
     }
     expect(await page.evaluate(() => history.length)).toBeLessThanOrEqual(start + 1);
+  });
+
+  test('E05-REQ-72: Casa opened from the bar keeps the focus on the screen, and not on the pet', async ({
+    page,
+  }) => {
+    givePet(NOA, of(COMMON, adult(BROTE)));
+    await atCarodex(page);
+
+    await homeTab(page).click();
+
+    await expect(petButton(page, alt(BROTE))).toBeVisible();
+    await expect(page.getByRole('main')).toBeFocused();
   });
 
   test('E05-REQ-64 (D-E05-59): changing segment is not a step', async ({ page }) => {
