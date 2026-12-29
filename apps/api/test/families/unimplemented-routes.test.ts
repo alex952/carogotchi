@@ -13,11 +13,7 @@ import { registeredRoutes } from '../support/seams';
 
 beforeEach(resetDatabase);
 
-const PENDING: string[] = [
-  // Story 5.3.
-  'GET /api/carodex',
-  'GET /api/carodex/family',
-];
+const PENDING: string[] = [];
 
 describe('the routes without logic', () => {
   it('E01-REQ-93: are the pending ones and no other', async () => {

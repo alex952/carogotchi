@@ -83,6 +83,35 @@ export async function hatchAs(page: Page, name: string) {
   await readyButton(page).click();
 }
 
+/** The screen of a Species that the Member did not have (story 5.3), after the birth. */
+export const newSpeciesScreen = (page: Page) =>
+  page.getByRole('main', { name: LABELS.newSpecies, exact: true });
+
+/**
+ * Closes «¡Nueva especie!» with «¡Vale!», for a test that is about something else. Casa comes next.
+ * Its buttons take no touch at first, and nothing on the page shows it.
+ */
+export async function closeNewSpecies(page: Page) {
+  await expect(newSpeciesScreen(page)).toBeVisible();
+  await page.waitForTimeout(500);
+  await button(newSpeciesScreen(page), LABELS.okay).click();
+  await expect(home(page)).toBeVisible();
+}
+
+/** The Member had that Species already, as far as the page can tell: Casa follows the birth. */
+export const answerNotNew = (page: Page) =>
+  page.route(
+    `**${HATCH}`,
+    async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: notNew(await response.json()) });
+    },
+    { times: 1 },
+  );
+
+/** What that answer has then. */
+export const notNew = (body: object) => ({ ...body, newSpecies: false });
+
 export async function expectBorn(page: Page, name: string) {
   await expect(home(page)).toBeVisible();
   await expect(baby(page, name)).toBeVisible();

@@ -326,9 +326,13 @@ export const answerOf = (page: Page, ending: string) =>
 
 /**
  * Holds the next request to that path. `server` lets it reach the server at once and keeps the
- * answer back. `release` gives it to the page, and does not fail if the page gave up on it.
+ * answer back, with `change` as it says. `release` gives it to the page, and does not fail if the page gave up on it.
  */
-export async function holdOne(page: Page, path: string, { server = false } = {}) {
+export async function holdOne(
+  page: Page,
+  path: string,
+  { server = false, change }: { server?: boolean; change?: (body: object) => object } = {},
+) {
   let release = () => {};
   const released = new Promise<void>((resolve) => {
     release = resolve;
@@ -343,7 +347,8 @@ export async function holdOne(page: Page, path: string, { server = false } = {})
       const response = server ? await route.fetch() : null;
       arrived();
       await released;
-      await (response ? route.fulfill({ response }) : route.continue()).catch(() => {});
+      const changed = response && change ? { json: change(await response.json()) } : {};
+      await (response ? route.fulfill({ response, ...changed }) : route.continue()).catch(() => {});
     },
     { times: 1 },
   );
