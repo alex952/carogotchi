@@ -28,6 +28,7 @@ import {
   openSheet,
   stopTheClock,
   tabBar,
+  tabsReady,
   untilSaid,
   watchFor,
   wonText,
@@ -945,6 +946,29 @@ test.describe('«Ver huevo» whose answer is slow or does not come', () => {
     expect(sent[1]).toEqual(sent[0]);
   });
 
+  test('E05-REQ-47: who tried to leave while it waited can leave once it has failed', async ({
+    page,
+  }) => {
+    await atPrize(page);
+    let fail = () => {};
+    const failing = new Promise<void>((resolve) => {
+      fail = resolve;
+    });
+    await page.route(`**${CLAIM}`, (route) => failing.then(() => route.abort()), { times: 1 });
+    const sent = claimsOf(page);
+    await seeEgg(page).click();
+    await expect.poll(() => sent.length).toBe(1);
+    await page.keyboard.press('Escape');
+    await expect(prize(page)).toBeVisible();
+    fail();
+    await expect(retry(page)).toBeVisible();
+
+    await page.keyboard.press('Escape');
+
+    await expect(home(page)).toBeVisible();
+    await expect(newsButton(page)).toBeVisible();
+  });
+
   test('E05-REQ-47: without a connection «Ver huevo» is disabled, with the band, and «Luego» works', async ({
     page,
   }) => {
@@ -1140,6 +1164,37 @@ test.describe('from the care to its prize', () => {
     await expect(newsButton(page)).toBeVisible();
     await page.waitForTimeout(2000);
     expect(await prizes()).toBe(0);
+  });
+
+  test('E05-REQ-47 (D-E05-29): nor does that of a use from Mochila that comes once Casa is open', async ({
+    page,
+  }) => {
+    givePet(NOA, adult(BROTE));
+    giveStreak(NOA, 2);
+    giveItems(NOA, { [FOOD.id]: 1 });
+    await enter(page);
+    await openBackpack(page);
+    await openSheet(page, FOOD, 1);
+    await askToUse(page, FOOD, BROTE);
+    // While its question is open nobody can leave, and during «Reintentar» they can.
+    await failNext(page, CARE, null);
+    await useIt(page, FOOD, BROTE).click();
+    await expect(retry(page)).toBeVisible();
+    const prizes = await watchPrize(page);
+    const held = await holdOne(page, CARE);
+    await retry(page).click();
+    await held.reached;
+    await tabsReady(page);
+    await homeTab(page).click();
+    await expect(home(page)).toBeVisible();
+    await expect(newsButton(page)).toHaveCount(0);
+
+    held.release();
+
+    await expect(newsButton(page)).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await prizes()).toBe(0);
+    expect(waitingCount()).toBe(1);
   });
 
   test('E05-REQ-47 (D-E05-54): after 10 s without an answer it only brings the mark, and the prize comes with «Reintentar»', async ({
@@ -1559,6 +1614,26 @@ test.describe('«Huevos esperando»', () => {
     await expect(shown(page, alt(BROTE)), 'it is not chosen').toBeVisible();
     await expectPressed(page, alt(BROTE));
     expect(await namesInStrip(page)).toEqual([alt(BROTE), NEW_EGG]);
+  });
+
+  test('E05-REQ-49: a list that comes late does not take away an egg of a newer one', async ({
+    page,
+  }) => {
+    givePet(NOA, adult(BROTE));
+    await enter(page);
+    const old = await holdOne(page, LIST, { server: true });
+    await comeBackToTheApp(page);
+    await old.reached;
+    giveEggs(NOA, [{}]);
+    await comeBackToTheApp(page);
+    await expect(newsButton(page)).toBeVisible();
+    const late = answerOf(page, LIST);
+
+    old.release();
+    await late;
+    await page.waitForTimeout(300);
+
+    await expect(newsButton(page)).toBeVisible();
   });
 
   test('E05-REQ-49: a list read before it came home does not bring the row back', async ({
