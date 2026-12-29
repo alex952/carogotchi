@@ -298,7 +298,7 @@ export function BackpackScreen({
             ))}
           </ul>
         )}
-        <Notice reveal={hasFailedToUse ? 'failed' : (told?.text ?? false)}>
+        <Notice reveal={hasFailedToUse ? 'failed' : (told?.text ?? false)} withButton>
           {hasFailedToUse ? (
             <FailureToast error={using.error} />
           ) : using.busy && settled ? (

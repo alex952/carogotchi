@@ -451,7 +451,7 @@ export function HomeScreen({
             <p key={line}>{line}</p>
           ))}
         </div>
-        <Notice reveal={hasFailed ? 'failed' : (told?.text ?? false)}>
+        <Notice reveal={hasFailed ? 'failed' : (told?.text ?? false)} withButton>
           {isSending('adopt') ? (
             <p>Un momento…</p>
           ) : hasFailed ? (

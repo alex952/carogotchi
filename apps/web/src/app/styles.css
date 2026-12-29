@@ -599,6 +599,16 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   --over-bottom: calc(var(--pin-dock) + 0.75rem + var(--touch-min));
 }
 
+/* Over the bar of the tabs «Reintentar» comes with its message, with room for its shadow and its
+   focus ring. */
+html:has(.tab-bar) .notice:has(+ .button) {
+  --over-bottom: calc(0.75rem + var(--touch-min));
+}
+
+html:has(.tab-bar) .notice + .button {
+  scroll-margin-block-end: 8px;
+}
+
 /* With large text the room is for the words. */
 .notice > .card,
 .notice > .toast {

@@ -16,12 +16,20 @@ interface NoticeProps {
   readonly reveal?: string | false;
   /** After it has come into view: what has to stay there even if the notice does not. */
   readonly onRevealed?: () => void;
+  /** The button after it comes into view too: where both do not fit, it is the button that does. */
+  readonly withButton?: boolean;
   /** Takes no room while it says nothing. */
   readonly compact?: boolean;
 }
 
 /** Always on the page, because a live region only announces what changes inside it. */
-export function Notice({ children, reveal = false, onRevealed, compact = false }: NoticeProps) {
+export function Notice({
+  children,
+  reveal = false,
+  onRevealed,
+  withButton = false,
+  compact = false,
+}: NoticeProps) {
   const region = useRef<HTMLDivElement>(null);
   const online = useOnline();
   // Also when the offline band comes, because it can cover a message that was in view. At once,
@@ -29,6 +37,11 @@ export function Notice({ children, reveal = false, onRevealed, compact = false }
   useLayoutEffect(() => {
     if (!reveal) return;
     region.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    // After the notice, so that it has the last word.
+    const button = withButton ? region.current?.nextElementSibling : undefined;
+    if (button?.matches('.button')) {
+      button.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
     onRevealed?.();
   }, [reveal, online]);
   return (
