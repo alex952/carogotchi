@@ -15,6 +15,7 @@ import type {
   StateChangedReason,
 } from '@caromagotchi/contracts/carogotchi';
 import type { Role } from '@caromagotchi/contracts/clan';
+import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import type { ItemGrantReason } from '@caromagotchi/contracts/items';
 import {
   applyCare,
@@ -125,12 +126,13 @@ export async function takeCare(
   services: DrawingServices,
   owner: Owner,
   judged: JudgedCarogotchi,
-  { action }: CareRequest,
+  { action, itemId }: CareRequest,
 ): Promise<CareResponse> {
+  if (itemId !== undefined) throw new Error('not implemented');
   const { now } = services;
   const { before, species, state, pending } = await advanceJudged(services, judged);
   const result = applyCare(state, action, { by: 'owner', now }, species, care);
-  if (!result.ok) throw refused(result.reason);
+  if (!result.ok) throw result.reason === 'wrong_item' ? invalidItem() : refused(result.reason);
 
   const after = { ...before, state: result.state, version: before.version + 1 };
   const won = await winItems(services, owner, after, occasionsOf(action));
@@ -282,6 +284,10 @@ async function administered(
 
 const refused = (reason: StateChangedReason) =>
   new ApiError('state_changed', { reason } satisfies StateChangedDetails);
+
+/** An item that is not for that action, that is retired or that does not exist (D-E04-30). */
+const invalidItem = () =>
+  new ApiError('validation_failed', { fields: ['itemId'] } satisfies ValidationFailedDetails);
 
 /** The same version that was authorised, or the attempt starts again. */
 async function readJudged(store: Store, { id, version }: JudgedCarogotchi): Promise<Carogotchi> {

@@ -337,4 +337,23 @@ export const LABELS = {
   itemHeals: 'Cura',
   /** Component Patterns, «Ganar un Objeto». */
   won: (itemWithArticle: string) => `¡Has ganado ${itemWithArticle}!`,
+
+  // Story 4.2. The section is of EXPERIENCE.md.
+
+  /** Component Patterns, «Hoja de cuidado»: the title of the sheet of each key. */
+  careSheets: { feed: '¿Qué le das?', play: '¿Con qué jugáis?', heal: '¿Con qué lo curas?' },
+  /** The same row: its first option, which spends nothing. An item there is named by `itemTile`. */
+  freeCare: { feed: 'Comida de casa', play: 'Jugar sin nada', heal: 'Cuidados de casa' },
+  /** Component Patterns, «Ficha de un Objeto»: the button of the sheet and that of the dialog. */
+  use: 'Usar',
+  /**
+   * «Efecto de los Objetos», last column. «una baya» is «la baya» here, and «un jarabe», «el
+   * jarabe».
+   */
+  useQuestion: (itemWithArticle: string, pet: string) =>
+    `¿Usar ${itemWithArticle.replace(/^una /, 'la ').replace(/^un /, 'el ')} con ${pet}?`,
+  /** State Patterns, «Sin Carogotchi o con Huevo». */
+  cannotUseYet: 'Todavía no puede usarlo',
+  /** State Patterns, «Objeto ya gastado en otro dispositivo». */
+  noneLeft: 'Ya no te queda',
 } as const;

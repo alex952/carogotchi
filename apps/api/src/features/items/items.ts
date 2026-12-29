@@ -9,7 +9,7 @@ import type {
 } from '@caromagotchi/contracts/items';
 import { type DropEntry, dropEntries } from '@caromagotchi/rules/drops';
 import { nextSeed, pick } from '@caromagotchi/rules/pick';
-import type { NewFact, Statement, Store } from '../../store/store';
+import type { Guard, NewFact, Statement, Store } from '../../store/store';
 import { clanDay } from '../activity/clan-day';
 import { newFact } from '../activity/facts';
 import { grantedKeys, grantItem, itemGrantKey } from '../grants/grants';
@@ -24,6 +24,26 @@ export function grantStatements(memberId: string, itemId: string): Statement[] {
       params: [memberId, itemId],
     },
   ];
+}
+
+/**
+ * One less of that item. The two go in the same batch, that of whatever the item is spent on. A
+ * stack that runs out stays with 0.
+ */
+export function spend(
+  _memberId: string,
+  _itemId: string,
+): { readonly guard: Guard; readonly statement: Statement } {
+  throw new Error('not implemented');
+}
+
+/** How many of that item the Member has: 0 without a stack. */
+export async function quantityOf(
+  _store: Store,
+  _memberId: string,
+  _itemId: string,
+): Promise<number> {
+  throw new Error('not implemented');
 }
 
 const TABLES: Readonly<Record<ItemGrantReason, readonly DropEntry[]>> = {

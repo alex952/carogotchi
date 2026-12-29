@@ -6,6 +6,7 @@ import type {
   GrantingCarogotchiResponse,
   MyCarogotchis,
 } from '@caromagotchi/contracts/carogotchi';
+import type { ItemsResponse } from '@caromagotchi/contracts/items';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
@@ -67,6 +68,10 @@ interface HomeScreenProps {
   /** What was last known of this Member, to show it at once. */
   readonly known: Known | undefined;
   readonly onKnown: (known: Known) => void;
+  /** The backpack as last read. Without it, a key does its basic care (E04-REQ-61). */
+  readonly items: ItemsResponse | undefined;
+  /** Whoever keeps it drops an answer with an earlier `serverNow` than the one it has. */
+  readonly onItems: (answer: ItemsResponse) => void;
   /** What Casa says as it opens. */
   readonly arrival: ToastQueue | undefined;
   /** `arrival` has been taken: it is not said again. */

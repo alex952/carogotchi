@@ -88,6 +88,8 @@ function guardStatement(db: D1Database, guard: Guard): D1PreparedStatement {
          WHERE used.total < ?`,
         [guard.memberId, guard.usageType, guard.clanDay, guard.max],
       );
+    case 'itemQuantityAtLeast':
+      throw new Error('not implemented');
     default:
       throw new Error(`Unknown guard: ${(guard as Guard).name}`);
   }

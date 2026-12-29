@@ -83,8 +83,16 @@ export interface AdvanceResult {
   evolveReady: boolean;
 }
 
+/** What a care does with an item, in the place of its basic effect. It has no id on purpose (AD-10). */
+export type ItemUse =
+  | { kind: 'food'; effect: { food: number; happiness?: number } }
+  | { kind: 'toy'; effect: { happiness: number; energyCost: number } }
+  | { kind: 'medicine'; effect: { healFloor: number } };
+
 export type CareResult =
-  { ok: true; state: CareState; transitions: Transition[] } | { ok: false; reason: CareRefusal };
+  | { ok: true; state: CareState; transitions: Transition[] }
+  /** `wrong_item` goes before any other reason: the item is not for that action. */
+  | { ok: false; reason: CareRefusal | 'wrong_item' };
 
 export type StageResult =
   { ok: true; state: CareState } | { ok: false; reason: 'not_egg' | 'not_baby' | 'not_ready' };
@@ -157,10 +165,11 @@ export function advance(
 export function applyCare(
   state: CareState,
   action: CareAction,
-  ctx: { by: 'owner'; now: number },
+  ctx: { by: 'owner'; now: number; item?: ItemUse },
   species: SpeciesRules,
   care: CareRules,
 ): CareResult {
+  if (ctx.item) throw new Error('not implemented');
   const reason = refusalOf(state, action, ctx.now, species, care);
   if (reason) return { ok: false, reason };
 

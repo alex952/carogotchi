@@ -490,6 +490,8 @@ export function Entry() {
           tabs={tabsFor(step.me)}
           known={knownHere}
           onKnown={keepPets}
+          items={backpackHere}
+          onItems={keepBackpack}
           arrival={arrival?.memberId === step.me.id ? arrival.queue : undefined}
           onArrived={forgetArrival}
           onMe={() => toMe(step.me)}
@@ -516,6 +518,10 @@ export function Entry() {
           known={backpackHere}
           wins={wins}
           onKnown={keepBackpack}
+          pets={knownHere}
+          onPets={keepPets}
+          onWon={() => haveWon(step.me)}
+          onHold={hold}
           onMe={() => toMe(step.me)}
           onHome={() => toHome(step.me)}
           onCover={cover}

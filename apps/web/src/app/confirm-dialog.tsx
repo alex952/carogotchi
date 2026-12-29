@@ -12,6 +12,10 @@ interface ConfirmDialogProps {
   readonly no?: string;
   /** There is no way back. */
   readonly danger?: boolean;
+  /** Which one is the main button. The safe one, except in «¿Usar …?» (D-E04-21). */
+  readonly main?: 'yes' | 'no';
+  /** The answer is on its way: what goes ahead stays sunken and nothing closes it. */
+  readonly busy?: boolean;
   readonly onYes: () => void;
   /** The safe one, Esc, or the back of the browser. */
   readonly onNo: () => void;
@@ -24,6 +28,8 @@ export function ConfirmDialog({
   yes,
   no = 'No',
   danger = false,
+  main = 'no',
+  busy = false,
   onYes,
   onNo,
 }: ConfirmDialogProps) {
@@ -47,17 +53,30 @@ export function ConfirmDialog({
       aria-describedby={warning && warningId}
       onCancel={(event) => {
         event.preventDefault();
-        onNo();
+        if (!busy) onNo();
+      }}
+      // A browser may close it all the same the second time that it is asked to.
+      onClose={() => {
+        if (busy && dialog.current && !dialog.current.open) dialog.current.showModal();
       }}
     >
       <p id={questionId}>{question}</p>
       {warning && <p id={warningId}>{warning}</p>}
       <div class="row">
-        <Button variant={danger ? 'danger' : undefined} onClick={onYes}>
+        <Button
+          variant={danger ? 'danger' : main === 'yes' ? 'primary' : undefined}
+          pressed={busy}
+          onClick={onYes}
+        >
           {yes}
         </Button>
         <div ref={safe}>
-          <Button variant="primary" worksOffline onClick={onNo}>
+          <Button
+            variant={main === 'no' ? 'primary' : undefined}
+            disabled={busy}
+            worksOffline
+            onClick={onNo}
+          >
             {no}
           </Button>
         </div>

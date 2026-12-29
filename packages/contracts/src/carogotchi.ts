@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { displayNameSchema, idSchema } from './clan';
-import { grantedSchema } from './items';
+import { grantedSchema, itemIdSchema } from './items';
 
 /**
  * Requests are strict. Responses ignore the keys that they do not know, so that a page left open
@@ -40,7 +40,14 @@ export type CareRefusal = z.infer<typeof careRefusalSchema>;
 
 /** `details` of `state_changed` in the routes of the game (AD-43). */
 export const stateChangedDetailsSchema = z.object({
-  reason: z.enum([...careRefusalSchema.options, 'not_baby', 'not_ready', 'already_adopted']),
+  reason: z.enum([
+    ...careRefusalSchema.options,
+    'not_baby',
+    'not_ready',
+    'already_adopted',
+    /** The Member has none left of the item of the care (AD-61). */
+    'no_item',
+  ]),
 });
 
 export type StateChangedDetails = z.infer<typeof stateChangedDetailsSchema>;
@@ -145,6 +152,8 @@ export type GrantingCarogotchiResponse = z.infer<typeof grantingCarogotchiRespon
 export const careRequestSchema = z.strictObject({
   commandId: commandIdSchema,
   action: careActionSchema,
+  /** One of the items of the owner, spent by this care. Never how many, nor what it does. */
+  itemId: itemIdSchema.optional(),
 });
 
 export type CareRequest = z.infer<typeof careRequestSchema>;
