@@ -64,6 +64,18 @@ export async function comeHome(
   });
 }
 
+/**
+ * Brings home, as a new egg, one that waits, while there is room. The grant is one that `authorise`
+ * found to be of this Member; whether it still waits is for this to say.
+ */
+export async function claim(
+  _services: Services,
+  _owner: Owner,
+  _grantId: string,
+): Promise<CarogotchiResponse> {
+  throw new Error('not implemented');
+}
+
 async function save(
   services: Services,
   owner: Owner,

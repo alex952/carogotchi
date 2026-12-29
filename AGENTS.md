@@ -52,7 +52,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 ## Conventions that differ from defaults
 
 - `packages/rules` (the rules of care) is pure: no I/O, clock, randomness, locale, time zone or runtime dependencies. Instants and figures arrive as parameters. Biome refuses `Date` and `Intl` in its `src`; `apps/api/test/node/care-rules-boundaries.test.ts` scans for the rest. The Clan day, which needs `Intl`, is in `apps/api/src/features/activity/clan-day.ts`.
-- Game figures and the Clan's time zone are JSON in `packages/content/src` (`care.json`, `clan.json`, `species/*.json`): change the JSON, not the code. Strict Zod schemas beside them reject unknown keys, and importing `@caromagotchi/content/data` parses them. No code names a Species id, apart from the JSON import in `data.ts`. A published id is retired with `retired: true`, never removed or reused.
+- Game figures and the Clan's time zone are JSON in `packages/content/src` (`care.json`, `clan.json`, `species/*.json`): change the JSON, not the code. Strict Zod schemas beside them reject unknown keys, and importing `@caromagotchi/content/data` parses them. No code names a Species id, apart from the JSON imports in `species.ts`. A published id is retired with `retired: true`, never removed or reused.
 - Cloudflare APIs and types are imported only in `apps/api/src/platform/cloudflare/`, build config and tests. Biome enforces the imports (AD-22).
 - No platform types in `packages/*`, `apps/api/src/http`, `features` or `store`. Use standard web APIs there.
 - Reach the database only through `query` and `commitBatch` with named guards. Never write to `batch_guard` outside the D1 adapter.

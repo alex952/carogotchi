@@ -31,6 +31,7 @@ const BODIES: Record<string, object> = {
   '/api/carogotchis/:id/evolve': { commandId: 'e3b7d9f1-2a4c-4e85-8b16-9c0d2f4a6e57' },
   '/api/carogotchis/:id/rest': { commandId: '5b1f7c93-4e2a-4d68-9a07-3c8e6f1d2b45' },
   '/api/carogotchis/:id/come-home': { commandId: '8d4a2e60-7b9c-4f13-b582-1e6f3a5c9d70' },
+  '/api/eggs/:id/claim': { commandId: '3b6d0f4c-8e12-4a39-85d7-9f1a2e4c7b60' },
   '/api/carogotchis/:id/rename': {
     memberId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11',
     name: 'Brote',

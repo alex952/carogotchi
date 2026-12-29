@@ -7,13 +7,15 @@ import {
   renameCarogotchiRequestSchema,
   restRequestSchema,
 } from '@caromagotchi/contracts/carogotchi';
+import { claimEggRequestSchema } from '@caromagotchi/contracts/collection';
 import type { JudgedCarogotchi } from '../features/care/command-parts';
 import { adopt, evolve, hatch, listMine, rename, takeCare } from '../features/care/commands';
-import { comeHome, rest } from '../features/care/home';
+import { claim, comeHome, rest } from '../features/care/home';
 import { listForAnyone } from '../features/care/queries';
 import { loadVisibleCarogotchi } from '../features/care/resources';
 import type { Owner } from '../features/care/transition-facts';
 import { loadActiveMember } from '../features/clan/resources';
+import { loadEggGrant } from '../features/grants/grants';
 import { ApiError } from './errors';
 import type { Route } from './pipeline';
 import type { Actor, Resource } from './policy';
@@ -96,6 +98,18 @@ export const carogotchiRoutes: readonly Route[] = [
   }),
   route({
     method: 'POST',
+    path: '/api/eggs/:id/claim',
+    action: 'egg.claim',
+    schema: claimEggRequestSchema,
+    loadResource: loadEggGrant,
+    idempotent: true,
+    handler: async (call) => ({
+      status: 201,
+      body: await claim(call, memberOf(call.actor), grantOf(call.resource)),
+    }),
+  }),
+  route({
+    method: 'POST',
     path: '/api/carogotchis/:id/rename',
     action: 'carogotchi.rename',
     schema: renameCarogotchiRequestSchema,
@@ -131,6 +145,11 @@ function memberOf(actor: Actor) {
 function judged({ carogotchiId, version }: Resource): JudgedCarogotchi {
   if (!carogotchiId || version === undefined) throw new ApiError('not_found');
   return { id: carogotchiId, version };
+}
+
+function grantOf({ grantId }: Resource): string {
+  if (!grantId) throw new ApiError('not_found');
+  return grantId;
 }
 
 function ownerOf({ memberId, familyId }: Resource): Owner {

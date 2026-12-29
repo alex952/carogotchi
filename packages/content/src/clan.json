@@ -1,6 +1,7 @@
 {
   "timeZone": "Europe/Madrid",
   "openingDay": "2027-01-04",
-  "adoptionSpeciesIds": ["musguin"],
-  "homeMax": 3
+  "adoptionSpeciesIds": ["musguin", "nubelo", "rocalin"],
+  "homeMax": 3,
+  "streakEggDays": { "first": 3, "every": 7 }
 }

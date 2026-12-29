@@ -320,6 +320,14 @@ const CALLS: Call[] = [
   },
   {
     method: 'POST',
+    path: '/api/eggs/:id/claim',
+    action: 'egg.claim',
+    caller: 'session',
+    body: exampleBody('/api/eggs/:id/claim'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
     path: '/api/carogotchis/:id/rename',
     action: 'carogotchi.rename',
     caller: 'session',

@@ -86,6 +86,12 @@ Written from the requirements, without reading the implementation.
   `both-commands.test.ts`. Resting as a rule is in `packages/rules/test/rest.test.ts` and, with random
   states, in `properties.test.ts`. Its browser tests are in `e2e/specs/collection.spec.ts`, with their
   steps in `e2e/support/collection.ts` and the Family «Olivo Veintiuno».
+  Those of story 5.2 are for the same folder, with [CONTRACTS-5.2.md](./CONTRACTS-5.2.md). Every seeded
+  Carogotchi comes with the egg of its growth already granted and with the care of that day already
+  counted: a test about eggs or streaks calls `forgetEvolveEgg`, `forgetStreak` or `seedStreak`. Its
+  browser tests are for `e2e/specs/eggs.spec.ts`, with `e2e/support/eggs.ts` and the Family «Olivo
+  Veintidós»; `giveStreak` and `giveEggs` of `e2e/support/database.ts` stand for the days that no
+  test waits.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.

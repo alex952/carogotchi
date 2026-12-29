@@ -2,6 +2,8 @@
   "id": "musguin",
   "name": "Musguín",
   "origin": "normal",
+  "rarity": "common",
+  "drawWeight": 24,
   "retired": false,
   "egg": { "warmthToHatch": 5, "warmIntervalMinutes": 0 },
   "hatch": { "food": 4320, "hygiene": 5760, "happiness": 5760, "energy": 7200 },

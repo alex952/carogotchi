@@ -1,7 +1,7 @@
 /** Steps of the browser tests of story 2.4. Screens: `apps/api/test/CONTRACTS-2.4.md`. */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { home } from './adoption';
-import { localRow, localSql, SPECIES } from './database';
+import { evolveEggWon, localRow, localSql, SPECIES } from './database';
 import { button, profile, redeemCode, typePin } from './entry';
 import { LABELS } from './labels';
 
@@ -64,18 +64,22 @@ export const storedPet = (member: string) =>
       `WHERE member_id = ${idOf(member)} ORDER BY created_at LIMIT 1`,
   );
 
-/** One more Carogotchi, newer than the one of `givePet`: an egg without a name. */
+/**
+ * One more Carogotchi, newer than the one of `givePet`: an egg without a name. As those of `givePet`,
+ * it has already given the egg of its growth.
+ */
 export function addPet(member: string, name?: string): void {
-  const now = Date.now() + 1000;
+  const [id, now] = [crypto.randomUUID(), Date.now() + 1000];
   const { food, hygiene, happiness, energy } = SPECIES.hatch;
   const [stage, named, hatched] = name ? ['baby', `'${name}'`, now] : ['egg', 'NULL', 'NULL'];
   localSql(
     'INSERT INTO carogotchis (id, member_id, species_id, name, stage, warmth, food, hygiene, ' +
       'happiness, energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, ' +
       'created_at, hatched_at, evolved_at, version) ' +
-      `VALUES ('${crypto.randomUUID()}', ${idOf(member)}, '${SPECIES.id}', ${named}, ` +
+      `VALUES ('${id}', ${idOf(member)}, '${SPECIES.id}', ${named}, ` +
       `'${stage}', ${name ? SPECIES.egg.warmthToHatch : 0}, ${food}, ${hygiene}, ${happiness}, ` +
-      `${energy}, 0, 'well', NULL, 0, ${now}, ${now}, ${hatched}, NULL, 1)`,
+      `${energy}, 0, 'well', NULL, 0, ${now}, ${now}, ${hatched}, NULL, 1); ` +
+      evolveEggWon(idOf(member), id, now),
   );
 }
 

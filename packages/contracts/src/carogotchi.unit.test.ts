@@ -116,8 +116,9 @@ describe('the responses', () => {
       canAdopt: false,
       homeMax: 3,
       carogotchis: [EGG],
+      pendingEggs: [],
     };
-    expect(myCarogotchisSchema.parse({ ...list, homeMax: 3 })).toEqual(list);
+    expect(myCarogotchisSchema.parse({ ...list, streak: 3 })).toEqual(list);
     expect(stateChangedDetailsSchema.parse({ reason: 'not_egg', more: 1 })).toEqual({
       reason: 'not_egg',
     });

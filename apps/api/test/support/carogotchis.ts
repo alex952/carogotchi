@@ -15,7 +15,10 @@ async function insert<Values extends Row>(table: string, row: Values): Promise<V
   return row;
 }
 
-/** The Species that the tests use: the first one that can be adopted. No test names it. */
+/**
+ * The Species that the tests use: the first one that can be adopted, which is the one that the seed 0
+ * gives. No test names it.
+ */
 export const SPECIES = speciesById(clan.adoptionSpeciesIds[0] as string);
 
 /** AD-42: game commands that one Member may save per Clan day. */
@@ -47,8 +50,9 @@ export interface CarogotchiSeed {
 }
 
 /**
- * A cold egg that arrived at `TEST_NOW`, unless `seed` says otherwise. It has no adoption grant, and
- * its items have been won (`seedItemGrants`).
+ * A cold egg that arrived at `TEST_NOW`, unless `seed` says otherwise. It has no adoption grant, its
+ * items have been won (`seedItemGrants`) and so has the egg that it gives when it grows
+ * (`seedEvolveEgg`), and its Member has cared that day (`seedCareDay`).
  */
 export async function seedCarogotchi(memberId: string, seed: CarogotchiSeed = {}) {
   const { stage = 'egg' } = seed;
@@ -76,7 +80,103 @@ export async function seedCarogotchi(memberId: string, seed: CarogotchiSeed = {}
     ...seed,
   });
   await seedItemGrants(memberId, pet.id);
+  await seedEvolveEgg(memberId, pet.id);
+  await seedCareDay(memberId);
   return pet;
+}
+
+/**
+ * As if the Member had already cared on the Clan day of `at`, and never before: another care of that
+ * day leaves the streak alone, and its batch is that of E04. Every seeded Carogotchi comes with it
+ * for `TEST_NOW`. One about the streak sets it with `seedStreak` or takes it away with `forgetStreak`.
+ * Asking twice changes nothing.
+ */
+export async function seedCareDay(memberId: string, at = TEST_NOW) {
+  await testEnv.DB.prepare(
+    `INSERT INTO streaks (member_id, current, best, last_day, version) VALUES (?, 1, 1, ?, 1)
+     ON CONFLICT (member_id) DO NOTHING`,
+  )
+    .bind(memberId, clanDay(at))
+    .run();
+}
+
+/** As if the Member had never cared for any: their next care writes the first row of their streak. */
+export async function forgetStreak(memberId: string): Promise<void> {
+  await testEnv.DB.prepare('DELETE FROM streaks WHERE member_id = ?').bind(memberId).run();
+}
+
+/**
+ * As if that Carogotchi had already given the egg of becoming an adult, and it had been brought home
+ * (D-E05-41). Every seeded one comes with it, so that a test of growing sees no egg. A test about that
+ * egg takes it away with `forgetEvolveEgg`. Asking twice changes nothing.
+ */
+export async function seedEvolveEgg(memberId: string, carogotchiId: string, at = TEST_NOW) {
+  await testEnv.DB.prepare(
+    `INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status,
+       carogotchi_id, clan_day, created_at, delivered_at, version)
+     VALUES (?, ?, ?, 'egg', 'invented', 'evolve', 'delivered', ?, ?, ?, ?, 2)
+     ON CONFLICT (grant_key) DO NOTHING`,
+  )
+    .bind(
+      crypto.randomUUID(),
+      `evolve-egg:${carogotchiId}`,
+      memberId,
+      carogotchiId,
+      clanDay(at),
+      at,
+      at,
+    )
+    .run();
+}
+
+/** That Carogotchi gives its egg when it grows, as any that a person has raised. */
+export async function forgetEvolveEgg(carogotchiId: string): Promise<void> {
+  await testEnv.DB.prepare('DELETE FROM grants WHERE grant_key = ?')
+    .bind(`evolve-egg:${carogotchiId}`)
+    .run();
+}
+
+/** The columns of the grant of an egg that waits which a test may set. */
+export interface PendingEggSeed {
+  /** Any text: the API does not read it, and the answers leave it open. */
+  reason?: string;
+  content_id?: string;
+  grant_key?: string;
+  created_at?: number;
+}
+
+/** An egg that the Member has won and that waits, in the place of the care or growth that gave it. */
+export function seedPendingEgg(memberId: string, seed: PendingEggSeed = {}) {
+  const { created_at: at = TEST_NOW } = seed;
+  const id = crypto.randomUUID() as string;
+  return insert('grants', {
+    id,
+    grant_key: `streak:${memberId}:invented-${id}`,
+    member_id: memberId,
+    kind: 'egg',
+    content_id: SPECIES.id,
+    reason: 'streak',
+    status: 'pending',
+    carogotchi_id: null,
+    clan_day: clanDay(at),
+    created_at: at,
+    delivered_at: null,
+    version: 1,
+    ...seed,
+  });
+}
+
+/** The streak of a Member, in place of the one that they had. `last_day` is a Clan day, or null. */
+export async function seedStreak(
+  memberId: string,
+  {
+    current,
+    best = current,
+    last_day,
+  }: { current: number; best?: number; last_day: string | null },
+) {
+  await forgetStreak(memberId);
+  return insert('streaks', { member_id: memberId, current, best, last_day, version: 1 });
 }
 
 /**
@@ -245,6 +345,9 @@ export const sendToRest = (browser: Browser, id: string, commandId = newCommandI
 /** «A casa» (story 5.1). */
 export const bringHome = (browser: Browser, id: string, commandId = newCommandId()) =>
   browser.post(`/api/carogotchis/${id}/come-home`, { commandId });
+/** «Traer a casa», by the id of the grant (story 5.2). */
+export const claimEgg = (browser: Browser, grantId: string, commandId = newCommandId()) =>
+  browser.post(`/api/eggs/${grantId}/claim`, { commandId });
 /** As the screen of the Member of the session, unless `memberId` says whose screen it is. */
 export const renamePet = async (
   browser: Browser,

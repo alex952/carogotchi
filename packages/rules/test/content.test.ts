@@ -59,6 +59,10 @@ describe('clan.json (E02-REQ-22)', () => {
     ['a day that is not a date', ['openingDay'], 'lunes'],
     ['no Species to adopt', ['adoptionSpeciesIds'], []],
     ['a malformed Species id', ['adoptionSpeciesIds'], ['Not An Id']],
+    ['no days of a streak', ['streakEggDays'], undefined],
+    ['a first streak of 0 days', ['streakEggDays', 'first'], 0],
+    ['a fractional streak', ['streakEggDays', 'every'], 3.5],
+    ['an unknown key in the streak', ['streakEggDays', 'extra'], 1],
   ])('rejects %s', (_name, path, value) => {
     expect(clanSchema.safeParse(broken(clan, path, value)).success).toBe(false);
   });
@@ -70,7 +74,13 @@ describe('species/*.json (E02-REQ-22, E02-REQ-23)', () => {
   });
 
   it.each<Fault>([
-    ['an unknown key', ['rarity'], 'common'],
+    ['an unknown key', ['extra'], 1],
+    ['no rarity in one that is drawn', ['rarity'], undefined],
+    ['an unknown rarity', ['rarity'], 'legendary'],
+    ['no weight in one that is drawn', ['drawWeight'], undefined],
+    ['a weight of 0', ['drawWeight'], 0],
+    ['a fractional weight', ['drawWeight'], 1.5],
+    ['a rarity or a weight in one of friendship', ['origin'], 'friendship'],
     ['an unknown key deep down', ['stages', 'adult', 'awake', 'extra'], 1],
     ['a missing id', ['id'], undefined],
     ['a malformed id', ['id'], 'Not An Id'],

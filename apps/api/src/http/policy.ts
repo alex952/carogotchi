@@ -26,17 +26,19 @@ interface MemberActor {
 }
 
 /**
- * What the `{id}` of a route points to: a Family, a Member or a Carogotchi. Empty when there is no
- * such one.
+ * What the `{id}` of a route points to: a Family, a Member, a Carogotchi or the grant of an egg. Empty
+ * when there is no such one.
  */
 export interface Resource {
   /** The Family, or that of the Member. */
   readonly familyId?: string;
-  /** The Member, or the owner of the Carogotchi. */
+  /** The Member, or the owner of the Carogotchi or of the grant. */
   readonly memberId?: string;
   readonly carogotchiId?: string;
   /** The Carogotchi rests: for anybody but its owner there is no such one (AD-70). */
   readonly resting?: boolean;
+  /** That of an egg, brought home or not, of an active Member. */
+  readonly grantId?: string;
   /** Of the Member. */
   readonly role?: Role;
   /** Of the Member. */
@@ -96,6 +98,17 @@ const ownerOnly: Rule = {
     if (denial || actor.kind !== 'member') return denial;
     if (!isFound(actor, resource)) return 'not_found';
     return actor.memberId === resource.memberId ? null : 'forbidden';
+  },
+};
+
+/** An egg that waits is of nobody else's business: for the others there is no such one (E05-REQ-44). */
+const eggOwnerOnly: Rule = {
+  caller: 'session',
+  denial: (actor, resource) => {
+    const denial = withSession.denial(actor, resource);
+    if (denial || actor.kind !== 'member') return denial;
+    const isOwn = resource.grantId !== undefined && actor.memberId === resource.memberId;
+    return isOwn ? null : 'not_found';
   },
 };
 
@@ -223,6 +236,7 @@ const rules = {
   'carogotchi.rest': ownerOnly,
   'carogotchi.comeHome': ownerOnly,
   'carogotchi.rename': ownerOrAdministrator,
+  'egg.claim': eggOwnerOnly,
   'memberCarogotchis.list': ofAnyMember,
   'items.listMine': withSession,
   'metrics.read': administration(CLAN_ADMIN),

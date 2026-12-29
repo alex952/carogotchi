@@ -27,7 +27,7 @@ import { ApiError } from '../api-error';
 import type { AccessTokens } from '../clan/access';
 import { bumpMember } from '../clan/member-version';
 import { passOfSession, recordSecurityEvent } from '../clan/security-log';
-import { grantAdoption, hasAdopted } from '../grants/grants';
+import { grantAdoption, hasAdopted, listPendingEggs } from '../grants/grants';
 import { dueItemGrants, type ItemGrants, quantityOf, spend } from '../items/items';
 import { useCommand } from '../usage/daily-usage';
 import {
@@ -58,9 +58,10 @@ interface DrawingServices extends Services {
 }
 
 export async function listMine({ store, now }: Services, memberId: string): Promise<MyCarogotchis> {
-  const [adopted, carogotchis] = await Promise.all([
+  const [adopted, carogotchis, pendingEggs] = await Promise.all([
     hasAdopted(store, memberId),
     listOwnCarogotchis(store, memberId),
+    listPendingEggs(store, memberId),
   ]);
   return {
     serverNow: now,
@@ -68,6 +69,7 @@ export async function listMine({ store, now }: Services, memberId: string): Prom
     canAdopt: !adopted,
     carogotchis: carogotchis.map((carogotchi) => viewForOwner(carogotchi, now)),
     homeMax: clan.homeMax,
+    pendingEggs,
   };
 }
 

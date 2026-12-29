@@ -4,6 +4,7 @@ import {
   RetryableStoreError,
   type SqlValue,
   type Store,
+  type VersionedTable,
 } from '../../store/store';
 
 const RETRYABLE = /CHECK constraint failed: batch_guard_ok|UNIQUE constraint failed/;
@@ -52,10 +53,11 @@ export function createD1Store(db: D1Database): Store {
 function guardStatement(db: D1Database, guard: Guard): D1PreparedStatement {
   switch (guard.name) {
     case 'versionIs':
-      return holds(db, `${tableName(guard.table)} WHERE id = ? AND version = ?`, [
-        guard.id,
-        guard.version,
-      ]);
+      return holds(
+        db,
+        `${tableName(guard.table)} WHERE ${keyColumn(guard.table)} = ? AND version = ?`,
+        [guard.id, guard.version],
+      );
     case 'statusIs':
       return holds(db, `${tableName(guard.table)} WHERE id = ? AND status = ?`, [
         guard.id,
@@ -113,6 +115,9 @@ function guardStatement(db: D1Database, guard: Guard): D1PreparedStatement {
       throw new Error(`Unknown guard: ${(guard as Guard).name}`);
   }
 }
+
+/** The column that identifies a row for `versionIs`. */
+const keyColumn = (table: VersionedTable): string => (table === 'streaks' ? 'member_id' : 'id');
 
 /** D1 runs its batches one at a time, so the next `seq` cannot be taken twice (AD-40). */
 function factStatement(db: D1Database, fact: NewFact): D1PreparedStatement {

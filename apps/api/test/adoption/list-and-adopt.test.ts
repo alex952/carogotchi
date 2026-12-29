@@ -50,6 +50,7 @@ describe('listing my Carogotchis', () => {
       canAdopt: true,
       carogotchis: [],
       homeMax: clan.homeMax,
+      pendingEggs: [],
     });
   });
 
@@ -404,6 +405,7 @@ describe('the contracts of the answers', () => {
         canAdopt: false,
         carogotchis: [grown.carogotchi],
         homeMax: 3,
+        pendingEggs: [],
       }).success,
     ).toBe(true);
     expect(careResponseSchema.safeParse({ ...grown, transitions: [] }).success).toBe(true);
