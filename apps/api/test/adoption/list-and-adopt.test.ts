@@ -49,6 +49,7 @@ describe('listing my Carogotchis', () => {
       memberId: kid.id,
       canAdopt: true,
       carogotchis: [],
+      homeMax: clan.homeMax,
     });
   });
 
@@ -231,6 +232,8 @@ describe('adopting', () => {
         created_at: TEST_NOW,
         hatched_at: null,
         evolved_at: null,
+        resting: 0,
+        rested_at: null,
         version: 1,
       },
     ]);
@@ -400,6 +403,7 @@ describe('the contracts of the answers', () => {
         memberId: kid.id,
         canAdopt: false,
         carogotchis: [grown.carogotchi],
+        homeMax: 3,
       }).success,
     ).toBe(true);
     expect(careResponseSchema.safeParse({ ...grown, transitions: [] }).success).toBe(true);

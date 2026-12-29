@@ -43,12 +43,13 @@ interface Row {
   last_updated_at: number;
   hatched_at: number | null;
   evolved_at: number | null;
+  rested_at: number | null;
   version: number;
 }
 
 const SELECT = `SELECT id, member_id, species_id, name, stage, warmth, last_warmed_at, food, hygiene,
     happiness, energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, hatched_at,
-    evolved_at, version
+    evolved_at, rested_at, version
   FROM carogotchis`;
 
 /**
@@ -119,6 +120,7 @@ const fromRow = (row: Row): Carogotchi => ({
     sadSince: row.sad_since,
     growthMinutes: row.growth_minutes,
     lastUpdatedAt: row.last_updated_at,
+    restedAt: row.rested_at,
   },
   hatchedAt: row.hatched_at,
   evolvedAt: row.evolved_at,
@@ -142,13 +144,15 @@ const changing = ({ name, state, hatchedAt, evolvedAt }: Carogotchi): SqlValue[]
   state.lastUpdatedAt,
   hatchedAt,
   evolvedAt,
+  state.restedAt === null ? 0 : 1,
+  state.restedAt,
 ];
 
 export const insertCarogotchi = (carogotchi: Carogotchi, now: number): Statement => ({
   sql: `INSERT INTO carogotchis (name, stage, warmth, last_warmed_at, food, hygiene, happiness,
           energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, hatched_at,
-          evolved_at, version, id, member_id, species_id, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          evolved_at, resting, rested_at, version, id, member_id, species_id, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   params: [
     ...changing(carogotchi),
     carogotchi.version,
@@ -172,7 +176,8 @@ export const updateCarogotchi = (carogotchi: Carogotchi): Statement => ({
   sql: `UPDATE carogotchis
         SET name = ?, stage = ?, warmth = ?, last_warmed_at = ?, food = ?, hygiene = ?,
           happiness = ?, energy = ?, asleep = ?, wellbeing = ?, sad_since = ?, growth_minutes = ?,
-          last_updated_at = ?, hatched_at = ?, evolved_at = ?, version = ?
+          last_updated_at = ?, hatched_at = ?, evolved_at = ?, resting = ?, rested_at = ?,
+          version = ?
         WHERE id = ?`,
   params: [...changing(carogotchi), carogotchi.version, carogotchi.id],
 });
@@ -218,6 +223,7 @@ export function viewOf(
       stage === 'egg' ? { warmth, warmthToHatch: speciesById(speciesId).egg.warmthToHatch } : null,
     hatchReady,
     evolveReady,
+    resting: state.restedAt !== null,
     version,
   };
 }

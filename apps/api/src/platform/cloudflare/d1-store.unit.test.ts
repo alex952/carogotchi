@@ -1,6 +1,14 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DAILY_MAX, facts, seedCarogotchi, seedUsage } from '../../../test/support/carogotchis';
+import {
+  DAILY_MAX,
+  facts,
+  seedAdult,
+  seedBaby,
+  seedCarogotchi,
+  seedResting,
+  seedUsage,
+} from '../../../test/support/carogotchis';
 import { TEST_NOW } from '../../../test/support/clock';
 import { resetDatabase } from '../../../test/support/database';
 import { fillFamily, MAX_ACTIVE_MEMBERS, seedClanWith } from '../../../test/support/families';
@@ -161,6 +169,38 @@ describe('itemQuantityAtLeast', () => {
     ]) {
       await expect(commit(lacking)).rejects.toBeInstanceOf(RetryableStoreError);
     }
+  });
+});
+
+describe('the guards of who is at home', () => {
+  beforeEach(resetDatabase);
+
+  it('count those of that Member that do not rest, and only one of them counts the eggs', async () => {
+    const family = await seedFamily((await seedClan()).id);
+    const { id: memberId } = await seedMember(family.id);
+    const { id: another } = await seedMember(family.id, { name: 'Clara' });
+    const holds = async (guard: Guard) => {
+      const batch = createD1Store(env.DB).commitBatch({ guards: [guard], statements: [] });
+      return batch.then(
+        () => true,
+        (error) => {
+          expect(error).toBeInstanceOf(RetryableStoreError);
+          return false;
+        },
+      );
+    };
+    const below = (max: number) => holds({ name: 'carogotchisAtHomeBelow', memberId, max });
+    const atLeast = (min: number) => holds({ name: 'nonEggAtHomeAtLeast', memberId, min });
+    await seedAdult(another);
+    expect([await below(1), await atLeast(1)]).toEqual([true, false]);
+
+    await seedCarogotchi(memberId);
+    await seedBaby(memberId);
+    await seedAdult(memberId);
+    await seedResting(memberId);
+
+    expect([await below(3), await below(4)]).toEqual([false, true]);
+    expect([await atLeast(2), await atLeast(3)]).toEqual([true, false]);
   });
 });
 

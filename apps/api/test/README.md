@@ -79,6 +79,11 @@ Written from the requirements, without reading the implementation.
   each item is in `packages/rules/test/item-effects.test.ts`. Its browser tests are in
   `e2e/specs/use-items.spec.ts`, with their steps in `e2e/support/use-items.ts` and the Family «Olivo
   Veinte», and its two tests of CI in `e2e/specs/backpack.spec.ts`.
+- `collection/` is for the tests of story 5.1. Its contracts are in [CONTRACTS-5.1.md](./CONTRACTS-5.1.md)
+  and its seeds and calls in `support/carogotchis.ts` (`seedAdult`, `seedResting`, `seedInOrder`). Those
+  of resting as a rule are in `packages/rules/test/`. Its browser tests are in
+  `e2e/specs/collection.spec.ts`, with their steps in `e2e/support/collection.ts` and the Family «Olivo
+  Veintiuno».
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.

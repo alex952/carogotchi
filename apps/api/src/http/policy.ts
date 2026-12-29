@@ -35,6 +35,8 @@ export interface Resource {
   /** The Member, or the owner of the Carogotchi. */
   readonly memberId?: string;
   readonly carogotchiId?: string;
+  /** The Carogotchi rests: for anybody but its owner there is no such one (AD-70). */
+  readonly resting?: boolean;
   /** Of the Member. */
   readonly role?: Role;
   /** Of the Member. */
@@ -211,6 +213,8 @@ const rules = {
   'carogotchi.care': ownerOnly,
   'carogotchi.hatch': ownerOnly,
   'carogotchi.evolve': ownerOnly,
+  'carogotchi.rest': ownerOnly,
+  'carogotchi.comeHome': ownerOnly,
   'carogotchi.rename': ownerOrAdministrator,
   'memberCarogotchis.list': ofAnyMember,
   'items.listMine': withSession,

@@ -414,6 +414,7 @@ it('from the nest to a name', async () => {
     memberId: world.kid.id,
     canAdopt: true,
     carogotchis: [],
+    homeMax: 3,
   });
   const adopted = carogotchiResponseSchema.parse(await (await adopt(phone)).json()).carogotchi;
   for (let touch = 0; touch < SPECIES.egg.warmthToHatch; touch += 1) {

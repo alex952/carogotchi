@@ -49,6 +49,7 @@ function stateOf(
     sadSince: null,
     growthMinutes: 0,
     lastUpdatedAt: L,
+    restedAt: null,
     ...rest,
   };
 }
@@ -500,6 +501,7 @@ describe('newEgg', () => {
       sadSince: null,
       growthMinutes: 0,
       lastUpdatedAt: L,
+      restedAt: null,
     });
   });
 

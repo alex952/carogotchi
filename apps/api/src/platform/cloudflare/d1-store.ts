@@ -94,6 +94,21 @@ function guardStatement(db: D1Database, guard: Guard): D1PreparedStatement {
         guard.itemId,
         guard.min,
       ]);
+    case 'carogotchisAtHomeBelow':
+      return holds(
+        db,
+        `(SELECT COUNT(*) AS total FROM carogotchis WHERE member_id = ? AND resting = 0) AS home
+         WHERE home.total < ?`,
+        [guard.memberId, guard.max],
+      );
+    case 'nonEggAtHomeAtLeast':
+      return holds(
+        db,
+        `(SELECT COUNT(*) AS total FROM carogotchis
+          WHERE member_id = ? AND resting = 0 AND stage <> 'egg') AS home
+         WHERE home.total >= ?`,
+        [guard.memberId, guard.min],
+      );
     default:
       throw new Error(`Unknown guard: ${(guard as Guard).name}`);
   }

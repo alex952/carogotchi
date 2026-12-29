@@ -40,6 +40,9 @@ export interface CarogotchiSeed {
   created_at?: number;
   hatched_at?: number | null;
   evolved_at?: number | null;
+  /** 1 needs `rested_at`, and 0 its absence: see `seedResting`. */
+  resting?: 0 | 1;
+  rested_at?: number | null;
   version?: number;
 }
 
@@ -67,6 +70,8 @@ export async function seedCarogotchi(memberId: string, seed: CarogotchiSeed = {}
     created_at: TEST_NOW,
     hatched_at: isEgg ? null : TEST_NOW,
     evolved_at: stage === 'adult' ? TEST_NOW : null,
+    resting: 0,
+    rested_at: null,
     version: 1,
     ...seed,
   });
@@ -111,6 +116,30 @@ export const EMPTY = { food: 0, hygiene: 0, happiness: 0, energy: 0 } as const;
 /** A baby with its four stats full, awake and `well`, unless `seed` says otherwise. */
 export const seedBaby = (memberId: string, seed: CarogotchiSeed = {}) =>
   seedCarogotchi(memberId, { stage: 'baby', ...FULL, ...seed });
+
+/** An adult with its four stats full, awake and `well`, unless `seed` says otherwise. */
+export const seedAdult = (memberId: string, seed: CarogotchiSeed = {}) =>
+  seedBaby(memberId, { stage: 'adult', growth_minutes: MINUTES_TO_GROW, ...seed });
+
+/** An adult that went to rest at `restedAt`, its state saved until then (story 5.1). */
+export const seedResting = (memberId: string, restedAt = TEST_NOW, seed: CarogotchiSeed = {}) =>
+  seedAdult(memberId, { resting: 1, rested_at: restedAt, last_updated_at: restedAt, ...seed });
+
+/**
+ * Several of one Member, that arrived one second after another in the order given, so that the
+ * order of their lists is known.
+ */
+export async function seedInOrder<Pet>(
+  memberId: string,
+  seeds: readonly ((memberId: string, seed: CarogotchiSeed) => Promise<Pet>)[],
+  first = TEST_NOW - 60_000,
+): Promise<Pet[]> {
+  const pets: Pet[] = [];
+  for (const [index, seed] of seeds.entries()) {
+    pets.push(await seed(memberId, { created_at: first + index * 1000 }));
+  }
+  return pets;
+}
 
 /** Minutes that a baby has to be well before it can grow. */
 export const MINUTES_TO_GROW = SPECIES.stages.baby.minutesWellToEvolve;
@@ -186,6 +215,12 @@ export const hatch = (
 ) => browser.post(`/api/carogotchis/${id}/hatch`, { commandId, name });
 export const evolve = (browser: Browser, id: string, commandId = newCommandId()) =>
   browser.post(`/api/carogotchis/${id}/evolve`, { commandId });
+/** «A descansar» (story 5.1). */
+export const sendToRest = (browser: Browser, id: string, commandId = newCommandId()) =>
+  browser.post(`/api/carogotchis/${id}/rest`, { commandId });
+/** «A casa» (story 5.1). */
+export const bringHome = (browser: Browser, id: string, commandId = newCommandId()) =>
+  browser.post(`/api/carogotchis/${id}/come-home`, { commandId });
 /** As the screen of the Member of the session, unless `memberId` says whose screen it is. */
 export const renamePet = async (
   browser: Browser,

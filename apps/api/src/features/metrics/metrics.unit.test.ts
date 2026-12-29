@@ -53,7 +53,7 @@ it('E02-REQ-131: reads a week with 4 queries, each with its index', async () => 
   for (const index of [
     'member_retirements_member',
     'activity_day_type',
-    'carogotchis_member',
+    'carogotchis_member_home',
     'activity_carogotchi_type',
   ]) {
     expect(plans.filter((plan) => plan.includes(`USING INDEX ${index} (`))).toHaveLength(1);

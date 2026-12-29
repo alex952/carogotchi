@@ -46,6 +46,7 @@ export function randomState(random: Random, options: StateOptions = {}): CareSta
         : null,
     growthMinutes: stage === 'egg' ? 0 : random.int(0, 6000),
     lastUpdatedAt,
+    restedAt: null,
   };
 }
 

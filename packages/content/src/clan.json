@@ -1,5 +1,6 @@
 {
   "timeZone": "Europe/Madrid",
   "openingDay": "2027-01-04",
-  "adoptionSpeciesIds": ["musguin"]
+  "adoptionSpeciesIds": ["musguin"],
+  "homeMax": 3
 }

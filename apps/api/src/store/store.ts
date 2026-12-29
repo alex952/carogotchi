@@ -80,6 +80,26 @@ export interface ItemQuantityAtLeast {
   readonly min: number;
 }
 
+/**
+ * The Member has fewer than `max` Carogotchis at home, eggs included. Its batch must also increase
+ * the `version` of the Member: that write is what shows the collision (AD-75).
+ */
+export interface CarogotchisAtHomeBelow {
+  readonly name: 'carogotchisAtHomeBelow';
+  readonly memberId: string;
+  readonly max: number;
+}
+
+/**
+ * The Member has at least `min` Carogotchis at home that are not eggs. Its batch must also increase
+ * the `version` of the Member, as with `carogotchisAtHomeBelow`.
+ */
+export interface NonEggAtHomeAtLeast {
+  readonly name: 'nonEggAtHomeAtLeast';
+  readonly memberId: string;
+  readonly min: number;
+}
+
 export type Guard =
   | VersionIs
   | StatusIs
@@ -87,7 +107,9 @@ export type Guard =
   | MemberActive
   | ActiveMembersBelow
   | UsageBelow
-  | ItemQuantityAtLeast;
+  | ItemQuantityAtLeast
+  | CarogotchisAtHomeBelow
+  | NonEggAtHomeAtLeast;
 
 /**
  * Something that happened, for the Activity (AD-8). Only ids, never a name. Build it with `newFact`

@@ -3,6 +3,7 @@ import {
   type CareRequest,
   type CareResponse,
   type CarogotchiResponse,
+  type ComeHomeRequest,
   careResponseSchema,
   carogotchiResponseSchema,
   type EvolveRequest,
@@ -14,6 +15,7 @@ import {
   memberCarogotchisSchema,
   myCarogotchisSchema,
   type RenameCarogotchiRequest,
+  type RestRequest,
 } from '@caromagotchi/contracts/carogotchi';
 import { apiGet, apiPost, apiRefresh } from '../../app/api-client';
 
@@ -51,6 +53,22 @@ export const evolve = async (
   request: EvolveRequest,
 ): Promise<GrantingCarogotchiResponse> =>
   grantingCarogotchiResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/evolve`, request));
+
+export const rest = async (
+  id: string,
+  request: RestRequest,
+  signal: AbortSignal,
+): Promise<CarogotchiResponse> =>
+  carogotchiResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/rest`, request, signal));
+
+export const comeHome = async (
+  id: string,
+  request: ComeHomeRequest,
+  signal: AbortSignal,
+): Promise<CarogotchiResponse> =>
+  carogotchiResponseSchema.parse(
+    await apiPost(`/api/carogotchis/${id}/come-home`, request, signal),
+  );
 
 /** One's own, or that of another for an administrator, which can answer `pin_required`. */
 export const renameCarogotchi = async (

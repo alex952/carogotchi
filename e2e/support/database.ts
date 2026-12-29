@@ -200,6 +200,8 @@ export interface PetSeed {
   readonly wellbeing?: 'well' | 'sad' | 'sick';
   /** Minutes since the last command: the server works out what has happened in them. */
   readonly minutesAlone?: number;
+  /** An adult that went to rest `minutesAlone` ago, frozen since then (story 5.1). */
+  readonly resting?: boolean;
   /**
    * Its Member can still win the items of today and those of its milestones (E04). Without it they
    * have been won, so that a test of anything else hears of none.
@@ -212,23 +214,10 @@ export interface PetSeed {
  * can be in any state: no test waits for hours.
  */
 export function givePet(displayName: string, seed: PetSeed = {}): void {
-  const { name, warmth = name ? SPECIES.egg.warmthToHatch : 0, wellbeing = 'well' } = seed;
   const member = `SELECT id FROM members WHERE display_name = '${displayName}'`;
   const [id, now] = [crypto.randomUUID(), Date.now()];
-  const { food, hygiene, happiness, energy } = { ...SPECIES.hatch, ...seed.stats };
-  const { stage: grown = 'baby', minutesAlone = 0 } = seed;
-  const [stage, named, hatched] = name ? [grown, `'${name}'`, now] : ['egg', 'NULL', 'NULL'];
-  const evolved = stage === 'adult' ? now : 'NULL';
-  const updated = now - minutesAlone * 60_000;
-  const sadSince = wellbeing === 'sad' ? updated : 'NULL';
   localSql(
-    `${forgetGame(member)}` +
-      'INSERT INTO carogotchis (id, member_id, species_id, name, stage, warmth, food, hygiene, ' +
-      'happiness, energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, ' +
-      'created_at, hatched_at, evolved_at, version) ' +
-      `VALUES ('${id}', (${member}), '${SPECIES.id}', ${named}, '${stage}', ${warmth}, ${food}, ` +
-      `${hygiene}, ${happiness}, ${energy}, ${seed.asleep ? 1 : 0}, '${wellbeing}', ${sadSince}, ` +
-      `${seed.growthMinutes ?? 0}, ${updated}, ${updated}, ${hatched}, ${evolved}, 1); ` +
+    `${forgetGame(member)}${insertPet(id, member, seed, now)}; ` +
       'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
       'carogotchi_id, clan_day, created_at, delivered_at, version) ' +
       `SELECT '${crypto.randomUUID()}', 'adoption:' || id, id, 'egg', '${SPECIES.id}', ` +
@@ -238,19 +227,80 @@ export function givePet(displayName: string, seed: PetSeed = {}): void {
   );
 }
 
+/**
+ * Gives that Member several Carogotchis in place of those they had, in the order in which they
+ * arrived. The first one says whether the items of today can still be won.
+ */
+export function givePets(displayName: string, seeds: readonly [PetSeed, ...PetSeed[]]): void {
+  const [first, ...others] = seeds;
+  givePet(displayName, first);
+  const member = `SELECT id FROM members WHERE display_name = '${displayName}'`;
+  const now = Date.now();
+  // Long ago, so that none arrives after what it has lived.
+  const arrival = now - 365 * 86_400_000;
+  localSql(
+    [
+      `UPDATE carogotchis SET created_at = ${arrival} WHERE member_id = (${member})`,
+      ...others.flatMap((seed, index) => {
+        const id = crypto.randomUUID();
+        const inserted = insertPet(id, member, seed, now, arrival + (index + 1) * 1000);
+        return seed.canWin ? [inserted] : [inserted, itemsWon(member, id, now, MILESTONES)];
+      }),
+    ].join('; '),
+  );
+}
+
+/** `member` is a query for the id of one Member. Without `arrival`, it arrived at its last command. */
+function insertPet(
+  id: string,
+  member: string,
+  seed: PetSeed,
+  now: number,
+  arrival?: number,
+): string {
+  const { name, warmth = name ? SPECIES.egg.warmthToHatch : 0, wellbeing = 'well' } = seed;
+  const { food, hygiene, happiness, energy } = { ...SPECIES.hatch, ...seed.stats };
+  const { stage: grown = 'baby', minutesAlone = 0 } = seed;
+  const [stage, named, hatched] = name ? [grown, `'${name}'`, now] : ['egg', 'NULL', 'NULL'];
+  const evolved = stage === 'adult' ? now : 'NULL';
+  const updated = now - minutesAlone * 60_000;
+  const sadSince = wellbeing === 'sad' ? updated : 'NULL';
+  const [resting, restedAt] = seed.resting ? [1, updated] : [0, 'NULL'];
+  return (
+    'INSERT INTO carogotchis (id, member_id, species_id, name, stage, warmth, food, hygiene, ' +
+    'happiness, energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, ' +
+    'created_at, hatched_at, evolved_at, resting, rested_at, version) ' +
+    `VALUES ('${id}', (${member}), '${SPECIES.id}', ${named}, '${stage}', ${warmth}, ${food}, ` +
+    `${hygiene}, ${happiness}, ${energy}, ${seed.asleep ? 1 : 0}, '${wellbeing}', ${sadSince}, ` +
+    `${seed.growthMinutes ?? 0}, ${updated}, ${arrival ?? updated}, ${hatched}, ${evolved}, ` +
+    `${resting}, ${restedAt}, 1)`
+  );
+}
+
+/** What each Carogotchi wins once. The rest is once a day for the Member. */
+const MILESTONES = ['hatch', 'evolve'] as const;
+
 /** As `seedItemGrants` of the API tests. `member` is a query for the id of one Member. */
-function itemsWon(member: string, petId: string, now: number): string {
+function itemsWon(
+  member: string,
+  petId: string,
+  now: number,
+  reasons: readonly string[] = ['care_day', 'play_day', ...MILESTONES],
+): string {
   const day = clanDay(now);
-  const rows = [
+  const keys = [
     ['care_day', `'care-day:' || id || ':${day}'`],
     ['play_day', `'play-day:' || id || ':${day}'`],
     ['hatch', `'hatch-item:${petId}'`],
     ['evolve', `'evolve-item:${petId}'`],
-  ].map(
-    ([reason, key]) =>
-      `SELECT '${crypto.randomUUID()}', ${key}, id, 'item', 'invented', '${reason}', ` +
-      `'delivered', '${petId}', '${day}', ${now}, ${now}, 1 FROM members WHERE id = (${member})`,
-  );
+  ] as const;
+  const rows = keys
+    .filter(([reason]) => reasons.includes(reason))
+    .map(
+      ([reason, key]) =>
+        `SELECT '${crypto.randomUUID()}', ${key}, id, 'item', 'invented', '${reason}', ` +
+        `'delivered', '${petId}', '${day}', ${now}, ${now}, 1 FROM members WHERE id = (${member})`,
+    );
   return (
     'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
     `carogotchi_id, clan_day, created_at, delivered_at, version) ${rows.join(' UNION ALL ')}`

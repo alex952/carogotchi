@@ -11,8 +11,6 @@ import type {
   HatchRequest,
   MyCarogotchis,
   RenameCarogotchiRequest,
-  StateChangedDetails,
-  StateChangedReason,
 } from '@caromagotchi/contracts/carogotchi';
 import type { Role } from '@caromagotchi/contracts/clan';
 import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
@@ -23,8 +21,7 @@ import {
   hatch as hatchEgg,
   newEgg,
 } from '@caromagotchi/rules/care';
-import { type ReceiptKey, receiptStatement } from '../../store/receipts';
-import { type Batch, RetryableStoreError, type Store } from '../../store/store';
+import type { Batch, Store } from '../../store/store';
 import { newFact } from '../activity/facts';
 import { ApiError } from '../api-error';
 import type { AccessTokens } from '../clan/access';
@@ -36,7 +33,6 @@ import { useCommand } from '../usage/daily-usage';
 import {
   advanceTo,
   type Carogotchi,
-  findCarogotchi,
   insertCarogotchi,
   listVisibleCarogotchis,
   renameStatement,
@@ -45,23 +41,20 @@ import {
   viewForOwner,
   viewOf,
 } from './carogotchis';
+import {
+  advanceJudged,
+  commit,
+  factsOf,
+  type JudgedCarogotchi,
+  readJudged,
+  refused,
+  type Services,
+} from './command-parts';
 import { type Owner, transitionFacts } from './transition-facts';
-
-interface Services {
-  readonly store: Store;
-  readonly now: number;
-  readonly receipt?: ReceiptKey;
-}
 
 /** For the commands that draw something. */
 interface DrawingServices extends Services {
   readonly seed: number;
-}
-
-/** The Carogotchi that `authorise` judged. */
-export interface JudgedCarogotchi {
-  readonly id: string;
-  readonly version: number;
 }
 
 export async function listMine({ store, now }: Services, memberId: string): Promise<MyCarogotchis> {
@@ -74,6 +67,7 @@ export async function listMine({ store, now }: Services, memberId: string): Prom
     memberId,
     canAdopt: !adopted,
     carogotchis: carogotchis.map((carogotchi) => viewForOwner(carogotchi, now)),
+    homeMax: clan.homeMax,
   };
 }
 
@@ -303,9 +297,6 @@ async function administered(
   };
 }
 
-const refused = (reason: StateChangedReason) =>
-  new ApiError('state_changed', { reason } satisfies StateChangedDetails);
-
 /** An item that is not for that action, that is retired or that does not exist (D-E04-30). */
 const invalidItem = () =>
   new ApiError('validation_failed', { fields: ['itemId'] } satisfies ValidationFailedDetails);
@@ -325,20 +316,6 @@ async function requireUnit(
   if (itemId !== undefined && (await quantityOf(store, memberId, itemId)) === 0) {
     throw refused('no_item');
   }
-}
-
-/** The same version that was authorised, or the attempt starts again. */
-async function readJudged(store: Store, { id, version }: JudgedCarogotchi): Promise<Carogotchi> {
-  const found = await findCarogotchi(store, id);
-  if (found?.version !== version) throw new RetryableStoreError('The Carogotchi has changed');
-  return found;
-}
-
-/** That one, with what time has done to it since its last command. */
-async function advanceJudged({ store, now }: Services, judged: JudgedCarogotchi) {
-  const before = await readJudged(store, judged);
-  const { state, transitions } = advanceTo(before, now);
-  return { before, species: speciesById(before.speciesId), state, pending: transitions };
 }
 
 /** Waking it up is not taking care of it. */
@@ -373,29 +350,4 @@ const saved = (
 ) => ({
   guards: [versionOf(before), ...(spent ? [spent.guard] : [])],
   statements: [updateCarogotchi(after), ...(spent ? [spent.statement] : []), ...won.statements],
-});
-
-/** Adds what every command of the game saves: who acts, the use of the day and the receipt. */
-async function commit(
-  { store, now, receipt }: Services,
-  { memberId }: Owner,
-  status: 200 | 201,
-  body: object,
-  { guards, statements, facts }: Batch,
-): Promise<void> {
-  const use = await useCommand(store, memberId, now);
-  await store.commitBatch({
-    guards: [{ name: 'memberActive', memberId }, ...guards, use.guard],
-    statements: [...statements, use.statement, receiptStatement({ receipt, now }, status, body)],
-    facts,
-  });
-}
-
-/** What the facts of one command share. They are never dated before what it has already lived. */
-const factsOf = ({ id, state }: Carogotchi, owner: Owner, now: number) => ({
-  carogotchiId: id,
-  actor: owner,
-  owner,
-  occurredAt: Math.max(now, state.lastUpdatedAt),
-  recordedAt: now,
 });
