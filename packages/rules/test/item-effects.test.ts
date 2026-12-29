@@ -326,6 +326,28 @@ describe('the item is not for that action', () => {
   });
 });
 
+describe('with one that rests (D-E05-14)', () => {
+  const resting = (changes: Partial<CareState> = {}): CareState =>
+    adult({ ...stats(1000, 3000, 1000, 3000), restedAt: L, ...changes });
+
+  it.each(NINE)('E05-REQ-06: `%s` with its own action is refused with `resting`', (id) => {
+    for (const state of [
+      resting(),
+      resting({ asleep: true }),
+      resting({ food: 0, wellbeing: 'sick' }),
+      resting(stats(7200, 7200, 7200, 7200)),
+    ]) {
+      expect(apply(state, actionFor(id), use(id))).toEqual(refused('resting'));
+    }
+  });
+
+  it.each(NINE)('E05-REQ-06: `%s` with any other action is wrong_item before `resting`', (id) => {
+    for (const action of ACTIONS.filter((one) => one !== actionFor(id))) {
+      expect(apply(resting(), action, use(id)), action).toEqual(refused('wrong_item'));
+    }
+  });
+});
+
 describe('the table of cases', () => {
   const each = (kind: ItemUse['kind']) => NINE.filter((id) => use(id).kind === kind);
   const FOOD = each('food');

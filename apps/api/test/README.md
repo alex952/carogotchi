@@ -79,11 +79,13 @@ Written from the requirements, without reading the implementation.
   each item is in `packages/rules/test/item-effects.test.ts`. Its browser tests are in
   `e2e/specs/use-items.spec.ts`, with their steps in `e2e/support/use-items.ts` and the Family «Olivo
   Veinte», and its two tests of CI in `e2e/specs/backpack.spec.ts`.
-- `collection/` is for the tests of story 5.1. Its contracts are in [CONTRACTS-5.1.md](./CONTRACTS-5.1.md)
-  and its seeds and calls in `support/carogotchis.ts` (`seedAdult`, `seedResting`, `seedInOrder`). Those
-  of resting as a rule are in `packages/rules/test/`. Its browser tests are in
-  `e2e/specs/collection.spec.ts`, with their steps in `e2e/support/collection.ts` and the Family «Olivo
-  Veintiuno».
+- `collection/` is for the tests of story 5.1. Its contracts are in [CONTRACTS-5.1.md](./CONTRACTS-5.1.md),
+  with the map from requirement to test, its seeds and calls in `support/carogotchis.ts` (`seedAdult`,
+  `seedResting`, `seedInOrder`, `seedMany`) and its steps in `collection/setup.ts`. What `rest` and
+  `come-home` have in common (the body, the receipt and the limit of the day) is in
+  `both-commands.test.ts`. Resting as a rule is in `packages/rules/test/rest.test.ts` and, with random
+  states, in `properties.test.ts`. Its browser tests are in `e2e/specs/collection.spec.ts`, with their
+  steps in `e2e/support/collection.ts` and the Family «Olivo Veintiuno».
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.
@@ -338,3 +340,12 @@ on `mobile` cannot. In doubt, tag it:
 | E04-REQ-57     | On a real phone on `preview`: an item is won, used and its effect seen | `__Host-` cookies do not work over plain http   |
 | E04-REQ-50, 52 | A screen reader says the reason in the sheet, and the message after it | Only the live regions and the focus are checked |
 | E04-REQ-42     | Two batches at the same instant on a deployed D1                       | Local D1 is one process                         |
+
+## Not automatable locally – story 5.1
+
+| Requirement        | What a person or a deployed environment must check                        | Reason                                                      |
+| ------------------ | ------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| E05-REQ-01         | The first deploy to `preview` applies the check between columns of `0010` | A remote D1 needs a real deploy                             |
+| E05-REQ-13, 14, 77 | Two batches at the same instant on a deployed D1                          | Local D1 is one process; only `members.version` is asserted |
+| E05-REQ-18 to 20   | A screen reader says what the sheet «Todos» and its question say          | Only roles, names, live regions and the focus are checked   |
+| E05-REQ-02         | Three at home is the right number for a child                             | People tell, in the first weeks                             |
