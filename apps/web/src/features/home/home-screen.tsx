@@ -253,19 +253,20 @@ export function HomeScreen({
         spending.current = false;
         if (isApiError(error, 'unauthenticated')) return onClosed(error);
         if (isApiError(error, 'forbidden')) return onSomebodyElse();
-        const key = name === 'adopt' || name === 'evolve' ? undefined : name;
-        const text = refusedText(error, key, withItem);
+        const cared = name === 'adopt' || name === 'evolve' ? undefined : name;
+        const text = refusedText(error, cared, withItem);
         if (!text) throw error;
         if (!isApiError(error, 'daily_limit_reached')) await refresh();
         if (!signal.aborted) tell({ text });
         return;
       }
       const wins = winsOf(answer.granted);
-      // Also when nobody waits for the answer: it is new in the backpack.
-      if (wins.length) onWon();
-      // Casa has closed meanwhile: it is not told, and the backpack reads its list again if it is
-      // open.
-      if (!alive.current && wins.length) return;
+      if (wins.length) {
+        // Also when nobody waits for the answer: it is new in the backpack.
+        onWon();
+        // Not told once Casa has closed. Mochila, if it is open, reads its list again by itself.
+        if (!alive.current) return;
+      }
       if (withItem || wins.length) readItems();
       if (signal.aborted) return;
       spending.current = false;
