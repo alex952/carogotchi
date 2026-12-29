@@ -1,13 +1,19 @@
-/** What the tests of story 4.1 share. Seeds and calls are in `../support/carogotchis` and `items`. */
+/** What the tests of stories 4.1 and 4.2 share. Seeds and calls are in `../support/carogotchis` and `items`. */
 import { expect } from 'vitest';
 import { sameBrowser } from '../support/admin';
 import { success } from '../support/adoption';
 import type { Browser } from '../support/browser';
 import { kidWithBaby } from '../support/care';
-import { type CarogotchiSeed, facts } from '../support/carogotchis';
+import { type CarogotchiSeed, facts, newCommandId } from '../support/carogotchis';
 import { TEST_NOW, TestClock } from '../support/clock';
 import { testEnv } from '../support/env';
-import { forgetItemGrants, itemGrantsOf, stacksOf } from '../support/items';
+import {
+  forgetItemGrants,
+  itemGrantsOf,
+  seedStack,
+  stacksOf,
+  takeCareWith,
+} from '../support/items';
 import { clanDay } from '../support/seams';
 import { hookedStore } from '../support/store-hooks';
 
@@ -25,6 +31,29 @@ export async function winner(seed: CarogotchiSeed = {}) {
       context.phone.app.seed.value = value;
     },
   };
+}
+
+/** The kid, with a baby that can be cared for and those items, who has already won those of today. */
+export async function holder(quantities: Record<string, number>, seed: CarogotchiSeed = {}) {
+  const context = await kidWithBaby({ ...HUNGRY, ...seed });
+  await giveStacks(context.kid.id, quantities);
+  return {
+    ...context,
+    use: (action: string, itemId: unknown, commandId = newCommandId()) =>
+      takeCareWith(context.phone, context.pet.id, action, itemId, commandId),
+  };
+}
+
+export async function giveStacks(memberId: string, quantities: Record<string, number>) {
+  for (const [itemId, quantity] of Object.entries(quantities)) {
+    await seedStack(memberId, itemId, quantity);
+  }
+}
+
+/** How many a Member has of that item and how many times it has changed. */
+export async function stackOf(memberId: string, itemId: string) {
+  const row = (await stacksOf(memberId)).find((one) => one.item_id === itemId);
+  return row && { quantity: row.quantity, version: row.version };
 }
 
 /** What `granted` has for an item. */
@@ -75,10 +104,14 @@ export function overtaken(phone: Browser, before: () => Promise<unknown>) {
   return { ...hooked, phone: sameBrowser(phone, { store: hooked.store, clock, seed }) };
 }
 
-/** While `run` runs, nothing can be inserted in that table. */
-export async function refusing(table: string, run: () => Promise<void>) {
+/** While `run` runs, nothing can be inserted in that table, or changed in it. */
+export async function refusing(
+  table: string,
+  run: () => Promise<void>,
+  event: 'INSERT' | 'UPDATE' = 'INSERT',
+) {
   await testEnv.DB.prepare(
-    `CREATE TRIGGER refuse_rows BEFORE INSERT ON ${table} BEGIN SELECT RAISE(ABORT, 'refused by the test'); END`,
+    `CREATE TRIGGER refuse_rows BEFORE ${event} ON ${table} BEGIN SELECT RAISE(ABORT, 'refused by the test'); END`,
   ).run();
   try {
     await run();
