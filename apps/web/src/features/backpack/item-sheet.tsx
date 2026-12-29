@@ -15,6 +15,8 @@ import { METERS } from '../home/pet-care';
 import { actionOf, effectsOf, type ItemEffect } from './items';
 
 interface ItemSheetProps {
+  /** The tile that opened it. */
+  readonly opener: Element | null;
   readonly item: Item;
   readonly quantity: number;
   /** The question takes its place: hidden, with what it holds. */
@@ -34,6 +36,7 @@ interface ItemSheetProps {
 
 /** What an item is for, and «Usar», which has the focus. Why it cannot be used is said here. */
 export function ItemSheet({
+  opener,
   item,
   quantity,
   hidden,
@@ -77,7 +80,7 @@ export function ItemSheet({
   };
 
   return (
-    <Sheet title={item.name} hidden={hidden} onClose={onClose}>
+    <Sheet opener={opener} title={item.name} hidden={hidden} onClose={onClose}>
       <div class="stack sheet-body">
         <div class="item-held">
           <ItemIcon itemId={item.id} scale={3} />

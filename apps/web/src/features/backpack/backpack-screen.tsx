@@ -234,8 +234,8 @@ export function BackpackScreen({
     using.retry();
   };
 
-  const openSheet = (itemId: string) => {
-    tile.current = document.activeElement;
+  const openSheet = (itemId: string, from: Element) => {
+    tile.current = from;
     tell();
     setOpen({ itemId });
   };
@@ -284,7 +284,12 @@ export function BackpackScreen({
           <ul ref={list} class="item-grid" aria-label="Mochila">
             {stacks.map(({ item, quantity }) => (
               <li key={item.id}>
-                <Button variant="item" worksOffline focusHome onClick={() => openSheet(item.id)}>
+                <Button
+                  variant="item"
+                  worksOffline
+                  focusHome
+                  onClick={(from) => openSheet(item.id, from)}
+                >
                   <span class="visually-hidden">{labelOf({ item, quantity })}</span>
                   <span class="quantity-badge" aria-hidden="true">
                     {quantity}
@@ -324,6 +329,7 @@ export function BackpackScreen({
       {opened && (
         <ItemSheet
           key={opened.item.id}
+          opener={tile.current}
           item={opened.item}
           quantity={opened.quantity}
           hidden={!!asked}

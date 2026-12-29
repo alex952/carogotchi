@@ -5,7 +5,8 @@ import { useOnline } from './use-online';
 
 interface ButtonProps {
   readonly children: ComponentChildren;
-  readonly onClick?: () => void;
+  /** `element` is the button itself: Safari does not give it the focus when it is clicked. */
+  readonly onClick?: (element: HTMLButtonElement) => void;
   readonly type?: 'button' | 'submit';
   readonly variant?:
     | 'primary'
@@ -77,8 +78,8 @@ export function Button({
       aria-expanded={expanded}
       aria-describedby={describedBy}
       {...(focusHome && FOCUS_HOME)}
-      onClick={() => {
-        if (!blocked && !settling) onClick?.();
+      onClick={({ currentTarget }) => {
+        if (!blocked && !settling) onClick?.(currentTarget);
       }}
     >
       {children}

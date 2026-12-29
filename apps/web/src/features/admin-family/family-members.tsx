@@ -299,8 +299,9 @@ function TheirPets({
                   <Button
                     disabled={busy}
                     describedBy={nameId}
-                    onClick={() =>
+                    onClick={(opener) =>
                       renamePet({
+                        opener,
                         pet,
                         here,
                         lasting: familyId,

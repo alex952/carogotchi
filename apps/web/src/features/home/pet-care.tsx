@@ -54,7 +54,7 @@ interface PetCareProps {
   readonly sending: string | undefined;
   /** A meter has been touched. */
   readonly onMeter: () => void;
-  readonly onKey: (action: CareAction) => void;
+  readonly onKey: (action: CareAction, key: HTMLButtonElement) => void;
   /** Between the meters and the keys. */
   readonly children?: ComponentChildren;
 }
@@ -133,7 +133,7 @@ export function PetCare({ pet, needed, sending, onMeter, onKey, children }: PetC
               focusHome={action === 'sleep' || action === 'wake'}
               pressed={sending === action}
               unavailable={pet.actions?.[action] !== 'ok'}
-              onClick={() => onKey(action)}
+              onClick={(key) => onKey(action, key)}
             >
               <PixelArt rows={ACTION_ICONS[action]} scale={2} />
               {LABELS[action]}
