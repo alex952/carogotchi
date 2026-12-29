@@ -96,10 +96,14 @@ Written from the requirements, without reading the implementation.
   browser tests are in `e2e/specs/eggs.spec.ts`, with `e2e/support/eggs.ts` and the Family «Olivo
   Veintidós»; `giveStreak` and `giveEggs` of `e2e/support/database.ts` stand for the days that no
   test waits.
-  Those of story 5.3 are for the same folder and for `metrics/`, with
-  [CONTRACTS-5.3.md](./CONTRACTS-5.3.md). Its browser tests are for `e2e/specs/carodex.spec.ts`, with
-  `e2e/support/carodex.ts` and the Family «Olivo Veintitrés». `node/art/rarity-icons.test.ts` compares
-  the signs of rarity with DESIGN.md.
+  Those of story 5.3 are in the same folder (`carodex.test.ts`, `family-carodex.test.ts`,
+  `new-species.test.ts` and the end of `retired-species.test.ts`) and in `metrics/`
+  (`friendship-eggs.test.ts` and `rest-and-sickness.test.ts`), with
+  [CONTRACTS-5.3.md](./CONTRACTS-5.3.md) and their steps in `support/carodex.ts`. Its browser tests are
+  in `e2e/specs/carodex.spec.ts`, with `e2e/support/carodex.ts` and the Family «Olivo Veintitrés».
+  `node/art/rarity-icons.test.ts` compares the signs of rarity with DESIGN.md. A browser test that
+  hatches a first Carogotchi closes «¡Nueva especie!» with `closeNewSpecies` of
+  `e2e/support/adoption.ts`; one that times the birth in Casa asks for `answerNotNew` before it.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.
@@ -374,3 +378,12 @@ on `mobile` cannot. In doubt, tag it:
 | E05-REQ-47     | The back of a real phone goes where the screens say                   | Playwright does not skip an entry that a page added alone   |
 | E05-REQ-20     | The badge of one that rests is understood                             | Tests only tell it from the other badges (D-E05-48)         |
 | E05-REQ-27, 29 | The chances of each Species feel right to a child                     | People tell, in the first weeks                             |
+
+## Not automatable locally – story 5.3
+
+| Requirement    | What a person or a deployed environment must check                          | Reason                                                       |
+| -------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| E05-REQ-66     | The star and the hearts are original and are understood                     | A person judges them on the contact sheet (D-E05-42)         |
+| E05-REQ-72     | A screen reader says the segments, a card with its description and the news | Only roles, names, descriptions and the focus are checked    |
+| E05-REQ-56     | Two hatchings at the same instant on a deployed D1                          | Local D1 is one process                                      |
+| E05-REQ-71, 62 | In a browser, a Species that the content has retired hatches                | None is retired: only one that the web does not know is seen |
