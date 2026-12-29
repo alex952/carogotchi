@@ -1261,6 +1261,8 @@ button.pet-scene {
   background: none;
   color: var(--ink);
   font: 700 0.875rem / 1rem var(--font-text);
+  /* With large text the word grows only as far as «Carodex» fits in a third of 320 px. */
+  font-size: min(0.875rem, 6vw);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -1402,4 +1404,173 @@ button.pet-scene {
   33% {
     transform: rotate(6deg);
   }
+}
+
+/* The two segments of the Carodex: half the width each. */
+.segments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.segment[aria-selected="true"] {
+  background: var(--sun);
+  text-decoration: underline 4px;
+  text-underline-offset: 2px;
+}
+
+.carodex-count {
+  font: var(--type-number);
+  text-align: center;
+}
+
+.streak {
+  text-align: center;
+}
+
+.streak svg {
+  vertical-align: middle;
+}
+
+/* Two columns, or one where a column would be under `9rem`. */
+.species-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+/* A `card` that is a button. The margin is what a message over the bar takes. */
+.species-card {
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-height: 176px;
+  padding: 8px 4px;
+  box-shadow: 0 2px 0 var(--ink);
+  scroll-margin-block: 8px 3.5rem;
+}
+
+.species-card:active {
+  transform: translateY(2px);
+}
+
+/* It is a picture: with forced colours it keeps its own, and a silhouette of `ink` is still seen. */
+.species-drawing,
+.species-stage > [role="img"] {
+  display: flex;
+  background: var(--cream);
+  forced-color-adjust: none;
+}
+
+.species-name {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+
+.species-born {
+  font: 400 1rem / 1.25rem var(--font-text);
+}
+
+/* The word goes under the signs if it does not fit beside them. */
+.rarity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 4px;
+  font: 700 0.875rem / 1rem var(--font-text);
+}
+
+.rarity-drawings {
+  display: flex;
+  gap: 2px;
+}
+
+.species-holders {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+/* At 24 px, without the frame: up to twelve of them go in a card. */
+.species-holders > .avatar,
+.holder-list .avatar {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.species-holders svg,
+.holder-list svg {
+  width: 24px;
+  height: 24px;
+}
+
+.holder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.holder-list > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The egg, the baby and the adult of the sheet, always in a row. */
+.species-stages {
+  display: flex;
+  justify-content: space-around;
+  padding-block: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+}
+
+.species-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ×2 where the three do not fit at ×3. */
+@media (max-width: 359px) {
+  .species-stage .sprite-x3 {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* As tall as the counter and as a card. */
+.carodex-count-box {
+  height: 1.5rem;
+}
+
+.species-box {
+  height: 176px;
+}
+
+/* At the bottom of the window over the bar, wherever the cards are scrolled to. Saying nothing, it
+   takes no touch from the card under it. */
+.carodex-said {
+  position: sticky;
+  bottom: var(--tab-bar);
+  z-index: 2;
+  margin-top: auto;
+  pointer-events: none;
+}
+
+/* «¡Nueva especie!»: the name and the rarity under its drawing. */
+.new-species-name {
+  text-align: center;
 }

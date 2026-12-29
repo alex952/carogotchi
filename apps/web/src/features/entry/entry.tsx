@@ -1,5 +1,6 @@
 import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView, MyCarogotchis } from '@caromagotchi/contracts/carogotchi';
+import type { FamilyCarodex, MyCarodex } from '@caromagotchi/contracts/collection';
 import type { Granted, ItemsResponse } from '@caromagotchi/contracts/items';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ApiError, isApiError, isSessionExpired } from '../../app/api-client';
@@ -15,6 +16,9 @@ import { ClanProgressScreen } from '../admin-clan/clan-progress-screen';
 import { AdminFamilyScreen } from '../admin-family/admin-family-screen';
 import { BackpackScreen } from '../backpack/backpack-screen';
 import { winsOf } from '../backpack/items';
+import { CarodexScreen } from '../carodex/carodex-screen';
+import { cardOf, type Species } from '../carodex/catalogue';
+import { NewSpeciesScreen } from '../carodex/new-species-screen';
 import { changedText } from '../home/changed-text';
 import { eggOf, type GrantedEgg } from '../home/eggs';
 import { type Known, keepClaimed, keepNewest } from '../home/freshness';
@@ -68,6 +72,15 @@ type Step =
     }
   /** «¡Huevo nuevo!», on top of `home` or of `backpack`, or in the place of `grown`. */
   | { readonly name: 'prize'; readonly me: Me; readonly egg: GrantedEgg }
+  /** «Carodex», on top of `home`, as `backpack`: one takes the place of the other. */
+  | { readonly name: 'carodex'; readonly me: Me }
+  /** «¡Nueva especie!», in the place of `hatch`. */
+  | {
+      readonly name: 'new-species';
+      readonly me: Me;
+      readonly pet: CarogotchiView;
+      readonly species: Species;
+    }
   /** «Soy nuevo», from `profiles`. */
   | {
       readonly name: 'new-profile';
@@ -76,7 +89,7 @@ type Step =
     }
   /** Its PIN, twice. */
   | { readonly name: 'new-profile-pin'; readonly draft: ProfileDraft; readonly repeat: boolean }
-  /** «Yo», from `home` or `backpack`. */
+  /** «Yo», from `home`, `backpack` or `carodex`. */
   | { readonly name: 'me'; readonly me: Me }
   /** «Cambiar PIN», from `me`: the current PIN and then the new one, twice. */
   | { readonly name: 'change-pin'; readonly me: Me; readonly wrong?: boolean }
@@ -106,11 +119,18 @@ const NEW_PROFILE: readonly Step['name'][] = ['new-profile', 'new-profile-pin'];
 /** Where a person returns after their session ended. From the PINs of «Cambiar PIN», to «Yo». */
 const RETURNS: readonly Step['name'][] = [
   'backpack',
+  'carodex',
   'me',
   'admin-clan',
   'clan-progress',
   'admin-family',
 ];
+
+/** An answer with an earlier `serverNow` than what is kept of the same Member is dropped. */
+const newestOf = <Answer extends { readonly memberId: string; readonly serverNow: number }>(
+  now: Answer | undefined,
+  answer: Answer,
+): Answer => (now?.memberId === answer.memberId && answer.serverNow < now.serverNow ? now : answer);
 
 const stepOf = (me: Me): Step =>
   me.mustChoosePin ? { name: 'choose-pin', me, repeat: false } : { name: 'home', me };
@@ -165,6 +185,7 @@ export function Entry() {
     // It is seen once, when it happens.
     if (to.name === 'grown' && from.name !== 'grown') return false;
     if (to.name === 'prize' && from.name !== 'prize') return false;
+    if (to.name === 'new-species' && from.name !== 'new-species') return false;
     // Choosing a PIN cannot be skipped. Casa needs no rule: it is always the first step.
     return from.name !== 'choose-pin' || to.name === 'choose-pin';
   };
@@ -212,10 +233,22 @@ export function Entry() {
   const [backpack, setBackpack] = useState<ItemsResponse>();
   const backpackHere = backpack?.memberId === shownId ? backpack : undefined;
   const keepBackpack = useCallback((answer: ItemsResponse) => {
-    const { memberId, serverNow } = answer;
     // Asked for by a screen that has closed, and somebody else is here now.
-    if (memberId !== lastMemberId.current) return;
-    setBackpack((now) => (now?.memberId === memberId && serverNow < now.serverNow ? now : answer));
+    if (answer.memberId !== lastMemberId.current) return;
+    setBackpack((now) => newestOf(now, answer));
+  }, []);
+
+  /** What the two Carodex last had. In memory only. */
+  const [myCarodex, setMyCarodex] = useState<MyCarodex>();
+  const [familyCarodex, setFamilyCarodex] = useState<FamilyCarodex>();
+  const keepMyCarodex = useCallback((answer: MyCarodex) => {
+    // Asked for by a screen that has closed, and somebody else is here now.
+    if (answer.memberId !== lastMemberId.current) return;
+    setMyCarodex((now) => newestOf(now, answer));
+  }, []);
+  const keepFamilyCarodex = useCallback((answer: FamilyCarodex) => {
+    if (answer.memberId !== lastMemberId.current) return;
+    setFamilyCarodex((now) => newestOf(now, answer));
   }, []);
 
   const isBackpack = step.name === 'backpack';
@@ -277,12 +310,16 @@ export function Entry() {
     setEggsWon((count) => count + 1);
   };
 
-  /** What Casa or Mochila says when it opens again, and to whom. */
+  /** What the next screen with tabs says when it opens again, and to whom. */
   const [arrival, setArrival] = useState<{
     readonly memberId: string;
     readonly queue: ToastQueue;
     /** Casa opens with «Todos» open. */
     readonly allPets?: boolean;
+    /** Casa gives the focus to its pet, from «¡Nueva especie!». */
+    readonly focusPet?: boolean;
+    /** The Carodex gives the focus to this card, from «Ver en el Carodex». */
+    readonly card?: string;
   }>();
   const forgetArrival = useCallback(() => setArrival(undefined), []);
   /** `granted` is what the milestone gave, after `message` and what was `untold`. */
@@ -486,14 +523,21 @@ export function Entry() {
   const toHome = (me: Me) => rewind({ name: 'home', me });
   const toMe = (me: Me) => push({ name: 'me', me });
 
-  /** The two of the bar, for Casa and for Mochila. */
+  /** From one of the tabs beside Casa to the other it takes its place: back goes to Casa. */
+  const toTab = (name: 'backpack' | 'carodex', me: Me) => {
+    if (step.name === name) return;
+    if (step.name === 'home') push({ name, me });
+    else replace({ name, me });
+  };
+
+  /** The three of the bar. */
   const tabsFor = (me: Me): readonly Tab[] => [
     {
       label: 'Casa',
       icon: 'tab-home',
-      current: !isBackpack,
+      current: step.name === 'home',
       onSelect: () => {
-        if (isBackpack) toHome(me);
+        if (step.name !== 'home') toHome(me);
       },
     },
     {
@@ -501,9 +545,13 @@ export function Entry() {
       icon: 'tab-backpack',
       news: !isBackpack && winnerId === me.id ? 'hay cosas nuevas' : undefined,
       current: isBackpack,
-      onSelect: () => {
-        if (!isBackpack) push({ name: 'backpack', me });
-      },
+      onSelect: () => toTab('backpack', me),
+    },
+    {
+      label: 'Carodex',
+      icon: 'tab-carodex',
+      current: step.name === 'carodex',
+      onSelect: () => toTab('carodex', me),
     },
   ];
 
@@ -594,6 +642,7 @@ export function Entry() {
           eggs={eggsWon}
           onPrize={(prize) => showPrize(step.me, prize)}
           startWithAll={arrival?.memberId === step.me.id && !!arrival.allPets}
+          startOnPet={arrival?.memberId === step.me.id && !!arrival.focusPet}
           onHold={hold}
           onCover={cover}
           onSomebodyElse={startAgain}
@@ -635,7 +684,10 @@ export function Entry() {
             keepPets(keepNewest(knownHere, answer));
             const hello = { text: `¡Hola, ${answer.carogotchi.name}!`, done: true };
             arrive(step.me, hello, answer.granted);
-            toHome(step.me);
+            const species = cardOf(answer.carogotchi.speciesId);
+            if (!answer.newSpecies || !species) return toHome(step.me);
+            setArrival((now) => now && { ...now, focusPet: true });
+            replace({ name: 'new-species', me: step.me, pet: answer.carogotchi, species });
           }}
           onChanged={(error) => {
             arrive(step.me, { text: changedText(error) });
@@ -645,6 +697,42 @@ export function Entry() {
           onClosed={closed}
         />
       );
+    case 'carodex': {
+      const { me } = step;
+      const here = arrival?.memberId === me.id ? arrival : undefined;
+      return (
+        <CarodexScreen
+          key={me.id}
+          me={me}
+          tabs={tabsFor(me)}
+          mine={myCarodex?.memberId === me.id ? myCarodex : undefined}
+          family={familyCarodex?.memberId === me.id ? familyCarodex : undefined}
+          onMine={keepMyCarodex}
+          onFamily={keepFamilyCarodex}
+          arrival={here?.queue}
+          card={here?.card}
+          onArrived={forgetArrival}
+          onMe={() => toMe(me)}
+          onCover={cover}
+          onSomebodyElse={startAgain}
+          onClosed={closed}
+        />
+      );
+    }
+    case 'new-species': {
+      const { me, pet, species } = step;
+      return (
+        <NewSpeciesScreen
+          pet={pet}
+          species={species}
+          onSee={() => {
+            setArrival((now) => now && { ...now, card: species.id });
+            replace({ name: 'carodex', me });
+          }}
+          onClose={back}
+        />
+      );
+    }
     case 'grown': {
       const { me, pet, egg } = step;
       return (
