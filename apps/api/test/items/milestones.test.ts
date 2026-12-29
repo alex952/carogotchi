@@ -56,7 +56,8 @@ describe.each(MILESTONES)('«$name»', ({ name, seeded, send, itemId, fact, stag
     const { body } = await success(await send(phone, pet.id));
 
     expect(body.granted).toStrictEqual(won(itemId));
-    expect(Object.keys(body).sort()).toEqual(['carogotchi', 'granted', 'serverNow']);
+    const ofBirth = name === 'hatch' ? ['newSpecies'] : [];
+    expect(Object.keys(body).sort()).toEqual(['carogotchi', 'granted', ...ofBirth, 'serverNow']);
     expect(await stored(pet.id)).toMatchObject({ stage, version: 2 });
     expect(await itemGrantsOf(kid.id)).toEqual([
       {
