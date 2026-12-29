@@ -123,7 +123,7 @@ export function HomeScreen({
   const [renaming, setRenaming] = useState<{ pet: CarogotchiView; opener: Element }>();
   const stopRenaming = () => setRenaming(undefined);
   /** The care whose sheet is open, and its key. */
-  const [choosing, setChoosing] = useState<{ action: ItemAction; opener: Element }>();
+  const [choosing, setChoosing] = useState<{ action: ItemAction; opener: HTMLElement }>();
   const stopChoosing = () => setChoosing(undefined);
   useCover(!!renaming || !!choosing, renaming ? stopRenaming : stopChoosing, onCover);
   const settled = useSettled(undefined, !!renaming || !!choosing);
@@ -230,13 +230,17 @@ export function HomeScreen({
     if (action.failed && spending.current) readItems();
   }, [action.failed]);
 
+  /** The key of the care last sent, if it was a care. */
+  const sentFrom = useRef<HTMLElement | undefined>(undefined);
+
   /** One per touch: «Reintentar» runs the same closure, so it sends the same request. */
   const command = (
     name: Command,
     send: (signal: AbortSignal) => Promise<GrantingCarogotchiResponse>,
-    withItem = false,
+    { withItem = false, key }: { withItem?: boolean; key?: HTMLElement } = {},
   ) =>
     action.run(async (signal) => {
+      sentFrom.current = key;
       setPending(name);
       spending.current = withItem;
       tell();
@@ -310,7 +314,7 @@ export function HomeScreen({
   };
 
   /** Without `itemId`, the basic care. If it cannot be done now, it only says why. */
-  const care = (name: CareAction, itemId?: string) => {
+  const care = (name: CareAction, key: HTMLElement, itemId?: string) => {
     const can = pet?.actions?.[name];
     if (!pet || can !== 'ok') {
       action.dismiss();
@@ -318,25 +322,31 @@ export function HomeScreen({
     }
     const { id } = pet;
     const request = { commandId: crypto.randomUUID(), action: name, itemId };
-    command(name, () => takeCare(id, request), !!itemId);
+    command(name, () => takeCare(id, request), { withItem: !!itemId, key });
   };
 
-  const touchKey = (name: CareAction, key: Element) => {
+  const touchKey = (name: CareAction, key: HTMLElement) => {
     // While a command is on its way no key does anything, not even say its text.
     if (action.busy) return;
     const { data: spends } = itemActionSchema.safeParse(name);
     if (!spends || pet?.actions?.[name] !== 'ok' || !heldOf(items, spends).length) {
-      return care(name);
+      return care(name, key);
     }
     // A «Reintentar» on offer stays until something is chosen.
     tell();
     setChoosing({ action: spends, opener: key });
   };
 
-  const choose = (name: ItemAction, itemId?: string) => {
+  const choose = (name: ItemAction, key: HTMLElement, itemId?: string) => {
     holdTabs();
     stopChoosing();
-    care(name, itemId);
+    care(name, key, itemId);
+  };
+
+  const retry = () => {
+    // «Reintentar» goes away, and the nearest place for the focus would be another key.
+    sentFrom.current?.focus();
+    action.retry();
   };
 
   /** Calls nobody, so a «Reintentar» on offer stays. */
@@ -464,7 +474,7 @@ export function HomeScreen({
             told && <Toast key={toldKey} message={told} />
           )}
         </Notice>
-        {action.failed && <RetryButton onRetry={action.retry} />}
+        {action.failed && <RetryButton onRetry={retry} />}
       </Screen>
       {renaming && (
         <RenameSheet
@@ -482,7 +492,7 @@ export function HomeScreen({
           opener={choosing.opener}
           action={choosing.action}
           held={heldOf(items, choosing.action)}
-          onChoose={(itemId) => choose(choosing.action, itemId)}
+          onChoose={(itemId) => choose(choosing.action, choosing.opener, itemId)}
           onClose={stopChoosing}
         />
       )}
