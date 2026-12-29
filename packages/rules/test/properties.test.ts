@@ -7,10 +7,12 @@ import {
   type CareAction,
   type CareRules,
   type CareState,
+  comeHome,
   evolve,
   hatch,
   metersOf,
   rebase,
+  rest,
   type SpeciesRules,
   type Transition,
   transitionId,
@@ -27,7 +29,7 @@ import {
   musguin,
   stats,
 } from './support/fixtures';
-import { randomCare, randomSpecies, randomState } from './support/generate';
+import { randomCare, randomResting, randomSpecies, randomState } from './support/generate';
 import { type Random, SEEDS, seeded } from './support/random';
 import {
   ACTIONS,
@@ -269,6 +271,114 @@ describe.each(SEEDS)('seed %i', (seed) => {
         plain.transitions.map((t) => ({ ...t, occurredAt: t.occurredAt + delta })),
       );
       expect([moved.hatchReady, moved.evolveReady]).toEqual([plain.hatchReady, plain.evolveReady]);
+    }
+  });
+});
+
+describe.each(SEEDS)('those that rest, seed %i (E05-REQ-21)', (seed) => {
+  function resting(random: Random, i: number): Sample {
+    const { species, rules } = sample(random, i);
+    return { state: deepFreeze(randomResting(random, { rules })), species, rules };
+  }
+
+  it('E05-REQ-05: `advance` is the rule of one minute, until it went to rest', () => {
+    const random = seeded(seed + 20);
+    for (let i = 0; i < 300; i += 1) {
+      const s = resting(random, i);
+      const now = s.state.lastUpdatedAt + span(random);
+      const found = advance(s.state, now, s.species, s.rules);
+      const context = describeSample(s, { case: i, now });
+      expect(found, context).toEqual(referenceAdvance(s.state, now, s.species, s.rules));
+      expect(found.state.lastUpdatedAt, context).toBeLessThanOrEqual(s.state.restedAt as number);
+      expect(found.state.restedAt, context).toBe(s.state.restedAt);
+    }
+  });
+
+  it('E05-REQ-05: any split of the time gives the same', () => {
+    const random = seeded(seed + 21);
+    for (let i = 0; i < 300; i += 1) {
+      const s = resting(random, i);
+      const total = span(random) + span(random);
+      const end = s.state.lastUpdatedAt + total;
+      const cuts = Array.from({ length: random.int(1, 6) }, () => random.int(0, total))
+        .sort((x, y) => x - y)
+        .map((offset) => s.state.lastUpdatedAt + offset);
+      let state = s.state;
+      const transitions: Transition[] = [];
+      for (const now of [...cuts, end]) {
+        const step = advance(deepFreeze(state), now, s.species, s.rules);
+        state = step.state;
+        transitions.push(...step.transitions);
+      }
+      const once = advance(s.state, end, s.species, s.rules);
+      const context = describeSample(s, { case: i, cuts, end });
+      expect(state, context).toEqual(once.state);
+      expect(transitions, context).toEqual(once.transitions);
+    }
+  });
+
+  it('E05-REQ-06: every action of every state is refused with `resting`', () => {
+    const random = seeded(seed + 22);
+    for (let i = 0; i < 200; i += 1) {
+      const s = resting(random, i);
+      const now = s.state.lastUpdatedAt + span(random);
+      const available = availableActions(s.state, now, s.species, s.rules);
+      for (const action of ACTIONS) {
+        const result = applyCare(s.state, action, { by: 'owner', now }, s.species, s.rules);
+        expect(available[action]).toBe('resting');
+        expect(result).toEqual(referenceApply(s.state, action, now, s.species, s.rules));
+      }
+    }
+  });
+
+  it('E05-REQ-08, E05-REQ-11, E05-REQ-24: resting shifts everything by the time rested, with 0, 1 or 2 retirements', () => {
+    const random = seeded(seed + 23);
+    for (let i = 0; i < 300; i += 1) {
+      const s = sample(random, i, ['adult']);
+      const from = s.state.lastUpdatedAt + span(random);
+      const away = Array.from({ length: i % 3 }, () => random.int(0, 30 * 1440 * MINUTE));
+      const spent = away.reduce((sum, delta) => sum + delta, 0);
+      const back = from + spent + span(random);
+      const context = describeSample(s, { case: i, from, away, back });
+
+      const gone = rest(s.state, from, s.species, s.rules);
+      if (!gone.ok) throw new Error(`${gone.reason}: ${context}`);
+      let state = gone.state;
+      for (const delta of away) state = rebase(deepFreeze(state), delta);
+      const came = comeHome(deepFreeze(state), back);
+      if (!came.ok) throw new Error(`${came.reason}: ${context}`);
+
+      const before = advance(s.state, from, s.species, s.rules);
+      expect(gone.transitions, context).toEqual(before.transitions);
+      expect(gone.state, context).toEqual({ ...before.state, restedAt: from });
+      expect(came.state, context).toEqual(rebase(before.state, back - from));
+
+      // From then on it lives what it would have lived, that much later.
+      const longer = span(random);
+      const lived = advance(came.state, back + longer, s.species, s.rules);
+      const never = advance(s.state, from + longer, s.species, s.rules);
+      expect(lived.state, context).toEqual(rebase(never.state, back - from));
+      expect([...gone.transitions, ...lived.transitions], context).toEqual(
+        never.transitions.map((transition, index) =>
+          index < gone.transitions.length
+            ? transition
+            : { ...transition, occurredAt: transition.occurredAt + (back - from) },
+        ),
+      );
+    }
+  });
+
+  it('E05-REQ-11: rebasing and advancing commute for one that rests too', () => {
+    const random = seeded(seed + 24);
+    for (let i = 0; i < 200; i += 1) {
+      const s = resting(random, i);
+      const now = s.state.lastUpdatedAt + span(random) + span(random);
+      const delta = random.int(1, 100_000) * random.int(1, 100_000);
+      const plain = advance(s.state, now, s.species, s.rules);
+      const moved = advance(rebase(s.state, delta), now + delta, s.species, s.rules);
+      const context = describeSample(s, { case: i, now, delta });
+      expect(moved.state, context).toEqual(rebase(plain.state, delta));
+      expect(moved.state.restedAt, context).toBe((s.state.restedAt as number) + delta);
     }
   });
 });

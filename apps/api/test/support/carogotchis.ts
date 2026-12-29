@@ -141,6 +141,30 @@ export async function seedInOrder<Pet>(
   return pets;
 }
 
+/**
+ * Many of one Member with a few statements: `count` copies of the one that `seed` gives, which
+ * arrive one second after another from `first`. Returns their ids, from the oldest to the newest.
+ */
+export async function seedMany(
+  memberId: string,
+  count: number,
+  first: number,
+  seed: CarogotchiSeed = {},
+): Promise<string[]> {
+  const model = await seedCarogotchi(memberId, { ...seed, created_at: first });
+  const columns = Object.keys(model);
+  const copy = testEnv.DB.prepare(
+    `INSERT INTO carogotchis (${columns}) VALUES (${columns.map(() => '?')})`,
+  );
+  const copies = Array.from({ length: count - 1 }, (_, index) => ({
+    ...model,
+    id: crypto.randomUUID() as string,
+    created_at: first + (index + 1) * 1000,
+  }));
+  if (copies.length) await testEnv.DB.batch(copies.map((row) => copy.bind(...Object.values(row))));
+  return [model, ...copies].map(({ id }) => id);
+}
+
 /** Minutes that a baby has to be well before it can grow. */
 export const MINUTES_TO_GROW = SPECIES.stages.baby.minutesWellToEvolve;
 
