@@ -99,6 +99,11 @@ export type StageResult =
 
 const MINUTE = 60_000;
 const STAT_NAMES: readonly StatName[] = ['food', 'hygiene', 'happiness', 'energy'];
+const ACTION_OF_ITEM = {
+  food: 'feed',
+  toy: 'play',
+  medicine: 'heal',
+} as const satisfies Record<ItemUse['kind'], CareAction>;
 
 /**
  * An egg as it arrives, cold and with the stats of a newborn. Whoever creates one chooses the
@@ -161,7 +166,10 @@ export function advance(
   };
 }
 
-/** Applies one action to a state already advanced to `ctx.now`. */
+/**
+ * Applies one action to a state already advanced to `ctx.now`. An item changes what the action does,
+ * never when it is accepted (D-E04-09).
+ */
 export function applyCare(
   state: CareState,
   action: CareAction,
@@ -169,7 +177,8 @@ export function applyCare(
   species: SpeciesRules,
   care: CareRules,
 ): CareResult {
-  if (ctx.item) throw new Error('not implemented');
+  const { item } = ctx;
+  if (item && ACTION_OF_ITEM[item.kind] !== action) return { ok: false, reason: 'wrong_item' };
   const reason = refusalOf(state, action, ctx.now, species, care);
   if (reason) return { ok: false, reason };
 
@@ -183,8 +192,9 @@ export function applyCare(
         transitions: [],
       };
     case 'heal': {
+      const floor = item?.kind === 'medicine' ? item.effect.healFloor : heal.floor;
       const healed: CareState = { ...state, wellbeing: 'well', sadSince: null };
-      for (const stat of STAT_NAMES) healed[stat] = clip(Math.max(state[stat], heal.floor), care);
+      for (const stat of STAT_NAMES) healed[stat] = clip(Math.max(state[stat], floor), care);
       const occurredAt = Math.max(ctx.now, state.lastUpdatedAt);
       return {
         ok: true,
@@ -192,19 +202,31 @@ export function applyCare(
         transitions: [{ type: 'carogotchi.recovered', occurredAt, by: ctx.by }],
       };
     }
-    case 'feed':
-      return settled({ ...state, food: raised('food', feed.food) }, care);
-    case 'clean':
-      return settled({ ...state, hygiene: raised('hygiene', clean.hygiene) }, care);
-    case 'play':
+    case 'feed': {
+      const effect: { food: number; happiness?: number } =
+        item?.kind === 'food' ? item.effect : feed;
       return settled(
         {
           ...state,
-          happiness: raised('happiness', play.happiness),
-          energy: raised('energy', -play.energyCost),
+          food: raised('food', effect.food),
+          happiness: raised('happiness', effect.happiness ?? 0),
         },
         care,
       );
+    }
+    case 'clean':
+      return settled({ ...state, hygiene: raised('hygiene', clean.hygiene) }, care);
+    case 'play': {
+      const effect = item?.kind === 'toy' ? item.effect : play;
+      return settled(
+        {
+          ...state,
+          happiness: raised('happiness', effect.happiness),
+          energy: raised('energy', -effect.energyCost),
+        },
+        care,
+      );
+    }
     case 'sleep':
       return settled({ ...state, asleep: true }, care);
     case 'wake':
