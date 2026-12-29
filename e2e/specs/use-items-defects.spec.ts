@@ -8,24 +8,31 @@ import {
   backpack,
   backpackTab,
   closeSheet,
+  granted,
   homeTab,
+  listenFor,
+  newsTab,
   openBackpack,
   openSheet,
   stopTheClock,
   tabBar,
   tile,
+  untilSaid,
+  winNext,
+  wonText,
 } from '../support/backpack';
 import { careKey } from '../support/care';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import { addFamily, addMembers, giveItems, removeFamily } from '../support/database';
-import { doubleTextSize, home } from '../support/entry';
+import { doubleTextSize, home, profile, signOut, typePin } from '../support/entry';
 import { LABELS } from '../support/labels';
 import {
   ALL_NINE,
   ask,
   careSheet,
   caresOf,
+  countArrivals,
   enter,
   FAMILY,
   FOOD,
@@ -202,4 +209,64 @@ test('nor after the «No» of a question', async ({ page }) => {
   await page.clock.runFor(450);
   await homeTab(page).click();
   await expect(home(page)).toBeVisible();
+});
+
+/* ---------- A win whose answer comes late ---------- */
+
+/**
+ * The server does the next care at once, and its answer, with that item won, waits until `release`,
+ * which resolves once the page has had it.
+ */
+async function holdWin(page: Page) {
+  const gate = () => {
+    let open = () => {};
+    const opened = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    return { open, opened };
+  };
+  const [sent, released, answered] = [gate(), gate(), gate()];
+  // Not `times`: once no route is left, the browser lets go of what one still holds.
+  let held = false;
+  await page.route(`**${CARE}`, async (route) => {
+    if (held) return route.fallback();
+    held = true;
+    const response = await route.fetch();
+    const body = await response.json();
+    sent.open();
+    await released.opened;
+    await route.fulfill({ response, json: { ...body, granted: [granted(TOY)] } });
+    answered.open();
+  });
+  return {
+    sent: sent.opened,
+    release: async () => {
+      released.open();
+      await answered.opened;
+    },
+  };
+}
+
+test('a win that answers after the 10 s, with Casa still open, puts the dot on, and «Reintentar» tells it once', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await atHome(page);
+  await stopTheClock(page);
+  const held = await holdWin(page);
+  await careKey(page, 'clean').click();
+  await held.sent;
+  await page.clock.runFor(10_100);
+  await untilSaid(page, LABELS.actionFailed);
+  const arrivals = await countArrivals(page, wonText(TOY));
+
+  await held.release();
+
+  await untilThere(page, newsTab(page));
+  await winNext(page, CARE, TOY);
+  await retry(page).click();
+  await untilSaid(page, wonText(TOY));
+  expect(await listenFor(page, 6000, [wonText(TOY)])).toHaveLength(1);
+  expect(await arrivals()).toBe(1);
+  await expect(newsTab(page)).toBeVisible();
 });
