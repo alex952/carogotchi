@@ -257,9 +257,11 @@ export function HomeScreen({
         return;
       }
       const wins = winsOf(answer.granted);
-      // Casa has closed meanwhile: it is not told, but it is new in the backpack, which reads its
-      // list again if it is open.
-      if (!alive.current && wins.length) return onWon();
+      // Also when nobody waits for the answer: it is new in the backpack.
+      if (wins.length) onWon();
+      // Casa has closed meanwhile: it is not told, and the backpack reads its list again if it is
+      // open.
+      if (!alive.current && wins.length) return;
       if (withItem || wins.length) readItems();
       if (signal.aborted) return;
       spending.current = false;
@@ -269,9 +271,7 @@ export function HomeScreen({
       if (name === 'sleep' || name === 'wake') setPlaying(undefined);
       else play(name);
       if (name === 'heal' || asksLessMotion()) tell({ text: RESULTS[name], done: true });
-      if (!wins.length) return;
-      tellWins(wins);
-      onWon();
+      if (wins.length) tellWins(wins);
     });
 
   const adoptEgg = () => {
