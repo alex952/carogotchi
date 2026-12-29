@@ -2,10 +2,11 @@
  * Reads and changes the local D1 of the dev server, to reach states that would take hours or many
  * attempts through the screens. Only for a local server: see the skip in the specs.
  */
-import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { localServerOfWorker } from './local-server.ts';
 import { localSecret } from './operator-token';
 
 const API = path.resolve(import.meta.dirname, '../../apps/api');
@@ -31,49 +32,61 @@ const clanDay = (instant: number): string =>
   new Intl.DateTimeFormat('sv-SE', { timeZone: CLAN.timeZone }).format(instant);
 
 /**
- * The server has the same database open, and Wrangler gives up at once if it meets a lock there.
- * A failed command leaves nothing written, all its statements together, so it can be sent again.
+ * Opened straight from the file, many times faster than one Wrangler process per statement. The
+ * server has it open too: whoever finds it locked waits, up to `timeout`.
  */
-const BUSY = /SQLITE_BUSY|database is locked/;
-const ATTEMPTS = 6;
-
-const pause = (milliseconds: number) =>
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
-
-function d1(command: string, ...flags: string[]): string {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return execFileSync(
-        path.join(API, 'node_modules/.bin/wrangler'),
-        ['d1', 'execute', 'DB', '--local', ...flags, '--command', command],
-        {
-          cwd: API,
-          encoding: 'utf8',
-          stdio: 'pipe',
-          env: { ...process.env, WRANGLER_HIDE_BANNER: 'true' },
-          timeout: 60_000,
-        },
-      );
-    } catch (error) {
-      // With `--json` Wrangler writes the cause to stdout, otherwise to stderr.
-      const { code, stdout, stderr } = error as { code?: string; stdout?: string; stderr?: string };
-      const cause = [code, stderr, stdout].filter(Boolean).join('\n');
-      if (attempt === ATTEMPTS || !BUSY.test(cause)) {
-        // The cause goes first: a command this long hides whatever follows it in the CI report.
-        throw new Error(`wrangler d1 execute failed:\n${cause}\nCommand: ${command}`);
-      }
-      pause(attempt * 500);
-    }
+function withDatabase<Result>(use: (database: DatabaseSync) => Result): Result {
+  const directory = path.join(localServerOfWorker().state, 'v3/d1/miniflare-D1DatabaseObject');
+  const files = globSync('*.sqlite', { cwd: directory }).filter((f) => f !== 'metadata.sqlite');
+  const [file] = files;
+  if (!file || files.length > 1) {
+    throw new Error(`Expected one local D1 in ${directory}, found ${files.length}`);
+  }
+  const database = new DatabaseSync(path.join(directory, file), { timeout: 10_000 });
+  try {
+    return use(database);
+  } finally {
+    database.close();
   }
 }
 
+/** All the statements of the command, or none of them. */
 export function localSql(command: string): void {
-  d1(command);
+  withDatabase((database) => {
+    try {
+      database.exec(`BEGIN IMMEDIATE; ${command}; COMMIT`);
+    } catch (error) {
+      throw new Error(`${(error as Error).message}\nCommand: ${command}`);
+    }
+  });
 }
 
 /** The first row of a query. */
 export function localRow(query: string): Record<string, unknown> | undefined {
-  return JSON.parse(d1(query, '--json'))[0]?.results[0];
+  return withDatabase((database) => database.prepare(query).get());
+}
+
+/** Leaves the local database as its migrations do: with its tables, and nothing in them. */
+export function emptyDatabase(): void {
+  withDatabase((database) => {
+    const all = (type: string) =>
+      database
+        .prepare('SELECT name, sql FROM sqlite_master WHERE type = ?')
+        .all(type) as unknown as { name: string; sql: string }[];
+    // The triggers of the Activity refuse to delete it.
+    const triggers = all('trigger');
+    const tables = all('table').filter(({ name }) => !/^(sqlite_|_cf_|d1_migrations$)/.test(name));
+    database.exec(
+      [
+        'PRAGMA foreign_keys = OFF',
+        'BEGIN IMMEDIATE',
+        ...triggers.map(({ name }) => `DROP TRIGGER "${name}"`),
+        ...tables.map(({ name }) => `DELETE FROM "${name}"`),
+        ...triggers.map(({ sql }) => sql),
+        'COMMIT',
+      ].join(';\n'),
+    );
+  });
 }
 
 /** The failures in a row that the server has counted for the clan admin. */

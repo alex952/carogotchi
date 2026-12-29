@@ -2,7 +2,7 @@
  * Slice A of story 1.3: an administrator adds a Member, renames one and resets a PIN. Contracts in
  * `apps/api/test/CONTRACTS-1.3.md`.
  */
-import { expect, type Page, test } from '@playwright/test';
+
 import { type Credentials, freshClanAdmin } from '../support/clan';
 import { dialog, dialogButton, expectDialog, openClan, unfoldMembers } from '../support/clan-admin';
 import { useOwnAddress } from '../support/client';
@@ -60,6 +60,7 @@ import {
   shownPin,
 } from '../support/members';
 import { comeBackToTheApp, expectNumericFigures } from '../support/pin-session';
+import { expect, type Page, test } from '../support/test';
 
 const PIN = '4071';
 const NEW_PIN = '6284';
@@ -120,6 +121,8 @@ async function signInToFamily(page: Page, name = TUTOR) {
 async function atMyFamily(page: Page) {
   await signInToFamily(page);
   await openMyFamily(page);
+  // The list has been read: what a test changes next in the database must not reach it.
+  await expect(memberItem(page, KID)).toBeVisible();
 }
 
 /** Taps a profile, writes the temporary PIN, chooses another and ends on Casa. */
@@ -448,9 +451,9 @@ test.describe('renaming a Member far down the list', () => {
     ['stays at the end', 'Zoilo'],
     ['goes to the start', 'Abel'],
   ] as const) {
-    test(`E01-REQ-64, E01-REQ-96: whose new name ${where}, keeps them in view and focused`, async ({
-      page,
-    }) => {
+    test(`E01-REQ-64, E01-REQ-96: whose new name ${where}, keeps them in view and focused`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       addMembers(FAMILY.name, ['Quino', 'Rita', 'Sonia', 'Teo', 'Uxia', 'Wanda', 'Yago'], PIN);
       await atMyFamily(page);
       const card = await openCard(page, 'Yago');
@@ -730,9 +733,9 @@ test.describe('the clan admin, in Clan (administración)', () => {
     await expect(page.getByText(LABELS.mustEnterFirst)).toHaveCount(0);
   });
 
-  test('E01-REQ-167: on a computer, a name of 12 letters stays whole beside its buttons', async ({
-    page,
-  }) => {
+  test('E01-REQ-167: on a computer, a name of 12 letters stays whole beside its buttons', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     addMembers(FAMILY.name, [LONG_WORD], PIN);
     await page.setViewportSize({ width: 1280, height: 800 });
     await atClanMembers(page);
@@ -765,9 +768,9 @@ test.describe('the clan admin, in Clan (administración)', () => {
 });
 
 test.describe('how the screens behave', () => {
-  test('E01-REQ-96, E01-REQ-167: at 320 px with text at 200 % nothing is cut or scrolls sideways', async ({
-    page,
-  }) => {
+  test('E01-REQ-96, E01-REQ-167: at 320 px with text at 200 % nothing is cut or scrolls sideways', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     addMembers(FAMILY.name, [WIDE_NAME], PIN);
     await page.setViewportSize({ width: 320, height: 640 });
     await doubleTextSize(page);
@@ -787,9 +790,9 @@ test.describe('how the screens behave', () => {
   });
 
   for (const width of [320, 360]) {
-    test(`E01-REQ-96, E01-REQ-167: at ${width} px with text at 200 %, a name that is one long word breaks in the dialog`, async ({
-      page,
-    }) => {
+    test(`E01-REQ-96, E01-REQ-167: at ${width} px with text at 200 %, a name that is one long word breaks in the dialog`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       addMembers(FAMILY.name, [WIDEST_WORD], PIN);
       await page.setViewportSize({ width, height: 640 });
       await doubleTextSize(page);

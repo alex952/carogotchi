@@ -1,7 +1,7 @@
 /** The ports of a worktree: those of always unless it chooses others. */
 import { describe, expect, it } from 'vitest';
 import { localPorts } from '../../../web/local-ports.ts';
-import { read } from '../support/repo';
+import { read, walk } from '../support/repo';
 
 describe('the local ports', () => {
   it('are 5173 and 4173 when nobody chooses, as in CI', () => {
@@ -30,9 +30,19 @@ describe('the local ports', () => {
   });
 
   it('are the ones that the server and the browser tests use, without a number of their own', () => {
-    for (const file of ['apps/web/vite.config.ts', 'e2e/playwright.config.ts']) {
+    for (const file of ['apps/web/vite.config.ts', 'e2e/support/local-server.ts']) {
       expect(read(file), file).toContain('readLocalPorts()');
       expect(read(file), file).not.toMatch(/\b[45]173\b/);
+    }
+    expect(read('e2e/playwright.config.ts')).not.toMatch(/\b[45]173\b/);
+  });
+
+  it('are followed by every browser test, which goes to the server of its own worker', () => {
+    const specs = walk('e2e/specs');
+    expect(specs.length).toBeGreaterThan(0);
+    for (const file of specs) {
+      expect(read(file), file).toContain("from '../support/test'");
+      expect(read(file), file).not.toContain("from '@playwright/test'");
     }
   });
 });

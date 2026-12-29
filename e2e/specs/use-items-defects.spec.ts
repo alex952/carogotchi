@@ -3,15 +3,6 @@
  * answers and where the focus ends. Screens in `apps/api/test/CONTRACTS-4.2.md`.
  */
 import { existsSync } from 'node:fs';
-import {
-  type BrowserContext,
-  devices,
-  expect,
-  type Locator,
-  type Page,
-  test,
-  webkit,
-} from '@playwright/test';
 import { CARE, retry, said } from '../support/adoption';
 import {
   backpack,
@@ -37,6 +28,15 @@ import { useOwnAddress } from '../support/client';
 import { addFamily, addMembers, giveItems, removeFamily } from '../support/database';
 import { button, doubleTextSize, home, profile, signOut, typePin } from '../support/entry';
 import { LABELS } from '../support/labels';
+import {
+  type BrowserContext,
+  devices,
+  expect,
+  type Locator,
+  type Page,
+  test,
+  webkit,
+} from '../support/test';
 import {
   ALL_NINE,
   ask,
@@ -124,9 +124,9 @@ for (const [width, height, doubled] of [
   const where = `at ${width}×${height}${doubled ? ' with text at 200 %' : ''}`;
 
   for (const screen of ['Casa', 'Mochila'] as const) {
-    test(`${where}, «Reintentar» of a failed use in ${screen} is over the bar without scrolling`, async ({
-      page,
-    }) => {
+    test(`${where}, «Reintentar» of a failed use in ${screen} is over the bar without scrolling`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height });
       if (doubled) await doubleTextSize(page);
       // Mochila full: its message is then under the fold.
@@ -144,9 +144,9 @@ for (const [width, height, doubled] of [
 
 /* ---------- A double tap that falls on the bar ---------- */
 
-test('at 360×740, the second tap of a double one on the last option does not leave Casa', async ({
-  page,
-}) => {
+test('at 360×740, the second tap of a double one on the last option does not leave Casa', {
+  tag: '@desktop',
+}, async ({ page }) => {
   await atHome(page);
   const sent = caresOf(page);
   await openCareSheet(page, 'feed');
@@ -171,9 +171,9 @@ test('at 360×740, the second tap of a double one on the last option does not le
   expect(sent).toHaveLength(1);
 });
 
-test('after a choice the bar takes no tap for 400 ms, and does take the keyboard', async ({
-  page,
-}) => {
+test('after a choice the bar takes no tap for 400 ms, and does take the keyboard', {
+  tag: '@desktop',
+}, async ({ page }) => {
   await page.clock.install();
   await atHome(page, { [TOY.id]: 2 });
   await stopTheClock(page);
@@ -461,9 +461,9 @@ for (const [what, key, choose] of [
   });
 }
 
-test('at 320×480 with text at 200 %, the focused «No» of the question is whole inside it', async ({
-  page,
-}) => {
+test('at 320×480 with text at 200 %, the focused «No» of the question is whole inside it', {
+  tag: '@desktop',
+}, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 480 });
   await doubleTextSize(page);
   await atHome(page);

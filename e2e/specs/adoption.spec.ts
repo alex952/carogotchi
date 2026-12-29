@@ -2,7 +2,7 @@
  * Story 2.2: a Member adopts an egg, warms it, it hatches with a name and Casa shows it. Screens in
  * `apps/api/test/CONTRACTS-2.2.md`; texts in `support/labels.ts`.
  */
-import { expect, type Page, test } from '@playwright/test';
+
 import {
   ADOPT,
   adoptButton,
@@ -85,6 +85,7 @@ import {
 } from '../support/families';
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp } from '../support/pin-session';
+import { expect, type Page, test } from '../support/test';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -104,7 +105,7 @@ const noKeys = async (page: Page) => {
 
 test.describe('the journey', () => {
   test('E02-REQ-53, E02-REQ-54, E02-REQ-55, E02-REQ-60: adopts, warms five times, hatches with a name and finds it again, at 360 px', {
-    tag: '@ci',
+    tag: ['@ci', '@desktop'],
   }, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await enterAs(page, LEO);
@@ -216,7 +217,9 @@ test.describe('Casa', () => {
     await expect(button(page, LEO)).toHaveCount(0);
   });
 
-  test('E02-REQ-54: shows the egg that the server holds, with a single key', async ({ page }) => {
+  test('E02-REQ-54: shows the egg that the server holds, with a single key', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     givePet(LEO, { warmth: 3 });
     await enterAs(page, LEO);
 
@@ -808,9 +811,9 @@ test.describe('offline', () => {
 });
 
 test.describe('keyboard and screen reader', () => {
-  test('E02-REQ-57: all of it with the keyboard, and each change is announced', async ({
-    page,
-  }) => {
+  test('E02-REQ-57: all of it with the keyboard, and each change is announced', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await enterAs(page, LEO);
     await tabTo(page, adoptButton(page));
     await page.keyboard.press('Enter');
@@ -836,9 +839,9 @@ test.describe('keyboard and screen reader', () => {
     await expectBorn(page, 'Brote');
   });
 
-  test('Tab goes through «Yo», the main button, the key and the tabs in the order in which they are seen', async ({
-    page,
-  }) => {
+  test('Tab goes through «Yo», the main button, the key and the tabs in the order in which they are seen', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     givePet(LEO, { warmth: 5 });
     await enterAs(page, LEO);
     await expect(hatchButton(page)).toBeVisible();
@@ -860,9 +863,9 @@ test.describe('keyboard and screen reader', () => {
     expect(tops).toEqual([...tops].sort((a, b) => a - b));
   });
 
-  test('E02-REQ-57: a full «Calor» stays in the focus order, says why and sends nothing', async ({
-    page,
-  }) => {
+  test('E02-REQ-57: a full «Calor» stays in the focus order, says why and sends nothing', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     givePet(LEO, { warmth: 5 });
     await enterAs(page, LEO);
     const sent = commands(page);
@@ -905,9 +908,9 @@ test.describe('at 320 px with a default font size of 32 px', () => {
     expect(await sidewaysScroll(page), 'horizontal scroll').toBeLessThanOrEqual(0);
   }
 
-  test('E02-REQ-53, E02-REQ-54, E02-REQ-55: every screen fits, with its keys within reach', async ({
-    page,
-  }) => {
+  test('E02-REQ-53, E02-REQ-54, E02-REQ-55: every screen fits, with its keys within reach', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await enterAs(page, LEO);
     await expect(nest(page)).toBeVisible();
     await expectUncut(adoptButton(page));

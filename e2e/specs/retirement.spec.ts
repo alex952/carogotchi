@@ -2,7 +2,7 @@
  * Slice B of story 1.3: an administrator retires a Member and the clan admin reactivates them.
  * Contracts in `apps/api/test/CONTRACTS-1.3.md`.
  */
-import { expect, type Page, test } from '@playwright/test';
+
 import { type Credentials, freshClanAdmin } from '../support/clan';
 import {
   dialog,
@@ -68,6 +68,7 @@ import {
   retireOn,
   seeMembers,
 } from '../support/retirement';
+import { expect, type Page, test } from '../support/test';
 
 const PIN = '4071';
 const NEW_PIN = '6284';
@@ -129,6 +130,8 @@ async function signInToFamily(page: Page, name = TUTOR) {
 async function atMyFamily(page: Page) {
   await signInToFamily(page);
   await openMyFamily(page);
+  // The list has been read: what a test changes next in the database must not reach it.
+  await expect(memberItem(page, KID)).toBeVisible();
 }
 
 /** The clan admin, signed in, on Clan (administración). */
@@ -483,9 +486,9 @@ test.describe('the clan admin retires', () => {
 });
 
 test.describe('«Miembros retirados»', () => {
-  test('E01-REQ-113: each with name, Family, role, date and «Reactivar», newest first', async ({
-    page,
-  }) => {
+  test('E01-REQ-113: each with name, Family, role, date and «Reactivar», newest first', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     retireOn(FAMILY.name, SECOND_KID, december(1));
     retireOn(FAMILY.name, KID, december(3));
 
@@ -609,9 +612,9 @@ test.describe('reactivating', () => {
     expect(memberRow(OTHER_TUTOR)).toMatchObject({ status: 'active', role: 'family_admin' });
   });
 
-  test('E01-REQ-71, E01-REQ-42: into a Family without a code, says that it needs one', async ({
-    page,
-  }) => {
+  test('E01-REQ-71, E01-REQ-42: into a Family without a code, says that it needs one', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     retireProfile(KID);
     annulFamilyCode(FAMILY.name);
     await atRetired(page);
@@ -728,9 +731,9 @@ test.describe('reactivating', () => {
 });
 
 test.describe('how the retirement screens behave', () => {
-  test('E01-REQ-96, E01-REQ-167: at 320 px with text at 200 % nothing is cut or scrolls sideways', async ({
-    page,
-  }) => {
+  test('E01-REQ-96, E01-REQ-167: at 320 px with text at 200 % nothing is cut or scrolls sideways', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     retireProfile(KID);
     await page.setViewportSize({ width: 320, height: 640 });
     await doubleTextSize(page);
@@ -749,9 +752,9 @@ test.describe('how the retirement screens behave', () => {
   });
 
   for (const width of [320, 360]) {
-    test(`E01-REQ-96, E01-REQ-167: at ${width} px with text at 200 %, names that are one long word break`, async ({
-      page,
-    }) => {
+    test(`E01-REQ-96, E01-REQ-167: at ${width} px with text at 200 %, names that are one long word break`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       addFamily(LONG_FAMILY.name, LONG_FAMILY.code);
       addMembers(LONG_FAMILY.name, [WIDEST_WORD], PIN);
       retireProfile(WIDEST_WORD);

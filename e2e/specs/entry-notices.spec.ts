@@ -1,5 +1,5 @@
 /** Story 1.7: the warnings of the entry flow. Contracts in `apps/api/test/CONTRACTS-1.7.md`. */
-import { expect, type Page, test } from '@playwright/test';
+
 import { type Credentials, freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
@@ -58,6 +58,7 @@ import {
   RATE_LIMITED,
   watchAnswers,
 } from '../support/pin-session';
+import { expect, type Page, test } from '../support/test';
 
 const LOGIN = '/api/session/login';
 const CHOOSE = '/api/me/pin/choose';
@@ -168,9 +169,9 @@ test.describe('the warning before the wait', () => {
 
   for (const width of [320, 360]) {
     for (const left of [2, 1] as const) {
-      test(`E01-REQ-154, E01-REQ-97: at ${width} px with text at 200 % the screen moves to the warning of ${left}, without a transition`, async ({
-        page,
-      }) => {
+      test(`E01-REQ-154, E01-REQ-97: at ${width} px with text at 200 % the screen moves to the warning of ${left}, without a transition`, {
+        tag: '@desktop',
+      }, async ({ page }) => {
         await page.setViewportSize({ width, height: width === 320 ? 640 : 740 });
         await doubleTextSize(page);
         await reachPinPad(page, credentials);
@@ -212,9 +213,9 @@ test.describe('the line of an expired session', () => {
     return pin;
   }
 
-  test('E01-REQ-155: shown above the pad, stays while the PIN is typed and goes with the right one', async ({
-    page,
-  }) => {
+  test('E01-REQ-155: shown above the pad, stays while the PIN is typed and goes with the right one', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     const watch = watchAnswers(page);
     watch.expect(...NOBODY_YET);
     await page.clock.install();
@@ -299,9 +300,9 @@ test.describe('the line of an expired session', () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test('E01-REQ-155: stays while an answer is awaited, and «No ha podido ser» takes its place', async ({
-    page,
-  }) => {
+  test('E01-REQ-155: stays while an answer is awaited, and «No ha podido ser» takes its place', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.clock.install();
     await expiredOnCasa(page);
     let fail = () => {};
@@ -510,9 +511,9 @@ test.describe('the line of an expired session', () => {
   });
 
   for (const width of [320, 360]) {
-    test(`E01-REQ-155, E01-REQ-97: at ${width} px with text at 200 % the line is in view`, async ({
-      page,
-    }) => {
+    test(`E01-REQ-155, E01-REQ-97: at ${width} px with text at 200 % the line is in view`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 320 ? 640 : 740 });
       await doubleTextSize(page);
       await page.clock.install();
@@ -616,9 +617,9 @@ test.describe('choosing a PIN', () => {
   });
 
   for (const width of [320, 360]) {
-    test(`E01-REQ-156, E01-REQ-97: at ${width} px with text at 200 % the hint is in view when the screen opens`, async ({
-      page,
-    }) => {
+    test(`E01-REQ-156, E01-REQ-97: at ${width} px with text at 200 % the hint is in view when the screen opens`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 320 ? 640 : 740 });
       await doubleTextSize(page);
 
@@ -632,9 +633,9 @@ test.describe('choosing a PIN', () => {
 });
 
 test.describe('where a screen opens', () => {
-  test('E01-REQ-97, E01-REQ-156: at 320 px with text at 200 % each step starts at its top, also going back and forward', async ({
-    page,
-  }) => {
+  test('E01-REQ-97, E01-REQ-156: at 320 px with text at 200 % each step starts at its top, also going back and forward', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await doubleTextSize(page);
     const expectTop = (where: string) =>
@@ -710,9 +711,9 @@ for (const [width, height] of [
       }
 
       for (const from of ['top', 'bottom'] as const) {
-        test(`E01-REQ-154, E01-REQ-97: no message of «Escribe tu PIN» moves the keys, seen from the ${from}`, async ({
-          page,
-        }) => {
+        test(`E01-REQ-154, E01-REQ-97: no message of «Escribe tu PIN» moves the keys, seen from the ${from}`, {
+          tag: '@desktop',
+        }, async ({ page }) => {
           await reachPinPad(page, credentials);
           await scrollTo(page, from);
           const rest = await place(page);
@@ -749,9 +750,9 @@ for (const [width, height] of [
         });
       }
 
-      test('E01-REQ-155: the line of the expired session does not move the keys', async ({
-        page,
-      }) => {
+      test('E01-REQ-155: the line of the expired session does not move the keys', {
+        tag: '@desktop',
+      }, async ({ page }) => {
         await reachHome(page);
         expireClanAdminSessions();
         await page.route(`**${LOGIN}`, (route) => route.fulfill(incorrect()));
@@ -769,9 +770,9 @@ for (const [width, height] of [
         await expect(expiredLine(page)).toHaveCount(0);
       });
 
-      test('E01-REQ-26, E01-REQ-157: no message of «Elige un PIN nuevo» moves the keys', async ({
-        page,
-      }) => {
+      test('E01-REQ-26, E01-REQ-157: no message of «Elige un PIN nuevo» moves the keys', {
+        tag: '@desktop',
+      }, async ({ page }) => {
         await reachChoice(page);
         const rest = await place(page);
         for (const from of ['top', 'bottom'] as const) {
@@ -805,9 +806,9 @@ for (const [width, height] of [
         expect(await place(page), 'after a failed save, with the band').toEqual(rest);
       });
 
-      test('E01-REQ-41, E01-REQ-159: the band moves no key, and hides neither the message nor «Atrás»', async ({
-        page,
-      }) => {
+      test('E01-REQ-41, E01-REQ-159: the band moves no key, and hides neither the message nor «Atrás»', {
+        tag: '@desktop',
+      }, async ({ page }) => {
         await reachPinPad(page, credentials);
         const rest = await place(page);
         const pin = wrongPin();
@@ -851,9 +852,9 @@ for (const [width, height] of [
   }
 }
 
-test('E01-REQ-97: with the phone on its side the pad leaves the rest of the screen in reach', async ({
-  page,
-}) => {
+test('E01-REQ-97: with the phone on its side the pad leaves the rest of the screen in reach', {
+  tag: '@desktop',
+}, async ({ page }) => {
   await page.setViewportSize({ width: 740, height: 360 });
   await reachPinPad(page, credentials);
 
@@ -912,16 +913,18 @@ test.describe('without connection', () => {
     await expectNothingDimmed(page);
   });
 
-  test('E01-REQ-159, E01-REQ-160: «Escribe tu PIN» at 360×740', async ({ page }) => {
+  test('E01-REQ-159, E01-REQ-160: «Escribe tu PIN» at 360×740', { tag: '@desktop' }, async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await reachPinPad(page, credentials);
 
     await expectPadSurvives(page);
   });
 
-  test('E01-REQ-159, E01-REQ-160: «Elige un PIN nuevo» at 360×740, both writings', async ({
-    page,
-  }) => {
+  test('E01-REQ-159, E01-REQ-160: «Elige un PIN nuevo» at 360×740, both writings', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await reachChoice(page);
     await expectPadSurvives(page);
@@ -955,9 +958,9 @@ test.describe('without connection', () => {
   });
 
   for (const width of [320, 360]) {
-    test(`E01-REQ-159: at ${width} px with text at 200 % the band and its icon are in view`, async ({
-      page,
-    }) => {
+    test(`E01-REQ-159: at ${width} px with text at 200 % the band and its icon are in view`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 320 ? 640 : 740 });
       await doubleTextSize(page);
       await reachPinPad(page, credentials);

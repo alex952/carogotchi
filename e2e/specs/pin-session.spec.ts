@@ -1,4 +1,3 @@
-import { expect, type Page, type Route, test } from '@playwright/test';
 import { type Credentials, freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
@@ -51,6 +50,7 @@ import {
   RATE_LIMITED,
   watchAnswers,
 } from '../support/pin-session';
+import { expect, type Page, type Route, test } from '../support/test';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -161,9 +161,9 @@ test.describe('the wait after failures', () => {
     expect(watch.errors).toEqual([]);
   });
 
-  test('E01-REQ-97: the time left is rounded up, and the pad works again once it has passed', async ({
-    page,
-  }) => {
+  test('E01-REQ-97: the time left is rounded up, and the pad works again once it has passed', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     const watch = watchAnswers(page);
     await page.clock.install();
     watch.expect(...NOBODY_YET);
@@ -606,9 +606,9 @@ test.describe('small screens', () => {
     [320, 640],
     [360, 740],
   ] as const) {
-    test(`E01-REQ-96, E01-REQ-97: at ${width} px with text at 200 % the reason of a dead pad is in view`, async ({
-      page,
-    }) => {
+    test(`E01-REQ-96, E01-REQ-97: at ${width} px with text at 200 % the reason of a dead pad is in view`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await doubleTextSize(page);
       await page.clock.install();
@@ -632,9 +632,9 @@ test.describe('small screens', () => {
     });
   }
 
-  test('E01-REQ-41: without connection the last row of the pad stays in view at 360×740', async ({
-    page,
-  }) => {
+  test('E01-REQ-41: without connection the last row of the pad stays in view at 360×740', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await reachPinPad(page, credentials);
     const expectLastRowInView = async (where: string) => {
@@ -659,9 +659,9 @@ test.describe('small screens', () => {
     await expect(heading(page, LABELS.chooseProfile)).toBeVisible();
   });
 
-  test('E01-REQ-96: at 320 px with text at 200 % «Borrar» fits in its key and «Caromagotchi» in its line', async ({
-    page,
-  }) => {
+  test('E01-REQ-96: at 320 px with text at 200 % «Borrar» fits in its key and «Caromagotchi» in its line', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     await doubleTextSize(page);
     await page.goto('/');

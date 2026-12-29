@@ -2,7 +2,7 @@
  * Slice A of story 1.2: entry and «Yo». Contracts in `apps/api/test/CONTRACTS-1.2.md`; the texts
  * that EXPERIENCE.md does not give are those of the rulings of the build, in `support/labels.ts`.
  */
-import { expect, type Page, test } from '@playwright/test';
+
 import { type Credentials, freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
@@ -69,6 +69,7 @@ import {
   NOBODY_YET,
   watchAnswers,
 } from '../support/pin-session';
+import { expect, type Page, test } from '../support/test';
 
 const PIN = '4071';
 const NEW_PIN = '6284';
@@ -864,9 +865,9 @@ for (const width of [320, 360]) {
       await expectInSight(notice(page, text));
     }
 
-    test('E01-REQ-47, 49, 50: «Soy nuevo» opens at its top and its messages are in view', async ({
-      page,
-    }) => {
+    test('E01-REQ-47, 49, 50: «Soy nuevo» opens at its top and its messages are in view', {
+      tag: '@desktop',
+    }, async ({ page }) => {
       addMembers(FAMILY.name, ['Elsa'], PIN);
       await reachProfiles(page);
       await scrollDown(page);
@@ -914,9 +915,9 @@ for (const width of [320, 360]) {
       await expectMessage(page, LABELS.maybeJoined);
     });
 
-    test('E01-REQ-58, E01-REQ-59: a long name is never cut, and «Yo» and «Cambiar PIN» open at their top with their messages in view', async ({
-      page,
-    }) => {
+    test('E01-REQ-58, E01-REQ-59: a long name is never cut, and «Yo» and «Cambiar PIN» open at their top with their messages in view', {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await reachProfiles(page);
       await join(page, WIDE_NAME, PIN);
       const name = page.getByText(WIDE_NAME, { exact: true });
