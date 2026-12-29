@@ -309,13 +309,6 @@ test('a late win of the Member before does not take away the dot of the one who 
 /** Safari does not give the focus to a button that is clicked: nor does `click()` of an element. */
 async function safariClick(target: Locator) {
   await expect(target).not.toHaveAttribute('aria-disabled', 'true');
-  // Chromium tells a dialog of its closing at the next frame, and no finger is quicker than that:
-  // without this wait, the event of the sheet that has gone closes the one opened after it.
-  await target
-    .page()
-    .evaluate(
-      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-    );
   await target.page().evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await target.evaluate((element) => (element as HTMLElement).click());
 }
@@ -363,6 +356,27 @@ async function focusReturnsInMochila(page: Page) {
 test('a sheet opened without focus gives it back to what opened it', async ({ page }) => {
   await focusReturnsInCasa(page);
   await focusReturnsInMochila(page);
+});
+
+test('a sheet opened in the same frame in which another one closed stays open', async ({
+  page,
+}) => {
+  await atHome(page);
+  await openCareSheet(page, 'feed');
+  const key = await careKey(page, 'feed').elementHandle();
+
+  // The browser tells a dialog of its closing at the next frame: by then the key has been touched.
+  const hadGone = await closeCareSheet(page, 'feed').evaluate(async (close, opener) => {
+    (close as HTMLElement).click();
+    for (let turn = 0; close.isConnected && turn < 100; turn += 1) await Promise.resolve();
+    const gone = !close.isConnected;
+    (opener as HTMLElement).click();
+    return gone;
+  }, key);
+
+  expect(hadGone, 'control: the first sheet had gone').toBe(true);
+  await page.waitForTimeout(300);
+  await expect(careSheet(page, 'feed')).toBeVisible();
 });
 
 /**
