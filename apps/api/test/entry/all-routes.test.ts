@@ -304,6 +304,22 @@ const CALLS: Call[] = [
   },
   {
     method: 'POST',
+    path: '/api/carogotchis/:id/rest',
+    action: 'carogotchi.rest',
+    caller: 'session',
+    body: exampleBody('/api/carogotchis/:id/rest'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/carogotchis/:id/come-home',
+    action: 'carogotchi.comeHome',
+    caller: 'session',
+    body: exampleBody('/api/carogotchis/:id/come-home'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
     path: '/api/carogotchis/:id/rename',
     action: 'carogotchi.rename',
     caller: 'session',

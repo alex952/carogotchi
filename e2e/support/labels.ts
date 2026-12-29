@@ -356,4 +356,30 @@ export const LABELS = {
   cannotUseYet: 'Todavía no puede usarlo',
   /** State Patterns, «Objeto ya gastado en otro dispositivo». */
   noneLeft: 'Ya no te queda',
+
+  // Story 5.1. The section is of EXPERIENCE.md.
+
+  /** Accessibility Floor, «E05 – nombres»: the strip, and the title of the sheet «Todos». */
+  myPets: 'Mis Carogotchis',
+  /** The same: the button at the end of the strip. */
+  allPets: 'Todos',
+  /** Component Patterns, «Sheet "Todos"»: the headings of its groups. */
+  atHome: (count: number, max: number) => `En casa (${count} de ${max})`,
+  resting: 'Descansando',
+  /** Accessibility Floor, «E05 – sheet y segmentos»: each button says who it is about. */
+  sendToRest: (name: string) => `A descansar: ${name}`,
+  bringHome: (name: string) => `A casa: ${name}`,
+  /** Component Patterns, «Mandar a descansar»: the question and its two buttons (`no`). */
+  restQuestion: (name: string) => `¿${name} se va a descansar?`,
+  restWarning: 'No habrá que cuidarlo. Nadie podrá visitarlo.',
+  confirmRest: 'A descansar',
+  /** The same row: what is read in the sheet once the server confirms. */
+  nowResting: (name: string) => `${name} está descansando`,
+  nowAtHome: (name: string) => `${name} ya está en casa`,
+  /** State Patterns, «Descansar o volver rechazado». */
+  onlyAdultsRest: 'Solo descansan los adultos',
+  isResting: 'Está descansando',
+  oneHasToStay: 'Tiene que quedar uno en casa',
+  alreadyAtHome: 'Ya está en casa',
+  homeFull: 'No caben más en casa',
 } as const;

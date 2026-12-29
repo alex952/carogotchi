@@ -21,6 +21,8 @@ export interface CareState extends Stats {
   growthMinutes: number;
   /** The last whole minute applied. The seconds left over count for the next time. */
   lastUpdatedAt: number;
+  /** Since when it rests, frozen; null while it is at home. Only an adult rests. */
+  restedAt: number | null;
 }
 
 export interface StageRates {
@@ -65,6 +67,7 @@ export type Transition =
 
 /** Why an action is refused, in the order in which the reasons are checked. */
 export type CareRefusal =
+  | 'resting'
   | 'egg'
   | 'not_egg'
   | 'asleep'
@@ -95,7 +98,14 @@ export type CareResult =
   | { ok: false; reason: CareRefusal | 'wrong_item' };
 
 export type StageResult =
-  { ok: true; state: CareState } | { ok: false; reason: 'not_egg' | 'not_baby' | 'not_ready' };
+  | { ok: true; state: CareState }
+  | { ok: false; reason: 'resting' | 'not_egg' | 'not_baby' | 'not_ready' };
+
+export type RestResult =
+  | { ok: true; state: CareState; transitions: Transition[] }
+  | { ok: false; reason: 'not_adult' | 'resting' };
+
+export type ComeHomeResult = { ok: true; state: CareState } | { ok: false; reason: 'not_resting' };
 
 const MINUTE = 60_000;
 const STAT_NAMES: readonly StatName[] = ['food', 'hygiene', 'happiness', 'energy'];
@@ -124,6 +134,7 @@ export function newEgg(now: number, species: SpeciesRules): CareState {
     sadSince: null,
     growthMinutes: 0,
     lastUpdatedAt: now,
+    restedAt: null,
   };
 }
 
@@ -290,6 +301,21 @@ export function evolve(
   if (state.stage !== 'baby') return { ok: false, reason: 'not_baby' };
   if (!isEvolveReady(state, species)) return { ok: false, reason: 'not_ready' };
   return { ok: true, state: { ...state, stage: 'adult' } };
+}
+
+/** Sends an adult to rest at `now`, with what time has done to it until then. */
+export function rest(
+  _state: CareState,
+  _now: number,
+  _species: SpeciesRules,
+  _care: CareRules,
+): RestResult {
+  throw new Error('not implemented');
+}
+
+/** Brings home one that rests, as if the time that it rested had not passed. */
+export function comeHome(_state: CareState, _now: number): ComeHomeResult {
+  throw new Error('not implemented');
 }
 
 /** Moves every instant of the state by `deltaMs`, when a Member comes back (AD-20). */

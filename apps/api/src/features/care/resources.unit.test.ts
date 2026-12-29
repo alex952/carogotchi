@@ -18,6 +18,7 @@ it('finds a Carogotchi with its owner, and nothing if its owner is retired', asy
     carogotchiId: id,
     memberId: other.id,
     familyId: other.family_id,
+    resting: false,
     version: 7,
   });
   for (const unknown of [hidden.id, crypto.randomUUID(), 'not-an-id', '']) {

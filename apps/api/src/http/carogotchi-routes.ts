@@ -1,19 +1,15 @@
 import {
   adoptRequestSchema,
   careRequestSchema,
+  comeHomeRequestSchema,
   evolveRequestSchema,
   hatchRequestSchema,
   renameCarogotchiRequestSchema,
+  restRequestSchema,
 } from '@caromagotchi/contracts/carogotchi';
-import {
-  adopt,
-  evolve,
-  hatch,
-  type JudgedCarogotchi,
-  listMine,
-  rename,
-  takeCare,
-} from '../features/care/commands';
+import type { JudgedCarogotchi } from '../features/care/command-parts';
+import { adopt, evolve, hatch, listMine, rename, takeCare } from '../features/care/commands';
+import { comeHome, rest } from '../features/care/home';
 import { listForAnyone } from '../features/care/queries';
 import { loadVisibleCarogotchi } from '../features/care/resources';
 import type { Owner } from '../features/care/transition-facts';
@@ -74,6 +70,28 @@ export const carogotchiRoutes: readonly Route[] = [
     idempotent: true,
     handler: async (call) => ({
       body: await evolve(call, memberOf(call.actor), judged(call.resource)),
+    }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/carogotchis/:id/rest',
+    action: 'carogotchi.rest',
+    schema: restRequestSchema,
+    loadResource: loadVisibleCarogotchi,
+    idempotent: true,
+    handler: async (call) => ({
+      body: await rest(call, memberOf(call.actor), judged(call.resource)),
+    }),
+  }),
+  route({
+    method: 'POST',
+    path: '/api/carogotchis/:id/come-home',
+    action: 'carogotchi.comeHome',
+    schema: comeHomeRequestSchema,
+    loadResource: loadVisibleCarogotchi,
+    idempotent: true,
+    handler: async (call) => ({
+      body: await comeHome(call, memberOf(call.actor), judged(call.resource)),
     }),
   }),
   route({

@@ -90,6 +90,16 @@ export const guards = {
     itemId,
     min,
   }),
+  carogotchisAtHomeBelow: (memberId: string, max: number): Guard => ({
+    name: 'carogotchisAtHomeBelow',
+    memberId,
+    max,
+  }),
+  nonEggAtHomeAtLeast: (memberId: string, min: number): Guard => ({
+    name: 'nonEggAtHomeAtLeast',
+    memberId,
+    min,
+  }),
 };
 
 /** Every route that the app serves, as it registers them (E01-REQ-93). */

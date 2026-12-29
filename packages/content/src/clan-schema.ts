@@ -8,5 +8,7 @@ export const clanSchema = z.strictObject({
   /** Provisional until a person sets it, before the game opens. */
   openingDay: z.iso.date(),
   adoptionSpeciesIds: z.array(speciesIdSchema).min(1),
+  /** How many Carogotchis, eggs included, a Member has at home at most (D-E05-01). */
+  homeMax: z.int().positive(),
 });
 export type Clan = z.infer<typeof clanSchema>;

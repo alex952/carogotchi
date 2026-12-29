@@ -9,14 +9,16 @@ export async function loadVisibleCarogotchi(store: Store, id: string) {
     id: string;
     member_id: string;
     family_id: string;
+    resting: 0 | 1;
     version: number;
   }>(
-    `SELECT carogotchis.id, carogotchis.member_id, members.family_id, carogotchis.version
+    `SELECT carogotchis.id, carogotchis.member_id, members.family_id, carogotchis.resting,
+            carogotchis.version
      FROM carogotchis JOIN members ON members.id = carogotchis.member_id
      WHERE carogotchis.id = ? AND members.status = 'active'`,
     [id],
   );
   if (!found) return {};
   const { member_id: memberId, family_id: familyId, version } = found;
-  return { carogotchiId: found.id, memberId, familyId, version };
+  return { carogotchiId: found.id, memberId, familyId, resting: found.resting === 1, version };
 }
