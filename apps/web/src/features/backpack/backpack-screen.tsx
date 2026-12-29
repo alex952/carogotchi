@@ -12,6 +12,7 @@ import { Shell, type Tab } from '../../app/shell';
 import { useAction } from '../../app/use-action';
 import { useCover } from '../../app/use-cover';
 import { useReturn } from '../../app/use-return';
+import type { Known } from '../home/freshness';
 import { listMyItems, refreshMyItems } from './backpack-api';
 import { ItemSheet } from './item-sheet';
 
@@ -24,6 +25,13 @@ export interface BackpackScreenProps {
   readonly wins: number;
   /** Whoever keeps it drops an answer with an earlier `serverNow` than the one it has. */
   readonly onKnown: (answer: ItemsResponse) => void;
+  /** The Carogotchis of this Member, as last known: an item is used with the first one. */
+  readonly pets: Known | undefined;
+  readonly onPets: (known: Known) => void;
+  /** A use has given an item. */
+  readonly onWon: () => void;
+  /** Whether a use waits for its answer over the screen: leaving has to wait too. */
+  readonly onHold: (held: boolean) => void;
   /** To «Yo». */
   readonly onMe: () => void;
   /** «Ir a Casa». */

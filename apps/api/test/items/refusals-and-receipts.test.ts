@@ -145,7 +145,6 @@ describe('a refusal', () => {
     ['a quantity', { quantity: 9 }],
     ['an effect', { effect: { food: 7200 } }],
     ['what to win', { granted: [{ kind: 'item', itemId: 'sopa' }] }],
-    ['the item to win', { itemId: 'sopa' }],
   ])('E04-REQ-15, E04-REQ-20: a care that sends %s is refused', async (_, extra) => {
     const { phone, pet } = await ready((id) => seedBaby(id, HUNGRY));
     const body = { commandId: newCommandId(), action: 'feed', ...extra };

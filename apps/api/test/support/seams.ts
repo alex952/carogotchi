@@ -84,6 +84,12 @@ export const guards = {
     clanDay,
     max,
   }),
+  itemQuantityAtLeast: (memberId: string, itemId: string, min: number): Guard => ({
+    name: 'itemQuantityAtLeast',
+    memberId,
+    itemId,
+    min,
+  }),
 };
 
 /** Every route that the app serves, as it registers them (E01-REQ-93). */

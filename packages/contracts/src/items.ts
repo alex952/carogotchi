@@ -19,6 +19,11 @@ export const itemsResponseSchema = z.object({
 
 export type ItemsResponse = z.infer<typeof itemsResponseSchema>;
 
+/** The actions that an item can go with: food with `feed`, a toy with `play`, medicine with `heal`. */
+export const itemActionSchema = z.enum(['feed', 'play', 'heal']);
+
+export type ItemAction = z.infer<typeof itemActionSchema>;
+
 /** Why an item was given. */
 export const itemGrantReasonSchema = z.enum(['care_day', 'play_day', 'hatch', 'evolve']);
 

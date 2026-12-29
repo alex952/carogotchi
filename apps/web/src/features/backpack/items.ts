@@ -1,7 +1,7 @@
 /** What the web says of the items. Their names and effects come from the content (D-E04-23). */
 import { findItem } from '@caromagotchi/content/items';
 import type { Item } from '@caromagotchi/content/items-schema';
-import type { Granted } from '@caromagotchi/contracts/items';
+import type { Granted, ItemAction, ItemsResponse } from '@caromagotchi/contracts/items';
 import type { Message } from '../../app/toast-queue';
 
 /** What a segment of a meter stands for, as the server counts them. */
@@ -29,6 +29,32 @@ export function effectsOf(item: Item): readonly ItemEffect[] {
     case 'medicine':
       return [{ raises: 'health' }];
   }
+}
+
+export interface HeldItem {
+  readonly item: Item;
+  readonly quantity: number;
+}
+
+/** The care that spends it, by its `kind`. */
+export function actionOf(_item: Item): ItemAction {
+  throw new Error('not implemented');
+}
+
+/**
+ * Those of a list that this web knows, in its order, and with `action` only the ones for it. None
+ * while there is no list.
+ */
+export function heldOf(
+  _known: ItemsResponse | undefined,
+  _action?: ItemAction,
+): readonly HeldItem[] {
+  throw new Error('not implemented');
+}
+
+/** «¿Usar la baya con Musgo?» The article comes from `nameWithArticle`. */
+export function questionOf(_item: Item, _petName: string): string {
+  throw new Error('not implemented');
 }
 
 /**
