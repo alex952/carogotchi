@@ -210,8 +210,8 @@ describe('the sheets', () => {
     expect(manifest.nestSpecies).toBe('musguin');
   });
 
-  it('E03-REQ-59: the content still knows only Musguín', () => {
-    expect(content.map(({ id }) => id)).toEqual(['musguin']);
+  it('E05-REQ-25: the content has the eight Species, each with its sheets', () => {
+    expect(content.map(({ id }) => id).sort()).toEqual(ALL);
   });
 
   it('E03-REQ-59: what is committed is what the sources give, with no problem', () => {

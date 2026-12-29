@@ -52,6 +52,9 @@ const restingOf = (memberId: string, familyId = 'own'): Resource => ({
   resting: true,
 });
 
+/** An egg that somebody has won. Its Family is not looked at. */
+const eggOf = (memberId: string): Resource => ({ grantId: 'egg', memberId, version: 1 });
+
 type Answer = Denial | 'yes';
 /** The columns of the permission matrix: member, family admin and clan admin. */
 type Row = readonly [Answer, Answer, Answer];
@@ -185,10 +188,19 @@ const RESTING_MATRIX: typeof MATRIX = [
   ),
 ];
 
+/** E05: an egg is of its Member and, for anybody else, of nobody. */
+const EGG_MATRIX: typeof MATRIX = [
+  ['egg.claim', 'their own', eggOf('me'), ANY_ROLE],
+  ['egg.claim', 'that of another', eggOf('somebody'), NOBODY_FINDS],
+  ['egg.claim', 'their own Carogotchi', carogotchiOf('me'), NOBODY_FINDS],
+  ['egg.claim', 'nothing', NOTHING, NOBODY_FINDS],
+];
+
 const ROLES: readonly Role[] = ['member', 'family_admin', 'clan_admin'];
 
-const CELLS = [...MATRIX, ...RESTING_MATRIX].flatMap(([action, scope, resource, row]) =>
-  ROLES.map((role, column) => ({ action, scope, resource, role, answer: row[column] as Answer })),
+const CELLS = [...MATRIX, ...RESTING_MATRIX, ...EGG_MATRIX].flatMap(
+  ([action, scope, resource, row]) =>
+    ROLES.map((role, column) => ({ action, scope, resource, role, answer: row[column] as Answer })),
 );
 
 /** The column «PIN reciente» of the matrix. */
@@ -234,7 +246,7 @@ describe('an action that needs a session', () => {
     }
   });
 
-  it.each([...MATRIX, ...RESTING_MATRIX])(
+  it.each([...MATRIX, ...RESTING_MATRIX, ...EGG_MATRIX])(
     '%s on %s without a session: unauthenticated',
     (action, _scope, resource) => {
       expect(callerOf(action)).toBe('session');

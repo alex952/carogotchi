@@ -17,6 +17,7 @@ import {
   type RenameCarogotchiRequest,
   type RestRequest,
 } from '@caromagotchi/contracts/carogotchi';
+import type { ClaimEggRequest } from '@caromagotchi/contracts/collection';
 import { apiGet, apiPost, apiRefresh } from '../../app/api-client';
 
 export const listMyCarogotchis = async (): Promise<MyCarogotchis> =>
@@ -69,6 +70,14 @@ export const comeHome = async (
   carogotchiResponseSchema.parse(
     await apiPost(`/api/carogotchis/${id}/come-home`, request, signal),
   );
+
+/** Brings home an egg that waits, by the id of its grant. The answer has the new egg. */
+export const claimEgg = async (
+  grantId: string,
+  request: ClaimEggRequest,
+  signal: AbortSignal,
+): Promise<CarogotchiResponse> =>
+  carogotchiResponseSchema.parse(await apiPost(`/api/eggs/${grantId}/claim`, request, signal));
 
 /** One's own, or that of another for an administrator, which can answer `pin_required`. */
 export const renameCarogotchi = async (

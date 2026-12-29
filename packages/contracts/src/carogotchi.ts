@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { displayNameSchema, idSchema } from './clan';
+import { pendingEggSchema, speciesIdSchema } from './collection';
 import { grantedSchema, itemIdSchema } from './items';
 
 /**
@@ -10,8 +11,7 @@ import { grantedSchema, itemIdSchema } from './items';
 /** One per intention of the person, and the same one in every retry (AD-6, AD-41). */
 export const commandIdSchema = idSchema;
 
-/** Of the content of the game. Which ones exist is not part of the contract (AD-10). */
-export const speciesIdSchema = z.string().min(1);
+export { speciesIdSchema };
 
 export const stageSchema = z.enum(['egg', 'baby', 'adult']);
 
@@ -54,6 +54,8 @@ export const stateChangedDetailsSchema = z.object({
     'last_at_home',
     'not_resting',
     'home_full',
+    /** The egg has been brought home already. */
+    'already_claimed',
   ]),
 });
 
@@ -130,6 +132,8 @@ export const myCarogotchisSchema = z.object({
   carogotchis: z.array(carogotchiViewSchema).max(200),
   /** How many can be at home, eggs included. */
   homeMax: z.int().min(1),
+  /** The eggs that wait, from the oldest to the newest. */
+  pendingEggs: z.array(pendingEggSchema).max(50),
 });
 
 export type MyCarogotchis = z.infer<typeof myCarogotchisSchema>;
@@ -143,7 +147,7 @@ export const adoptRequestSchema = z.strictObject({
 
 export type AdoptRequest = z.infer<typeof adoptRequestSchema>;
 
-/** Answer of adopting, renaming, resting and coming home. */
+/** Answer of adopting, renaming, resting, coming home and claiming an egg. */
 export const carogotchiResponseSchema = z.object({
   serverNow: instantSchema,
   carogotchi: carogotchiViewSchema,

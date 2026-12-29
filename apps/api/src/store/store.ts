@@ -8,12 +8,12 @@ export interface Statement {
 }
 
 /** Tables whose rows a command may guard by version. A story that adds one names it here. */
-export type VersionedTable = 'families' | 'members' | 'carogotchis';
+export type VersionedTable = 'families' | 'members' | 'carogotchis' | 'streaks';
 
 /** Tables whose rows a command may guard by status, because every request changes their version. */
-export type StatusTable = 'device_passes' | 'family_codes';
+export type StatusTable = 'device_passes' | 'family_codes' | 'grants';
 
-/** The row `id` of `table` still has this `version`. */
+/** The row of `table` whose key is `id` still has this `version`. That of `streaks` is the Member. */
 export interface VersionIs {
   readonly name: 'versionIs';
   readonly table: VersionedTable;

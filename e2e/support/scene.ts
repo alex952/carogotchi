@@ -14,7 +14,7 @@ export const PET = 'Brote';
 
 /** A Species that the content does not have, so that no sheet of it can ever be drawn. */
 export const NO_SHEET = 'sin-hoja';
-/** The only Species that the content knows. */
+/** The Species that the tests seed. */
 export const ID = SPECIES.id;
 
 export const screen = (page: Page) => page.locator('.pet-screen');
@@ -73,7 +73,7 @@ export function spriteRequests(page: Page) {
   };
 }
 
-/** `GET /api/carogotchis` answers with another Species: no content has a second one (E02). */
+/** `GET /api/carogotchis` answers with another Species, also one that no content has. */
 export const withSpecies = (page: Page, speciesId: string) =>
   page.route('**/api/carogotchis', async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();

@@ -399,10 +399,10 @@ test.describe('winning', () => {
     const { errors, expect401 } = watchConsole(page);
     expect401(...FIRST_VISIT);
     await atHomeWithoutTime(page);
-    const egg = { kind: 'egg', speciesId: 'nobody' };
+    const badge = { kind: 'badge', speciesId: 'nobody' };
     await alterNext(page, CARE, (body) => ({
       ...body,
-      granted: [granted(FIRST), egg, granted(SECOND)],
+      granted: [granted(FIRST), badge, granted(SECOND)],
     }));
 
     await careKey(page, 'feed').click();
@@ -423,7 +423,7 @@ test.describe('winning', () => {
     ['with it empty', (body: Record<string, unknown>) => ({ ...body, granted: [] })],
     [
       'with only an unknown kind',
-      (body: Record<string, unknown>) => ({ ...body, granted: [{ kind: 'egg' }] }),
+      (body: Record<string, unknown>) => ({ ...body, granted: [{ kind: 'badge' }] }),
     ],
     [
       'with an item that this web does not have',

@@ -156,12 +156,12 @@ El «paso 0» se confirma antes de abrir las pistas de pruebas y de implementaci
 
 | Necesidad | Cómo |
 |---|---|
-| Controlar el tiempo y la racha | `TestClock`; `clock.advance` de días enteros |
+| Controlar el tiempo y la racha | `TestClock`; `clock.advance` de días enteros. Los Carogotchis sembrados llegan con el Huevo de crecer ya concedido y el cuidado de ese día ya contado (D-E05-41, D-E05-55); `forgetEvolveEgg`, `forgetStreak` y `seedStreak` lo cambian |
 | Controlar la Especie sorteada | Puerto de semilla de E02: la prueba fija la semilla (tabla de `pick`) |
 | Intercalar otro comando | `Store` de prueba de E01 que ejecuta una función antes del primer `commitBatch` |
 | Sembrar racha, concesiones y descanso | SQL directo sobre `streaks`, `grants` y `carogotchis`, respetando los `CHECK` |
 | Probar el Carodex derivado | Sembrar `carogotchis` nacidos y sin nacer, de casa y descansando |
-| Navegador | Sin control de reloj ni de semilla: se siembra D1 (`streaks` con `current = 2` y `last_day` de ayer; `grants.content_id` antes de traer; `warmth` del Huevo) |
+| Navegador | Sin control de reloj ni de semilla: se siembra D1 con `giveStreak`, `giveEggs` y `givesEgg` de `e2e/support/database.ts` (`streaks` con `current = 2` y `last_day` de ayer; `grants.content_id` antes de traer; `warmth` del Huevo) |
 
 ## Data schema and migrations
 
@@ -231,7 +231,7 @@ ORDER BY c.species_id, m.display_name_key, m.id;
 |---|---|
 | `carogotchis.resting`, `rested_at` | Solo las cambian `rest`, `come-home` y la reactivación (`rested_at`). Solo un adulto descansa (lo garantiza `rules`) |
 | `streaks.current` | Racha contada hasta `last_day`; puede estar caducada: la lectura calcula la vigente |
-| `streaks.best` | Máximo histórico; hoy ninguna pantalla lo lee |
+| `streaks.best` | Máximo histórico. Decide si llegar al primer número da Huevo y el `nextEggAt` del Carodex |
 | `streaks.last_day` | Día del Clan `YYYY-MM-DD`. Nunca retrocede |
 | `carogotchis.hatched_at` (E02) | De él se deriva el Carodex; `rebase` no lo mueve |
 | `grants` (E02) | Huevo pendiente: `kind = 'egg'`, `content_id` = Especie, `reason` = `streak` o `evolve`, `status = 'pending'`, `carogotchi_id` y `delivered_at` vacíos, `clan_day = clanDay(now)`, `version = 1`. Al traerlo: `delivered`, `carogotchi_id`, `delivered_at = now`, `version + 1` |
@@ -368,10 +368,11 @@ previousDay(day: string): string                       // día natural anterior 
 daysBetween(from: string, to: string): number          // días naturales
 shiftDay(day: string, days: number): string
 type StreakState = { current: number; best: number; lastDay: string | null }
+type StreakEggDays = { first: number; every: number }  // streakEggDays de clan.json
 recordCareDay(state: StreakState, today: string): { state: StreakState; changed: boolean }
-isStreakEggDay(current: number, bestBefore: number, rule: { first: number; every: number }): boolean
+isStreakEggDay(current: number, bestBefore: number, days: StreakEggDays): boolean
 effectiveStreak(state: StreakState, today: string): number
-nextEggAt(current: number, best: number, rule): number
+nextEggAt(current: number, best: number, days: StreakEggDays): number
 ```
 
 La aritmética es de enteros (número de día del calendario gregoriano), sin `Date`: Biome y `care-rules-boundaries.test.ts` lo prohíben en `rules` (D-E05-23). Las pruebas la comparan con `Date.UTC`.
@@ -487,7 +488,7 @@ El Carogotchi se inserta **antes** de actualizar la concesión, porque `grants.c
 | 9 | Reactivar a la vez que nada más | El retirado no tiene sesión | – |
 | 10 | `claim` a la vez que la retirada | `memberActive` en el `claim` | Si gana la retirada, el `claim` recibe `unauthenticated` y el Huevo queda pendiente. Si gana el `claim`, la retirada no se repite, porque no mira `members.version` (D-E02-27): un Huevo no decae y la reactivación lo pone al día |
 | 11 | `come-home` del mismo Carogotchi dos veces | `versionIs` | `not_resting` |
-| 12 | `rest` de uno mientras vuelve o se trae otro | Las dos escriben `members.version` | La que pierde se repite y se aplica si su regla lo sigue admitiendo |
+| 12 | `rest` de uno mientras vuelve o se trae otro | Las dos escriben `members.version` | Nadie si cabe todo: la guarda de cada una se comprueba dentro de su lote. La que ya no cumple la suya se repite y responde su motivo |
 | 13 | Adopción a la vez que `claim` | No puede ocurrir: sin adopción no hay racha ni evolución que conceda | – |
 | 14 | Lectura de otro Miembro durante `rest` | La lectura no escribe | La vista anterior o `not_found` |
 | 15 | Dos descansos a la vez, con dos no Huevos en casa | `nonEggAtHomeAtLeast` y ancla en `members` | `last_at_home` |
@@ -622,7 +623,7 @@ E05 no recoge ningún dato nuevo de la persona. `streaks` son ids, números y fe
 | Contenido | `packages/content` | 8 Especies válidas; pesos suman 100; `rarity` y `drawWeight` según `origin`; `adoptionSpeciesIds` son comunes existentes |
 | API | `apps/api/test/collection/` (añadida a `vitest.config.ts`) | Política de las 5 rutas (sin sesión, otro Miembro, otra Familia, PIN temporal) y su entrada en `all-routes.test.ts`; tope exacto con 10 a la vez y una plaza (1 aceptada); dos `rest` a la vez (1 `last_at_home`); carreras 1 a 4, 8, 10, 11 y 15; tope del día en `rest`, `come-home` y `claim`; doble entrega de `commandId`; racha y sus Huevos con `TestClock`, con la Especie calculada con `pick` y `nextSeed`; retirada y reactivación con uno descansando y con racha; quien descansa es `not_found` para otros, también administradores; Carodex propio (`owned` sin Huevos) y de Familia sin retirados; contramétrica con un descanso de semana entera; `okr4` con eclosiones de amistad sembradas dentro y fuera de la semana 8 |
 | Migraciones | `apps/api/test/node/` (existente) | Numeración, solo añadir y estructura o datos |
-| Navegador | `e2e/specs/collection.spec.ts`, `carodex.spec.ts` | Tira y `sheet`, descanso, premio, casa llena, Carodex propio y de Familia, ficha |
+| Navegador | `e2e/specs/collection.spec.ts`, `eggs.spec.ts`, `carodex.spec.ts` | Tira y `sheet`, descanso, premio, casa llena, Carodex propio y de Familia, ficha |
 
 ### Pruebas de navegador con `@ci`
 
@@ -632,7 +633,7 @@ E05 no recoge ningún dato nuevo de la persona. `streaks` son ids, números y fe
 | Mandar a descansar y traer a casa | Camino feliz de un recorrido |
 | Traer a casa el Huevo de otro Miembro por la API responde `not_found` | Regresión de acceso |
 
-La primera siembra `streaks` y el `warmth` del Huevo y fija `grants.content_id` a una Especie que el Miembro no tenga, porque el navegador no controla reloj ni semilla. Sin etiqueta: textos, 320 px, 200 %, movimiento reducido y segmentos con teclado.
+La primera siembra `streaks` y el `warmth` del Huevo y fija `grants.content_id` a una Especie que el Miembro no tenga, porque el navegador no controla reloj ni semilla. Sin etiqueta: textos, 320 px, movimiento reducido y segmentos con teclado.
 
 ### Lo que no se puede comprobar en local
 
@@ -683,7 +684,7 @@ El SQL evita `rowid`, fechas y JSON.
 
 ## Open questions
 
-Ninguna abierta. Las decisiones D-E05-12 a D-E05-46, tomadas el 2026-12-29 antes de construir, están en la [épica](../epic-coleccion-y-carodex.md).
+Ninguna abierta. Las decisiones D-E05-12 a D-E05-55, tomadas el 2026-12-29, están en la [épica](../epic-coleccion-y-carodex.md); D-E05-47 y D-E05-48 son del responsable de producto.
 
 Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, con sus alternativas en la [épica](../epic-coleccion-y-carodex.md): D-E05-01 (tres en casa), D-E05-02 (origen de los Huevos), D-E05-03 (racha sin castigo), D-E05-04 (sorteo), D-E05-05 (rareza), D-E05-06 (espera), D-E05-07 (Huevos que esperan), D-E05-08 (primer Huevo), D-E05-09 (Carodex), D-E05-10 (racha visible), D-E05-11 (quién puede descansar) y la de riesgo R-E05-01 (carga para niños).
 

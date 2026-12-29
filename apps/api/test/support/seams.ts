@@ -30,6 +30,7 @@ export {
   newPinSalt,
   newToken,
 } from '../../src/features/clan/crypto';
+export { loadEggGrant } from '../../src/features/grants/grants';
 export { dueItemGrants, grantStatements, quantityOf, spend } from '../../src/features/items/items';
 export { type AppDependencies, createApp } from '../../src/http/app';
 export { ApiError } from '../../src/http/errors';

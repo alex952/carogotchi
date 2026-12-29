@@ -383,4 +383,26 @@ export const LABELS = {
   oneHasToStay: 'Tiene que quedar uno en casa',
   alreadyAtHome: 'Ya está en casa',
   homeFull: 'No caben más en casa',
+
+  // Story 5.2. The section is of EXPERIENCE.md.
+
+  /** Component Patterns, «Premio "¡Huevo nuevo!"»: its title, its reasons and its buttons. */
+  newEgg: '¡Huevo nuevo!',
+  becauseStreak: 'Por tu racha',
+  becauseGrown: 'Por crecer',
+  seeEgg: 'Ver huevo',
+  later: 'Luego',
+  /** Component Patterns, «Traer un Huevo a casa»: with the house full, if one can rest and if not. */
+  sendOneToRest: 'No caben más en casa. Manda uno a descansar.',
+  waitUntilGrown: 'No caben más en casa. Espera a que crezcan.',
+  /** Component Patterns, «Sheet "Todos"»: the heading of the third group. */
+  waitingEggs: 'Huevos esperando',
+  /** Accessibility Floor, «E05 – sheet y segmentos». */
+  claimEgg: (number: number, total: number) => `Traer a casa: huevo ${number} de ${total}`,
+  /** Component Patterns, «Traer un Huevo a casa»: what is read in the sheet. */
+  eggAtHome: 'El huevo ya está en casa',
+  /** State Patterns, «Huevo ya traído desde otro dispositivo». */
+  alreadyClaimed: 'Ya lo has traído',
+  /** Component Patterns, «Mis Carogotchis»: the name of «Todos» while an egg waits. */
+  allPetsNews: 'Todos, hay huevos esperando',
 } as const;

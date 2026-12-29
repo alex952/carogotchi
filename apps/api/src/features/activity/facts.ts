@@ -19,7 +19,8 @@ export interface FactInput<Type extends ActivityType> {
   /** Absent when nobody acted: the wellbeing changed because time passed. */
   readonly actor?: Person;
   readonly owner: Person;
-  readonly carogotchiId: string;
+  /** Null only in an egg that waits: there is no Carogotchi yet. Always said. */
+  readonly carogotchiId: string | null;
   readonly origin?: Origin;
   /**
    * `max(now, last_updated_at)` for what a command does, so that it is never dated before what the

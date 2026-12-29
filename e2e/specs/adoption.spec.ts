@@ -243,9 +243,12 @@ test.describe('Casa', () => {
     await expect(drawing).toContainClass(`sheet-${SPECIES.id}-egg`);
     await expect(layer).toBeVisible();
 
+    const answered = page.waitForResponse((response) => response.url().endsWith(ADOPT));
     await adoptButton(page).click();
     await expectEgg(page, 0);
-    await expect(drawing).toContainClass(`sheet-${SPECIES.id}-egg`);
+    // The server draws one of several (E05-REQ-30).
+    const { carogotchi } = (await (await answered).json()) as { carogotchi: { speciesId: string } };
+    await expect(drawing).toContainClass(`sheet-${carogotchi.speciesId}-egg`);
     await expect(layer).toHaveCount(0);
   });
 

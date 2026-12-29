@@ -96,7 +96,8 @@ Verify: Con una racha de 2 sembrada, el primer cuidado del día siguiente muestr
 - Riesgo alto desde el 2026-12-29 (D-E05-39): lleva migración, estado compartido y carreras.
 - La migración es `0011_streaks.sql` (D-E05-12).
 - El primer Huevo se sortea entre las tres comunes: `adopt` ya sortea entre `adoptionSpeciesIds`, así que solo cambian el contenido y las pruebas que suponen una sola Especie.
-- Hacer crecer a uno concede siempre un Huevo: los Carogotchis que siembran las pruebas llegan con él ya concedido (D-E05-41).
+- Hacer crecer a uno concede siempre un Huevo: los Carogotchis que siembran las pruebas llegan con él ya concedido (D-E05-41) y con el cuidado del día ya contado (D-E05-55).
+- Lo fijado para las tres pistas está en `apps/api/test/CONTRACTS-5.2.md`. El texto al 200 % no es un requisito (D-E05-47).
 - El paso 0 añade `claim` a la lista `CALLS` de `apps/api/test/entry/all-routes.test.ts`.
 - Las pruebas de API calculan la Especie esperada con `pick` y `nextSeed`, no con valores fijos: los sorteos de Objetos de la misma petición van antes.
 - Choca en los manejadores de `care` y `evolve`, `contracts/src/carogotchi.ts`, el lote de reactivación, las guardas del `store`, `features/home`, `clan.json` y `species/`.

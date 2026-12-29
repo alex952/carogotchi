@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { careActionSchema, speciesIdSchema, statNameSchema } from './carogotchi';
+import { careActionSchema, statNameSchema } from './carogotchi';
+import { eggGrantReasonSchema, speciesIdSchema } from './collection';
 import { itemActionSchema, itemGrantReasonSchema, itemIdSchema } from './items';
 
 /** Where a Species comes from. A column of its own in the Activity, because a goal filters by it. */
@@ -14,7 +15,8 @@ const nothing = z.strictObject({});
  * cannot be corrected or deleted afterwards.
  */
 export const activityPayloadSchemas = {
-  'egg.granted': z.strictObject({ speciesId: speciesIdSchema, reason: z.literal('adoption') }),
+  /** Without a Carogotchi while the egg waits: only that of an adoption has one. */
+  'egg.granted': z.strictObject({ speciesId: speciesIdSchema, reason: eggGrantReasonSchema }),
   'carogotchi.adopted': nothing,
   /** Waking it up is not taking care of it: `wake` leaves no fact. */
   'care.performed': z.strictObject({

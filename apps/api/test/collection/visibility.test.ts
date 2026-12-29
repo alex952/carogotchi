@@ -192,7 +192,7 @@ describe('the list of my own', () => {
     const { body } = await success(await listMine(await phoneOf('kid')));
 
     expect(Object.keys(body).sort()).toEqual(
-      ['canAdopt', 'carogotchis', 'homeMax', 'memberId', 'serverNow'].sort(),
+      ['canAdopt', 'carogotchis', 'homeMax', 'memberId', 'pendingEggs', 'serverNow'].sort(),
     );
     expect(body.homeMax).toBe(HOME_MAX);
     const pets = body.carogotchis as { id: string; resting: boolean; actions: object }[];

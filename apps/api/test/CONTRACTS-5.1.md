@@ -288,7 +288,7 @@ The orchestrator ruled on what the tracks had left open or had read in two ways.
 
 Of 10, at 320×480 with text at 200 % the title, one row, the message and «Reintentar» do not fit in the 80 % of the window that a `sheet` may take. There the message and its button are whole, the sheet scrolls and the row can be brought into view.
 
-Open for the product owner, and not changed: the «Z» badge says both that one sleeps at home and that one rests.
+The «Z» badge says both that one sleeps at home and that one rests. The product owner has decided that one that rests gets another (D-E05-48), and that text at 200 % is no longer asked of new work (D-E05-47): see [CONTRACTS-5.2.md](./CONTRACTS-5.2.md).
 
 ## Not testable here
 

@@ -261,8 +261,9 @@ paths:
     post:
       operationId: egg_claim
       summary: Traer a casa un Huevo pendiente
-      description: 'state_changed con reason already_claimed o home_full. Concesión ajena, inexistente, mal formada o que
-        no es de Huevo: not_found.'
+      description: 'state_changed con reason already_claimed o home_full, en ese orden; después, daily_limit_reached. La concesión
+        de la adopción es already_claimed. Concesión ajena, inexistente, mal formada, de un retirado o que no es de Huevo: not_found,
+        también para los administradores.'
       x-action: egg.claim
       x-story: '5.2'
       x-caller: dueño de la concesión
@@ -1102,7 +1103,7 @@ x-activity:
   egg.granted:
     x-extends: E02 egg.granted
     x-story: '5.2'
-    x-change: reason, lista cerrada, gana streak y evolve; en ellos carogotchi_id queda vacío y origin es normal.
+    x-change: reason, lista cerrada, gana streak y evolve; en ellos carogotchi_id queda vacío y origin es normal. Es el último hecho del comando.
     id: UUID v4
     occurredAt: max(now, last_updated_at)
     columns:
@@ -1193,6 +1194,7 @@ components:
       description: Día del Clan, Europe/Madrid (AD-9).
     SpeciesId:
       type: string
+      minLength: 1
       description: Id estable de packages/content (AD-10).
     Stage:
       type: string
@@ -1758,6 +1760,7 @@ components:
           type: string
     EggReason:
       type: string
+      minLength: 1
       description: Texto abierto. Hoy streak y evolve; E07 añade friendship. La web ignora un valor que no conoce y
         muestra el texto genérico del premio, sin línea de motivo.
     PendingEgg:

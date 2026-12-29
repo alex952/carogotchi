@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { newBrowser } from '../support/browser';
-import { seedCarogotchi } from '../support/carogotchis';
+import { seedCarogotchi, seedPendingEgg } from '../support/carogotchis';
 import { captureConsole } from '../support/console';
 import { resetDatabase } from '../support/database';
 import { exampleBody } from '../support/examples';
@@ -13,7 +13,10 @@ import { registeredRoutes } from '../support/seams';
 
 beforeEach(resetDatabase);
 
-const PENDING: string[] = [];
+const PENDING: string[] = [
+  // Story 5.2.
+  'POST /api/eggs/:id/claim',
+];
 
 describe('the routes without logic', () => {
   it('E01-REQ-93: are the pending ones and no other', async () => {
@@ -28,11 +31,14 @@ describe('the routes without logic', () => {
       const phone = newBrowser();
       await signInAs(phone, world.admin, world.codeA.id);
       const own = await seedCarogotchi(world.admin.id);
+      const egg = await seedPendingEgg(world.admin.id);
       const id = path.startsWith('/api/members')
         ? world.kid.id
         : path.startsWith('/api/carogotchis')
           ? own.id
-          : world.familyB.id;
+          : path.startsWith('/api/eggs')
+            ? egg.id
+            : world.familyB.id;
       const url = path.replace(':id', id);
       const response =
         method === 'GET' ? await phone.get(url) : await phone.post(url, exampleBody(path));

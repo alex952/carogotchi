@@ -1,3 +1,4 @@
+import type { PendingEgg } from '@caromagotchi/contracts/collection';
 import type { ItemGrantReason } from '@caromagotchi/contracts/items';
 import { marksFor } from '../../store/read-whole';
 import type { Statement, Store } from '../../store/store';
@@ -34,6 +35,34 @@ export function grantAdoption(
       now,
     ],
   };
+}
+
+/** Of the answer with the eggs that wait. */
+const MAX_PENDING_EGGS = 50;
+
+/** The eggs of the Member that wait, from the oldest to the newest. */
+export async function listPendingEggs(store: Store, memberId: string): Promise<PendingEgg[]> {
+  const rows = await store.query<{ id: string; content_id: string; reason: string }>(
+    `SELECT id, content_id, reason FROM grants
+     WHERE member_id = ? AND kind = 'egg' AND status = 'pending'
+     ORDER BY created_at, id LIMIT ?`,
+    [memberId, MAX_PENDING_EGGS],
+  );
+  return rows.map(({ id, content_id: speciesId, reason }) => ({ grantId: id, speciesId, reason }));
+}
+
+/**
+ * What the `{id}` of a route about an egg points to, for the policy to judge: its grant, also once it
+ * has been brought home. Empty for anything else, and when its Member is retired.
+ */
+export async function loadEggGrant(store: Store, id: string) {
+  const [found] = await store.query<{ id: string; member_id: string; version: number }>(
+    `SELECT grants.id, grants.member_id, grants.version
+     FROM grants JOIN members ON members.id = grants.member_id
+     WHERE grants.id = ? AND grants.kind = 'egg' AND members.status = 'active'`,
+    [id],
+  );
+  return found ? { grantId: found.id, memberId: found.member_id, version: found.version } : {};
 }
 
 /** Which of those keys have been granted already. */
