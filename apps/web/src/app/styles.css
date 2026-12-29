@@ -851,6 +851,15 @@ button.pet-scene {
   max-width: max(12rem, 45dvh);
 }
 
+/* «¡Huevo nuevo!»: what there is to do stays at the bottom, and the reason under its egg. */
+.screen:has(> .prize-end) > .pet-screen {
+  margin-bottom: 0;
+}
+
+.prize-end {
+  margin-top: auto;
+}
+
 .screen:has(> .pet-screen) > h1 {
   font-size: 1.625rem;
   line-height: 2rem;
@@ -902,6 +911,7 @@ button.pet-scene {
 }
 
 .pet-strip-all {
+  position: relative;
   flex: none;
 }
 
@@ -975,6 +985,21 @@ button.pet-scene {
 }
 
 .sheet .pet-row-name {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+
+/* An egg that waits: «Huevo» and, under it, why it was won. */
+.pet-row-egg {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet .pet-row-egg {
+  font-size: 1rem;
+}
+
+.sheet .pet-row-egg > .title {
   font-size: 1.25rem;
   line-height: 1.5rem;
 }

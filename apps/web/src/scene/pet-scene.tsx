@@ -9,9 +9,15 @@ import { SheetLayer, Sprite } from './sprite';
 import { sceneOf, stateOf } from './state';
 import { type Played, stepsOf, usePlaying } from './use-playing';
 
+/** An egg that has been granted and is not a Carogotchi yet: it has no warmth. */
+type UnclaimedEgg = Pick<
+  CarogotchiView,
+  'speciesId' | 'stage' | 'egg' | 'asleep' | 'wellbeing' | 'hatchReady'
+>;
+
 export interface PetSceneProps {
   /** Null is «Sin Carogotchi»: an egg in a nest. */
-  readonly carogotchi: CarogotchiView | null;
+  readonly carogotchi: CarogotchiView | UnclaimedEgg | null;
   /** What the server has just confirmed, or a touch. */
   readonly playing?: Played;
   /** The first frame, without moving. */
@@ -30,9 +36,10 @@ const SKIES: Readonly<Record<SceneName, string>> = {
 };
 
 /** The name follows the stage that is painted, which in a birth or a growth is not yet the new one. */
-const textOf = (pet: CarogotchiView | null, stage: Look['stage']): string => {
+const textOf = (pet: PetSceneProps['carogotchi'], stage: Look['stage']): string => {
   if (!pet) return NEST_TEXT;
-  return stage === 'egg' ? eggText(pet.egg) : petText(pet.name, stage, sceneOf(pet).phrase);
+  if (stage === 'egg' || !('name' in pet)) return eggText(pet.egg);
+  return petText(pet.name, stage, sceneOf(pet).phrase);
 };
 
 /** The square with the background, the shadow and the pet, from back to front (AD-54). */
@@ -84,7 +91,7 @@ export function PetScene({ carogotchi, playing, still, onTouch, children }: PetS
       )}
     </span>
   );
-  const grown = !!carogotchi && !carogotchi.egg;
+  const grown = !!carogotchi && carogotchi.stage !== 'egg';
   const isWell = grown && stateOf(carogotchi) === 'well';
   return (
     <div class={SKIES[look.scene]}>

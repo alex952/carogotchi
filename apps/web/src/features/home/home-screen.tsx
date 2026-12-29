@@ -11,18 +11,18 @@ import {
   type ItemsResponse,
   itemActionSchema,
 } from '@caromagotchi/contracts/items';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { MeButton } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
 import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { PixelArt } from '../../app/pixel-art';
-import { BADGE_SAD, BADGE_SICK, BADGE_SLEEP } from '../../app/provisional-art';
+import { BADGE_REST, BADGE_SAD, BADGE_SICK, BADGE_SLEEP } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
-import type { ToastQueue } from '../../app/toast-queue';
+import type { Message, ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { type OnCover, useCover } from '../../app/use-cover';
 import { useReturn } from '../../app/use-return';
@@ -38,7 +38,8 @@ import { LoadingScreen } from '../entry/loading-screen';
 import { CareSheet } from './care-sheet';
 import { changedText, HAS_CHANGED, RESULTS, refusalText, refusedText } from './changed-text';
 import { EggBadge, WarmthIcon } from './egg-icons';
-import { type Known, keepNewest } from './freshness';
+import { eggOf, type GrantedEgg } from './eggs';
+import { type Known, keepClaimed, keepNewest } from './freshness';
 import { adopt, evolve, listMyCarogotchis, refreshMyCarogotchis, takeCare } from './home-api';
 import { METERS, PetCare } from './pet-care';
 import type { PetChoice } from './pet-choice';
@@ -48,9 +49,16 @@ import { type RenameRefusal, RenameSheet } from './rename-sheet';
 
 const REFRESH_MS = 60_000;
 
-const BADGES = { sad: BADGE_SAD, sick: BADGE_SICK, sleep: BADGE_SLEEP };
+const BADGES = { sad: BADGE_SAD, sick: BADGE_SICK, sleep: BADGE_SLEEP, rest: BADGE_REST };
 
 type Command = 'adopt' | 'evolve' | CareAction;
+
+/** An egg that a care has given, and what the same care had to say, which waits behind it. */
+export interface Prize {
+  readonly egg: GrantedEgg;
+  readonly said?: Message;
+  readonly wins: readonly Message[];
+}
 
 interface HomeScreenProps {
   readonly me: Me;
@@ -76,6 +84,14 @@ interface HomeScreenProps {
   readonly onGrown: (answer: GrantingCarogotchiResponse) => void;
   /** A care has given an item, or a command whose answer comes once Casa has closed. */
   readonly onWon: () => void;
+  /** A command has given an egg, whether or not somebody is waiting for its answer. */
+  readonly onEgg: () => void;
+  /** How many answers have had an egg: with another one, the list is read again. */
+  readonly eggs: number;
+  /** «¡Huevo nuevo!», once what the care plays is over. */
+  readonly onPrize: (prize: Prize) => void;
+  /** Casa opens with «Todos» open, from the prize. */
+  readonly startWithAll: boolean;
   /** Whether what covers Casa waits for an answer: leaving has to wait too. */
   readonly onHold: (held: boolean) => void;
   /** What back closes before it leaves Casa, while there is something. */
@@ -100,6 +116,10 @@ export function HomeScreen({
   onHatch,
   onGrown,
   onWon,
+  onEgg,
+  eggs,
+  onPrize,
+  startWithAll,
   onHold,
   onCover,
   onSomebodyElse,
@@ -135,6 +155,10 @@ export function HomeScreen({
   const [allOpener, setAllOpener] = useState<HTMLElement>();
   /** The choice is kept outside: this renders Casa again. */
   const [, setChosen] = useState<string>();
+  /** Given by the last care and not yet shown: until then Casa takes no touch (D-E05-50). */
+  const [prize, setPrize] = useState<Prize>();
+  const allButton = useRef<HTMLButtonElement>(null);
+  const wantsAll = useRef(startWithAll);
   useCover(!!renaming || !!choosing, renaming ? stopRenaming : stopChoosing, onCover);
   const settled = useSettled(undefined, !!renaming || !!choosing || !!allOpener);
   const action = useAction({ givesUp: true });
@@ -157,21 +181,22 @@ export function HomeScreen({
     return true;
   };
 
-  /** Throws what says nothing about the session. */
-  const read = async (get: () => Promise<MyCarogotchis>): Promise<void> => {
+  /** Throws what says nothing about the session. `left` if another screen takes the place. */
+  const read = async (get: () => Promise<MyCarogotchis>): Promise<MyCarogotchis | 'left'> => {
     try {
       const answer = await get();
-      if (alive.current) take(answer);
+      return alive.current && take(answer) ? answer : 'left';
     } catch (error) {
-      if (!alive.current) return;
-      if (isApiError(error, 'unauthenticated')) return onClosed(error);
-      if (isApiError(error, 'forbidden')) return onSomebodyElse();
-      throw error;
+      if (!alive.current) return 'left';
+      if (isApiError(error, 'unauthenticated')) onClosed(error);
+      else if (isApiError(error, 'forbidden')) onSomebodyElse();
+      else throw error;
+      return 'left';
     }
   };
 
   /** A read that fails here changes nothing. */
-  const refresh = () => read(refreshMyCarogotchis).catch(() => {});
+  const refresh = () => read(refreshMyCarogotchis).catch(() => undefined);
 
   const open = async () => {
     attempts.current += 1;
@@ -211,6 +236,19 @@ export function HomeScreen({
   useEffect(() => {
     if (known) onKnown(known);
   }, [known, onKnown]);
+
+  const seenEggs = useRef(eggs);
+  useEffect(() => {
+    if (eggs === seenEggs.current) return;
+    seenEggs.current = eggs;
+    refresh();
+  }, [eggs]);
+
+  useLayoutEffect(() => {
+    if (!known || !wantsAll.current) return;
+    wantsAll.current = false;
+    if (allButton.current) setAllOpener(allButton.current);
+  });
 
   const pet = known && choice.shown(known.carogotchis);
   const egg = pet?.egg;
@@ -271,12 +309,12 @@ export function HomeScreen({
         return;
       }
       const wins = winsOf(answer.granted);
-      if (wins.length) {
-        // Also when nobody waits for the answer: it is new in the backpack.
-        onWon();
-        // Not told once Casa has closed. Mochila, if it is open, reads its list again by itself.
-        if (!alive.current) return;
-      }
+      const egg = eggOf(answer.granted);
+      // Also when nobody waits for the answer: it waits behind «Todos» (D-E05-29).
+      if (egg) onEgg();
+      if (wins.length) onWon();
+      // Not told once Casa has closed. Mochila, if it is open, reads its list again by itself.
+      if ((wins.length || egg) && !alive.current) return;
       if (withItem || wins.length) readItems();
       if (signal.aborted) return;
       spending.current = false;
@@ -285,7 +323,11 @@ export function HomeScreen({
       // «Dormir» and «Arriba» only change the scene (E03-REQ-44).
       if (name === 'sleep' || name === 'wake') setPlaying(undefined);
       else play(name);
-      if (name === 'heal' || asksLessMotion()) tell({ text: RESULTS[name], done: true });
+      const said =
+        name === 'heal' || asksLessMotion() ? { text: RESULTS[name], done: true } : undefined;
+      // Nothing is said over the prize: it is said where the prize goes back to (D-E05-49).
+      if (egg) return setPrize({ egg, said, wins });
+      if (said) tell(said);
       if (wins.length) tellWins(wins);
     });
 
@@ -299,9 +341,15 @@ export function HomeScreen({
     command('evolve', () => evolve(id, { commandId }));
   };
 
+  // With less motion there is nothing to wait for. With «Cambiar nombre» open, it waits for it.
+  const isPrizeDue = !!prize && !renaming && (!playing || !!pet?.resting || asksLessMotion());
+  useEffect(() => {
+    if (prize && isPrizeDue) onPrize(prize);
+  }, [isPrizeDue]);
+
   const startRenaming = (named: CarogotchiView, opener: HTMLElement) => {
     // Its answer opens another screen, and the sheet would be left over it.
-    if (isSending('evolve')) return;
+    if (isSending('evolve') || prize) return;
     tell();
     setRenaming({ pet: named, opener });
   };
@@ -338,7 +386,7 @@ export function HomeScreen({
 
   const touchKey = (name: CareAction, key: HTMLElement) => {
     // While a command is on its way no key does anything, not even say its text.
-    if (action.busy) return;
+    if (action.busy || prize) return;
     const { data: spends } = itemActionSchema.safeParse(name);
     if (!spends || pet?.actions?.[name] !== 'ok' || !heldOf(items, spends).length) {
       return care(name, key);
@@ -369,14 +417,24 @@ export function HomeScreen({
   };
 
   const choosePet = (id: string) => {
-    if (action.busy) return;
+    if (action.busy || prize) return;
     forgetShown();
     choice.choose(id);
     setChosen(id);
   };
 
   const openAll = (opener: HTMLElement) => {
-    if (!action.busy) setAllOpener(opener);
+    if (!action.busy && !prize) setAllOpener(opener);
+  };
+
+  /** The new egg does not take the place of the one on the screen (ruling 2 of 5.1). */
+  const claimed = (grantId: string, answer: CarogotchiResponse): boolean => {
+    if (answer.carogotchi.ownerId !== me.id) {
+      onSomebodyElse();
+      return false;
+    }
+    setKnown((now) => keepClaimed(now, grantId, answer));
+    return true;
   };
 
   /** Only if it was the one on the screen does another take its place. */
@@ -386,6 +444,8 @@ export function HomeScreen({
 
   /** Calls nobody, so a «Reintentar» on offer stays. */
   const touchDrawing = () => {
+    // It would take the place of what the prize waits for.
+    if (prize) return;
     tell();
     play('touch');
   };
@@ -401,6 +461,7 @@ export function HomeScreen({
     );
   }
 
+  const hasEggs = !!known.pendingEggs?.length;
   /** Neither seen nor heard behind a sheet. */
   const hasFailed = action.failed && settled;
 
@@ -418,12 +479,14 @@ export function HomeScreen({
               <span class="title">{pet ? (egg ? 'Huevo' : pet.name) : me.displayName}</span>
             )}
           </header>
-          {known.carogotchis.length > 1 && (
+          {(known.carogotchis.length > 1 || hasEggs) && (
             <PetStrip
               pets={known.carogotchis.filter(({ resting }) => !resting)}
               shownId={pet?.id}
               onChoose={choosePet}
               onAll={openAll}
+              news={hasEggs}
+              allButton={allButton}
             />
           )}
           <PetScene
@@ -445,11 +508,18 @@ export function HomeScreen({
               pet={pet}
               needed={scene.needed}
               sending={action.busy ? pending : undefined}
+              held={!!prize}
               onMeter={() => tell()}
               onKey={touchKey}
             >
               {pet.evolveReady && (
-                <Button variant="primary" pressed={isSending('evolve')} onClick={() => grow(pet)}>
+                <Button
+                  variant="primary"
+                  pressed={isSending('evolve')}
+                  onClick={() => {
+                    if (!prize) grow(pet);
+                  }}
+                >
                   ¡Está creciendo!
                 </Button>
               )}
@@ -486,7 +556,12 @@ export function HomeScreen({
                 </div>
               </div>
               {pet.hatchReady && (
-                <Button variant="primary" onClick={() => onHatch(pet)}>
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    if (!prize) onHatch(pet);
+                  }}
+                >
                   ¡Va a nacer!
                 </Button>
               )}
@@ -537,8 +612,10 @@ export function HomeScreen({
           opener={allOpener}
           pets={known.carogotchis}
           homeMax={known.homeMax ?? 0}
+          eggs={known.pendingEggs ?? []}
           choice={choice}
           onAnswer={take}
+          onClaimed={claimed}
           onReread={refresh}
           onRested={rested}
           onHold={onHold}

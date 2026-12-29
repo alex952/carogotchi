@@ -1,4 +1,9 @@
-import type { CarogotchiResponse, CarogotchiView } from '@caromagotchi/contracts/carogotchi';
+import type {
+  CarogotchiResponse,
+  CarogotchiView,
+  MyCarogotchis,
+} from '@caromagotchi/contracts/carogotchi';
+import type { PendingEgg } from '@caromagotchi/contracts/collection';
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { Button } from '../../app/button';
@@ -8,12 +13,14 @@ import { Sheet } from '../../app/sheet';
 import type { Message } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { type OnCover, useCover } from '../../app/use-cover';
+import { useExpiry } from '../../app/use-expiry';
 import { useHold } from '../../app/use-hold';
 import { DOUBLE_TOUCH_MS, useSettled } from '../../app/use-settled';
 import { ONLY_ADULTS_REST, refusedText } from './changed-text';
-import { comeHome, rest } from './home-api';
+import { becauseOf, claimRefusal, EGG_AT_HOME, refusalReason } from './eggs';
+import { claimEgg, comeHome, rest } from './home-api';
 import type { PetChoice } from './pet-choice';
-import { PetThumb } from './pet-thumb';
+import { EggThumb, PetThumb } from './pet-thumb';
 
 /** What the button of a row does, which says in which group the row is. */
 type Kind = 'rest' | 'home';
@@ -26,7 +33,7 @@ const DONE: Record<Kind, (name: string) => string> = {
 };
 
 /** A row, by the button that it has, or one of the two other places of the focus. */
-type Target = `${Kind}:${string}` | 'close' | 'retry';
+type Target = `${Kind | 'claim'}:${string}` | 'close' | 'retry';
 
 /** The room between what is brought into view and the edge of the list. */
 const EDGE_PX = 6;
@@ -57,11 +64,18 @@ interface PetsSheetProps {
   readonly opener: HTMLElement;
   readonly pets: readonly CarogotchiView[];
   readonly homeMax: number;
+  /** The eggs that wait, from the oldest. */
+  readonly eggs: readonly PendingEgg[];
   readonly choice: PetChoice;
   /** An answer of the server. False if it is of another profile. */
   readonly onAnswer: (answer: CarogotchiResponse) => boolean;
-  /** Reads the list again. It never throws. */
-  readonly onReread: () => Promise<void>;
+  /** An egg has been brought home. False if the answer is of another profile. */
+  readonly onClaimed: (grantId: string, answer: CarogotchiResponse) => boolean;
+  /**
+   * Reads the list again. It never throws: `left` if it is of another profile, and nothing if the
+   * read failed.
+   */
+  readonly onReread: () => Promise<MyCarogotchis | 'left' | undefined>;
   /** The server has confirmed that one has gone to rest. */
   readonly onRested: (id: string) => void;
   readonly onHold: (held: boolean) => void;
@@ -72,15 +86,17 @@ interface PetsSheetProps {
 }
 
 /**
- * «Todos»: who is at home and who rests. What is said of an action is read here, because the page is
+ * «Todos»: who is at home, who rests and which eggs wait. What is said of an action is read here, because the page is
  * inert behind the sheet (D-E05-45).
  */
 export function PetsSheet({
   opener,
   pets,
   homeMax,
+  eggs,
   choice,
   onAnswer,
+  onClaimed,
   onReread,
   onRested,
   onHold,
@@ -103,10 +119,14 @@ export function PetsSheet({
   const body = useRef<HTMLDivElement>(null);
   /** «A casa» does not ask: the second touch of a double one could fall on it (D-E05-31). */
   const ready = useSettled(DOUBLE_TOUCH_MS);
+  /** An egg has left its row, and the next «Traer a casa» is under the finger (D-E05-53). */
+  const [moved, setMoved] = useState<object>();
+  useExpiry(moved, () => setMoved(undefined), DOUBLE_TOUCH_MS);
   /** A live region that comes back to the page does not announce what it already holds. */
   const settled = useSettled(undefined, !!asked);
   const atHomeId = useId();
   const restingId = useId();
+  const waitingId = useId();
 
   const focus = (target: Target) => {
     const dialog = body.current?.closest('dialog');
@@ -145,7 +165,7 @@ export function PetsSheet({
     if (!body.current || asked || !(told || action.failed)) return;
     const row = body.current.querySelector(`[data-pet="${aboutId}"]`);
     showOverMessage(body.current, row);
-  }, [told, action.failed, asked, settled, aboutId, isAboutResting]);
+  }, [told, action.failed, asked, settled, aboutId, isAboutResting, eggs.length]);
 
   const answered = (text: string, target: Target, done = false) => {
     setAsked(undefined);
@@ -182,6 +202,41 @@ export function PetsSheet({
       onReread();
       // The row is now in the other group.
       answered(DONE[kind](name ?? ''), `${kind === 'rest' ? 'home' : 'rest'}:${id}`, true);
+    });
+  };
+
+  /** It does not ask. «Reintentar» sends the same `commandId`. */
+  const bringHome = ({ grantId }: PendingEgg) => {
+    const request = { commandId: crypto.randomUUID() };
+    action.run(async (signal) => {
+      setSent(`claim:${grantId}`);
+      setTold(undefined);
+      setAboutId(grantId);
+      let answer: CarogotchiResponse;
+      try {
+        answer = await claimEgg(grantId, request, signal);
+      } catch (error) {
+        if (signal.aborted) return;
+        if (isApiError(error, 'unauthenticated')) return onClosed(error);
+        if (isApiError(error, 'forbidden')) return onSomebodyElse();
+        if (!isApiError(error, 'daily_limit_reached', 'state_changed', 'not_found')) throw error;
+        const list = await onReread();
+        if (signal.aborted || list === 'left') return;
+        // Without the list nobody knows whose session this is now (D-E05-38).
+        if (!list && isApiError(error, 'not_found')) throw error;
+        const text = claimRefusal(error, list ?? { carogotchis: pets, homeMax });
+        if (!text) throw error;
+        const isGone = refusalReason(error) === 'already_claimed';
+        if (isGone) setMoved({});
+        const isLost = isGone || isApiError(error, 'not_found');
+        return answered(text, isLost ? 'close' : `claim:${grantId}`);
+      }
+      if (signal.aborted || !onClaimed(grantId, answer)) return;
+      onReread();
+      setMoved({});
+      const { id } = answer.carogotchi;
+      setAboutId(id);
+      answered(EGG_AT_HOME, `rest:${id}`, true);
     });
   };
 
@@ -235,6 +290,33 @@ export function PetsSheet({
     );
   };
 
+  const eggRow = (egg: PendingEgg, index: number) => {
+    const target: Target = `claim:${egg.grantId}`;
+    const isSending = action.busy && sent === target;
+    const because = becauseOf(egg.reason);
+    return (
+      <li key={egg.grantId} class="card pet-row" data-row={target} data-pet={egg.grantId}>
+        <EggThumb speciesId={egg.speciesId} />
+        <span class="pet-row-name pet-row-egg">
+          <span class="title">Huevo</span>
+          {because && <span>{because}</span>}
+        </span>
+        <Button
+          focusHome
+          label={`Traer a casa: huevo ${index + 1} de ${eggs.length}`}
+          pressed={isSending}
+          disabled={action.busy && !isSending}
+          settling={!ready || !!moved}
+          onClick={() => {
+            if (!action.busy) bringHome(egg);
+          }}
+        >
+          Traer a casa
+        </Button>
+      </li>
+    );
+  };
+
   const hasFailed = action.failed && !asked;
 
   return (
@@ -270,6 +352,16 @@ export function PetsSheet({
               </h3>
               <ul class="list" aria-labelledby={restingId}>
                 {resting.map((pet) => row('home', pet))}
+              </ul>
+            </>
+          )}
+          {eggs.length > 0 && (
+            <>
+              <h3 id={waitingId} class="title">
+                Huevos esperando
+              </h3>
+              <ul class="list" aria-labelledby={waitingId}>
+                {eggs.map(eggRow)}
               </ul>
             </>
           )}

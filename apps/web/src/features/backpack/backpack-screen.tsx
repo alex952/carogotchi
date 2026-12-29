@@ -15,6 +15,7 @@ import { ItemIcon } from '../../app/item-icon';
 import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
+import type { ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { useCover } from '../../app/use-cover';
 import { useHold } from '../../app/use-hold';
@@ -22,8 +23,10 @@ import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
 import { RESULTS, refusedText } from '../home/changed-text';
+import { eggOf } from '../home/eggs';
 import { type Known, keepNewest } from '../home/freshness';
 import { refreshMyCarogotchis, takeCare } from '../home/home-api';
+import type { Prize } from '../home/home-screen';
 import type { PetChoice } from '../home/pet-choice';
 import { listMyItems, refreshMyItems, rereadItems } from './backpack-api';
 import { ItemSheet } from './item-sheet';
@@ -45,6 +48,14 @@ interface BackpackScreenProps {
   readonly choice: PetChoice;
   /** A use has given an item. */
   readonly onWon: () => void;
+  /** A use has given an egg, whether or not somebody is waiting for its answer. */
+  readonly onEgg: () => void;
+  /** «¡Huevo nuevo!», with the answer of the use (D-E05-28). */
+  readonly onPrize: (prize: Prize) => void;
+  /** What Mochila says as it opens, after a prize. */
+  readonly arrival: ToastQueue | undefined;
+  /** `arrival` has been taken: it is not said again. */
+  readonly onArrived: () => void;
   /** Whether a use waits for its answer over the screen: leaving has to wait too. */
   readonly onHold: (held: boolean) => void;
   /** To «Yo». */
@@ -80,6 +91,10 @@ export function BackpackScreen({
   onPets,
   choice,
   onWon,
+  onEgg,
+  onPrize,
+  arrival,
+  onArrived,
   onHold,
   onMe,
   onHome,
@@ -97,7 +112,10 @@ export function BackpackScreen({
   const list = useRef<HTMLUListElement>(null);
   const goHome = useRef<HTMLButtonElement>(null);
   const settled = useSettled(undefined, !!open);
-  const { told, toldKey, tell, tellWins } = useToasts(!settled || using.busy || using.failed);
+  const { told, toldKey, tell, tellWins } = useToasts(
+    !settled || using.busy || using.failed,
+    arrival,
+  );
   /** An answer can come when Mochila is no longer on the screen. */
   const alive = useRef(true);
 
@@ -151,6 +169,7 @@ export function BackpackScreen({
 
   useEffect(() => {
     alive.current = true;
+    onArrived();
     opening.run(() => read(listMyItems));
     refreshPets();
     return () => {
@@ -216,6 +235,8 @@ export function BackpackScreen({
         return;
       }
       const wins = winsOf(answer.granted);
+      const egg = eggOf(answer.granted);
+      if (egg) onEgg();
       // A win makes whoever has the backpack open read it again. This one may have closed.
       if (wins.length) onWon();
       else rereadItems(me.id, onKnown);
@@ -224,8 +245,14 @@ export function BackpackScreen({
       takePets(answer);
       refreshPets();
       if (signal.aborted) return;
+      const said = { text: RESULTS[action], done: true };
+      if (egg) {
+        // The question and the sheet close first, also a sheet opened during «Reintentar».
+        close();
+        return onPrize({ egg, said, wins });
+      }
       stopUsing();
-      tell({ text: RESULTS[action], done: true });
+      tell(said);
       tellWins(wins);
     });
   };

@@ -52,6 +52,8 @@ interface PetCareProps {
   readonly needed: readonly CareAction[];
   /** The command without an answer. */
   readonly sending: string | undefined;
+  /** Something is about to take the place of the screen: a meter does nothing (D-E05-50). */
+  readonly held: boolean;
   /** A meter has been touched. */
   readonly onMeter: () => void;
   readonly onKey: (action: CareAction, key: HTMLButtonElement) => void;
@@ -60,7 +62,7 @@ interface PetCareProps {
 }
 
 /** The four meters and the five care keys. */
-export function PetCare({ pet, needed, sending, onMeter, onKey, children }: PetCareProps) {
+export function PetCare({ pet, needed, sending, held, onMeter, onKey, children }: PetCareProps) {
   /** The key that a meter points at. A new object each touch, so that the time starts again. */
   const [pointed, setPointed] = useState<{ readonly action: CareAction }>();
   useExpiry(pointed, () => setPointed(undefined), MARK_MS);
@@ -108,6 +110,7 @@ export function PetCare({ pet, needed, sending, onMeter, onKey, children }: PetC
                   type="button"
                   class="stat-raise"
                   onClick={() => {
+                    if (held) return;
                     setPointed({ action: raisedBy });
                     onMeter();
                   }}

@@ -1,6 +1,8 @@
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
+import type { RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { Button } from '../../app/button';
+import { GiftDot } from '../../app/item-icon';
 import { eggText, petText } from '../../scene/pet-text';
 import { sceneOf } from '../../scene/state';
 import { PetThumb } from './pet-thumb';
@@ -16,10 +18,14 @@ interface PetStripProps {
   readonly onChoose: (id: string) => void;
   /** «Todos». */
   readonly onAll: (opener: HTMLElement) => void;
+  /** An egg waits behind «Todos». */
+  readonly news: boolean;
+  /** Its button, for whoever opens the sheet without a touch on it. */
+  readonly allButton: RefObject<HTMLButtonElement | null>;
 }
 
 /** «Mis Carogotchis»: those at home, and «Todos», which is always in sight. */
-export function PetStrip({ pets, shownId, onChoose, onAll }: PetStripProps) {
+export function PetStrip({ pets, shownId, onChoose, onAll, news, allButton }: PetStripProps) {
   const list = useRef<HTMLUListElement>(null);
 
   // Only the strip scrolls: `scrollIntoView` would move the page too.
@@ -56,8 +62,16 @@ export function PetStrip({ pets, shownId, onChoose, onAll }: PetStripProps) {
           </li>
         ))}
       </ul>
-      <Button class="pet-strip-all" worksOffline focusHome onClick={onAll}>
+      <Button
+        class="pet-strip-all"
+        control={allButton}
+        label={news ? 'Todos, hay huevos esperando' : undefined}
+        worksOffline
+        focusHome
+        onClick={onAll}
+      >
         Todos
+        {news && <GiftDot />}
       </Button>
     </div>
   );
