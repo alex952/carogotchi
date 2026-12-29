@@ -47,8 +47,12 @@ export function ConfirmDialog({
     const element = dialog.current;
     element?.showModal();
     // The buttons come last: with large text they may be out of sight, and the question comes first.
-    safe.current?.querySelector('button')?.focus({ preventScroll: true });
+    const button = safe.current?.querySelector('button');
+    button?.focus({ preventScroll: true });
     element?.scrollTo(0, 0);
+    // «¿Usar …?», short, scrolls down only as far as the focused «No» needs to be whole. The others
+    // open at their start: there the consequence has to be read first.
+    if (main === 'yes') button?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     return () => {
       element?.close();
       holdTabs();
