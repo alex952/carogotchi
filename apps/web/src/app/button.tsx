@@ -25,6 +25,10 @@ interface ButtonProps {
   readonly unavailable?: boolean;
   /** Takes no touch for a moment and looks as always: it could be the second of a double one. */
   readonly settling?: boolean;
+  /** It is the one of several that is on: `aria-pressed`. */
+  readonly chosen?: boolean;
+  /** Its accessible name, when its text is not enough to tell it apart. */
+  readonly label?: string;
   /** Whether what the button opens and closes is open. */
   readonly expanded?: boolean;
   /** The id of what tells this button from others with the same text. */
@@ -52,6 +56,8 @@ export function Button({
   pressed = false,
   unavailable = false,
   settling = false,
+  chosen,
+  label,
   expanded,
   describedBy,
   focusHome = false,
@@ -75,6 +81,8 @@ export function Button({
       type={type}
       class={classes.filter(Boolean).join(' ')}
       aria-disabled={blocked || unavailable || settling}
+      aria-pressed={chosen}
+      aria-label={label}
       aria-expanded={expanded}
       aria-describedby={describedBy}
       {...(focusHome && FOCUS_HOME)}

@@ -12,6 +12,8 @@ export interface Known {
   readonly serverNow: number;
   readonly canAdopt: boolean;
   readonly carogotchis: readonly SeenCarogotchi[];
+  /** How many can be at home. Only a list says it. */
+  readonly homeMax?: number;
 }
 
 /**
@@ -40,6 +42,7 @@ export function keepNewest(
     return {
       serverNow: latest,
       canAdopt: false,
+      homeMax: known?.homeMax,
       carogotchis: isKnown
         ? before.map((seen) => (seen.id === next.id ? next : seen))
         : [...before, next],
@@ -54,5 +57,6 @@ export function keepNewest(
     serverNow: latest,
     canAdopt: known && serverNow < known.serverNow ? known.canAdopt : answer.canAdopt,
     carogotchis: [...answer.carogotchis.map(newest), ...missing],
+    homeMax: answer.homeMax,
   };
 }
