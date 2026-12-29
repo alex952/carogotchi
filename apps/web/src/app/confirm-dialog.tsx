@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { Button } from './button';
+import { DOUBLE_TOUCH_MS, useSettled } from './use-settled';
 
 interface ConfirmDialogProps {
   readonly question: ComponentChildren;
@@ -12,7 +13,10 @@ interface ConfirmDialogProps {
   readonly no?: string;
   /** There is no way back. */
   readonly danger?: boolean;
-  /** Which one is the main button. The safe one, except in «¿Usar …?» (D-E04-21). */
+  /**
+   * Which one is the main button. The safe one, except in «¿Usar …?» (D-E04-21), which spends
+   * something: there what goes ahead takes no touch at first (D-E04-34).
+   */
   readonly main?: 'yes' | 'no';
   /** The answer is on its way: what goes ahead stays sunken and nothing closes it. */
   readonly busy?: boolean;
@@ -37,6 +41,7 @@ export function ConfirmDialog({
   const safe = useRef<HTMLDivElement>(null);
   const questionId = useId();
   const warningId = useId();
+  const ready = useSettled(DOUBLE_TOUCH_MS);
   useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
@@ -57,7 +62,9 @@ export function ConfirmDialog({
       }}
       // A browser may close it all the same the second time that it is asked to.
       onClose={() => {
-        if (busy && dialog.current && !dialog.current.open) dialog.current.showModal();
+        if (!dialog.current || dialog.current.open) return;
+        if (busy) dialog.current.showModal();
+        else onNo();
       }}
     >
       <p id={questionId}>{question}</p>
@@ -66,6 +73,7 @@ export function ConfirmDialog({
         <Button
           variant={danger ? 'danger' : main === 'yes' ? 'primary' : undefined}
           pressed={busy}
+          settling={main === 'yes' && !ready}
           onClick={onYes}
         >
           {yes}

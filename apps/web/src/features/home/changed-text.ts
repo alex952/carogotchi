@@ -4,11 +4,23 @@ import {
   stateChangedDetailsSchema,
 } from '@caromagotchi/contracts/carogotchi';
 import { ApiError, isApiError } from '../../app/api-client';
+import { DAILY_LIMIT } from '../../app/notice';
 
 const ALREADY_WARM = 'Ya está calentito';
 const IS_ASLEEP = 'Está dormido';
 
 export const HAS_CHANGED = 'Ha cambiado. Mira otra vez';
+
+/** What is said of an accepted care. In Casa, all but «Curar» only when nothing moves. */
+export const RESULTS: Record<CareAction, string> = {
+  feed: 'Ha comido',
+  clean: 'Está limpio',
+  play: 'Ha jugado',
+  sleep: 'A dormir',
+  wake: '¡Arriba!',
+  warm: 'Más calentito',
+  heal: '¡Ya está bien!',
+};
 
 /** Why a key cannot be used, both when it says so and when the server refuses its command. */
 const REFUSALS: Record<CareAction, Partial<Record<StateChangedReason, string>>> = {
@@ -38,6 +50,8 @@ export function changedText(error: unknown, action?: CareAction): string {
   const ofKey = action && refusalText(action, reason);
   if (ofKey) return ofKey;
   switch (reason) {
+    case 'no_item':
+      return 'Ya no te queda';
     case 'already_adopted':
       return 'Ya tienes tu huevo';
     case 'not_needed':
@@ -50,4 +64,18 @@ export function changedText(error: unknown, action?: CareAction): string {
     default:
       return HAS_CHANGED;
   }
+}
+
+/**
+ * What to say of a command that the server refused, or nothing if the same request is worth another
+ * try. One `withItem` can come from a page older than the content of the server (D-E04-39).
+ */
+export function refusedText(
+  error: unknown,
+  action?: CareAction,
+  withItem = false,
+): string | undefined {
+  if (isApiError(error, 'daily_limit_reached')) return DAILY_LIMIT;
+  if (isApiError(error, 'state_changed', 'not_found')) return changedText(error, action);
+  return withItem && isApiError(error, 'validation_failed') ? HAS_CHANGED : undefined;
 }
