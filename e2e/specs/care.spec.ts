@@ -16,7 +16,7 @@ import {
   retry,
   said,
 } from '../support/adoption';
-import { backpackTab, homeTab } from '../support/backpack';
+import { backpackTab, carodexTab, homeTab } from '../support/backpack';
 import {
   badgeShape,
   careKey,
@@ -1102,6 +1102,7 @@ test.describe('keyboard and screen reader', () => {
       ...(['feed', 'clean', 'play', 'sleep', 'heal'] as const).map((key) => careKey(page, key)),
       homeTab(page),
       backpackTab(page),
+      carodexTab(page),
     ];
 
     await tabTo(page, meButton(page));

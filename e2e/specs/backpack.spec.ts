@@ -9,8 +9,10 @@ import { ITEM_ICONS } from '../../apps/web/src/app/item-icon-maps';
 import {
   adoptButton,
   announced,
+  answerNotNew,
   baby,
   CARE,
+  closeNewSpecies,
   failure,
   HATCH,
   hatchButton,
@@ -19,6 +21,7 @@ import {
   LIST,
   nameScreen,
   nest,
+  newSpeciesScreen,
   openNaming,
   petName,
   readyButton,
@@ -31,6 +34,7 @@ import {
   atHome,
   backpack,
   backpackTab,
+  carodexTab,
   closeSheet,
   countMessages,
   DROPS,
@@ -462,6 +466,8 @@ test.describe('winning', () => {
     await enter(page);
     await openNaming(page);
     await petName(page).fill(PET);
+    // Without «¡Nueva especie!»: what is said after it is in `carodex.spec.ts`.
+    await answerNotNew(page);
     await stopTheClock(page);
     const answered = answerOf(page, '/hatch');
     await readyButton(page).click();
@@ -810,7 +816,7 @@ test.describe('where the bar is', () => {
     });
   }
 
-  test('E04-REQ-21: two tabs, icon over word, the same width, and not a `tablist`', {
+  test('E04-REQ-21, E05-REQ-64: three tabs, icon over word, the same width, and not a `tablist`', {
     tag: '@desktop',
   }, async ({ page }) => {
     await atHome(page);
@@ -821,6 +827,7 @@ test.describe('where the bar is', () => {
     for (const [one, word] of [
       [homeTab(page), LABELS.home],
       [backpackTab(page), LABELS.backpack],
+      [carodexTab(page), LABELS.carodex],
     ] as const) {
       const icon = one.locator('svg');
       await expect(icon).toHaveCount(1);
@@ -831,9 +838,13 @@ test.describe('where the bar is', () => {
       expect((drawn?.y ?? 0) + 32).toBeLessThanOrEqual((await topOfWord(one, word)) + 1);
       boxes.push(await one.boundingBox());
     }
-    const [first, second] = boxes;
-    expect(Math.abs((first?.width ?? 0) - (second?.width ?? 0))).toBeLessThanOrEqual(1);
-    expect(first?.x).toBeLessThan(second?.x ?? 0);
+    const [first, ...others] = boxes;
+    let left = first?.x ?? 0;
+    for (const box of others) {
+      expect(Math.abs((first?.width ?? 0) - (box?.width ?? 0))).toBeLessThanOrEqual(1);
+      expect(left).toBeLessThan(box?.x ?? 0);
+      left = box?.x ?? 0;
+    }
   });
 
   test('E04-REQ-21: the current tab is told by `sun` and by more than its colour', async ({
@@ -904,6 +915,9 @@ test.describe('where the bar is', () => {
     await expect(nameScreen(page)).toBeVisible();
     await expectNoBar(page);
     held.release();
+    await expect(newSpeciesScreen(page)).toBeVisible();
+    await expectNoBar(page);
+    await closeNewSpecies(page);
     await expect(baby(page, PET)).toBeVisible();
     await expectBar(page, 'Casa');
 
@@ -1761,12 +1775,9 @@ test.describe('layout', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await atHome(page);
 
-    const [first, second] = [
-      await homeTab(page).boundingBox(),
-      await backpackTab(page).boundingBox(),
-    ];
-    if (!first || !second) throw new Error('the tabs are not on screen');
-    const [left, right] = [first.x, second.x + second.width];
+    const [first, last] = [await homeTab(page).boundingBox(), await carodexTab(page).boundingBox()];
+    if (!first || !last) throw new Error('the tabs are not on screen');
+    const [left, right] = [first.x, last.x + last.width];
     expect(right - left).toBeLessThanOrEqual(421);
     expect(Math.abs((left + right) / 2 - 640)).toBeLessThanOrEqual(1);
     expect((await tabBar(page).boundingBox())?.width, 'the background is of the window').toBe(1280);
@@ -1774,13 +1785,18 @@ test.describe('layout', () => {
 });
 
 test.describe('keyboard', () => {
-  test('E04-REQ-26: in Mochila the focus goes «Yo», the items by rows and the two tabs', {
+  test('E04-REQ-26: in Mochila the focus goes «Yo», the items by rows and the three tabs', {
     tag: '@desktop',
   }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 480 });
     await atBackpack(page, ALL_NINE);
     await expect(tiles(page)).toHaveCount(9);
-    const order = [...(await tiles(page).all()), homeTab(page), backpackTab(page)];
+    const order = [
+      ...(await tiles(page).all()),
+      homeTab(page),
+      backpackTab(page),
+      carodexTab(page),
+    ];
 
     await tabTo(page, meButton(page));
 

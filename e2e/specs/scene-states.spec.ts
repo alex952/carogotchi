@@ -4,11 +4,13 @@
  */
 
 import {
+  answerNotNew,
   CARE,
   commands,
   failure,
   HATCH,
   home,
+  notNew,
   openNaming,
   petName,
   readyButton,
@@ -1334,7 +1336,7 @@ test.describe('hatching', () => {
     page,
   }) => {
     await naming(page);
-    const held = await holdOne(page, HATCH, { server: true });
+    const held = await holdOne(page, HATCH, { server: true, change: notNew });
     const keys = [LABELS.ready, LABELS.back];
     const seen = await watchScene(page, [LABELS.hello(PET)], keys);
     await petName(page).fill(PET);
@@ -1370,6 +1372,7 @@ test.describe('hatching', () => {
     }) => {
       await set(page);
       await naming(page);
+      await answerNotNew(page);
       const seen = await watchScene(page);
       await petName(page).fill(PET);
       await readyButton(page).click();
@@ -1549,6 +1552,7 @@ test.describe('a new stage whose sheet is slow', () => {
       givePet(KID, { warmth: SPECIES.egg.warmthToHatch });
       await enter(page);
       await openNaming(page);
+      await answerNotNew(page);
     } else await atHome(page, { stats: MIDDLE, name: PET, growthMinutes: MINUTES_TO_GROW });
     const seen = await watchScene(page);
     if (what === 'hatching') {
@@ -1675,6 +1679,7 @@ test.describe('what is asked for', () => {
     await expect.poll(() => times(sent, 'layers.png')).toBe(1);
     await page.waitForTimeout(500);
     expect(sent).not.toContain(`${ID}-baby.png`);
+    await answerNotNew(page);
 
     await petName(page).fill(PET);
     await readyButton(page).click();
