@@ -33,11 +33,18 @@ export const BORN_OF_FRIENDSHIP = 'Nace de una amistad';
 export const NOT_DISCOVERED = 'Aún no la has descubierto';
 export const NOBODY_HAS_IT = 'Aún no la tiene nadie';
 
-/** «La tiene Leo», «La tienen Leo, Marta y Sara» (D-E05-57). */
-export const whoHasIt = (names: readonly string[]): string =>
-  names.length === 1
-    ? `La tiene ${names[0]}`
-    : `La tienen ${names.slice(0, -1).join(', ')} y ${names.at(-1)}`;
+/** How many avatars go in the line of a card: «+N» says the rest (D-E05-64). */
+export const AVATARS_IN_CARD = 4;
+
+/**
+ * «La tiene Leo», «La tienen Leo, Marta y Sara» (D-E05-57). When not all are drawn it says how many
+ * first, as «+N» does for whoever sees it: «La tienen 5: …».
+ */
+export const whoHasIt = (names: readonly string[]): string => {
+  if (names.length === 1) return `La tiene ${names[0]}`;
+  const many = names.length > AVATARS_IN_CARD ? `${names.length}: ` : '';
+  return `La tienen ${many}${names.slice(0, -1).join(', ')} y ${names.at(-1)}`;
+};
 
 /** The name of the button of a card. That of one to be discovered never says the Species. */
 export const cardName = (one: Species, discovered: boolean): string => {

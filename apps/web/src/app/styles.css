@@ -1413,6 +1413,23 @@ button.pet-scene {
   gap: 8px;
 }
 
+/* They stay in view over the cards that scroll, with room for the ring of the focus. In a lower
+   window two rows of cards would not fit between them and the bar (D-E05-65). */
+@media (min-height: 560px) {
+  .segments {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 2;
+    margin: -8px;
+    padding: 8px;
+    background: var(--paper);
+  }
+
+  .species-card {
+    --over-top: calc(var(--touch-min) + 16px);
+  }
+}
+
 .segment[aria-selected="true"] {
   background: var(--sun);
   text-decoration: underline 4px;
@@ -1441,7 +1458,7 @@ button.pet-scene {
   list-style: none;
 }
 
-/* A `card` that is a button. The margin is what a message over the bar takes. */
+/* A `card` that is a button. The margins are what the segments and a message over the bar take. */
 .species-card {
   position: relative;
   flex-direction: column;
@@ -1452,7 +1469,7 @@ button.pet-scene {
   min-height: 176px;
   padding: 8px 4px;
   box-shadow: 0 2px 0 var(--ink);
-  scroll-margin-block: 8px 3.5rem;
+  scroll-margin-block: calc(8px + var(--over-top, 0px)) 3.5rem;
 }
 
 .species-card:active {
@@ -1493,12 +1510,16 @@ button.pet-scene {
 
 .species-holders {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: 4px;
 }
 
-/* At 24 px, without the frame: up to twelve of them go in a card. */
+.species-more {
+  font: 700 0.875rem / 1rem var(--font-text);
+}
+
+/* At 24 px, without the frame: four of them and «+8» go in a line of the narrowest card. */
 .species-holders > .avatar,
 .holder-list .avatar {
   padding: 0;

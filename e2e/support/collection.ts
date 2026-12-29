@@ -126,6 +126,9 @@ export const namesInStrip = (page: Page) => accessibleNames(thumbnails(page));
 export const shown = (page: Page, name: string) =>
   scene(page).getByRole('img', { name, exact: true });
 
+/** The same one as what is touched. An egg is not a button. */
+export const petButton = (page: Page, name: string) => button(scene(page), name);
+
 /** That one is pressed in the strip, and no other. */
 export async function expectPressed(page: Page, name: string | null) {
   await expect(strip(page).locator('[aria-pressed="true"]')).toHaveCount(name === null ? 0 : 1);

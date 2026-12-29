@@ -4,7 +4,8 @@ let until = 0;
 
 /**
  * A sheet or a question is closing because the person has chosen something: the second tap of a
- * double one could fall on the bar of the tabs, which was under it.
+ * double one could fall on the bar of the tabs, which was under it. The Carodex holds its segments
+ * and cards for the same time.
  */
 export function holdTabs(): void {
   until = performance.now() + DOUBLE_TOUCH_MS;

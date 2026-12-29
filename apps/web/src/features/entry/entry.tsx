@@ -316,7 +316,7 @@ export function Entry() {
     readonly queue: ToastQueue;
     /** Casa opens with «Todos» open. */
     readonly allPets?: boolean;
-    /** Casa gives the focus to its pet, from «¡Nueva especie!». */
+    /** Casa gives the focus to its pet, from the prize or from «¡Nueva especie!». */
     readonly focusPet?: boolean;
     /** The Carodex gives the focus to this card, from «Ver en el Carodex». */
     readonly card?: string;
@@ -328,16 +328,17 @@ export function Entry() {
     message?: Message,
     granted?: readonly Granted[],
     untold: readonly Message[] = [],
+    focusPet = false,
   ) => {
     const wins = winsOf(granted);
     const queue = win(say(NOTHING_TO_SAY, message), [...untold, ...wins]);
-    setArrival({ memberId: me.id, queue });
+    setArrival({ memberId: me.id, queue, focusPet });
     if (wins.length) haveWon(me);
   };
 
   /** What the care had to say and what it won wait for the screen that the prize goes back to. */
   const showPrize = (me: Me, { egg, said, wins }: Prize) => {
-    setArrival({ memberId: me.id, queue: win(say(NOTHING_TO_SAY, said), wins) });
+    setArrival({ memberId: me.id, queue: win(say(NOTHING_TO_SAY, said), wins), focusPet: true });
     push({ name: 'prize', me, egg });
   };
 
@@ -350,6 +351,8 @@ export function Entry() {
       memberId: me.id,
       queue: win(say(NOTHING_TO_SAY, message), now?.queue.wins ?? []),
       allPets,
+      // «Todos» takes it for itself.
+      focusPet: !allPets,
     }));
     toHome(me);
   };
@@ -634,7 +637,7 @@ export function Entry() {
             keepPets(keepNewest(pets.current?.known, answer));
             const egg = eggOf(answer.granted);
             // Without a prize, what is left on leaving Casa is not told, as in E04.
-            arrive(step.me, undefined, answer.granted, egg && untold);
+            arrive(step.me, undefined, answer.granted, egg && untold, !!egg);
             push({ name: 'grown', me: step.me, pet: answer.carogotchi, egg });
           }}
           onWon={() => haveWon(step.me)}
@@ -683,10 +686,9 @@ export function Entry() {
           onHatched={(answer) => {
             keepPets(keepNewest(knownHere, answer));
             const hello = { text: `¡Hola, ${answer.carogotchi.name}!`, done: true };
-            arrive(step.me, hello, answer.granted);
-            const species = cardOf(answer.carogotchi.speciesId);
-            if (!answer.newSpecies || !species) return toHome(step.me);
-            setArrival((now) => now && { ...now, focusPet: true });
+            const species = answer.newSpecies ? cardOf(answer.carogotchi.speciesId) : undefined;
+            arrive(step.me, hello, answer.granted, [], !!species);
+            if (!species) return toHome(step.me);
             replace({ name: 'new-species', me: step.me, pet: answer.carogotchi, species });
           }}
           onChanged={(error) => {
