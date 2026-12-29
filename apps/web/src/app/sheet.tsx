@@ -1,6 +1,7 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { Button } from './button';
+import { dialogExits } from './dialog-exits';
 import { useKeptFocus } from './use-kept-focus';
 
 export interface SheetProps {
@@ -40,6 +41,7 @@ export function Sheet({
   const from = useRef(opener);
   const titleId = useId();
   const open = !hidden;
+  const exits = dialogExits(dialog, busy, onClose);
   useKeptFocus(dialog);
 
   useLayoutEffect(() => {
@@ -63,17 +65,9 @@ export function Sheet({
       ref={dialog}
       class="dialog sheet"
       aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!busy) onClose();
-      }}
-      // A browser may close it all the same the second time that it is asked to.
-      onClose={() => {
-        // The event comes late: by then the sheet can have gone, or be open again.
-        if (!open || !dialog.current || dialog.current.open) return;
-        if (busy) dialog.current.showModal();
-        else onClose();
-      }}
+      onCancel={exits.onCancel}
+      // Hidden, it is this component that has closed it.
+      onClose={open ? exits.onClose : undefined}
     >
       <div class="row">
         <h2 id={titleId} class="title">

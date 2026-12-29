@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { Button } from './button';
+import { dialogExits } from './dialog-exits';
 import { holdTabs } from './tab-hold';
 import { DOUBLE_TOUCH_MS, useSettled } from './use-settled';
 
@@ -64,16 +65,7 @@ export function ConfirmDialog({
       class="dialog"
       aria-labelledby={questionId}
       aria-describedby={warning && warningId}
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!busy) onNo();
-      }}
-      // A browser may close it all the same the second time that it is asked to.
-      onClose={() => {
-        if (!dialog.current || dialog.current.open) return;
-        if (busy) dialog.current.showModal();
-        else onNo();
-      }}
+      {...dialogExits(dialog, busy, onNo)}
     >
       <p id={questionId}>{question}</p>
       {warning && <p id={warningId}>{warning}</p>}
