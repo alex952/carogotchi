@@ -31,19 +31,26 @@ export function grantStatements(memberId: string, itemId: string): Statement[] {
  * stack that runs out stays with 0.
  */
 export function spend(
-  _memberId: string,
-  _itemId: string,
+  memberId: string,
+  itemId: string,
 ): { readonly guard: Guard; readonly statement: Statement } {
-  throw new Error('not implemented');
+  return {
+    guard: { name: 'itemQuantityAtLeast', memberId, itemId, min: 1 },
+    statement: {
+      sql: `UPDATE item_stacks SET quantity = quantity - 1, version = version + 1
+            WHERE member_id = ? AND item_id = ?`,
+      params: [memberId, itemId],
+    },
+  };
 }
 
 /** How many of that item the Member has: 0 without a stack. */
-export async function quantityOf(
-  _store: Store,
-  _memberId: string,
-  _itemId: string,
-): Promise<number> {
-  throw new Error('not implemented');
+export async function quantityOf(store: Store, memberId: string, itemId: string): Promise<number> {
+  const [stack] = await store.query<{ quantity: number }>(
+    'SELECT quantity FROM item_stacks WHERE member_id = ? AND item_id = ?',
+    [memberId, itemId],
+  );
+  return stack?.quantity ?? 0;
 }
 
 const TABLES: Readonly<Record<ItemGrantReason, readonly DropEntry[]>> = {
