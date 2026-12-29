@@ -877,6 +877,113 @@ button.pet-scene {
   background: var(--brick);
 }
 
+/* The strip of Casa: those at home, which scroll, and «Todos», which stays. */
+.pet-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Its padding is the room of the focus ring, which it would cut, and takes none in the frame. */
+.pet-strip-list {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  margin: -6px;
+  padding: 6px;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.pet-strip-list > li {
+  display: flex;
+  flex: none;
+}
+
+.pet-strip-all {
+  flex: none;
+}
+
+/* A thumbnail of 76×96 px or more. The chosen one has a double frame, `ink`, `paper` and `ink`,
+   whose room all of them keep. */
+.pet-choice {
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
+  min-width: 76px;
+  min-height: 96px;
+  padding: 4px;
+  box-shadow: none;
+}
+
+.pet-choice[aria-pressed="true"] {
+  padding: 0;
+  border: 6px double var(--ink);
+  background:
+    linear-gradient(var(--cream), var(--cream)) padding-box,
+    var(--paper);
+}
+
+/* A long name goes to two lines; it is never cut. */
+.pet-choice-name {
+  /* Never wider than what the strip shows of it at 320 px with large text. */
+  max-width: min(138px, 38vw);
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.pet-mini {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+/* Its colours are what tells one badge from another, also with forced colours. */
+.badge-mini {
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  forced-color-adjust: none;
+}
+
+/* With the strip the screen is as tall as its scene, so that the meters and the keys stay in sight
+   (D-E05-27). */
+.device-frame:has(> .pet-strip) > .pet-screen {
+  aspect-ratio: auto;
+}
+
+/* A row of «Todos»: the button goes below when it does not fit beside the name. */
+.pet-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pet-row-name {
+  flex: 1 1 min-content;
+}
+
+.sheet .pet-row-name {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+
+.pet-row > .button {
+  margin-inline-start: auto;
+}
+
+/* With large text «Reintentar» is whole under its message. */
+.sheet > .retry {
+  flex: none;
+  margin-block: 8px 4px;
+}
+
 /* `heat-meter`. */
 .heat-meter {
   display: flex;

@@ -41,6 +41,9 @@ import { EggBadge, WarmthIcon } from './egg-icons';
 import { type Known, keepNewest } from './freshness';
 import { adopt, evolve, listMyCarogotchis, refreshMyCarogotchis, takeCare } from './home-api';
 import { METERS, PetCare } from './pet-care';
+import type { PetChoice } from './pet-choice';
+import { PetStrip } from './pet-strip';
+import { PetsSheet } from './pets-sheet';
 import { type RenameRefusal, RenameSheet } from './rename-sheet';
 
 const REFRESH_MS = 60_000;
@@ -55,6 +58,8 @@ interface HomeScreenProps {
   /** What was last known of this Member, to show it at once. */
   readonly known: Known | undefined;
   readonly onKnown: (known: Known) => void;
+  /** Which of them is on the screen. */
+  readonly choice: PetChoice;
   /** The backpack as last read. Without it, a key does its basic care (E04-REQ-61). */
   readonly items: ItemsResponse | undefined;
   /** Whoever keeps it drops an answer with an earlier `serverNow` than the one it has. */
@@ -86,6 +91,7 @@ export function HomeScreen({
   tabs,
   known: initial,
   onKnown,
+  choice,
   items,
   onItems,
   arrival,
@@ -125,8 +131,12 @@ export function HomeScreen({
   /** The care whose sheet is open, and its key. */
   const [choosing, setChoosing] = useState<{ action: ItemAction; opener: HTMLElement }>();
   const stopChoosing = () => setChoosing(undefined);
+  /** «Todos», while it is open: the button that opened it. */
+  const [allOpener, setAllOpener] = useState<HTMLElement>();
+  /** The choice is kept outside: this renders Casa again. */
+  const [, setChosen] = useState<string>();
   useCover(!!renaming || !!choosing, renaming ? stopRenaming : stopChoosing, onCover);
-  const settled = useSettled(undefined, !!renaming || !!choosing);
+  const settled = useSettled(undefined, !!renaming || !!choosing || !!allOpener);
   const action = useAction({ givesUp: true });
   const isSending = (name: Command) => action.busy && pending === name;
   /** Something takes the place of the message, or covers it. */
@@ -202,7 +212,7 @@ export function HomeScreen({
     if (known) onKnown(known);
   }, [known, onKnown]);
 
-  const pet = known?.carogotchis[0];
+  const pet = known && choice.shown(known.carogotchis);
   const egg = pet?.egg;
 
   const scene = pet && !egg ? sceneOf(pet) : undefined;
@@ -350,6 +360,30 @@ export function HomeScreen({
     action.retry();
   };
 
+  /** What was said and what was on offer were about the one that leaves the screen. */
+  const forgetShown = () => {
+    action.dismiss();
+    tell();
+    setAnnounced([]);
+    setPlaying(undefined);
+  };
+
+  const choosePet = (id: string) => {
+    if (action.busy) return;
+    forgetShown();
+    choice.choose(id);
+    setChosen(id);
+  };
+
+  const openAll = (opener: HTMLElement) => {
+    if (!action.busy) setAllOpener(opener);
+  };
+
+  /** Only if it was the one on the screen does another take its place. */
+  const rested = (id: string) => {
+    if (id === pet?.id) forgetShown();
+  };
+
   /** Calls nobody, so a «Reintentar» on offer stays. */
   const touchDrawing = () => {
     tell();
@@ -376,15 +410,28 @@ export function HomeScreen({
         <div class="device-frame">
           <header class="row">
             <MeButton avatarId={me.avatarId} onClick={onMe} />
-            {pet && !egg ? (
+            {pet && !egg && !pet.resting ? (
               <Button variant="name" onClick={(element) => startRenaming(pet, element)}>
                 <span class="title">{pet.name}</span>
               </Button>
             ) : (
-              <span class="title">{pet ? 'Huevo' : me.displayName}</span>
+              <span class="title">{pet ? (egg ? 'Huevo' : pet.name) : me.displayName}</span>
             )}
           </header>
-          <PetScene carogotchi={pet ?? null} playing={playing} onTouch={touchDrawing}>
+          {known.carogotchis.length > 1 && (
+            <PetStrip
+              pets={known.carogotchis.filter(({ resting }) => !resting)}
+              shownId={pet?.id}
+              onChoose={choosePet}
+              onAll={openAll}
+            />
+          )}
+          <PetScene
+            carogotchi={pet ?? null}
+            playing={playing}
+            still={pet?.resting}
+            onTouch={pet?.resting ? undefined : touchDrawing}
+          >
             {egg && <EggBadge />}
             {scene?.badge && (
               <span class={scene.badge === 'sick' ? 'badge badge-sick' : 'badge'}>
@@ -483,6 +530,22 @@ export function HomeScreen({
           onClose={stopRenaming}
           onRenamed={renamed}
           onRefused={refuseName}
+        />
+      )}
+      {allOpener && (
+        <PetsSheet
+          opener={allOpener}
+          pets={known.carogotchis}
+          homeMax={known.homeMax ?? 0}
+          choice={choice}
+          onAnswer={take}
+          onReread={refresh}
+          onRested={rested}
+          onHold={onHold}
+          onCover={onCover}
+          onClose={() => setAllOpener(undefined)}
+          onSomebodyElse={onSomebodyElse}
+          onClosed={onClosed}
         />
       )}
       {choosing && (
