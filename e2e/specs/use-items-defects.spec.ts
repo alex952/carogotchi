@@ -327,6 +327,8 @@ async function focusReturnsInCasa(page: Page) {
   await safariClick(itemOption(page, 'feed', FOOD, 3));
   await expect(careSheet(page, 'feed')).toHaveCount(0);
   await expect(key, 'after a use').toBeFocused();
+  // Until its answer comes no other key does anything.
+  await expect(key).not.toHaveClass(/button-pressed/);
 
   await failNext(page);
   await safariClick(careKey(page, 'play'));
