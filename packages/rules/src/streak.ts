@@ -54,7 +54,7 @@ export function isStreakEggDay(
   bestBefore: number,
   { first, every }: StreakEggDays,
 ): boolean {
-  return (current === first && bestBefore < first) || current % every === 0;
+  return (current === first && bestBefore < first) || (current > 0 && current % every === 0);
 }
 
 /** The streak as it stands on `today`: 0 if a whole day has gone by without a care. */
