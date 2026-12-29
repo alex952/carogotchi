@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { careActionSchema, speciesIdSchema, statNameSchema } from './carogotchi';
+import { itemActionSchema, itemGrantReasonSchema, itemIdSchema } from './items';
 
 /** Where a Species comes from. A column of its own in the Activity, because a goal filters by it. */
 export const originSchema = z.enum(['normal', 'friendship']);
@@ -16,12 +17,18 @@ export const activityPayloadSchemas = {
   'egg.granted': z.strictObject({ speciesId: speciesIdSchema, reason: z.literal('adoption') }),
   'carogotchi.adopted': nothing,
   /** Waking it up is not taking care of it: `wake` leaves no fact. */
-  'care.performed': z.strictObject({ action: careActionSchema.exclude(['wake']) }),
+  'care.performed': z.strictObject({
+    action: careActionSchema.exclude(['wake']),
+    /** Only when the care has spent an item. */
+    itemId: itemIdSchema.optional(),
+  }),
   'carogotchi.hatched': z.strictObject({ speciesId: speciesIdSchema }),
   'carogotchi.evolved': nothing,
   'carogotchi.became_sad': z.strictObject({ stats: z.array(statNameSchema).min(1) }),
   'carogotchi.became_sick': nothing,
   'carogotchi.recovered': z.strictObject({ by: z.literal('owner') }),
+  'item.granted': z.strictObject({ itemId: itemIdSchema, reason: itemGrantReasonSchema }),
+  'item.used': z.strictObject({ itemId: itemIdSchema, action: itemActionSchema }),
 } as const;
 
 export type ActivityType = keyof typeof activityPayloadSchemas;

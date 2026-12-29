@@ -43,11 +43,14 @@ export interface CarogotchiSeed {
   version?: number;
 }
 
-/** A cold egg that arrived at `TEST_NOW`, unless `seed` says otherwise. It has no adoption grant. */
-export function seedCarogotchi(memberId: string, seed: CarogotchiSeed = {}) {
+/**
+ * A cold egg that arrived at `TEST_NOW`, unless `seed` says otherwise. It has no adoption grant, and
+ * its items have been won (`seedItemGrants`).
+ */
+export async function seedCarogotchi(memberId: string, seed: CarogotchiSeed = {}) {
   const { stage = 'egg' } = seed;
   const isEgg = stage === 'egg';
-  return insert('carogotchis', {
+  const pet = await insert('carogotchis', {
     id: crypto.randomUUID() as string,
     member_id: memberId,
     species_id: SPECIES.id,
@@ -67,6 +70,35 @@ export function seedCarogotchi(memberId: string, seed: CarogotchiSeed = {}) {
     version: 1,
     ...seed,
   });
+  await seedItemGrants(memberId, pet.id);
+  return pet;
+}
+
+/**
+ * As if the Member had already won every item that a command could give them on the Clan day of
+ * `at`, and with that Carogotchi (E04). Every seeded Carogotchi comes with it for `TEST_NOW`, so
+ * that a test sees only what a care, a birth or a growth does by itself. A test of another day, or
+ * of an egg that was adopted through the API, asks for it; one about winning items takes it away
+ * with `forgetItemGrants` of `items.ts`. Asking twice changes nothing.
+ */
+export async function seedItemGrants(memberId: string, carogotchiId: string, at = TEST_NOW) {
+  const day = clanDay(at);
+  const keys = [
+    ['care_day', `care-day:${memberId}:${day}`],
+    ['play_day', `play-day:${memberId}:${day}`],
+    ['hatch', `hatch-item:${carogotchiId}`],
+    ['evolve', `evolve-item:${carogotchiId}`],
+  ] as const;
+  await testEnv.DB.batch(
+    keys.map(([reason, key]) =>
+      testEnv.DB.prepare(
+        `INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status,
+           carogotchi_id, clan_day, created_at, delivered_at, version)
+         VALUES (?, ?, ?, 'item', 'invented', ?, 'delivered', ?, ?, ?, ?, 1)
+         ON CONFLICT (grant_key) DO NOTHING`,
+      ).bind(crypto.randomUUID(), key, memberId, reason, carogotchiId, day, at, at),
+    ),
+  );
 }
 
 /** An egg with its meter full: it can hatch. */

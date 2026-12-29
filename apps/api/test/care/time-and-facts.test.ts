@@ -11,7 +11,14 @@ import {
   MINUTE,
   NEGLECT,
 } from '../support/care';
-import { DAILY_MAX, facts, seedBaby, seedUsage, takeCare } from '../support/carogotchis';
+import {
+  DAILY_MAX,
+  facts,
+  seedBaby,
+  seedItemGrants,
+  seedUsage,
+  takeCare,
+} from '../support/carogotchis';
 import { TEST_NOW } from '../support/clock';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
@@ -55,9 +62,16 @@ describe('56 hours of neglect saved by one command', () => {
   const SAD = NEGLECT.sad(TEST_NOW);
   const SICK = NEGLECT.sick(TEST_NOW);
 
+  /** Two days later, with the items of that day already won. */
+  async function neglected() {
+    const context = await kidWithBaby();
+    await seedItemGrants(context.kid.id, context.pet.id, NOW);
+    context.phone.app.clock.advance(3360 * MINUTE);
+    return context;
+  }
+
   it('E02-REQ-74: «feed» saves became_sad and became_sick at their minute, without an author', async () => {
-    const { phone, accept, pet, kid } = await kidWithBaby();
-    phone.app.clock.advance(3360 * MINUTE);
+    const { accept, pet, kid } = await neglected();
 
     const body = await accept('feed');
 
@@ -91,8 +105,7 @@ describe('56 hours of neglect saved by one command', () => {
   });
 
   it('E02-REQ-71, E02-REQ-74: «heal» saves both, care.performed and recovered, in that order', async () => {
-    const { phone, accept } = await kidWithBaby();
-    phone.app.clock.advance(3360 * MINUTE);
+    const { accept } = await neglected();
 
     const body = await accept('heal');
 
@@ -106,8 +119,7 @@ describe('56 hours of neglect saved by one command', () => {
   });
 
   it('E02-REQ-74: a later command does not save them again', async () => {
-    const { phone, accept } = await kidWithBaby();
-    phone.app.clock.advance(3360 * MINUTE);
+    const { accept } = await neglected();
     await accept('feed');
 
     expect((await accept('clean')).transitions).toEqual([]);
@@ -115,8 +127,7 @@ describe('56 hours of neglect saved by one command', () => {
   });
 
   it('E02-REQ-74: a refusal saves nothing: they stay pending for the next command', async () => {
-    const { phone, send, accept } = await kidWithBaby();
-    phone.app.clock.advance(3360 * MINUTE);
+    const { send, accept } = await neglected();
 
     await expectRefused(() => send('play'), 'sick');
 

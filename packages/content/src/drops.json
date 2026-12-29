@@ -1,0 +1,19 @@
+{
+  "careDay": [
+    { "itemId": "baya", "weight": 40 },
+    { "itemId": "galleta", "weight": 25 },
+    { "itemId": "tirita", "weight": 20 },
+    { "itemId": "peonza", "weight": 15 }
+  ],
+  "playDay": [
+    { "itemId": "pelota", "weight": 50 },
+    { "itemId": "peonza", "weight": 30 },
+    { "itemId": "cometa", "weight": 20 }
+  ],
+  "hatch": [{ "itemId": "tirita", "weight": 1 }],
+  "evolve": [
+    { "itemId": "sopa", "weight": 60 },
+    { "itemId": "jarabe", "weight": 25 },
+    { "itemId": "infusion", "weight": 15 }
+  ]
+}

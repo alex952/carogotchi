@@ -1,6 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { Button } from './button';
+import { dialogExits } from './dialog-exits';
+import { holdTabs } from './tab-hold';
+import { DOUBLE_TOUCH_MS, useSettled } from './use-settled';
 
 interface ConfirmDialogProps {
   readonly question: ComponentChildren;
@@ -12,6 +15,13 @@ interface ConfirmDialogProps {
   readonly no?: string;
   /** There is no way back. */
   readonly danger?: boolean;
+  /**
+   * Which one is the main button. The safe one, except in «¿Usar …?» (D-E04-21), which spends
+   * something: there what goes ahead takes no touch at first (D-E04-34).
+   */
+  readonly main?: 'yes' | 'no';
+  /** The answer is on its way: what goes ahead stays sunken and nothing closes it. */
+  readonly busy?: boolean;
   readonly onYes: () => void;
   /** The safe one, Esc, or the back of the browser. */
   readonly onNo: () => void;
@@ -24,6 +34,8 @@ export function ConfirmDialog({
   yes,
   no = 'No',
   danger = false,
+  main = 'no',
+  busy = false,
   onYes,
   onNo,
 }: ConfirmDialogProps) {
@@ -31,13 +43,21 @@ export function ConfirmDialog({
   const safe = useRef<HTMLDivElement>(null);
   const questionId = useId();
   const warningId = useId();
+  const ready = useSettled(DOUBLE_TOUCH_MS);
   useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
     // The buttons come last: with large text they may be out of sight, and the question comes first.
-    safe.current?.querySelector('button')?.focus({ preventScroll: true });
+    const button = safe.current?.querySelector('button');
+    button?.focus({ preventScroll: true });
     element?.scrollTo(0, 0);
-    return () => element?.close();
+    // «¿Usar …?», short, scrolls down only as far as the focused «No» needs to be whole. The others
+    // open at their start: there the consequence has to be read first.
+    if (main === 'yes') button?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    return () => {
+      element?.close();
+      holdTabs();
+    };
   }, []);
   return (
     <dialog
@@ -45,19 +65,26 @@ export function ConfirmDialog({
       class="dialog"
       aria-labelledby={questionId}
       aria-describedby={warning && warningId}
-      onCancel={(event) => {
-        event.preventDefault();
-        onNo();
-      }}
+      {...dialogExits(dialog, busy, onNo)}
     >
       <p id={questionId}>{question}</p>
       {warning && <p id={warningId}>{warning}</p>}
       <div class="row">
-        <Button variant={danger ? 'danger' : undefined} onClick={onYes}>
+        <Button
+          variant={danger ? 'danger' : main === 'yes' ? 'primary' : undefined}
+          pressed={busy}
+          settling={main === 'yes' && !ready}
+          onClick={onYes}
+        >
           {yes}
         </Button>
         <div ref={safe}>
-          <Button variant="primary" worksOffline onClick={onNo}>
+          <Button
+            variant={main === 'no' ? 'primary' : undefined}
+            disabled={busy}
+            worksOffline
+            onClick={onNo}
+          >
             {no}
           </Button>
         </div>

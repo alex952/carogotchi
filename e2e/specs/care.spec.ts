@@ -16,6 +16,7 @@ import {
   retry,
   said,
 } from '../support/adoption';
+import { backpackTab, homeTab } from '../support/backpack';
 import {
   badgeShape,
   careKey,
@@ -692,6 +693,8 @@ test.describe('the drawing', () => {
   test('a touch on a well one makes it happy and calls nobody', async ({ page }) => {
     give({ stats: MIDDLE });
     await enter(page);
+    // What Casa reads by itself when it opens has already gone out.
+    await page.waitForTimeout(300);
     const requests: string[] = [];
     page.on('request', (request) => requests.push(request.url()));
 
@@ -1081,7 +1084,7 @@ test.describe('keyboard and screen reader', () => {
     await expect(ring).toHaveCSS('outline-width', '4px');
   });
 
-  test('E02-REQ-83, E02-REQ-89: the focus goes «Yo», the name, the drawing, the meters and the keys', async ({
+  test('E02-REQ-83, E02-REQ-89, E04-REQ-26: the focus goes «Yo», the name, the drawing, the meters, the keys and the tabs', async ({
     page,
   }) => {
     give({ stats: MIDDLE });
@@ -1092,6 +1095,8 @@ test.describe('keyboard and screen reader', () => {
       petButton(page, 'está bien'),
       ...STATS.map((stat) => raiseButton(page, stat)),
       ...(['feed', 'clean', 'play', 'sleep', 'heal'] as const).map((key) => careKey(page, key)),
+      homeTab(page),
+      backpackTab(page),
     ];
 
     await tabTo(page, meButton(page));

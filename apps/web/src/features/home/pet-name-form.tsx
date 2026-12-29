@@ -1,4 +1,5 @@
 import { displayNameSchema } from '@caromagotchi/contracts/clan';
+import type { RefObject } from 'preact';
 import { NameForm } from '../../app/name-form';
 import { DailyLimitToast, ErrorCard, FailureToast, RetryButton } from '../../app/notice';
 import type { useAction } from '../../app/use-action';
@@ -7,6 +8,8 @@ import type { useAction } from '../../app/use-action';
 export type NameRefusal = 'name' | 'limit';
 
 interface PetNameFormProps {
+  /** Where the name is written, for whoever gives it the focus. */
+  readonly field?: RefObject<HTMLInputElement | null>;
   readonly initial?: string;
   readonly submitLabel: string;
   /** What sends the name. */
@@ -23,6 +26,7 @@ interface PetNameFormProps {
 
 /** The name of a Carogotchi, when it is born and later. */
 export function PetNameForm({
+  field,
   initial,
   submitLabel,
   action,
@@ -34,6 +38,7 @@ export function PetNameForm({
 }: PetNameFormProps) {
   return (
     <NameForm
+      field={field}
       label="Nombre"
       schema={displayNameSchema}
       initial={initial}

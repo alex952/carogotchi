@@ -9,6 +9,7 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@caromagotchi/content": "workspace:*",
     "@caromagotchi/contracts": "workspace:*",
     "@fontsource/atkinson-hyperlegible": "6.0.0",
     "@fontsource/jersey-20": "6.0.0",

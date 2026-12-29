@@ -123,6 +123,8 @@ describe('the payload of a fact', () => {
       'carogotchi.became_sad': { stats: ['food', 'happiness'] },
       'carogotchi.became_sick': {},
       'carogotchi.recovered': { by: 'owner' },
+      'item.granted': { itemId: 'invented', reason: 'care_day' },
+      'item.used': { itemId: 'invented', action: 'feed' },
     } satisfies Record<keyof typeof activityPayloadSchemas, object>;
     for (const [type, payload] of Object.entries(examples)) {
       const schema = activityPayloadSchemas[type as keyof typeof examples];

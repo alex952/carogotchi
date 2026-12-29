@@ -69,8 +69,25 @@ export interface UsageBelow {
   readonly max: number;
 }
 
+/**
+ * The Member has at least `min` of that item; without a row, it does not hold. Its batch must also
+ * take them away from that row: that write is what shows the collision (AD-61).
+ */
+export interface ItemQuantityAtLeast {
+  readonly name: 'itemQuantityAtLeast';
+  readonly memberId: string;
+  readonly itemId: string;
+  readonly min: number;
+}
+
 export type Guard =
-  VersionIs | StatusIs | CredentialIs | MemberActive | ActiveMembersBelow | UsageBelow;
+  | VersionIs
+  | StatusIs
+  | CredentialIs
+  | MemberActive
+  | ActiveMembersBelow
+  | UsageBelow
+  | ItemQuantityAtLeast;
 
 /**
  * Something that happened, for the Activity (AD-8). Only ids, never a name. Build it with `newFact`

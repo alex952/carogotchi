@@ -9,6 +9,7 @@ import {
   type CareState,
   evolve,
   hatch,
+  type ItemUse,
   metersOf,
   newEgg,
   rebase,
@@ -401,6 +402,86 @@ describe('rebase, meters and ids', () => {
     expect(transitionId('c1', { type: 'carogotchi.became_sick', occurredAt: L })).toBe(
       `carogotchi.became_sick:c1:${L}`,
     );
+  });
+});
+
+describe('a care with an item', () => {
+  const food = (points: number, happiness?: number): ItemUse => ({
+    kind: 'food',
+    effect: { food: points, ...(happiness !== undefined && { happiness }) },
+  });
+  const toy = (happiness: number, energyCost: number): ItemUse => ({
+    kind: 'toy',
+    effect: { happiness, energyCost },
+  });
+  const medicine = (healFloor: number): ItemUse => ({ kind: 'medicine', effect: { healFloor } });
+  const use = (state: CareState, action: CareAction, item?: ItemUse) =>
+    applyCare(state, action, { by: 'owner', now: L, item }, musguin, care);
+
+  // «Ejemplos numéricos» of the design, those that are accepted.
+  it.each<[string, CareState, CareAction, ItemUse, Values]>([
+    [
+      '1',
+      stateOf([1000, 5000, 6000, 5000], sad(L)),
+      'feed',
+      food(2880, 1440),
+      [3880, 5000, 7200, 5000],
+    ],
+    ['2', stateOf(EMPTY, sick), 'heal', medicine(5760), [5760, 5760, 5760, 5760]],
+    ['5', stateOf([5000, 5000, 3000, 2161]), 'play', toy(2880, 0), [5000, 5000, 5880, 2161]],
+    ['6', stateOf([5760, 5000, 5000, 5000]), 'feed', food(4320), [7200, 5000, 5000, 5000]],
+    [
+      '8',
+      stateOf([5000, 5000, 100, 7200], sad(L)),
+      'play',
+      toy(7200, 720),
+      [5000, 5000, 7200, 6480],
+    ],
+    ['9', stateOf([0, 5000, 0, 0], sick), 'heal', medicine(4320), [4320, 5000, 4320, 4320]],
+  ])('example %s takes the place of the basic effect', (_name, before, action, item, values) => {
+    const copy = structuredClone(before);
+    expect(use(before, action, item)).toEqual({
+      ok: true,
+      state: { ...before, ...stateOf(values) },
+      transitions:
+        action === 'heal' ? [{ type: 'carogotchi.recovered', occurredAt: L, by: 'owner' }] : [],
+    });
+    expect(before).toEqual(copy);
+  });
+
+  it('is accepted exactly when the basic care is', () => {
+    const tired = stateOf([5000, 5000, 3000, 2160]);
+    const states = [
+      newEgg(L, musguin),
+      tired,
+      stateOf([5761, 5000, 1000, 5000], sad(L)),
+      stateOf([5000, 5000, 3000, 5000], { asleep: true }),
+      stateOf([3000, 5000, 3000, 5000], sick),
+      stateOf([3000, 5000, 3000, 5000], { ...sick, asleep: true }),
+    ];
+    const uses = [
+      ['feed', food(2880, 1440)],
+      ['play', toy(2880, 0)],
+      ['heal', medicine(7200)],
+    ] as const;
+    for (const state of states) {
+      for (const [action, item] of uses) {
+        const { [action]: basic } = availableActions(state, L, musguin, care);
+        const result = use(state, action, item);
+        expect(result.ok ? 'ok' : result.reason).toBe(basic);
+      }
+    }
+    expect(use(tired, 'play', toy(2880, 0))).toEqual({ ok: false, reason: 'too_tired' });
+  });
+
+  it('that is not for that action is said before any other reason', () => {
+    const fits = { food: 'feed', toy: 'play', medicine: 'heal' } as const;
+    const actions = ['warm', 'feed', 'clean', 'play', 'sleep', 'wake', 'heal'] as const;
+    for (const item of [food(2880), toy(2880, 720), medicine(2880)]) {
+      for (const action of actions.filter((one) => one !== fits[item.kind])) {
+        expect(use(newEgg(L, musguin), action, item)).toEqual({ ok: false, reason: 'wrong_item' });
+      }
+    }
   });
 });
 

@@ -1,0 +1,74 @@
+[
+  {
+    "id": "baya",
+    "name": "Baya",
+    "nameWithArticle": "una baya",
+    "kind": "food",
+    "effect": { "food": 4320 },
+    "retired": false
+  },
+  {
+    "id": "galleta",
+    "name": "Galleta",
+    "nameWithArticle": "una galleta",
+    "kind": "food",
+    "effect": { "food": 2880, "happiness": 1440 },
+    "retired": false
+  },
+  {
+    "id": "sopa",
+    "name": "Sopa",
+    "nameWithArticle": "una sopa",
+    "kind": "food",
+    "effect": { "food": 7200 },
+    "retired": false
+  },
+  {
+    "id": "pelota",
+    "name": "Pelota",
+    "nameWithArticle": "una pelota",
+    "kind": "toy",
+    "effect": { "happiness": 4320, "energyCost": 720 },
+    "retired": false
+  },
+  {
+    "id": "peonza",
+    "name": "Peonza",
+    "nameWithArticle": "una peonza",
+    "kind": "toy",
+    "effect": { "happiness": 2880, "energyCost": 0 },
+    "retired": false
+  },
+  {
+    "id": "cometa",
+    "name": "Cometa",
+    "nameWithArticle": "una cometa",
+    "kind": "toy",
+    "effect": { "happiness": 7200, "energyCost": 720 },
+    "retired": false
+  },
+  {
+    "id": "tirita",
+    "name": "Tirita",
+    "nameWithArticle": "una tirita",
+    "kind": "medicine",
+    "effect": { "healFloor": 4320 },
+    "retired": false
+  },
+  {
+    "id": "jarabe",
+    "name": "Jarabe",
+    "nameWithArticle": "un jarabe",
+    "kind": "medicine",
+    "effect": { "healFloor": 5760 },
+    "retired": false
+  },
+  {
+    "id": "infusion",
+    "name": "Infusión",
+    "nameWithArticle": "una infusión",
+    "kind": "medicine",
+    "effect": { "healFloor": 7200 },
+    "retired": false
+  }
+]

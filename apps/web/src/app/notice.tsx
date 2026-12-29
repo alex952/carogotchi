@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { isApiError } from './api-client';
 import { Button } from './button';
 import { Icon } from './icon';
+import type { Message } from './toast-queue';
 import { FOCUS_HOME } from './use-kept-focus';
 import { useOnline } from './use-online';
 
@@ -15,12 +16,20 @@ interface NoticeProps {
   readonly reveal?: string | false;
   /** After it has come into view: what has to stay there even if the notice does not. */
   readonly onRevealed?: () => void;
+  /** The button after it comes into view too: where both do not fit, it is the button that does. */
+  readonly withButton?: boolean;
   /** Takes no room while it says nothing. */
   readonly compact?: boolean;
 }
 
 /** Always on the page, because a live region only announces what changes inside it. */
-export function Notice({ children, reveal = false, onRevealed, compact = false }: NoticeProps) {
+export function Notice({
+  children,
+  reveal = false,
+  onRevealed,
+  withButton = false,
+  compact = false,
+}: NoticeProps) {
   const region = useRef<HTMLDivElement>(null);
   const online = useOnline();
   // Also when the offline band comes, because it can cover a message that was in view. At once,
@@ -28,6 +37,11 @@ export function Notice({ children, reveal = false, onRevealed, compact = false }
   useLayoutEffect(() => {
     if (!reveal) return;
     region.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    // After the notice, so that it has the last word.
+    const button = withButton ? region.current?.nextElementSibling : undefined;
+    if (button?.matches('.button')) {
+      button.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
     onRevealed?.();
   }, [reveal, online]);
   return (
@@ -74,28 +88,27 @@ export const RateLimitedCard = () => <WarningCard>Vas muy deprisa. Espera un min
 /** Goes beside a `Notice` and not inside: the button is not part of the announcement. */
 export function RetryButton({ onRetry }: { readonly onRetry: () => void }) {
   return (
-    <Button onClick={onRetry}>
+    <Button class="retry" onClick={onRetry}>
       <Icon name="retry" />
       Reintentar
     </Button>
   );
 }
 
+/** Goes in a `Notice`. */
+export const Toast = ({ message: { text, done } }: { readonly message: Message }) => (
+  <p class="toast">
+    <span aria-hidden="true">{done ? '✓' : '!'}</span> {text}
+  </p>
+);
+
 /** The Member has already saved every game command of the day. */
 export const DAILY_LIMIT = 'Por hoy ya está. Vuelve mañana';
 
-export const DailyLimitToast = () => (
-  <p class="toast">
-    <span aria-hidden="true">!</span> {DAILY_LIMIT}
-  </p>
-);
+export const DailyLimitToast = () => <Toast message={{ text: DAILY_LIMIT }} />;
 
 /** `error` is what the action threw. */
 export function FailureToast({ error }: { readonly error?: unknown }) {
   if (isApiError(error, 'rate_limited')) return <RateLimitedCard />;
-  return (
-    <p class="toast">
-      <span aria-hidden="true">!</span> No ha podido ser
-    </p>
-  );
+  return <Toast message={{ text: 'No ha podido ser' }} />;
 }

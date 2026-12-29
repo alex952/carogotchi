@@ -1,5 +1,6 @@
 /**
- * Story 3.4: «The contact sheet» of CONTRACTS-3.4.md. `expected` is a second, independent reading of
+ * Story 3.4: «The contact sheet» of CONTRACTS-3.4.md, and the line of the items that story 4.1 adds
+ * (CONTRACTS-4.1.md, «Icons»). `expected` is a second, independent reading of
  * «What it shows, and where», to compare the generator with, on invented sources and on those of the
  * repository. The committed sheet is only checked to exist: that it is up to date is not asserted.
  */
@@ -30,6 +31,7 @@ import {
   validate,
   writeContactSheet,
 } from '../../../../web/scripts/art/index.ts';
+import { GIFT_DOT, ITEM_ICONS, UNKNOWN_ITEM } from '../../../../web/src/app/item-icon-maps.ts';
 import { TAB_ICONS } from '../../../../web/src/app/tab-icon-maps.ts';
 import { exists, ROOT, read, walk } from '../../support/repo';
 import {
@@ -121,7 +123,15 @@ function skyLines(sources: ArtSources, name: string): Grid[][] {
   );
 }
 
-function expected(sources: ArtSources, icons: readonly Grid[]): string[] {
+/** In the middle of a cell, whatever its size. */
+const centred = (icon: Grid) =>
+  over(blank(), icon, (32 - icon.length) / 2, (32 - (icon[0]?.length ?? 0)) / 2);
+
+function expected(
+  sources: ArtSources,
+  icons: readonly Grid[],
+  items: readonly Grid[] = [],
+): string[] {
   const lines = [
     ...[...sources.species.keys()].sort().flatMap((id) => speciesLines(sources, id)),
     ...SKIES.flatMap((name) => skyLines(sources, name)),
@@ -131,6 +141,7 @@ function expected(sources: ArtSources, icons: readonly Grid[]): string[] {
       sources.unknown.adult,
       ...icons.map((icon) => over(blank(), icon, 8, 8)),
     ],
+    ...(items.length > 0 ? [items.map(centred)] : []),
   ];
   let sheet: string[] = Array(2 + 34 * lines.length).fill('P'.repeat(546));
   lines.forEach((cells, line) => {
@@ -161,6 +172,15 @@ function expectGrid(actual: Grid, wanted: Grid) {
 const ICONS: Grid[] = ['K', 'R', 'S', 'L', 'V'].map((letter, at) =>
   rectangle(rectangle(blank(16, 16), 0, 0, 1, 1, letter), 3, 2, 2, at + 3, letter),
 );
+
+/** What the command gives for the last line: the nine, the one without a drawing and the dot. */
+const REAL_ITEMS: Grid[] = [...Object.values(ITEM_ICONS), UNKNOWN_ITEM, GIFT_DOT];
+
+/** Items of the two sizes that there are, told apart by their marks. */
+const ITEMS: Grid[] = [
+  ...ICONS.slice(0, 3).map((icon) => paint(icon, [15, 15, 'E'])),
+  rectangle(blank(8, 8), 0, 0, 2, 5, 'R'),
+];
 
 /** Three Species that pass every rule, the eleven layers and the three skies, all told apart. */
 function inventedFiles(): ArtFiles {
@@ -290,11 +310,29 @@ describe('the layout, at ×1', () => {
     expectGrid(contactSheet(sources, two), expected(sources, two));
   });
 
-  it('E03-REQ-72: with the art of the repository', () => {
+  it('E04-REQ-27: the items have a line of their own at the end, each in the middle of its cell', () => {
+    const sources = invented();
+
+    const sheet = contactSheet(sources, ICONS, ITEMS);
+
+    expect([sheet[0]?.length, sheet.length]).toEqual([546, 2 + 34 * (3 * 3 + 6 + 2)]);
+    expectGrid(sheet, expected(sources, ICONS, ITEMS));
+    // What was there before does not move.
+    const before = contactSheet(sources, ICONS);
+    expectGrid(sheet.slice(0, before.length), before);
+  });
+
+  it('E04-REQ-27: without items there is no line for them', () => {
+    const sources = invented();
+
+    expectGrid(contactSheet(sources, ICONS, []), expected(sources, ICONS));
+  });
+
+  it('E03-REQ-72, E04-REQ-27: with the art of the repository', () => {
     const sources = loadSources(path.join(WEB, 'art'));
     const icons = Object.values(TAB_ICONS);
 
-    expectGrid(contactSheet(sources, icons), expected(sources, icons));
+    expectGrid(contactSheet(sources, icons, REAL_ITEMS), expected(sources, icons, REAL_ITEMS));
   });
 });
 
@@ -316,6 +354,21 @@ describe('`writeContactSheet`', () => {
       );
       expectGrid(png.grid, enlarged(expected(invented(), ICONS)));
       expect(snapshot(rootOf(web))).toEqual(before);
+    },
+    SLOW,
+  );
+
+  it(
+    'E04-REQ-27: writes the line of the items, and writes it again when one of them changes',
+    () => {
+      const web = webDir(inventedFiles());
+      expect(writeContactSheet(web, ICONS, ITEMS)).toEqual([SHEET]);
+      const png = decodePng(readFileSync(sheetOf(web)));
+      expect([png.width, png.height]).toEqual([2184, 4 * (2 + 34 * 17)]);
+      expectGrid(png.grid, enlarged(expected(invented(), ICONS, ITEMS)));
+      expect(writeContactSheet(web, ICONS, ITEMS)).toEqual([]);
+
+      expect(writeContactSheet(web, ICONS, ITEMS.slice(1))).toEqual([SHEET]);
     },
     SLOW,
   );
@@ -409,10 +462,13 @@ describe('the command', () => {
     return { status: done.status, output: done.stdout + done.stderr };
   };
 
+  /** Data without imports, which plain Node loads. */
+  const ICON_MAPS = ['src/app/tab-icon-maps.ts', 'src/app/item-icon-maps.ts'];
+
   /** A copy of what the commands read, with the maps of the icons only if asked for. */
   function repositoryCopy({ icons = true } = {}) {
     const web = realWebCopy();
-    const names = ['scripts', 'package.json', ...(icons ? ['src/app/tab-icon-maps.ts'] : [])];
+    const names = ['scripts', 'package.json', ...(icons ? ICON_MAPS : [])];
     for (const name of names) {
       mkdirSync(path.dirname(path.join(web, name)), { recursive: true });
       cpSync(path.join(WEB, name), path.join(web, name), { recursive: true });
@@ -427,7 +483,7 @@ describe('the command', () => {
   });
 
   it(
-    'E03-REQ-72: `--sheet` writes the sheet of the art and the icons, and only that, once',
+    'E03-REQ-72, E04-REQ-27: `--sheet` writes the sheet of the art, the icons and the items, and only that, once',
     () => {
       const { web, root } = repositoryCopy();
       // The sheet does not read what is generated: without these it is the same.
@@ -442,7 +498,7 @@ describe('the command', () => {
       const sources = loadSources(path.join(web, 'art'));
       expectGrid(
         decodePng(readFileSync(sheetOf(web))).grid,
-        enlarged(expected(sources, Object.values(TAB_ICONS))),
+        enlarged(expected(sources, Object.values(TAB_ICONS), REAL_ITEMS)),
       );
       expect(snapshot(root)).toEqual(before);
 
@@ -519,11 +575,11 @@ describe('the sheet of the repository', () => {
     expect(published.filter((file) => read(file).includes('hoja-de-contacto'))).toEqual([]);
   });
 
-  it('E03-REQ-72: is committed, a PNG of 2184×4224', () => {
+  it('E03-REQ-72, E04-REQ-27: is committed, a PNG of 2184×4360', () => {
     expect(exists(SHEET), SHEET).toBe(true);
     const bytes = readFileSync(path.join(ROOT, SHEET));
 
     expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([2184, 4224]);
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([2184, 4360]);
   });
 });
