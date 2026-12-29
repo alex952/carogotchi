@@ -32,6 +32,7 @@ import { expectEnvelope } from '../support/envelope';
 import { rows, update } from '../support/inspect';
 import { forgetItemGrants, takeCareWith } from '../support/items';
 import { retiredByAdmin } from '../support/retirement';
+import { createD1Store, type Store } from '../support/seams';
 import { hookedStore } from '../support/store-hooks';
 import {
   another,
@@ -319,6 +320,37 @@ describe('the same `commandId`', () => {
     expect(twin?.status).toBe(200);
     expect(response).toEqual(twin);
     expect(await stackOf(kid.id, 'baya')).toEqual({ quantity: 0, version: 2 });
+  });
+});
+
+describe('its twin is saved before the stack is read', () => {
+  it('E04-REQ-43: with the last unit, answers the same, not no_item', async () => {
+    const { phone, pet, kid } = await holder({ baya: 1 });
+    const commandId = newCommandId();
+    const real = createD1Store(testEnv.DB);
+    let twin: Awaited<ReturnType<typeof answer>> | undefined;
+    const store: Store = {
+      ping: () => real.ping(),
+      // The Carogotchi has been read by now, with the version of before.
+      query: (async (...args: Parameters<Store['query']>) => {
+        if (!twin && /\bFROM item_stacks\b/.test(args[0])) {
+          twin = await answer(
+            await takeCareWith(another(phone), pet.id, 'feed', 'baya', commandId),
+          );
+        }
+        return real.query(...args);
+      }) as Store['query'],
+      commitBatch: (batch) => real.commitBatch(batch),
+    };
+    const { clock, seed } = phone.app;
+    const slow = sameBrowser(phone, { store, clock, seed });
+
+    const response = await answer(await takeCareWith(slow, pet.id, 'feed', 'baya', commandId));
+
+    expect(twin?.status).toBe(200);
+    expect(response).toEqual(twin);
+    expect(await stackOf(kid.id, 'baya')).toEqual({ quantity: 0, version: 2 });
+    expect(await usesTold()).toBe(1);
   });
 });
 

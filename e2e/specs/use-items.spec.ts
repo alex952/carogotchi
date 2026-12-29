@@ -335,6 +335,24 @@ test.describe('which keys open a sheet', () => {
     expect(await ever()).toEqual([]);
   });
 
+  test('E04-REQ-61 (D-E04-32): nor does one that answers the list of another Member', async ({
+    page,
+  }) => {
+    await atHome(page, { [FOOD.id]: 3 });
+    await alterNext(page, ITEMS_PATH, (body) => ({
+      ...body,
+      memberId: crypto.randomUUID(),
+      items: [],
+    }));
+    const read = listRead(page);
+    await comeBackToTheApp(page);
+    await read;
+
+    await openCareSheet(page, 'feed');
+
+    await expect(itemOption(page, 'feed', FOOD, 3)).toBeVisible();
+  });
+
   test('E04-REQ-47: with only items that this web does not know, the key acts at once', async ({
     page,
   }) => {
@@ -1047,10 +1065,13 @@ test.describe('what comes of a use in Casa', () => {
     await page.route(`**${CARE}`, () => {}, { times: 1 });
     await useFood(page);
     await expect.poll(() => sent.length).toBe(1);
+    const read = listRead(page);
 
     await page.clock.runFor(10_500);
 
     await expect(said(page, LABELS.actionFailed)).toBeVisible();
+    // The server may have spent it all the same.
+    await read;
     await retry(page).click();
     await expectMeters(page, { food: 5 });
     expect(sent[1]).toEqual(sent[0]);
@@ -1443,6 +1464,27 @@ test.describe('with whom, and whether it can', () => {
     await expect(itemSheet(page, FOOD).getByText(LABELS.notHungry).first()).toBeVisible();
   });
 
+  test('E04-REQ-50 (D-E04-36): a reason goes away when «Usar» is touched again, also if it can be used by then', async ({
+    page,
+  }) => {
+    await atBackpack(page, { [FOOD.id]: 2 }, { asleep: true });
+    const sheet = await openSheet(page, FOOD, 2);
+    await useButton(page, FOOD).click();
+    await expect(sheet.getByText(LABELS.isAsleep).first()).toBeVisible();
+    changePet(NOA, 'asleep = 0');
+    const read = answerOf(page, LIST);
+    await comeBackToTheApp(page);
+    await read;
+    await page.waitForTimeout(200);
+    await expect(sheet.getByText(LABELS.isAsleep).first(), 'a read does not').toBeVisible();
+
+    await ask(page, FOOD);
+    await no(page, FOOD).click();
+
+    await expect(useButton(page, FOOD)).toBeFocused();
+    await expect(sheet.getByText(LABELS.isAsleep)).toHaveCount(0);
+  });
+
   test('E04-REQ-49 (D-E04-35): a read of the Carogotchis that fails says nothing, and the last one holds', async ({
     page,
   }) => {
@@ -1612,6 +1654,8 @@ test.describe('what comes of a use in Mochila', () => {
       await page.keyboard.press('Escape');
       await waiting();
     }
+    await question(page, FOOD).evaluate((element: HTMLDialogElement) => element.close());
+    await waiting();
     await page.goBack();
     await waiting();
     // Nor what a read says meanwhile: the server decides.
@@ -1889,12 +1933,15 @@ test.describe('what comes of a use in Mochila', () => {
     await openSheet(page, FOOD, 3);
     await ask(page, FOOD);
     closeSessionsOf(NOA);
+    // Only the answer to the use can tell.
+    for (const path of [LIST, ITEMS_PATH]) await page.route(`**${path}`, (route) => route.abort());
 
     await yes(page, FOOD).click();
 
     await expect(heading(page, LABELS.writePin)).toBeVisible();
     await expect(dialog(page)).toHaveCount(0);
     expect(quantityOf(FOOD)).toBe(3);
+    for (const path of [LIST, ITEMS_PATH]) await page.unroute(`**${path}`);
     await typePin(page, PIN);
     await expect(tile(page, FOOD, 3)).toBeVisible();
   });
@@ -1959,23 +2006,30 @@ test.describe('what comes of a use in Mochila', () => {
     expect(quantityOf(FOOD)).toBe(2);
   });
 
-  for (const [what, quantities, next] of [
-    ['its tile', { [FOOD.id]: 2, [TOY.id]: 1 }, FOOD],
-    ['the first tile left, if its own has gone', { [FOOD.id]: 1, [TOY.id]: 1 }, TOY],
-    ['«Ir a Casa», if none is left', { [FOOD.id]: 1 }, null],
+  for (const [what, quantities, used, next] of [
+    ['its tile', { [FOOD.id]: 1, [OTHER_FOOD.id]: 2 }, OTHER_FOOD, OTHER_FOOD],
+    [
+      'the first tile left, if its own has gone',
+      { [FOOD.id]: 1, [OTHER_FOOD.id]: 1 },
+      OTHER_FOOD,
+      FOOD,
+    ],
+    ['«Ir a Casa», if none is left', { [FOOD.id]: 1 }, FOOD, null],
   ] as const) {
     test(`E04-REQ-49: after «Reintentar» the focus goes to ${what}, and never to a message`, async ({
       page,
     }) => {
       await atBackpack(page, quantities);
-      const quantity = (quantities as Record<string, number>)[FOOD.id] as number;
+      const quantity = (quantities as Record<string, number>)[used.id] as number;
       await loseAnswer(page, CARE);
-      await useFood(page, quantity);
+      await openSheet(page, used, quantity);
+      await ask(page, used);
+      await yes(page, used).click();
       await expect(said(page, LABELS.actionFailed)).toBeVisible();
       // The server had spent it, and the list has been read again.
       const place = next ? tile(page, next, 1) : goHome(page);
       await expect(place).toBeVisible();
-      await expect(tile(page, FOOD, quantity)).toHaveCount(0);
+      await expect(tile(page, used, quantity)).toHaveCount(0);
       const held = await holdOne(page, CARE);
       await retry(page).focus();
 
