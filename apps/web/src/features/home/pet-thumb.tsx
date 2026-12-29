@@ -39,3 +39,10 @@ export function PetThumb({ pet }: { readonly pet: CarogotchiView }) {
     </span>
   );
 }
+
+/** The egg of a Species that waits, still and without a badge. Whoever uses it says «Huevo». */
+export const EggThumb = ({ speciesId }: { readonly speciesId: string }) => (
+  <span class="pet-mini" aria-hidden="true">
+    <Sprite species={speciesId} stage="egg" animation="wobble" scale={2} still />
+  </span>
+);
