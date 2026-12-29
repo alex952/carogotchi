@@ -213,6 +213,8 @@ export function Entry() {
   /** Each win answered in this page, for a Mochila that is already open. */
   const [wins, setWins] = useState(0);
   const haveWon = (me: Me) => {
+    // Told late by a screen that has closed, and somebody else is here now.
+    if (me.id !== lastMemberId.current) return;
     setWinnerId(me.id);
     setWins((count) => count + 1);
   };

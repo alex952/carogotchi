@@ -270,3 +270,24 @@ test('a win that answers after the 10 s, with Casa still open, puts the dot on, 
   expect(await arrivals()).toBe(1);
   await expect(newsTab(page)).toBeVisible();
 });
+test('a late win of the Member before does not take away the dot of the one who is here', async ({
+  page,
+}) => {
+  give({}, GIL);
+  await atHome(page);
+  const held = await holdWin(page);
+  await careKey(page, 'clean').click();
+  await held.sent;
+  await signOut(page);
+  await profile(page, GIL).click();
+  await typePin(page, PIN);
+  await expect(page.getByRole('meter')).toHaveCount(4);
+  await winNext(page, CARE, TOY);
+  await careKey(page, 'clean').click();
+  await expect(newsTab(page)).toBeVisible();
+
+  await held.release();
+  await page.waitForTimeout(500);
+
+  await expect(newsTab(page)).toBeVisible();
+});
