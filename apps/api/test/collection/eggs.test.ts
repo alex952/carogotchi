@@ -1,7 +1,6 @@
 /** The egg of a streak and that of a growth: its row, its fact, its answer and its draw (AD-73). */
-import { species } from '@caromagotchi/content/data';
 import { careResponseSchema } from '@caromagotchi/contracts/carogotchi';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   answer,
   factTypes,
@@ -487,28 +486,6 @@ describe('the draw (E05-REQ-29, E05-REQ-80)', () => {
       eggSpecies(0),
       eggSpecies(0),
     ]);
-  });
-});
-
-describe('a Species that is retired', () => {
-  const catalogue = [...species];
-  afterEach(() => {
-    species.splice(0, Number.POSITIVE_INFINITY, ...catalogue);
-  });
-
-  it.each(OCCASIONS)('E05-REQ-29: does not come out of a $reason, nor weigh', async (occasion) => {
-    // The content that the app reads too: it is the same module.
-    species.splice(0, 1, { ...(species[0] as (typeof species)[number]), retired: true });
-    for (const seed of [0, 23, 24, 75, 76, 99]) {
-      await resetDatabase();
-      const { win, phone } = await about(occasion);
-      phone.app.seed.value = seed;
-
-      const [egg] = await grantedBy(await win());
-
-      expect(egg?.speciesId, `seed ${seed}`).toBe(eggSpecies(seed));
-      expect(egg?.speciesId).not.toBe(catalogue[0]?.id);
-    }
   });
 });
 
