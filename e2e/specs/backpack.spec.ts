@@ -1,6 +1,6 @@
 /**
- * Story 4.1: a Member wins items by caring, hears of them and finds them in Mochila. Screens in
- * `apps/api/test/CONTRACTS-4.1.md`; texts in `support/labels.ts`. The draw of the server is not
+ * Story 4.1: a Member wins items by caring, hears of them and finds them in Mochila. Those of using
+ * them are in `use-items.spec.ts`, but for the two of CI. Screens in `apps/api/test/CONTRACTS-4.1.md`; texts in `support/labels.ts`. The draw of the server is not
  * controlled: a test that needs a certain item changes the answer (`winNext`) or seeds the stack
  * (`giveItems`). The seconds of the messages are counted on a stopped clock.
  */
@@ -14,6 +14,7 @@ import {
   failure,
   HATCH,
   hatchButton,
+  hold,
   home,
   LIST,
   nameScreen,
@@ -74,7 +75,15 @@ import {
   winNext,
   wonText,
 } from '../support/backpack';
-import { careKey, expectMeters, MIDDLE, PET, petButton, tokenColour } from '../support/care';
+import {
+  careKey,
+  expectMeters,
+  MIDDLE,
+  PET,
+  petButton,
+  storedCare,
+  tokenColour,
+} from '../support/care';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
@@ -89,6 +98,7 @@ import {
 } from '../support/database';
 import {
   backButton,
+  button,
   doubleTextSize,
   FIRST_VISIT,
   heading,
@@ -122,6 +132,15 @@ import { LABELS } from '../support/labels';
 import { openMyFamily } from '../support/members';
 import { comeBackToTheApp, expectInSight, expectNumericFigures } from '../support/pin-session';
 import { answerOf, expectRoom, holdOne, placesOfControls } from '../support/scene-states';
+import {
+  careSheet,
+  careWith,
+  itemOption,
+  optionsOf,
+  petIdOf,
+  storedStack,
+  usesOf,
+} from '../support/use-items';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -170,28 +189,75 @@ const itemsOf = async (response: Awaited<ReturnType<typeof answerOf>>) =>
   );
 
 test.describe('winning', () => {
-  test('E04-REQ-22, E04-REQ-24, E04-REQ-25: gana un Objeto y lo ve en la Mochila', {
+  test('E04-REQ-55, E04-REQ-22, E04-REQ-24, E04-REQ-25: gana un Objeto, lo usa y ve su efecto', {
     tag: '@ci',
   }, async ({ page }) => {
-    await atHome(page, { canWin: true, stats: { ...MIDDLE, food: 2000 } });
+    await atHome(page, { canWin: true, stats: { ...MIDDLE, happiness: 2000, energy: 7200 } });
     await expect(backpackTab(page)).toBeVisible();
     const answered = answerOf(page, '/care');
 
-    await careKey(page, 'feed').click();
+    await careKey(page, 'play').click();
 
-    const [item, ...others] = await itemsOf(await answered);
+    const [ofCare, ofPlay, ...others] = (await itemsOf(await answered)) as [Item, Item];
     expect(others).toEqual([]);
-    expect(DROPS.careDay?.map(({ itemId }) => itemId)).toContain(item?.id);
-    await expect(said(page, wonText(item as Item))).toBeVisible();
-    await expectMeters(page, { food: 4 });
+    expect(DROPS.careDay?.map(({ itemId }) => itemId)).toContain(ofCare.id);
+    expect(DROPS.playDay?.map(({ itemId }) => itemId)).toContain(ofPlay.id);
+    await expect(said(page, wonText(ofCare))).toBeVisible();
+    await expectMeters(page, { happiness: 4 });
     await expect(newsTab(page)).toBeVisible();
-    expect(storedItems(NOA)).toEqual({ kinds: 1, units: 1, first: item?.id });
+    const same = ofCare.id === ofPlay.id;
+    const units = same ? 2 : 1;
+    expect(storedItems(NOA)).toMatchObject({ kinds: same ? 1 : 2, units: 2 });
 
+    // Mochila shows it, which also says that its list has been read after the win.
     await openBackpack(page);
-    await expect(tiles(page)).toHaveCount(1);
-    await expect(tile(page, item as Item, 1)).toBeVisible();
+    await expect(tiles(page)).toHaveCount(same ? 1 : 2);
+    await expect(tile(page, ofPlay, units)).toBeVisible();
     await expect(backpackTab(page)).toBeVisible();
     await expect(newsTab(page)).toHaveCount(0);
+    await homeTab(page).click();
+    await expect(home(page)).toBeVisible();
+
+    await careKey(page, 'play').click();
+    const sheet = careSheet(page, 'play');
+    await expect(sheet).toBeVisible();
+    await expect(optionsOf(page, 'play').first()).toHaveAccessibleName(LABELS.freeCare.play);
+    await itemOption(page, 'play', ofPlay, units).click();
+
+    await expect(sheet).toHaveCount(0);
+    await expectMeters(page, { happiness: 5 });
+    expect(storedStack(NOA, ofPlay)?.quantity).toBe(units - 1);
+    expect(usesOf(NOA)).toBe(1);
+  });
+
+  test('E04-REQ-56, E04-REQ-38, E04-REQ-42: el cuidado con un Objeto de otro Miembro o sin unidades se rechaza por la API', {
+    tag: '@ci',
+  }, async ({ page }) => {
+    give({ stats: MIDDLE }, GIL);
+    giveItems(GIL, { [FIRST.id]: 2 });
+    give({ stats: MIDDLE });
+    giveItems(NOA, { [SECOND.id]: 0, [THIRD.id]: 1 });
+    await enter(page);
+    const pets = [petIdOf(NOA), petIdOf(GIL)] as const;
+    const before = [storedCare(NOA), storedCare(GIL)];
+
+    const care = (pet: string, item: Item) =>
+      careWith(page, pet, { commandId: crypto.randomUUID(), action: 'feed', itemId: item.id });
+    const noItem = { status: 409, code: 'state_changed', reason: 'no_item' };
+    expect(await care(pets[0], FIRST), 'only Gil has it').toEqual(noItem);
+    expect(await care(pets[0], SECOND), 'none is left').toEqual(noItem);
+    for (const item of [FIRST, THIRD]) {
+      expect(await care(pets[1], item), 'on the Carogotchi of Gil').toMatchObject({
+        status: 403,
+        code: 'forbidden',
+      });
+    }
+
+    expect([storedCare(NOA), storedCare(GIL)]).toEqual(before);
+    expect(storedStack(GIL, FIRST)).toEqual({ quantity: 2, version: 1 });
+    expect(storedStack(NOA, SECOND)).toEqual({ quantity: 0, version: 1 });
+    expect(storedStack(NOA, THIRD)).toEqual({ quantity: 1, version: 1 });
+    expect([usesOf(NOA), usesOf(GIL)]).toEqual([0, 0]);
   });
 
   test('E04-REQ-24: the first «Jugar» wins two: one message after the other, 3 s each', async ({
@@ -1063,8 +1129,12 @@ test.describe('Mochila with only what this web does not know', () => {
       ...body,
       items: [{ itemId: 'del-futuro', quantity: 4 }],
     }));
+    const answered = answerOf(page, ITEMS_PATH);
 
     await openBackpack(page);
+    // Casa had already read an empty one.
+    await answered;
+    await page.waitForTimeout(300);
 
     await expect(empty(page)).toBeVisible();
     await expect(goHome(page)).toBeVisible();
@@ -1079,18 +1149,18 @@ test.describe('reading the list', () => {
   }) => {
     give();
     giveItems(NOA, { [FIRST.id]: 3 });
+    // That of Casa too: with the list already read there is nothing to load.
+    const release = await hold(page, ITEMS_PATH);
     await enter(page);
-    const held = await holdOne(page, ITEMS_PATH);
     const ever = await watchFor(page, [LABELS.emptyBackpack, LABELS.actionFailed]);
 
     await openBackpack(page);
-    await held.reached;
 
     await expect(announced(page, LABELS.loading)).toBeAttached();
     await expect(tiles(page)).toHaveCount(0);
     await expect(retry(page)).toHaveCount(0);
     await expectBar(page, 'Mochila');
-    held.release();
+    release();
     await expect(tile(page, FIRST, 3)).toBeVisible();
     expect(await ever()).toEqual([]);
   });
@@ -1101,21 +1171,22 @@ test.describe('reading the list', () => {
     give();
     giveItems(NOA, { [FIRST.id]: 3 });
     await page.clock.install();
+    let slow = true;
+    // Neither that of Casa nor the first one of Mochila is ever answered.
+    await page.route(`**${ITEMS_PATH}`, (route) => (slow ? undefined : route.continue()));
     await enter(page);
-    const held = await holdOne(page, ITEMS_PATH);
     await openBackpack(page);
-    await held.reached;
 
     await page.clock.runFor(9000);
     await expect(retry(page)).toHaveCount(0);
     await page.clock.runFor(1500);
     await expect(retry(page)).toBeVisible();
     await expect(empty(page)).toHaveCount(0);
+    slow = false;
     await retry(page).click();
 
     await expect(tile(page, FIRST, 3)).toBeVisible();
     await expect(retry(page)).toHaveCount(0);
-    held.release();
   });
 
   for (const [how, fail] of [
@@ -1127,11 +1198,11 @@ test.describe('reading the list', () => {
     }) => {
       give();
       giveItems(NOA, { [FIRST.id]: 3 });
-      await enter(page);
-      const ever = await watchFor(page, [LABELS.emptyBackpack]);
       await page.route(`**${ITEMS_PATH}`, (route) =>
         'abort' in fail ? route.abort() : route.fulfill(failure(fail.status, 'internal')),
       );
+      await enter(page);
+      const ever = await watchFor(page, [LABELS.emptyBackpack]);
 
       await openBackpack(page);
 
@@ -1170,25 +1241,30 @@ test.describe('reading the list', () => {
     await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
   });
 
-  test('E04-REQ-18: Casa does not read it; entering renews the session and coming back does not', async ({
+  test('E04-REQ-18 (D-E04-32): the reads of Casa never renew the session, entering does and coming back does not', async ({
     page,
   }) => {
     give();
     const reads = listReads(page);
     await enter(page);
+    await expect.poll(() => reads.length).toBeGreaterThan(0);
+    const opened = reads.length;
     await comeBackToTheApp(page);
+    await expect.poll(() => reads.length).toBeGreaterThan(opened);
     await page.waitForTimeout(500);
-    expect(reads).toEqual([]);
+    expect(new Set(reads)).toEqual(new Set(['auto']));
 
+    const before = reads.length;
     await openBackpack(page);
     await expect(empty(page)).toBeVisible();
-    expect(reads).toEqual([undefined]);
+    await expect.poll(() => reads.length).toBeGreaterThan(before);
+    expect(reads.slice(before)).toEqual([undefined]);
     giveItems(NOA, { [FIRST.id]: 2 });
     await comeBackToTheApp(page);
 
     await expect(tile(page, FIRST, 2)).toBeVisible();
-    expect(reads.length).toBeGreaterThan(1);
-    expect(new Set(reads.slice(1))).toEqual(new Set(['auto']));
+    expect(reads.length).toBeGreaterThan(before + 1);
+    expect(new Set(reads.slice(before + 1))).toEqual(new Set(['auto']));
   });
 
   test('E04-REQ-18: an answer with an earlier `serverNow` is dropped', async ({ page }) => {
@@ -1259,18 +1335,18 @@ test.describe('the backpack of another Member (D-E04-26, INV-1)', () => {
     await atBackpack(page, { [FIRST.id]: 7 });
     await expect(tile(page, FIRST, 7)).toBeVisible();
     await signOut(page);
+    // From here on: the Casa of the second one reads it too.
+    const release = await hold(page, ITEMS_PATH);
     await profile(page, GIL).click();
     await typePin(page, PIN);
     await expect(nest(page)).toBeVisible();
     const ever = await watchFor(page, [LABELS.itemTile(FIRST.name, 7)]);
-    const held = await holdOne(page, ITEMS_PATH);
 
     await openBackpack(page);
-    await held.reached;
 
     await expect(announced(page, LABELS.loading)).toBeAttached();
     expect(await ever()).toEqual([]);
-    held.release();
+    release();
     await expect(empty(page)).toBeVisible();
     expect(await ever()).toEqual([]);
   });
@@ -1349,7 +1425,7 @@ const SHEETS: Readonly<Record<string, readonly (readonly ['Comida' | 'Alegría',
 };
 
 test.describe('the sheet of an item', () => {
-  test('E04-REQ-60: what each of the nine is for, how many there are, and no «Usar»', async ({
+  test('E04-REQ-60, E04-REQ-48: what each of the nine is for, how many there are, and «Usar»', async ({
     page,
   }) => {
     await atBackpack(page, ALL_NINE);
@@ -1371,9 +1447,11 @@ test.describe('the sheet of an item', () => {
       if (rows.length === 0) await expect(heard(LABELS.itemHeals).first()).toBeVisible();
       else expect(words, item.id).not.toContain(LABELS.itemHeals);
       expect(words, 'what a toy costs is not said').not.toContain(LABELS.meters.energy);
-      // The only button is «Cerrar».
-      await expect(sheet.getByRole('button')).toHaveCount(1);
-      expect(words).not.toMatch(/usar|regalar/i);
+      const buttons = sheet.getByRole('button');
+      await expect(buttons).toHaveCount(2);
+      await expect(buttons.nth(0)).toHaveAccessibleName(LABELS.close);
+      await expect(buttons.nth(1)).toHaveAccessibleName(LABELS.use);
+      expect(words).not.toMatch(/regalar/i);
       const drawing = sheet.locator('svg').first();
       expect(await drawing.boundingBox(), item.id).toMatchObject({ width: 48, height: 48 });
       expect(await drawingOf(drawing, 16), item.id).toEqual(ITEM_ICONS[item.id]);
@@ -1403,7 +1481,7 @@ test.describe('the sheet of an item', () => {
     });
   }
 
-  test('E04-REQ-60, E04-REQ-26: opens with the focus on «Cerrar», which does not leave the sheet', async ({
+  test('E04-REQ-60, E04-REQ-48: opens with the focus on «Usar», which does not leave the sheet', async ({
     page,
   }) => {
     await atBackpack(page, { [FIRST.id]: 1, [SECOND.id]: 2 });
@@ -1411,7 +1489,7 @@ test.describe('the sheet of an item', () => {
 
     await page.keyboard.press('Enter');
 
-    await expect(closeSheet(page, FIRST)).toBeFocused();
+    await expect(button(itemSheet(page, FIRST), LABELS.use)).toBeFocused();
     for (const pressed of ['Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
       await page.keyboard.press(pressed);
       // The browser itself may take a turn between the last and the first.
@@ -1737,7 +1815,8 @@ test.describe('less motion, forced colours and no connection', () => {
       giveItems(NOA, { [FIRST.id]: 1 });
       await enter(page);
       await winNext(page, CARE, FIRST);
-      await careKey(page, 'feed').click();
+      // «Baño» never opens a sheet, and there is food in the backpack.
+      await careKey(page, 'clean').click();
       await expect(newsTab(page)).toBeVisible();
       await expectStill(page);
 
@@ -1795,10 +1874,13 @@ test.describe('less motion, forced colours and no connection', () => {
   }) => {
     give();
     giveItems(NOA, { [FIRST.id]: 3 });
+    // Casa has not been able to read it either.
+    await page.route(`**${ITEMS_PATH}`, (route) => route.abort());
     await enter(page);
     const ever = await watchFor(page, [LABELS.emptyBackpack]);
     await page.context().setOffline(true);
     await expectOfflineBand(page);
+    await page.unroute(`**${ITEMS_PATH}`);
 
     await openBackpack(page);
     await expect(retry(page)).toBeVisible();

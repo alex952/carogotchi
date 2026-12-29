@@ -839,7 +839,7 @@ test.describe('only after the right answer', () => {
         `(SELECT id FROM members WHERE display_name = '${KID}')`,
     );
 
-    watched.expect401('/api/me', '/api/carogotchis', '/api/profiles');
+    watched.expect401('/api/me', '/api/carogotchis', '/api/items', '/api/profiles');
     const news = await holdNews(page);
     held.release();
     await expect(layer(page, 'crumbs')).toBeVisible();
@@ -1258,6 +1258,8 @@ test.describe('touching', () => {
       const label = stage === 'baby' ? 'cría' : 'adulto';
       await careKey(page, 'heal').click({ force: true });
       await expect(said(page, LABELS.isHealthy)).toBeVisible();
+      // What Casa reads by itself when it opens has already gone out.
+      await page.waitForTimeout(300);
       const requests: string[] = [];
       page.on('request', (request) => requests.push(new URL(request.url()).pathname));
       const seen = await watchScene(page);
