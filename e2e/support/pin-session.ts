@@ -244,4 +244,4 @@ export function watchAnswers(page: Page) {
 export const NOBODY_YET = ['401 /api/me', '401 /api/profiles'];
 
 /** What Casa reads when the person comes back to it, once its session is over («Refresco»). */
-export const CASA_CLOSED = ['401 /api/me', '401 /api/carogotchis'];
+export const CASA_CLOSED = ['401 /api/me', '401 /api/carogotchis', '401 /api/items'];
