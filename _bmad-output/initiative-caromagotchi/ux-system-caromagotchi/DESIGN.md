@@ -1723,6 +1723,27 @@ KPPMPPKCCKPPMPPK
 ................
 ```
 
+**`UNKNOWN_ITEM`** – reserva para un Objeto del contenido que aún no tiene dibujo: un saco azul atado con una etiqueta «?» (D-E04-28).
+
+```text
+................
+....KK....KK....
+...KSSK..KSSK...
+...KSSSKKSSSK...
+....KKSSSSKK....
+......KEEK......
+....KKSSSSKK....
+..KKKKKKKKKSKK..
+.KSSKCCCCCKSSSK.
+KSSSKCKKCCKSSSSK
+KSSSKCCCKCKSSSSK
+KSSSKCCKCCKSSSEK
+KSSSKCCCCCKSSSEK
+KESSKCCKCCKSSEEK
+.KESKCCCCCKSEEK.
+..KKKKKKKKKKKK..
+```
+
 **`gift-dot`** – punto de novedad, 8×8: caja `R` con lazo `Y`. Es un regalo y no un círculo, para que se reconozca sin color.
 
 ```text
