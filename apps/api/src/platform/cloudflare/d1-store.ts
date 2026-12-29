@@ -89,7 +89,11 @@ function guardStatement(db: D1Database, guard: Guard): D1PreparedStatement {
         [guard.memberId, guard.usageType, guard.clanDay, guard.max],
       );
     case 'itemQuantityAtLeast':
-      throw new Error('not implemented');
+      return holds(db, 'item_stacks WHERE member_id = ? AND item_id = ? AND quantity >= ?', [
+        guard.memberId,
+        guard.itemId,
+        guard.min,
+      ]);
     default:
       throw new Error(`Unknown guard: ${(guard as Guard).name}`);
   }
