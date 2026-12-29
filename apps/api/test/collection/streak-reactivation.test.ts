@@ -211,13 +211,35 @@ describe('the batch', () => {
     expect(await streakOf(kid.id)).toEqual(before);
   });
 
-  it('E05-REQ-46: a row without a last day goes on without one', async () => {
+  it('E05-REQ-46: a row without a last day is left as it was, and is not in the batch', async () => {
     const { kid, admin } = await retired(5);
     await seedStreak(kid.id, { current: 0, last_day: null });
+    const before = await streakOf(kid.id);
+    expect(before).toMatchObject({ current: 0, best: 0, last_day: null });
+    const seen = recorded(admin);
 
-    await success(await reactivateMember(admin, kid.id));
+    await success(await reactivateMember(seen.phone, kid.id));
 
-    expect(await streakOf(kid.id)).toMatchObject({ current: 0, best: 0, last_day: null });
+    expect(ofStreak(seen)).toEqual({ guards: [], statements: [] });
+    expect(await streakOf(kid.id)).toEqual(before);
+  });
+
+  it('E05-REQ-46: goes after the Carogotchis, in the guards and in the statements', async () => {
+    const { kid, admin } = await retired(5);
+    await seedAdult(kid.id);
+    const seen = recorded(admin);
+
+    await success(await reactivateMember(seen.phone, kid.id));
+
+    const [batch] = seen.batches;
+    const versions = batch?.guards.flatMap((guard) =>
+      guard.name === 'versionIs' ? [guard.table] : [],
+    );
+    expect(versions?.slice(-3)).toEqual(['carogotchis', 'carogotchis', 'streaks']);
+    const tables = batch?.statements.map(tableOf) ?? [];
+    expect(tables.filter((table) => table === 'streaks')).toHaveLength(1);
+    expect(tables.lastIndexOf('carogotchis')).toBeGreaterThanOrEqual(0);
+    expect(tables.indexOf('streaks')).toBeGreaterThan(tables.lastIndexOf('carogotchis'));
   });
 
   it('E05-REQ-46: a streak that changes before it is read again, and moved once', async () => {
