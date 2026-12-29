@@ -230,6 +230,25 @@ describe('resting', () => {
   });
 });
 
+describe('a clock behind the saved state', () => {
+  it('E05-REQ-03: resting is from `now`, and no instant of the state goes back', () => {
+    const now = at(-5);
+
+    expect(rest(deepFreeze(start), now, musguin, care)).toEqual({
+      ok: true,
+      state: { ...start, restedAt: now },
+      transitions: [],
+    });
+  });
+
+  it('E05-REQ-08: coming home then moves it by the time since `restedAt`', () => {
+    const { state } = rested(start, at(-5));
+
+    expect(run(state, at(60)).state).toEqual(state);
+    expect(home(state, at(55))).toEqual({ ...start, lastUpdatedAt: at(60), restedAt: null });
+  });
+});
+
 describe('coming home', () => {
   it.each([
     ['an adult', adult()],
