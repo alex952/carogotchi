@@ -1,5 +1,5 @@
-import { expect, type Page, test } from '@playwright/test';
 import { parseCsp } from '../support/csp';
+import { expect, type Page, test } from '../support/test';
 
 /** Loads `/` and records everything that must stay clean while it does. */
 async function open(page: Page) {

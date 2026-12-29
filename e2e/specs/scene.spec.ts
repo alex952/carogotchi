@@ -2,7 +2,7 @@
  * Story 3.1: the art is text, and Musguín is seen in Casa. Screens in
  * `apps/api/test/CONTRACTS-3.1.md`; names in `support/labels.ts`.
  */
-import { expect, type Page, test } from '@playwright/test';
+
 import {
   adoptButton,
   baby,
@@ -73,6 +73,7 @@ import {
   watchImages,
   withSpecies,
 } from '../support/scene';
+import { expect, type Page, test } from '../support/test';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -113,7 +114,7 @@ const WAYS = [
 ] as const;
 
 test('E03-REQ-32, E03-REQ-31: the sheet of Musguín is served as image/png and Casa paints it', {
-  tag: '@ci',
+  tag: ['@ci', '@desktop'],
 }, async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   const violations: string[] = [];
@@ -292,9 +293,9 @@ test.describe('Casa and the nest', () => {
 
 test.describe('«Sus Carogotchis»', () => {
   for (const stage of ['baby', 'adult'] as const) {
-    test(`E03-REQ-23, E03-REQ-25, E03-REQ-28: each Carogotchi is a still sprite at ×2, the ${stage} and the egg`, async ({
-      page,
-    }) => {
+    test(`E03-REQ-23, E03-REQ-25, E03-REQ-28: each Carogotchi is a still sprite at ×2, the ${stage} and the egg`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       give({ stage, stats: MIDDLE });
       addPet(KID);
       const requests = spriteRequests(page);
@@ -411,9 +412,9 @@ test.describe('sizes', () => {
     [360, 160, 200],
     [1024, 256, 100],
   ] as const) {
-    test(`E03-REQ-25, E03-REQ-26: ${side} px at ${width} px with text at ${text} %, without sideways scroll`, async ({
-      page,
-    }) => {
+    test(`E03-REQ-25, E03-REQ-26: ${side} px at ${width} px with text at ${text} %, without sideways scroll`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height: 740 });
       if (text === 200) await doubleTextSize(page);
       await atHome(page);
@@ -423,9 +424,9 @@ test.describe('sizes', () => {
     });
   }
 
-  test('E03-REQ-26: under 240 px of inner width it is 128 px, and CSS alone follows the window', async ({
-    page,
-  }) => {
+  test('E03-REQ-26: under 240 px of inner width it is 128 px, and CSS alone follows the window', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await atHome(page);
     await expectLayout(page, 192);
@@ -438,7 +439,9 @@ test.describe('sizes', () => {
     await expectLayout(page, 256);
   });
 
-  test('E03-REQ-25, E03-REQ-78: the nest and its layer at 320 and 360 px', async ({ page }) => {
+  test('E03-REQ-25, E03-REQ-78: the nest and its layer at 320 and 360 px', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 740 });
     await enter(page);
 
@@ -462,7 +465,9 @@ test.describe('sizes', () => {
   });
 });
 
-test('with forced colours, the scene keeps those of the drawing', async ({ page }) => {
+test('with forced colours, the scene keeps those of the drawing', { tag: '@desktop' }, async ({
+  page,
+}) => {
   await atHome(page);
   const parts = [
     [screen(page), await tokenColour(page, 'sky')],
@@ -476,9 +481,9 @@ test('with forced colours, the scene keeps those of the drawing', async ({ page 
 });
 
 test.describe('focus', () => {
-  test('E03-REQ-28, E04-REQ-26: «Yo», the name, the drawing, the meters, the keys and the tabs', async ({
-    page,
-  }) => {
+  test('E03-REQ-28, E04-REQ-26: «Yo», the name, the drawing, the meters, the keys and the tabs', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atHome(page);
     const meters = ['food', 'hygiene', 'happiness', 'energy'] as const;
     const order = [
@@ -755,7 +760,9 @@ test.describe('the style sheet', () => {
     expect(await animationName(still)).toBe('none');
   });
 
-  test('E03-REQ-24, E03-REQ-25: the scales ×2, ×3, ×4, ×5, ×6 and ×8', async ({ page }) => {
+  test('E03-REQ-24, E03-REQ-25: the scales ×2, ×3, ×4, ×5, ×6 and ×8', { tag: '@desktop' }, async ({
+    page,
+  }) => {
     await page.goto('/');
 
     for (const scale of [2, 3, 4, 5, 6, 8]) {
@@ -790,9 +797,9 @@ test.describe('the style sheet', () => {
     }
   });
 
-  test('E03-REQ-11: nothing of the scene depends on the order of the two style sheets', async ({
-    page,
-  }) => {
+  test('E03-REQ-11: nothing of the scene depends on the order of the two style sheets', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await atHome(page);
     const look = () =>

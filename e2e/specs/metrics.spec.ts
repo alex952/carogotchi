@@ -3,7 +3,7 @@
  * `apps/api/test/CONTRACTS-2.6.md`; texts in `support/labels.ts`. No week closes while these run, or
  * one may have: closed weeks are invented answers, and no test counts on what the server has.
  */
-import { expect, type Page, test } from '@playwright/test';
+
 import { metricsResponseSchema } from '../../packages/contracts/src/metrics';
 import { type Credentials, freshClanAdmin } from '../support/clan';
 import { findFamily } from '../support/clan-admin';
@@ -56,6 +56,7 @@ import {
 } from '../support/metrics';
 import { comeBackToTheApp, expectInSight, expectNumericFigures } from '../support/pin-session';
 import { retiredToggle } from '../support/retirement';
+import { expect, type Page, test } from '../support/test';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -119,9 +120,9 @@ test('E02-REQ-135, E02-REQ-130, E02-REQ-132: a Member is refused, and the clan a
   });
 });
 
-test('E02-REQ-132, E02-REQ-130: the button is between the retired Members and the Families, and asks for no PIN', async ({
-  page,
-}) => {
+test('E02-REQ-132, E02-REQ-130: the button is between the retired Members and the Families, and asks for no PIN', {
+  tag: '@desktop',
+}, async ({ page }) => {
   await serveWeeks(page, 3);
   await signedIn(page);
   const family = await findFamily(page, FAMILY.name);
@@ -135,9 +136,9 @@ test('E02-REQ-132, E02-REQ-130: the button is between the retired Members and th
   await expect(page.getByText(LABELS.writePinToGoOn)).toHaveCount(0);
 });
 
-test('E02-REQ-132: it opens on the latest closed week, in the order of the screen and of the focus', async ({
-  page,
-}) => {
+test('E02-REQ-132: it opens on the latest closed week, in the order of the screen and of the focus', {
+  tag: '@desktop',
+}, async ({ page }) => {
   const asked = await serveWeeks(page, 3);
   await signedIn(page);
   await openProgress(page);
@@ -225,9 +226,9 @@ for (const [single, sick] of [
   [false, true],
   [true, true],
 ]) {
-  test(`E02-REQ-133: warnings of one Member ${single} and of sickness ${sick}, each in its own card`, async ({
-    page,
-  }) => {
+  test(`E02-REQ-133: warnings of one Member ${single} and of sickness ${sick}, each in its own card`, {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await serveWeeks(page, 3, { singleAlarm: single, sickAlarm: sick });
     await signedIn(page);
     await openProgress(page);
@@ -420,7 +421,9 @@ for (const [what, answer, said] of [
   ['the week', inventedWeek(3, 3), LABELS.week(3)],
   ['that there is none', NO_WEEK, LABELS.noClosedWeeks],
 ] as const) {
-  test(`E02-REQ-132: after «Reintentar» the focus is on ${what}`, async ({ page }) => {
+  test(`E02-REQ-132: after «Reintentar» the focus is on ${what}`, { tag: '@desktop' }, async ({
+    page,
+  }) => {
     let fail = true;
     await serveMetrics(page, (_, route) =>
       route.fulfill(fail ? refusal(500, 'internal') : ok(answer)),
@@ -439,9 +442,9 @@ for (const [what, answer, said] of [
   });
 }
 
-test('E02-REQ-132: after «Reintentar» a change of week the focus is on the new one', async ({
-  page,
-}) => {
+test('E02-REQ-132: after «Reintentar» a change of week the focus is on the new one', {
+  tag: '@desktop',
+}, async ({ page }) => {
   let fail = true;
   await serveMetrics(page, (week, route) =>
     route.fulfill(week === 2 && fail ? refusal(500, 'internal') : ok(inventedWeek(week ?? 3, 3))),
@@ -589,9 +592,9 @@ for (const [width, height, size] of [
   [320, 640, 'text at 200 %'],
   [360, 740, 'text at 200 %'],
 ] as const) {
-  test(`E02-REQ-132, E02-REQ-133: at ${width} px with ${size} nothing is cut or too small`, async ({
-    page,
-  }) => {
+  test(`E02-REQ-132, E02-REQ-133: at ${width} px with ${size} nothing is cut or too small`, {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await page.setViewportSize({ width, height });
     if (size === 'text at 200 %') await doubleTextSize(page);
     await page.route(PATH, (route) =>

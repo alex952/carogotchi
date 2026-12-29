@@ -3,7 +3,7 @@
  * card of a Member lists their Carogotchis. Screens in `apps/api/test/CONTRACTS-2.4.md`; texts in
  * `support/labels.ts`.
  */
-import { expect, type Locator, type Page, test } from '@playwright/test';
+
 import {
   announced,
   commands,
@@ -91,6 +91,7 @@ import {
 import { LABELS } from '../support/labels';
 import { memberItem, openCard, openMyFamily } from '../support/members';
 import { expectInSight } from '../support/pin-session';
+import { expect, type Locator, type Page, test } from '../support/test';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -141,9 +142,9 @@ test.describe('growing', () => {
     await expect(petImage(page, 'está bien', 'adulto')).toBeVisible();
   });
 
-  test('E02-REQ-106: «¡Está creciendo!» is under the meters and above the keys', async ({
-    page,
-  }) => {
+  test('E02-REQ-106: «¡Está creciendo!» is under the meters and above the keys', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atHomeWith(page);
 
     const main = await growButton(page).boundingBox();
@@ -353,9 +354,9 @@ test.describe('within reach of the thumb', () => {
     [412, 915],
     [1280, 800],
   ] as const) {
-    test(`E02-REQ-106: at ${width} × ${height}, «¡Vale!» and «Listo» are at the bottom`, async ({
-      page,
-    }) => {
+    test(`E02-REQ-106: at ${width} × ${height}, «¡Vale!» and «Listo» are at the bottom`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height });
       givePet(KID, { warmth: 5 });
       await enterFamily(page, KID);
@@ -383,9 +384,9 @@ test.describe('«Cambiar nombre» in Casa', () => {
     await expect(sheet(page)).toBeVisible();
   };
 
-  test('E02-REQ-107: the name is a button after «Yo», and opens the sheet with it written', async ({
-    page,
-  }) => {
+  test('E02-REQ-107: the name is a button after «Yo», and opens the sheet with it written', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atHomeWith(page, { growthMinutes: 0 });
     await tabTo(page, meButton(page));
     await page.keyboard.press('Tab');
@@ -541,9 +542,9 @@ test.describe('the sheet of «Cambiar nombre»', () => {
     ['at 320 px with text at 200 %', 320, 640, true],
     ['on a wide window', 1280, 800, false],
   ] as const) {
-    test(`E02-REQ-107: ${how}, it is at the bottom, 80 % high at most, with «Guardar» in sight`, async ({
-      page,
-    }) => {
+    test(`E02-REQ-107: ${how}, it is at the bottom, 80 % high at most, with «Guardar» in sight`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height });
       if (doubled) await doubleTextSize(page);
       ready({ name: TWELVE, growthMinutes: 0 });
@@ -612,7 +613,9 @@ test.describe('the sheet of «Cambiar nombre»', () => {
     });
   }
 
-  test('E02-REQ-107: «Reintentar» leaves the focus on what the sheet says', async ({ page }) => {
+  test('E02-REQ-107: «Reintentar» leaves the focus on what the sheet says', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atHomeWith(page, { growthMinutes: 0 });
     await headerName(page).click();
     await page.route(`**${RENAME}`, (route) => route.abort());
@@ -637,6 +640,8 @@ const kidsPets = () => {
 async function atMyFamily(page: Page) {
   await enterFamily(page, TUTOR);
   await openMyFamily(page);
+  // The list has been read: what a test changes next in the database must not reach it.
+  await expect(memberItem(page, KID)).toBeVisible();
 }
 
 async function atClanMembers(page: Page) {
@@ -664,9 +669,9 @@ test.describe('«Sus Carogotchis»', () => {
     ['«Mi Familia»', atMyFamily],
     ['Clan (administración)', atClanMembers],
   ] as const) {
-    test(`E02-REQ-108, E02-REQ-104: in ${where}, one row for each, the egg without «Cambiar nombre»`, async ({
-      page,
-    }) => {
+    test(`E02-REQ-108, E02-REQ-104: in ${where}, one row for each, the egg without «Cambiar nombre»`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       kidsPets();
       await go(page);
 
@@ -883,9 +888,9 @@ test.describe('«Sus Carogotchis»', () => {
     ['with a list', KID],
     ['without any', NEWCOMER],
   ] as const) {
-    test(`E02-REQ-108: ${how}, after «Reintentar» the focus is on «Sus Carogotchis»`, async ({
-      page,
-    }) => {
+    test(`E02-REQ-108: ${how}, after «Reintentar» the focus is on «Sus Carogotchis»`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       kidsPets();
       await atMyFamily(page);
       await page.route(`**${PETS}`, (route) => route.abort(), { times: 1 });
@@ -995,9 +1000,9 @@ test.describe('320 px and text at 200 %', () => {
     ['at 320 px', false],
     ['at 320 px with text at 200 %', true],
   ] as const) {
-    test(`E02-REQ-106, E02-REQ-107: ${how}, Casa, the sheet and the grown screen fit`, async ({
-      page,
-    }) => {
+    test(`E02-REQ-106, E02-REQ-107: ${how}, Casa, the sheet and the grown screen fit`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       if (doubled) await doubleTextSize(page);
       ready({ name: WIDE });
@@ -1017,7 +1022,7 @@ test.describe('320 px and text at 200 %', () => {
       await fits(page);
     });
 
-    test(`E02-REQ-108: ${how}, «Sus Carogotchis» fits`, async ({ page }) => {
+    test(`E02-REQ-108: ${how}, «Sus Carogotchis» fits`, { tag: '@desktop' }, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       if (doubled) await doubleTextSize(page);
       ready({ name: WIDE, growthMinutes: 0 });

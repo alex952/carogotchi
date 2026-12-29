@@ -2,7 +2,7 @@
  * Story 3.2: how it is, seen without reading. Screens in `apps/api/test/CONTRACTS-3.2.md`; texts in
  * `support/labels.ts`.
  */
-import { type Browser, expect, type Page, test } from '@playwright/test';
+
 import {
   CARE,
   commands,
@@ -97,6 +97,7 @@ import {
   TUTOR,
   watchScene,
 } from '../support/scene-states';
+import { type Browser, expect, type Page, test } from '../support/test';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -656,9 +657,9 @@ test.describe('only after the right answer', () => {
   const FED = ['baby:idle sky-day []', 'baby:eat sky-day [crumbs]', 'baby:idle sky-day []'];
   const AT_REST = ['baby:idle sky-day []'];
 
-  test('E03-REQ-45: a slow answer plays nothing, changes no meter and keeps the key sunken', async ({
-    page,
-  }) => {
+  test('E03-REQ-45: a slow answer plays nothing, changes no meter and keeps the key sunken', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atHome(page, HUNGRY);
     const key = careKey(page, 'feed');
     const rest = await key.boundingBox();
@@ -1298,9 +1299,9 @@ test.describe('touching', () => {
   }
 
   for (const press of ['Enter', 'Space']) {
-    test(`E03-REQ-49, E03-REQ-54: with ${press} it is the same, and the focus stays`, async ({
-      page,
-    }) => {
+    test(`E03-REQ-49, E03-REQ-54: with ${press} it is the same, and the focus stays`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await atHome(page);
       await tabTo(page, petButton(page, 'está bien'));
       const seen = await watchScene(page);
@@ -1719,9 +1720,9 @@ test.describe('what is asked for', () => {
 });
 
 test.describe('the ring of the focus', () => {
-  test('E03-REQ-55: `sun` at night and `ink` otherwise, and it changes while it has the focus', async ({
-    page,
-  }) => {
+  test('E03-REQ-55: `sun` at night and `ink` otherwise, and it changes while it has the focus', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     await atHome(page);
     await tabTo(page, petButton(page, 'está bien'));
     await expect(petButton(page, 'está bien')).toHaveCSS(
@@ -1747,7 +1748,9 @@ test.describe('the ring of the focus', () => {
     }
   });
 
-  test('E03-REQ-55: at night the ring of the rest stays `ink`', async ({ page }) => {
+  test('E03-REQ-55: at night the ring of the rest stays `ink`', { tag: '@desktop' }, async ({
+    page,
+  }) => {
     await atHome(page, STATES.asleep.seed);
 
     await tabTo(page, careKey(page, 'wake'));
@@ -1772,9 +1775,9 @@ test.describe('layout', () => {
   ] as const) {
     const at = `at ${width} px with text at ${text} %`;
 
-    test(`E03-REQ-34, E03-REQ-46: ${at}, every state and an action keep the square and move no control`, async ({
-      page,
-    }) => {
+    test(`E03-REQ-34, E03-REQ-46: ${at}, every state and an action keep the square and move no control`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height: 740 });
       if (text === 200) await doubleTextSize(page);
       await atHome(page, STATES.sick.seed);
@@ -1796,7 +1799,9 @@ test.describe('layout', () => {
       }
     });
 
-    test(`E03-REQ-82: ${at}, «Más calentito» makes no sideways scroll`, async ({ page }) => {
+    test(`E03-REQ-82: ${at}, «Más calentito» makes no sideways scroll`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width, height: 740 });
       if (text === 200) await doubleTextSize(page);
       await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -1821,9 +1826,9 @@ test.describe('layout', () => {
   ];
 
   for (const [name, seed] of EVERY) {
-    test(`E03-REQ-33, E03-REQ-34: ${name}, at 320 px with text at 200 %, has room for all`, async ({
-      page,
-    }) => {
+    test(`E03-REQ-33, E03-REQ-34: ${name}, at 320 px with text at 200 %, has room for all`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 740 });
       await doubleTextSize(page);
       if (seed) givePet(KID, seed);
@@ -1834,9 +1839,9 @@ test.describe('layout', () => {
       await expectRoom(page);
     });
 
-    test(`E03-REQ-34, E03-REQ-55: ${name}, no layer is over the badge at any width`, async ({
-      page,
-    }) => {
+    test(`E03-REQ-34, E03-REQ-55: ${name}, no layer is over the badge at any width`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       if (seed) givePet(KID, seed);
       await enter(page);
       await expect(sprite(screen(page))).toBeVisible();
@@ -1867,9 +1872,9 @@ test.describe('layout', () => {
     ],
   ] as const;
   for (const [what, key, seed, wanted] of SHOWN) {
-    test(`E03-REQ-34, E03-REQ-51: ${what} at 320 px with text at 200 %, has room and leaves the badge clear`, async ({
-      page,
-    }) => {
+    test(`E03-REQ-34, E03-REQ-51: ${what} at 320 px with text at 200 %, has room and leaves the badge clear`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 740 });
       await doubleTextSize(page);
       // Its layer is then seen for 2 s, and its text too.

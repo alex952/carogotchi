@@ -35,17 +35,18 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 ## Running and verifying
 
 - Node 24 (`.node-version`) and the pnpm version pinned in `package.json`.
-- Gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm art:check`, `pnpm e2e` (dev server) and `pnpm e2e:preview` (built output).
+- Gates: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm art:check`, `pnpm e2e` (dev server: every browser test on `mobile`, and on `desktop` the platform smoke spec and the tests tagged `@desktop`). Before a production release (story 1.6), also `pnpm e2e:all`: every test on both projects. `pnpm e2e:preview` is `pnpm e2e` against the built output.
 - `pnpm art:build` writes `apps/web/public/sprites/` and `apps/web/src/scene/manifest.ts` from the text maps in `apps/web/art/`, and `pnpm art:sheet` writes `docs/art/hoja-de-contacto.png`. Generated files are never edited by hand: after a merge that touches them, run `pnpm art:build`.
-- Pull-request CI runs `lint`, `typecheck`, `test` and `art:check` in one job and `pnpm e2e:ci` (the browser tests tagged `@ci`, against the built output) in three shards, each from its own empty database, so no spec file may rely on what another left behind. The full suite (`pnpm e2e` and `pnpm e2e:preview`) is a local gate of the loop; running the CI workflow by hand with `full` runs it against the built output. When to tag a test: `apps/api/test/README.md`.
+- Pull-request CI runs `lint`, `typecheck`, `test` and `art:check` in one job and `pnpm e2e:ci` (the browser tests tagged `@ci`, against the built output) in three shards, each from its own empty database, so no spec file may rely on what another left behind. `pnpm e2e` is a local gate of every pull request; running the CI workflow by hand with `full` runs every test on both projects against the built output. When to tag a test `@ci` or `@desktop`: `apps/api/test/README.md`.
 - `pnpm test` runs the Vitest suites of `apps/api`, `packages/contracts`, `packages/rules` and `packages/content`; it does not include Playwright. CI runs it before it deploys.
 - `pnpm typecheck` first regenerates `apps/api/worker-configuration.d.ts` (ignored by git) from `apps/api/wrangler.jsonc`.
 - `pnpm dev` applies local D1 migrations and serves page and API on `http://localhost:5173`.
 - To serve or run browser tests in two worktrees at once, give one of them ports of its own: `CARO_DEV_PORT` (5173 by default) and `CARO_PREVIEW_PORT` (4173), exported in the shell or written in `.env.local` at the root of the worktree, which git ignores. The Vite and Playwright configurations read both through `apps/web/local-ports.ts`, and the local `PUBLIC_ORIGIN` follows them. Wherever this file says 5173 or 4173, read the port of the worktree. Each worktree already has its own local D1 (`apps/api/.wrangler`).
 - `pnpm dev` and `pnpm preview` first copy `apps/api/.dev.vars.example` (invented secrets) to `apps/api/.dev.vars` if that file does not exist.
-- Outside CI, `pnpm e2e` reuses whatever already listens on 5173: stop dev servers from other worktrees first.
+- Outside CI, `pnpm e2e` and `pnpm e2e:preview` run the spec files in parallel, 4 at a time (`E2E_WORKERS` changes it). `e2e/serve-workers.ts` gives each worker a server on a port of its own, from the one after `CARO_DEV_PORT` or `CARO_PREVIEW_PORT` (5174 to 5177, 4174 to 4177), and a new local D1 in `e2e/.wrangler/`, emptied before each spec file. They use neither the server nor the database of `pnpm dev`. The tests of one file run one at a time. Spec files import `test` from `e2e/support/test.ts`, not from `@playwright/test`: without it a worker talks to the server of another.
+- `pnpm e2e:ci`, and any browser run in CI, has one worker, on the server of `pnpm preview` and the usual local D1.
 - `pnpm seed:invented --local` adds invented Families and Members to the local D1 once a Clan exists (`POST /api/operator/bootstrap`, token in `apps/api/.dev.vars`). The only other accepted target is `--env preview --remote`.
-- `pnpm e2e:preview` builds, serves on port 4173 and tests that. Only the built output applies `apps/web/public/_headers`, so it is the only gate on the page's production CSP. It never reuses a running server: stop whatever listens on 4173 first.
+- `pnpm e2e:preview` builds once, serves the output and tests that. Only the built output applies `apps/web/public/_headers`, so only `e2e:preview` and `e2e:ci` check the page's production CSP. No browser run against the built output reuses a running server: stop whatever listens on 4173 before `pnpm e2e:ci`.
 - `pnpm format` rewrites every file in scope, tests included. Do not run it while another agent is editing.
 
 ## Conventions that differ from defaults
@@ -63,9 +64,10 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 ## Known pitfalls
 
 - `POST /api/operator/bootstrap` requires `clanName` (1 to 24 characters, the rule of Family names). Without it, or with an invalid one, it answers `validation_failed` and creates nothing, even when a Clan already exists.
-- The browser tests must also pass from an empty local database, which is what CI starts from. To empty it, run `.github/scripts/empty-d1.sh --local` and then `pnpm db:migrate`.
+- Every spec file must pass from an empty local database, which is what CI and each local file start from. To empty the usual one, run `.github/scripts/empty-d1.sh --local` and then `pnpm db:migrate`.
 - Parsing a response with its contract schema normalises the names in it. To assert what the API sent, compare the raw JSON.
-- The browser tests (`pnpm e2e`, `pnpm e2e:preview`) reset the clan admin's PIN and family code in the local database and close that admin's sessions; they also start waits, expire sessions, add a second profile and blocked profiles there, create and remove Families and rename the Clan. Do not run them against a dev server someone is using.
+- The browser tests change the database that they run on: they reset the clan admin's PIN and family code, close sessions, create and remove Families and rename the Clan. `pnpm e2e:ci` does so in the usual local D1: do not run it on one that someone is using.
+- The helpers of `e2e/support/database.ts` write in the D1 file at once, and a page may still be reading: a test that changes the database under an open screen first waits for the reads of that screen, as `atBackpack` in `e2e/specs/use-items.spec.ts` does.
 - The Worker does not start without a valid `AUTH_PEPPER`. `pnpm dev` never overwrites an existing `apps/api/.dev.vars`, so add new variables from `.dev.vars.example` by hand.
 - The dev server sends the production CSP (`default-src 'self'`). Link CSS from `apps/web/index.html`: a CSS import from TypeScript is blocked in dev.
 - `pnpm preview` builds with `LOCAL_PREVIEW=1`, which makes `apps/web/vite.config.ts` set `PUBLIC_ORIGIN` to port 4173 (`CARO_PREVIEW_PORT`). A plain `pnpm build` keeps port 5173 of `wrangler.jsonc`, so an `Origin` check on `POST` (AD-14) would reject requests if you serve that build locally.
