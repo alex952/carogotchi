@@ -28,6 +28,10 @@ else if (mode === '--check') {
   // Loaded only here: the other two work without `src/app`.
   const { TAB_ICONS } = await import('../src/app/tab-icon-maps.ts');
   const { GIFT_DOT, ITEM_ICONS, UNKNOWN_ITEM } = await import('../src/app/item-icon-maps.ts');
+  const { BADGE_EGG, BADGE_REST, BADGE_SAD, BADGE_SICK, BADGE_SLEEP } = await import(
+    '../src/app/provisional-art.ts'
+  );
+  const badges = [BADGE_SAD, BADGE_SICK, BADGE_SLEEP, BADGE_REST, BADGE_EGG];
   const items = [...Object.values(ITEM_ICONS), UNKNOWN_ITEM, GIFT_DOT];
-  write(() => writeContactSheet(WEB, Object.values(TAB_ICONS), items));
+  write(() => writeContactSheet(WEB, [...Object.values(TAB_ICONS), ...badges], items));
 } else fail([`Unknown option: ${mode}`]);
