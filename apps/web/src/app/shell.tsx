@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { GiftDot } from './item-icon';
+import { isTabHeld } from './tab-hold';
 import { TabIcon } from './tab-icon';
 import type { TabIconName } from './tab-icon-maps';
 
@@ -33,7 +34,9 @@ export function Shell({ tabs, children }: ShellProps) {
               class="tab"
               aria-label={news && `${label}, ${news}`}
               aria-current={current ? 'page' : undefined}
-              onClick={onSelect}
+              onClick={({ detail }) => {
+                if (!isTabHeld(detail)) onSelect();
+              }}
             >
               <span class="tab-icon">
                 <TabIcon name={icon} />

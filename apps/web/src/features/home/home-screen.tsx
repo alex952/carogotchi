@@ -21,6 +21,7 @@ import { PixelArt } from '../../app/pixel-art';
 import { BADGE_SAD, BADGE_SICK, BADGE_SLEEP } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
+import { holdTabs } from '../../app/tab-hold';
 import type { ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { useCover } from '../../app/use-cover';
@@ -291,6 +292,7 @@ export function HomeScreen({
   };
 
   const renamed = (answer: CarogotchiResponse) => {
+    holdTabs();
     stopRenaming();
     if (!take(answer)) return;
     action.dismiss();
@@ -301,6 +303,7 @@ export function HomeScreen({
     if (isApiError(error, 'unauthenticated')) return onClosed(error);
     // Nobody needs a recent PIN for their own.
     if (isApiError(error, 'forbidden', 'pin_required')) return onSomebodyElse();
+    holdTabs();
     stopRenaming();
     await refresh();
     if (alive.current) tell({ text: changedText(error) });
@@ -331,6 +334,7 @@ export function HomeScreen({
   };
 
   const choose = (name: ItemAction, itemId?: string) => {
+    holdTabs();
     stopChoosing();
     care(name, itemId);
   };

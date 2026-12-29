@@ -4,15 +4,28 @@
  */
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { CARE, retry, said } from '../support/adoption';
-import { openBackpack, openSheet, tabBar, tile } from '../support/backpack';
+import {
+  backpack,
+  backpackTab,
+  closeSheet,
+  homeTab,
+  openBackpack,
+  openSheet,
+  stopTheClock,
+  tabBar,
+  tile,
+} from '../support/backpack';
+import { careKey } from '../support/care';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import { addFamily, addMembers, giveItems, removeFamily } from '../support/database';
-import { doubleTextSize } from '../support/entry';
+import { doubleTextSize, home } from '../support/entry';
 import { LABELS } from '../support/labels';
 import {
   ALL_NINE,
   ask,
+  careSheet,
+  caresOf,
   enter,
   FAMILY,
   FOOD,
@@ -20,8 +33,14 @@ import {
   give,
   itemOption,
   NOA,
+  no,
   openCareSheet,
+  optionsOf,
   PIN,
+  stopped,
+  TOY,
+  untilThere,
+  useButton,
   yes,
 } from '../support/use-items';
 
@@ -103,3 +122,84 @@ for (const [width, height, doubled] of [
     });
   }
 }
+
+/* ---------- A double tap that falls on the bar ---------- */
+
+test('at 360×740, the second tap of a double one on the last option does not leave Casa', async ({
+  page,
+}) => {
+  await atHome(page);
+  const sent = caresOf(page);
+  await openCareSheet(page, 'feed');
+  const last = optionsOf(page, 'feed').last();
+  await stopped(last);
+  await expect(last).not.toHaveAttribute('aria-disabled', 'true');
+  const box = await last.boundingBox();
+  const tab = await backpackTab(page).boundingBox();
+  if (!box || !tab) throw new Error('not on screen');
+  // On the right half of the option, where «Mochila» is once the sheet has gone.
+  const x = Math.max(box.x + box.width * 0.75, tab.x + 8);
+  const y = Math.min(box.y + box.height - 4, Math.max(box.y + 4, tab.y + 8));
+  expect(x < box.x + box.width && y >= tab.y, 'control: the option lies over the tab').toBe(true);
+
+  await page.mouse.click(x, y);
+  await page.waitForTimeout(150);
+  await page.mouse.click(x, y);
+  await page.waitForTimeout(600);
+
+  await expect(home(page)).toBeVisible();
+  await expect(backpack(page)).toHaveCount(0);
+  expect(sent).toHaveLength(1);
+});
+
+test('after a choice the bar takes no tap for 400 ms, and does take the keyboard', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await atHome(page, { [TOY.id]: 2 });
+  await stopTheClock(page);
+  /** The free option of the sheet of that key. */
+  const chooseIn = async (key: 'feed' | 'play') => {
+    await careKey(page, key).click();
+    await untilThere(page, careSheet(page, key));
+    await page.clock.runFor(500);
+    await optionsOf(page, key).first().click();
+    await expect(careSheet(page, key)).toHaveCount(0);
+  };
+
+  await chooseIn('feed');
+  await page.clock.runFor(300);
+  await backpackTab(page).click();
+  await expect(home(page), 'at 300 ms the tap does nothing').toBeVisible();
+  await page.clock.runFor(150);
+  await backpackTab(page).click();
+  await expect(backpack(page)).toBeVisible();
+  await homeTab(page).click();
+  await expect(home(page)).toBeVisible();
+
+  await page.clock.runFor(1000);
+  await chooseIn('play');
+  await backpackTab(page).press('Enter');
+  await expect(backpack(page)).toBeVisible();
+});
+
+test('nor after the «No» of a question', async ({ page }) => {
+  await page.clock.install();
+  await atHome(page);
+  await openBackpack(page);
+  await stopTheClock(page);
+  await tile(page, FOOD, 3).click();
+  await untilThere(page, useButton(page, FOOD));
+  await useButton(page, FOOD).click();
+  await untilThere(page, no(page, FOOD));
+  await no(page, FOOD).click();
+  await untilThere(page, closeSheet(page, FOOD));
+  await closeSheet(page, FOOD).click();
+
+  await homeTab(page).click();
+
+  await expect(backpack(page)).toBeVisible();
+  await page.clock.runFor(450);
+  await homeTab(page).click();
+  await expect(home(page)).toBeVisible();
+});
