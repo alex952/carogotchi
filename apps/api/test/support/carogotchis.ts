@@ -26,6 +26,8 @@ export const DAILY_MAX = care.dailyCommandMax;
 
 /** The columns of `carogotchis` that a test may set. The `CHECK`s of the table still apply. */
 export interface CarogotchiSeed {
+  /** One of the content: `SPECIES` unless the test is about another. */
+  species_id?: string;
   stage?: 'egg' | 'baby' | 'adult';
   /** Null only in an egg, which is the default of each one. */
   name?: string | null;
