@@ -20,6 +20,7 @@ import { useAction } from '../../app/use-action';
 import { useAlive } from '../../app/use-alive';
 import { type OnCover, useCover } from '../../app/use-cover';
 import { useHold } from '../../app/use-hold';
+import { useOwnRead } from '../../app/use-own-read';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
@@ -123,25 +124,7 @@ export function BackpackScreen({
   /** An answer can come when Mochila is no longer on the screen. */
   const alive = useAlive();
 
-  /** Whether `error` is about the session, and so another screen takes the place of this one. */
-  const hasEnded = (error: unknown): boolean => {
-    if (isApiError(error, 'unauthenticated')) onClosed(error);
-    else if (isApiError(error, 'forbidden')) onSomebodyElse();
-    else return false;
-    return true;
-  };
-
-  /** Throws what says nothing about the session. */
-  const read = async (get: () => Promise<ItemsResponse>): Promise<void> => {
-    try {
-      const answer = await get();
-      if (!alive.current) return;
-      if (answer.memberId !== me.id) return onSomebodyElse();
-      onKnown(answer);
-    } catch (error) {
-      if (alive.current && !hasEnded(error)) throw error;
-    }
-  };
+  const read = useOwnRead({ memberId: me.id, onSomebodyElse, onClosed });
 
   const takePets = (answer: MyCarogotchis | CarogotchiResponse): Known => {
     pets.current = keepNewest(pets.current, answer);
@@ -161,24 +144,21 @@ export function BackpackScreen({
 
   /** For «Usar», when nothing is known yet. */
   const findPets = async (): Promise<Known | undefined> => {
-    try {
-      const answer = await refreshMyCarogotchis();
-      if (!alive.current) return;
-      if (answer.memberId === me.id) return takePets(answer);
-      onSomebodyElse();
-    } catch (error) {
-      if (alive.current && !hasEnded(error)) throw error;
-    }
+    let found: Known | undefined;
+    await read(refreshMyCarogotchis, (answer) => {
+      found = takePets(answer);
+    });
+    return found;
   };
 
   useEffect(() => {
     onArrived();
-    opening.run(() => read(listMyItems));
+    opening.run(() => read(listMyItems, onKnown));
     refreshPets();
   }, []);
   // A read that fails here changes nothing.
   const refresh = () => {
-    read(refreshMyItems).catch(() => {});
+    read(refreshMyItems, onKnown).catch(() => {});
   };
   useReturn(() => {
     refresh();
@@ -225,7 +205,9 @@ export function BackpackScreen({
       try {
         answer = await takeCare(id, request);
       } catch (error) {
-        if (signal.aborted || hasEnded(error)) return;
+        if (signal.aborted) return;
+        if (isApiError(error, 'unauthenticated')) return onClosed(error);
+        if (isApiError(error, 'forbidden')) return onSomebodyElse();
         const text = refusedText(error, action, true);
         if (!text) throw error;
         stopUsing();

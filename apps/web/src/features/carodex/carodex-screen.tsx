@@ -1,7 +1,6 @@
 import type { Me } from '@caromagotchi/contracts/auth';
 import type { FamilyCarodex, MyCarodex } from '@caromagotchi/contracts/collection';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { isApiError } from '../../app/api-client';
 import { MeButton } from '../../app/avatar';
 import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { PixelArt } from '../../app/pixel-art';
@@ -11,9 +10,9 @@ import { Shell, type Tab } from '../../app/shell';
 import { dropHeld } from '../../app/tab-hold';
 import { NOTHING_TO_SAY, TOAST_MS, type ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
-import { useAlive } from '../../app/use-alive';
 import { type OnCover, useCover } from '../../app/use-cover';
 import { useExpiry } from '../../app/use-expiry';
+import { useOwnRead } from '../../app/use-own-read';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
@@ -97,26 +96,7 @@ export function CarodexScreen({
   const settled = useSettled(undefined, !!openId);
   const { told, toldKey, tell } = useToasts(!settled, passing(arrival));
   useExpiry(told, () => tell(), TOAST_MS);
-  /** An answer can come when the Carodex is no longer on the screen. */
-  const alive = useAlive();
-
-  /** Throws what says nothing about the session. */
-  const read = async <Answer extends { readonly memberId: string }>(
-    get: () => Promise<Answer>,
-    keep: (answer: Answer) => void,
-  ): Promise<void> => {
-    try {
-      const answer = await get();
-      if (!alive.current) return;
-      if (answer.memberId !== me.id) return onSomebodyElse();
-      keep(answer);
-    } catch (error) {
-      if (!alive.current) return;
-      if (isApiError(error, 'unauthenticated')) onClosed(error);
-      else if (isApiError(error, 'forbidden')) onSomebodyElse();
-      else throw error;
-    }
-  };
+  const read = useOwnRead({ memberId: me.id, onSomebodyElse, onClosed });
 
   useEffect(() => {
     onArrived();

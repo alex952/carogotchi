@@ -1,7 +1,6 @@
 import type { Me } from '@caromagotchi/contracts/auth';
 import type { ClanFamily, ClanView, Mini, NeedHelp } from '@caromagotchi/contracts/clan-view';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { isApiError } from '../../app/api-client';
 import { Avatar, MeButton } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
@@ -10,8 +9,8 @@ import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
 import { TOAST_MS } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
-import { useAlive } from '../../app/use-alive';
 import { useExpiry } from '../../app/use-expiry';
+import { useOwnRead } from '../../app/use-own-read';
 import { useRefresh } from '../../app/use-refresh';
 import { useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
@@ -90,32 +89,16 @@ export function ClanScreen({
     arrived === 'gone' ? { said: { text: 'Ya no está' }, wins: [] } : undefined,
   );
   useExpiry(told, () => tell(), TOAST_MS);
-  /** An answer can come when Clan is no longer on the screen. */
-  const alive = useAlive();
-
-  /** Throws what says nothing about the session. */
-  const read = async (get: () => Promise<ClanView>): Promise<void> => {
-    try {
-      const answer = await get();
-      if (!alive.current) return;
-      if (answer.memberId !== me.id) return onSomebodyElse();
-      onKnown(answer);
-    } catch (error) {
-      if (!alive.current) return;
-      if (isApiError(error, 'unauthenticated')) onClosed(error);
-      else if (isApiError(error, 'forbidden')) onSomebodyElse();
-      else throw error;
-    }
-  };
+  const read = useOwnRead({ memberId: me.id, onSomebodyElse, onClosed });
 
   useEffect(() => {
     onArrived();
-    opening.run(() => read(readClan));
+    opening.run(() => read(readClan, onKnown));
   }, []);
 
   // A read that fails here changes nothing.
   useRefresh(() => {
-    read(refreshClan).catch(() => {});
+    read(refreshClan, onKnown).catch(() => {});
   });
 
   // After the focus that `Screen` takes, and before anything is seen.
