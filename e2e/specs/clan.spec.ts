@@ -115,6 +115,8 @@ import {
   sad,
   scrollTo,
   sendAway,
+  sendKey,
+  sendOf,
   sick,
   spentKeys,
   squares,
@@ -447,8 +449,8 @@ test.describe('touching a Carogotchi', () => {
 const sceneBadge = (page: Page) => page.locator('.pet-screen .badge svg');
 
 /**
- * Nothing on the page cares for it, changes it or gives a figure of it, except for the three helps of
- * one that is not an egg (E06-REQ-22, E06-REQ-52, INV-7).
+ * Nothing on the page cares for it, changes it or gives a figure of it, except for the three helps and
+ * «Regalo» of one that is not an egg, and «Emote» (E06-REQ-22, E06-REQ-52, E06-REQ-79, INV-7).
  */
 async function expectOnlyToLookAt(page: Page, name: string, itsDrawing: string) {
   await expect(page.getByRole('meter')).toHaveCount(0);
@@ -463,8 +465,14 @@ async function expectOnlyToLookAt(page: Page, name: string, itsDrawing: string) 
   await expect(page.getByRole('textbox')).toHaveCount(0);
   const screen = visitMain(page, name);
   const buttons = await buttonsOf(screen);
-  const helps = name === LABELS.egg ? [] : HELPS.map((help) => helpName(help, 3));
-  expect(buttons.filter((one) => one !== LABELS.back && one !== itsDrawing)).toEqual(helps);
+  const others = [
+    ...HELPS.map((help) => helpName(help, 3)),
+    LABELS.sendButton(LABELS.giftRow, 1),
+    LABELS.sendButton(LABELS.emoteRow, 5),
+  ];
+  expect(buttons.filter((one) => one !== LABELS.back && one !== itsDrawing)).toEqual(
+    name === LABELS.egg ? others.slice(-1) : others,
+  );
   await expect(screen.locator('a, input, [role="link"]')).toHaveCount(0);
 }
 
@@ -499,21 +507,17 @@ test.describe('the visit', () => {
     await expectOnlyToLookAt(page, MUSGO, itsDrawing);
     // Under the frame, from top to bottom.
     const tops = [];
-    for (const part of [frame, row(page, 'help'), row(page, 'gift'), row(page, 'emote')]) {
+    for (const part of [frame, row(page, 'help'), sendOf(page, 'gift'), sendOf(page, 'emote')]) {
       tops.push((await boxOf(part)).y);
     }
     expect(tops[1]).toBeGreaterThan(tops[0] as number);
     expect(tops[2]).toBeGreaterThan(tops[1] as number);
+    expect(tops[3], 'side by side').toBe(tops[2]);
     // The answer has every figure of it, and the screen has none.
-    let words = (await screen.innerText()).replaceAll(IRIS, '');
-    // How a screen reader has the squares.
-    for (const [name, max] of [
-      [LABELS.helpsToday, 3],
-      [LABELS.giftRow, 1],
-      [LABELS.emoteRow, 5],
-    ] as const) {
-      words = words.replace(LABELS.usesLeft(name, max, max), '');
-    }
+    const words = (await screen.innerText())
+      .replaceAll(IRIS, '')
+      // How a screen reader has the squares.
+      .replace(LABELS.usesLeft(LABELS.helpsToday, 3, 3), '');
     expect(words).not.toMatch(/\d/);
   });
 
@@ -547,7 +551,7 @@ test.describe('the visit', () => {
     await expect(drawn(page, LABELS.visitedEgg(IRIS)).first()).toBeVisible();
     await expectUses(page, 'emote', 5, 5);
     await expect(row(page, 'help')).toHaveCount(0);
-    await expect(row(page, 'gift')).toHaveCount(0);
+    await expect(sendOf(page, 'gift')).toHaveCount(0);
     await expect(page.getByText(LABELS.helpSection, { exact: true })).toHaveCount(0);
     await expect(page.getByText(LABELS.giftRow, { exact: true })).toHaveCount(0);
     await expectOnlyToLookAt(page, LABELS.egg, LABELS.visitedEgg(IRIS));
@@ -566,7 +570,7 @@ test.describe('the visit', () => {
 
     await drawn(page, itsDrawing).first().click();
     await headingOne(page, BROTE).click();
-    for (const limit of ['help', 'gift', 'emote'] as const) await row(page, limit).click();
+    await row(page, 'help').click();
     await page.waitForTimeout(500);
 
     expect(sent).toEqual([]);
@@ -598,7 +602,7 @@ test.describe('the visit', () => {
     await expectUses(page, 'emote', 4, 5);
   });
 
-  test('E06-REQ-23: with all of them spent, and with more than there are, they are empty and nothing is said until a button is touched', async ({
+  test('E06-REQ-23: with all of them spent, and with more than there are, each button says «Mañana» and nothing else is said until one is touched', async ({
     page,
   }) => {
     givePet(IRIS, sick(MUSGO));
@@ -615,8 +619,7 @@ test.describe('the visit', () => {
     await row(page, 'help').click();
     await page.waitForTimeout(200);
     expect(await ever()).toEqual([]);
-    // On the three helps, and on neither of the other two rows, which are of 6.3.
-    await expect(spentKeys(page)).toHaveCount(3);
+    await expect(spentKeys(page)).toHaveCount(5);
   });
 
   test('E06-REQ-23 (D-E06-15): as many squares as the server says', async ({ page }) => {
@@ -1904,13 +1907,13 @@ test.describe('layout', () => {
       await expect(back(page)).toBeInViewport({ ratio: 1 });
       const square = await boxOf(squares(page, 'help').first());
       expect(square).toMatchObject({ width: 12, height: 12 });
-      for (const limit of ['help', 'gift', 'emote'] as const) {
-        await bringIntoView(row(page, limit));
-        await expectUncut(row(page, limit));
+      for (const part of [row(page, 'help'), sendOf(page, 'gift'), sendOf(page, 'emote')]) {
+        await bringIntoView(part);
+        await expectUncut(part);
       }
       await scrollDown(page);
-      await expectInSight(squares(page, 'emote').last());
-      await expectApart(tabBar(page), [row(page, 'emote')]);
+      await expectInSight(sendOf(page, 'emote'));
+      await expectApart(tabBar(page), [sendOf(page, 'emote')]);
     });
   }
 
@@ -2001,10 +2004,12 @@ test.describe('keyboard and colours', () => {
     await expect(back(page)).toBeFocused();
     await expect(back(page)).toHaveCSS('outline-style', 'solid');
     await expectUses(page, 'help', 3, 3);
-    // The pet, which jumps, the three helps and the bar: no row of squares takes the focus.
+    // The pet, which jumps, the five buttons and the bar: no square takes the focus.
     for (const next of [
       button(page, LABELS.visitedPet(BROTE, 'cría', IRIS, 'está bien')),
       ...HELPS.map((help) => button(page, helpName(help, 3))),
+      sendKey(page, 'gift'),
+      sendKey(page, 'emote'),
       homeTab(page),
       backpackTab(page),
       clanTab(page),
