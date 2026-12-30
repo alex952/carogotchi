@@ -10,7 +10,7 @@ info:
     forma, pero sí de visibilidad: quien descansa es not_found para otros y la lista de otro solo trae los de casa. E05 no
     añade tipos de Actividad. Las peticiones rechazan claves desconocidas; las respuestas las toleran (AD-44).'
 x-status: final
-x-updated: '2026-12-29'
+x-updated: '2026-12-30'
 servers:
 - url: /
 paths:
@@ -1467,6 +1467,7 @@ components:
                   description: count × 2 > activeFamilies.
             okr2LongSick:
               type: object
+              description: Sin quien descansa la semana entera. Un tramo abierto de quien descansa acaba cuando empezó a descansar; los descansos ya terminados no se descuentan (D-E05-25 y D-E05-63).
               required:
               - count
               - carogotchis

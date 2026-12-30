@@ -29,6 +29,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 - Pixel art, sprite sheets or the pet scene (E03): `_bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/`; what was pinned during the build is in `apps/api/test/CONTRACTS-3.1.md` to `CONTRACTS-3.4.md`.
 - Writing API tests: `apps/api/test/README.md`.
 - Care rules or game content (E02): `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/`.
+- Several Carogotchis, resting, streaks, eggs, rarity or the Carodex (E05): `_bmad-output/initiative-caromagotchi/tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/`; what was pinned and ruled during the build is in `apps/api/test/CONTRACTS-5.1.md` to `CONTRACTS-5.3.md`.
 - Acceptance tests of the rules and the content: `packages/rules/test/` (notes and pinned behaviour in `CONTRACTS-2.1.md`); those of the Clan day: `apps/api/test/clan-day/`. Unit tests sit beside the code (`*.unit.test.ts`).
 - Tickets: the tree is `_bmad-output/initiative-caromagotchi/tickets/`. Query it from the repo root with `uv run _bmad/method/scripts/tickets.py --project-root . status` (also `next` and `trace`).
 
@@ -52,7 +53,9 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 ## Conventions that differ from defaults
 
 - `packages/rules` (the rules of care) is pure: no I/O, clock, randomness, locale, time zone or runtime dependencies. Instants and figures arrive as parameters. Biome refuses `Date` and `Intl` in its `src`; `apps/api/test/node/care-rules-boundaries.test.ts` scans for the rest. The Clan day, which needs `Intl`, is in `apps/api/src/features/activity/clan-day.ts`.
-- Game figures and the Clan's time zone are JSON in `packages/content/src` (`care.json`, `clan.json`, `species/*.json`): change the JSON, not the code. Strict Zod schemas beside them reject unknown keys, and importing `@caromagotchi/content/data` parses them. No code names a Species id, apart from the JSON imports in `species.ts`. A published id is retired with `retired: true`, never removed or reused.
+- Game figures and the Clan's time zone are JSON in `packages/content/src` (`care.json`, `clan.json`, `species/*.json`): change the JSON, not the code. Strict Zod schemas beside them reject unknown keys, and importing `@caromagotchi/content/data` parses them. No code names a Species id, apart from the JSON imports in `species.ts`. A published id is retired with `retired: true`, never removed or reused. The web takes the names and the rarity of the Species from `@caromagotchi/content/species`, never from `content/data`.
+- Only `features/grants` writes `grants` and only `features/collection` writes `streaks`. Of `care`, `collection` imports only `care/queries.ts`: anything else closes a circle.
+- A guard that counts who is at home (`carogotchisAtHomeBelow`, `nonEggAtHomeAtLeast`) goes with `bumpMember` in the same batch (AD-75). Local D1 runs one batch at a time, so no race test shows that it is missing: assert that `members.version` goes up by 1.
 - Cloudflare APIs and types are imported only in `apps/api/src/platform/cloudflare/`, build config and tests. Biome enforces the imports (AD-22).
 - No platform types in `packages/*`, `apps/api/src/http`, `features` or `store`. Use standard web APIs there.
 - Reach the database only through `query` and `commitBatch` with named guards. Never write to `batch_guard` outside the D1 adapter.
@@ -65,6 +68,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 
 - `POST /api/operator/bootstrap` requires `clanName` (1 to 24 characters, the rule of Family names). Without it, or with an invalid one, it answers `validation_failed` and creates nothing, even when a Clan already exists.
 - Every spec file must pass from an empty local database, which is what CI and each local file start from. To empty the usual one, run `.github/scripts/empty-d1.sh --local` and then `pnpm db:migrate`.
+- Run one browser suite at a time on a machine, whatever the worktree, and with 4 workers at most.
 - Parsing a response with its contract schema normalises the names in it. To assert what the API sent, compare the raw JSON.
 - The browser tests change the database that they run on: they reset the clan admin's PIN and family code, close sessions, create and remove Families and rename the Clan. `pnpm e2e:ci` does so in the usual local D1: do not run it on one that someone is using.
 - The helpers of `e2e/support/database.ts` write in the D1 file at once, and a page may still be reading: a test that changes the database under an open screen first waits for the reads of that screen, as `atBackpack` in `e2e/specs/use-items.spec.ts` does.
@@ -78,6 +82,9 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 - The web never re-sends a login, neither by itself nor with «Reintentar»: the API counts each one as a PIN attempt before checking it. Do not add a retry to it. A browser may still re-send a `POST` by itself when the server drops a reused connection. Choosing a PIN and redeeming a family code do keep «Reintentar».
 - The PIN digits and pad are `position: sticky` at the bottom of the window (`.pin-dock` in `apps/web/src/app/styles.css`), except in windows less than 480 px high. A browser test that scrolls to something must allow for the pad covering it, and nothing that appears or goes away may move a key.
 - Browser tests check that a PIN message is in view with `expectInView` (`e2e/support/pin-session.ts`), which also fails when something covers the message.
+- The second touch of a double one is ignored for 400 ms (`DOUBLE_TOUCH_MS`) in two ways. `holdTabs` and `dropHeld` (`apps/web/src/app/tab-hold.ts`) drop touches and never the keyboard, without `aria-disabled`: the bar, the Carodex after «Ver en el Carodex» and the question before resting. `useSettled` with `settling` of `Button` holds the button itself, keyboard included, with `aria-disabled`: the prize, «¡Nueva especie!» and «Todos». A browser test waits it out before it touches.
+- The seeded Carogotchis of the API tests come with the egg of their growth granted and the care of the day counted: a test about eggs or streaks calls `forgetEvolveEgg`, `forgetStreak` or `seedStreak`.
+- To test a retired Species, replace the content before the app is loaded (`vi.mock` of `content/species` and `content/data`, as in `apps/api/test/collection/retired-species.test.ts`), never in an app that is running.
 - The weak PIN rule lives only in `packages/contracts/src/pin.ts`, used by the web, the API and `pnpm seed:invented`. That file imports nothing, because the seeding script loads it in plain Node.
 - Keep `preview_urls: false` and `workers_dev: true` in every environment of `apps/api/wrangler.jsonc`: otherwise each uploaded version stays reachable on its own public URL against the same database. The repository and its CI logs are public, and deploy logs print version ids.
 - The local limiter allows 60 sign-in requests (`redeem` and `login` together) per minute per client address. The browser tests send a distinct invented address per test for that reason (`useOwnAddress` in `e2e/support/client.ts`). A new environment in `wrangler.jsonc` needs its own `ratelimits` entry.

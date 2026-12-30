@@ -6,7 +6,7 @@ version: 1.0.0
 category: delivery
 status: final
 created: "2026-12-27"
-updated: "2026-12-29"
+updated: "2026-12-30"
 sources:
   - ../epic-coleccion-y-carodex.md
   - ../tickets/story-cada-miembro-reune-varios-carogotchis-y-elige-cuales-estan-en-casa.md
@@ -439,7 +439,7 @@ stateDiagram-v2
 
 ### Orden de una petición
 
-El de E02 sin pasos nuevos: validar, leer el reloj una vez y generar la semilla, y por intento actor, `loadResource` (`loadVisibleCarogotchi` o `loadEggGrant`), `authorise`, renovar sesión, recibo y manejador. El manejador lee, comprueba `resting` antes de `advance`, aplica la regla, comprueba tope de casa o «uno en casa», después el del día y confirma un lote. La semilla es la misma en los tres intentos.
+El de E02 sin pasos nuevos: validar, leer el reloj una vez y generar la semilla, y por intento actor, `loadResource` (`loadVisibleCarogotchi` o `loadEggGrant`), `authorise`, renovar sesión, recibo y manejador. El manejador lee, aplica `advance`, que no pasa de `restedAt`, y la regla, cuyo primer motivo es `resting`, comprueba tope de casa o «uno en casa», después el del día y confirma un lote. La semilla es la misma en los tres intentos.
 
 ### Lotes de cada comando
 
@@ -455,7 +455,7 @@ Como en E02: cada guarda usa la versión que el manejador juzgó; los hechos lle
 | `carogotchi.evolve` | Las de E02 | Carogotchi; concesión y pila del Objeto; concesión `evolve-egg`; uso; recibo | Los de E02 y E04 y `egg.granted` |
 | `carogotchi.hatch` | Las de E02 | Las de E02 (el Carodex no escribe nada) | Los de E02 |
 | `member.retire` (ampliado) | Las de E02, solo con los Carogotchis en casa | Las de E02; quien descansa no se toca | Transiciones de los de casa |
-| `member.reactivate` (ampliado) | Las de E02 y `versionIs` de `streaks` si hay fila | `rebase` de todos, también `rested_at`; `last_day` desplazado | Ninguno |
+| `member.reactivate` (ampliado) | Las de E02 y `versionIs` de `streaks` si hay fila | `rebase` de todos, también `rested_at`; después, `last_day` desplazado. Sin fila, sin `last_day` o sin cambio de Día del Clan, nada de la racha | Ninguno |
 
 El Carogotchi se inserta **antes** de actualizar la concesión, porque `grants.carogotchi_id` lo referencia. Retirada y reactivación leen los Carogotchis del Miembro sin `LIMIT`: la retirada, los de casa; la reactivación, todos. La clave de cada Huevo se lee antes con `grantedKeys` (D-E05-19).
 
@@ -497,11 +497,11 @@ En la carrera 5 con un `rest` en un almacén con instantáneas, el `UPDATE` de l
 
 ### Web
 
-- **Casa:** con dos o más Carogotchis, o un Huevo esperando (D-E05-27), tira «Mis Carogotchis» con los de casa (miniatura ×2, insignia, la elegida con borde doble, orden estable) y «Todos», que abre un `sheet` con «En casa (2 de 3)» (con el número de los de casa), «Descansando» (insignia «Z») y «Huevos esperando». La elegida es estado en memoria de `entry.tsx` (por defecto la primera), sobrevive al cambio de pestaña y vale también en la Mochila (D-E05-46). Tras cada `rest`, `come-home` y `claim` la web vuelve a leer la lista, que es quien da el orden. Siempre queda alguien en casa.
-- **Acciones:** lo que se dice con «Todos» abierto se lee dentro de él (D-E05-45). «A descansar» pregunta «¿{nombre} se va a descansar? No habrá que cuidarlo. Nadie podrá visitarlo.» («A descansar» y «No»); en Huevos y crías se ve desactivado y al tocarlo explica «Solo descansan los adultos». «A casa»; «Traer a casa». Casa llena al volver: «No caben más en casa». Textos: «Está descansando» (teclas desactivadas que lo explican), «Solo descansan los adultos» (`not_adult`), «Tiene que quedar uno en casa» (`last_at_home`), «Ya está en casa» (`not_resting`), «Ya lo has traído» (`already_claimed`).
-- **Premio:** si `granted` trae un `egg`, en Casa o en la Mochila (D-E05-28), pantalla «¡Huevo nuevo!» con «Ver huevo» (hace `claim` y lo muestra en Casa) y «Luego». Debajo del huevo, «Por tu racha» (`streak`) o «Por crecer» (`evolve`), que la web toma del `reason` de la entrada (D-E05-40); con un `reason` que no conoce queda el texto genérico, sin esa línea (también en las filas de «Huevos esperando»). Con la casa llena, en la pantalla y al recibir `home_full` de `claim`: «No caben más en casa. Manda uno a descansar.» solo si se puede mandar a alguno a descansar (un adulto en casa y al menos dos en casa que no son Huevo) o, si no, «No caben más en casa. Espera a que crezcan.», con «Mis Carogotchis» en la pantalla. La web decide «llena» con `listMine` y el servidor responde `home_full` si cambió.
-- **Carodex** (tras Casa y Mochila en la barra que ya existe): segmentos «Mío» y «Familia». «Mío»: «{n} de 8», «Días seguidos: {n}» y «Huevo nuevo a los {n}», nunca en rojo ni con cuenta atrás; rejilla de 8 en orden de contenido: descubierta, sprite ×3, nombre y rareza («Común», «Rara», «Muy rara», «De amistad» con estrellas o corazones); por descubrir, silueta `ink`, «?» y rareza; las de amistad, «Nace de una amistad». «Familia»: lo mismo con avatares y el contador de la Familia. Ficha: huevo, cría y adulto, nombre, rareza, «Tienes {n}» (en «Familia», «Aún no la has descubierto» si yo no la tengo) y, en «Familia», quién. Tocar una por descubrir: «Aún no la has descubierto»; en «Familia», «Aún no la tiene nadie».
-- **Especie nueva:** tras poner el nombre, «¡Nueva especie!» con «Ver en el Carodex» y «¡Vale!».
+- **Casa:** con dos o más Carogotchis, o un Huevo esperando (D-E05-27), tira «Mis Carogotchis» con los de casa (miniatura ×2, insignia, la elegida con borde doble, orden estable) y «Todos», que abre un `sheet` con «En casa (2 de 3)» (con el número de los de casa), «Descansando» (insignia de descanso, D-E05-48) y «Huevos esperando». La elegida es estado en memoria de `entry.tsx` (por defecto la primera), sobrevive al cambio de pestaña y vale también en la Mochila (D-E05-46). Traer a uno a casa no cambia el que se muestra; mandar a descansar al que se muestra desde este dispositivo deja en su lugar al primero de casa. Tras cada `rest`, `come-home` y `claim` la web vuelve a leer la lista, que es quien da el orden. Siempre queda alguien en casa.
+- **Acciones:** lo que se dice con «Todos» abierto se lee dentro de él (D-E05-45). «A descansar» pregunta «¿{nombre} se va a descansar? No habrá que cuidarlo. Nadie podrá visitarlo.» («A descansar» y «No», que no admiten toques durante los primeros 400 ms, D-E05-69); en Huevos y crías se ve desactivado y al tocarlo explica «Solo descansan los adultos». «A casa»; «Traer a casa». Casa llena al volver: «No caben más en casa». Textos: «Está descansando» (teclas desactivadas que lo explican), «Solo descansan los adultos» (`not_adult`), «Tiene que quedar uno en casa» (`last_at_home`), «Ya está en casa» (`not_resting`), «Ya lo has traído» (`already_claimed`).
+- **Premio:** si `granted` trae un `egg`, en Casa o en la Mochila (D-E05-28), pantalla «¡Huevo nuevo!» con «Ver huevo» (hace `claim` y lo muestra en Casa) y «Luego». Debajo del huevo, «Por tu racha» (`streak`) o «Por crecer» (`evolve`), que la web toma del `reason` de la entrada (D-E05-40); con un `reason` que no conoce queda el texto genérico, sin esa línea (también en las filas de «Huevos esperando»). Con la casa llena, en la pantalla y al recibir `home_full` de `claim`: «No caben más en casa. Manda uno a descansar.» solo si se puede mandar a alguno a descansar (un adulto en casa y al menos dos en casa que no son Huevo) o, si no, «No caben más en casa. Espera a que crezcan.», con «Mis Carogotchis» en la pantalla. La web decide «llena» con `listMine` y el servidor responde `home_full` si cambió. Entre la respuesta del cuidado y el premio, Casa no admite toques ni enseña nada del Huevo ganado (D-E05-50 y D-E05-56), y lo demás que había que decir se dice al cerrarlo (D-E05-49).
+- **Carodex** (tras Casa y Mochila en la barra que ya existe): segmentos «Mío» y «Familia». «Mío»: «{n} de 8», «Días seguidos: {n}» y «Huevo nuevo a los {n}», nunca en rojo ni con cuenta atrás; rejilla de 8 en orden de contenido: descubierta, sprite ×3, nombre y rareza («Común», «Rara», «Muy rara», «De amistad» con estrellas o corazones); por descubrir, silueta `ink`, «?» y rareza; las de amistad, «Nace de una amistad». «Familia»: lo mismo con el contador de la Familia y, en cada ficha, 4 avatares como mucho y «+N» (D-E05-64). Los segmentos se quedan a la vista desde 560 px de alto (D-E05-65). Ficha: huevo, cría y adulto, nombre, rareza, «Tienes {n}» (en «Familia», «Aún no la has descubierto» si yo no la tengo) y, en «Familia», quién. Tocar una por descubrir: «Aún no la has descubierto»; en «Familia», «Aún no la tiene nadie».
+- **Especie nueva:** tras poner el nombre, «¡Nueva especie!» con «Ver en el Carodex» y «¡Vale!», salvo con una Especie retirada (D-E05-62). El Carodex se abre siempre en «Mío» y «Atrás» va a Casa (D-E05-59).
 - **Accesibilidad:** cada ficha es un botón («Musguín, común, descubierta», «Por descubrir, rara»); los segmentos son pestañas con flechas; contadores en Atkinson Hyperlegible negrita.
 
 ## Invariants and decisions
@@ -540,7 +540,7 @@ Rango de esta épica: AD-70 a AD-79. Usados: AD-70 a AD-78.
 
 - **Binds:** 5.3, E08
 - **Prevents:** una segunda copia de lo descubierto que haya que rellenar, sincronizar o que se desvíe.
-- **Rule:** No hay tabla: una Especie está descubierta si el Miembro tiene un Carogotchi de ella con `hatched_at`. `care` es dueño de las consultas, de solo lectura y con agregados explícitos, y `collection` de las respuestas; la de Familia se une a los Miembros activos de la Familia del actor y no existe vista de otra Familia.
+- **Rule:** No hay tabla: una Especie está descubierta si el Miembro tiene un Carogotchi de ella con `hatched_at`. `care` es dueño de las consultas, de solo lectura y con agregados explícitos, y `collection` de las respuestas; de `care`, `collection` solo importa `care/queries.ts`, que no importa nada de `collection`, y así no hay círculo; la de Familia se une a los Miembros activos de la Familia del actor y no existe vista de otra Familia.
 - **Why:** los Carogotchis nunca se borran, así que `carogotchis` ya lo sabe todo (AD-20, AD-22).
 
 ### AD-75 – Guardas de casa y fila ancla
@@ -621,7 +621,7 @@ E05 no recoge ningún dato nuevo de la persona. `streaks` son ids, números y fe
 |---|---|---|
 | Reglas | `packages/rules` | Ejemplos A a D con y sin retiradas; `rest` con `not_adult` y `resting`; `rebase` con `restedAt`; `advance` no pasa de `restedAt`; componibilidad; todas las filas de `pick` y `nextSeed`; todas las de racha, hitos, cambios de mes, año y hora (2027-03-28 y 2027-10-31) y de reactivación |
 | Contenido | `packages/content` | 8 Especies válidas; pesos suman 100; `rarity` y `drawWeight` según `origin`; `adoptionSpeciesIds` son comunes existentes |
-| API | `apps/api/test/collection/` (añadida a `vitest.config.ts`) | Política de las 5 rutas (sin sesión, otro Miembro, otra Familia, PIN temporal) y su entrada en `all-routes.test.ts`; tope exacto con 10 a la vez y una plaza (1 aceptada); dos `rest` a la vez (1 `last_at_home`); carreras 1 a 4, 8, 10, 11 y 15; tope del día en `rest`, `come-home` y `claim`; doble entrega de `commandId`; racha y sus Huevos con `TestClock`, con la Especie calculada con `pick` y `nextSeed`; retirada y reactivación con uno descansando y con racha; quien descansa es `not_found` para otros, también administradores; Carodex propio (`owned` sin Huevos) y de Familia sin retirados; contramétrica con un descanso de semana entera; `okr4` con eclosiones de amistad sembradas dentro y fuera de la semana 8 |
+| API | `apps/api/test/collection/` (añadida a `vitest.config.ts`) | Política de las 5 rutas (sin sesión, otro Miembro, otra Familia, PIN temporal) y su entrada en `all-routes.test.ts`; tope exacto con 10 a la vez y una plaza (1 aceptada); dos `rest` a la vez (1 `last_at_home`); carreras 1 a 4, 8, 10, 11 y 15; tope del día en `rest`, `come-home` y `claim`; doble entrega de `commandId`; racha y sus Huevos con `TestClock`, con la Especie calculada con `pick` y `nextSeed`; retirada y reactivación con uno descansando y con racha; quien descansa es `not_found` para otros, también administradores; Carodex propio (`owned` sin Huevos) y de Familia sin retirados; contramétrica con un descanso de semana entera y con una retirada en medio; `okr4` con eclosiones de amistad sembradas dentro y fuera de la semana 8 |
 | Migraciones | `apps/api/test/node/` (existente) | Numeración, solo añadir y estructura o datos |
 | Navegador | `e2e/specs/collection.spec.ts`, `eggs.spec.ts`, `carodex.spec.ts` | Tira y `sheet`, descanso, premio, casa llena, Carodex propio y de Familia, ficha |
 
@@ -658,7 +658,7 @@ El SQL evita `rowid`, fechas y JSON.
 
 ## Spine impact and deferred
 
-**Enmiendas que necesita la columna** (las aplica el orquestador):
+**Enmiendas a la columna**, aplicadas el 2026-12-30:
 
 | Dónde | Qué |
 |---|---|
@@ -684,7 +684,7 @@ El SQL evita `rowid`, fechas y JSON.
 
 ## Open questions
 
-Ninguna abierta. Las decisiones D-E05-12 a D-E05-63, tomadas el 2026-12-29, están en la [épica](../epic-coleccion-y-carodex.md); D-E05-47 y D-E05-48 son del responsable de producto.
+Ninguna abierta. Las decisiones D-E05-12 a D-E05-72, tomadas el 2026-12-29 y el 2026-12-30, están en la [épica](../epic-coleccion-y-carodex.md); D-E05-47, D-E05-48 y D-E05-64 son del responsable de producto.
 
 Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, con sus alternativas en la [épica](../epic-coleccion-y-carodex.md): D-E05-01 (tres en casa), D-E05-02 (origen de los Huevos), D-E05-03 (racha sin castigo), D-E05-04 (sorteo), D-E05-05 (rareza), D-E05-06 (espera), D-E05-07 (Huevos que esperan), D-E05-08 (primer Huevo), D-E05-09 (Carodex), D-E05-10 (racha visible), D-E05-11 (quién puede descansar) y la de riesgo R-E05-01 (carga para niños).
 
@@ -703,7 +703,7 @@ Decisiones tomadas por el orquestador y pendientes de revisión del responsable 
 - **A-E05-10 – Carodex:** `owned` cuenta solo los nacidos; `total` cuenta las Especies no retiradas; una concesión de una Especie retirada después se puede traer.
 - **A-E05-11 – Numeración:** cerrada con D-E05-12: `0010_carogotchi_rest.sql` y `0011_streaks.sql`.
 - **A-E05-12 – Visibilidad:** la ruta deja al dueño renombrar a quien descansa, pero ninguna pantalla de E05 lo ofrece; el dueño ve todos en su propia ficha.
-- **A-E05-13 – Métricas:** un tramo enfermo abierto de quien descansa acaba en `rested_at`; los descansos ya terminados no se descuentan, porque no se guarda historial (imprecisión aceptada). Quien descansa la semana entera (sigue descansando con `rested_at` no posterior al inicio de la semana) sale del denominador de la contramétrica de enfermedad. Por eso las cifras de una semana cerrada pueden cambiar cuando uno vuelve a casa (D-E05-63).
+- **A-E05-13 – Métricas:** un tramo enfermo abierto de quien descansa acaba en `rested_at`; los descansos ya terminados no se descuentan, porque no se guarda historial (imprecisión aceptada). Quien descansa la semana entera (sigue descansando con `rested_at` no posterior al inicio de la semana) sale del denominador de la contramétrica de enfermedad. Por eso las cifras de una semana cerrada pueden cambiar cuando uno vuelve a casa (D-E05-63). Retirar y reactivar a su dueño no las cambia: la reactivación mueve el `rested_at` guardado y no los hechos, así que `restedSince` (`features/metrics/figures.ts`) deshace antes ese desplazamiento con todas las retiradas del Miembro.
 - **A-E05-14 – `okr4`:** cuenta toda eclosión de amistad hasta el menor entre el último día de la semana pedida y el de la semana 8, sin límite inferior.
 - **A-E05-15 – Semilla:** entero sin signo de 32 bits, uno por petición, por el puerto `Seed` de `apps/api/src/http/platform-ports.ts`.
 - **A-E05-16 – Coste:** filas, comandos y CPU son estimaciones sin medir.
