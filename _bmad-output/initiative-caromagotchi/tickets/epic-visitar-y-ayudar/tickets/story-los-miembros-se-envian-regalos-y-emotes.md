@@ -9,7 +9,7 @@ invariants: [INV-1, INV-4, INV-5, INV-7, INV-8, INV-10]
 context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/visita.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md", "_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml", "_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/arch-epic-objetos-y-mochila.md"]
 after: [2, "4.2"]
 refined: true
-hitl: false
+hitl: true
 risk: high
 ---
 
@@ -23,7 +23,7 @@ Cada Miembro regala comida, medicinas y juguetes de su Mochila y envía uno de l
 
 ## Requirements
 
-- **E06-REQ-62 – Ruta de Regalo:** WHEN un Miembro envía `POST /api/carogotchis/{id}/gift` con `commandId` e `itemId`, el Sistema deberá responder 200 con `serverNow`, `carogotchi`, `transitions`, `interactions` y `applied`.
+- **E06-REQ-62 – Ruta de Regalo:** WHEN un Miembro envía `POST /api/carogotchis/{id}/gift` con `commandId`, `memberId` e `itemId`, el Sistema deberá responder 200 con `serverNow`, `carogotchi`, `transitions`, `interactions` y `applied`.
 - **E06-REQ-63 – Regalar comida:** WHEN se regala comida a una cría o adulto despierto con Comida por debajo de 5 segmentos, el Sistema deberá aplicar al momento el efecto del Objeto, con tope 7200, respondiendo `applied` verdadero.
 - **E06-REQ-64 – Regalar medicina:** WHEN se regala una medicina a un Carogotchi `sick`, dormido o despierto, el Sistema deberá subir hasta su `healFloor` lo que esté por debajo, dejarlo `well` con el contador a 0 y registrar `carogotchi.recovered` con `{ "by": "gift" }` y quien regala como autor.
 - **E06-REQ-65 – Regalar un juguete:** WHEN se regala un juguete a una cría o adulto, dormido o despierto, el Sistema deberá sumar 1 a la pila del dueño sin tocar el Carogotchi y responder `applied` falso.
@@ -34,11 +34,11 @@ Cada Miembro regala comida, medicinas y juguetes de su Mochila y envía uno de l
 - **E06-REQ-70 – Límite de Regalo:** IF el Miembro ya ha hecho 1 Regalo en el Día del Clan y el nuevo tiene unidades y encaja con el Carogotchi, THEN el Sistema deberá responder `daily_limit_reached` sin gastar el Objeto ni cambiar nada, con la guarda `usageBelow` de `usage_type` `gift` en el lote.
 - **E06-REQ-71 – Lote del Regalo:** WHEN se acepta un Regalo, el Sistema deberá guardar en un solo lote, con `memberActive` de actor y dueño y además `versionIs` del Carogotchi solo si es comida o medicina (un juguete que coincide con «mandar a descansar» se acepta), el gasto, el efecto o la pila del dueño, las transiciones pendientes, el uso, los hechos y el recibo.
 - **E06-REQ-72 (OKR-3) – Hecho del Regalo:** WHEN se acepta un Regalo, el Sistema deberá registrar `interaction.gift` con `payload` `{ "itemId", "applied" }`, el autor y su Familia, el dueño y su Familia y el Carogotchi, sin fila en `grants` ni hecho `item.used`.
-- **E06-REQ-73 – Enviar un Emote:** WHEN un Miembro envía `POST /api/carogotchis/{id}/emote` con `commandId` y `emoteId` sobre un Carogotchi ajeno visible, Huevo, dormido y mandado a descansar a la vez incluidos, el Sistema deberá responder 200 con `serverNow` e `interactions` sin cambiar nada del Carogotchi.
+- **E06-REQ-73 – Enviar un Emote:** WHEN un Miembro envía `POST /api/carogotchis/{id}/emote` con `commandId`, `memberId` y `emoteId` sobre un Carogotchi ajeno visible, Huevo, dormido y mandado a descansar a la vez incluidos, el Sistema deberá responder 200 con `serverNow` e `interactions` sin cambiar nada del Carogotchi.
 - **E06-REQ-74 – Seis Emotes fijos:** El paquete `content` deberá declarar en `emotes.json` solo los ids `hola`, `corazon`, `animo`, `risa`, `bien` y `te-echo-de-menos` con los nombres «Hola», «Corazón», «¡Ánimo!», «Risa», «¡Bien!» y «Te echo de menos».
 - **E06-REQ-75 – Sin texto libre:** IF el cuerpo de un Emote trae un `emoteId` fuera del enumerado o cualquier texto en su lugar (validado con el cuerpo, antes de la sesión) o un Emote retirado (comprobado en el manejador), THEN el Sistema deberá responder `validation_failed` sin guardar nada.
 - **E06-REQ-76 – Límite de Emotes:** WHEN se acepta un Emote, el Sistema deberá guardar en un solo lote, con `memberActive` de ambos y `usageBelow` (`emote`, 5), el uso, `interaction.emote` con `{ "emoteId" }` y el recibo, respondiendo `daily_limit_reached` al sexto del Día del Clan.
-- **E06-REQ-77 – Quién puede regalar y enviar:** IF un Regalo o un Emote llega sin sesión, con PIN temporal o sobre un Carogotchi propio, de un retirado o ajeno que descansa, THEN el Sistema deberá responder `unauthenticated`, `forbidden`, `forbidden`, `not_found` o `not_found` respectivamente, sin gastar nada.
+- **E06-REQ-77 – Quién puede regalar y enviar:** IF un Regalo o un Emote llega sin sesión, con PIN temporal o sobre un Carogotchi propio, de un retirado o ajeno que descansa, THEN el Sistema deberá responder `unauthenticated`, `forbidden`, `forbidden`, `not_found` o `not_found` respectivamente, sin gastar nada. Con un `memberId` distinto del de la sesión deberá responder `forbidden`, también sin gastar nada.
 - **E06-REQ-78 – Mismo `commandId`:** WHEN llega dos veces el mismo Regalo o Emote con el mismo `commandId`, el Sistema deberá devolver la respuesta guardada, con un solo uso, un solo gasto y un solo efecto.
 - **E06-REQ-79 – Regalo y Emote en la Visita:** La web deberá ofrecer en la Visita los botones «Regalo» y «Emote» con sus cuadritos (en un Huevo solo «Emote») y, agotado su Límite, mantenerlos visibles con una luna, «Mañana» y el `toast` «Vuelve mañana».
 - **E06-REQ-80 – Elegir un regalo:** WHEN alguien toca «Regalo» con usos disponibles, la web deberá abrir un `sheet` «Elige un regalo» con la Mochila de quien visita, con los Objetos que no se pueden regalar ahora desactivados y con su motivo («No tiene hambre», «Está dormido» o «Está sano»), decididos con `meters.food`, la etapa, el sueño y `wellbeing`, no con `help.kinds`.
@@ -93,7 +93,7 @@ Verify: En local, regalar una tirita a un enfermo lo deja `well` y la cantidad b
 
 - Orden de construcción: tercera historia; espera a la 6.2 y a la 4.2. E07 y E08 esperan a que esté `built`.
 - No va en paralelo con otra historia de E06.
-- Choca en `packages/rules/src/care.ts` (`ctx.item`), `features/items`, `features/care`, `features/backpack`, `apps/web/src/features/visit`, `shell.tsx` y `e2e/support/labels.ts`.
+- Choca en `packages/rules/src/care.ts` (`ctx.item`), `features/items`, `features/care`, `features/backpack`, `apps/web/src/features/visit`, `entry.tsx` y `e2e/support/labels.ts`.
 - Los mapas de los iconos nuevos viven en DESIGN.md con la leyenda de E03.
-- Pasos de persona: ninguno.
+- Pasos de persona: aprobar los doce iconos en la hoja de contacto (`pnpm art:sheet`) antes del primer push (D-E06-44).
 - Comprobación adicional (riesgo alto): revisar las carreras 3, 4, 6, 7, 11 y 17 del arch-epic antes de fusionar.

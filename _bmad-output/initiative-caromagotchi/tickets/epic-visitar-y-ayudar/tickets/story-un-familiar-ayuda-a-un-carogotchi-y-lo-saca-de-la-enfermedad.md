@@ -32,9 +32,9 @@ Un familiar da comida, limpia o anima a un Carogotchi ajeno y, con 3 Ayudas a un
 - **E06-REQ-33 – La tercera Ayuda cura:** WHEN el contador de un Carogotchi `sick` llega a 3 (`sickHelpsToRecover`), el Sistema deberá aplicar «Curar» en el mismo comando: subir a 2880 lo que esté por debajo, dejarlo `well` y poner el contador a 0.
 - **E06-REQ-34 – Volver a empezar:** WHEN un Carogotchi sale de `sick` por cualquier vía (el «Curar» del dueño, una medicina o las Ayudas), el Sistema deberá poner `sickHelpCount` a 0, de modo que al volver a enfermar empiece de 0.
 - **E06-REQ-35 – Bienestar tras la Ayuda:** WHEN se acepta una Ayuda sobre un Carogotchi no `sick`, el Sistema deberá recalcular al instante su bienestar (`sad` si queda alguna estadística baja, `well` si no).
-- **E06-REQ-36 – Ruta de Ayuda:** WHEN un Miembro envía `POST /api/carogotchis/{id}/help` con `commandId` y `kind`, el Sistema deberá resolverlo contra el estado avanzado y responder 200 con `serverNow`, `carogotchi`, `transitions` e `interactions`.
+- **E06-REQ-36 – Ruta de Ayuda:** WHEN un Miembro envía `POST /api/carogotchis/{id}/help` con `commandId`, `memberId` y `kind`, el Sistema deberá resolverlo contra el estado avanzado y responder 200 con `serverNow`, `carogotchi`, `transitions` e `interactions`.
 - **E06-REQ-37 – Clase de Ayuda desconocida:** IF `kind` no es `feed`, `clean` ni `cheer` (enumerado del esquema, validado con el cuerpo antes de la sesión), THEN el Sistema deberá responder `validation_failed` sin cambiar nada.
-- **E06-REQ-38 – Quién puede ayudar:** IF la Ayuda llega sin sesión, con PIN temporal o sobre un Carogotchi propio, inexistente, de un retirado o ajeno que descansa, THEN el Sistema deberá responder `unauthenticated`, `forbidden`, `forbidden`, `not_found`, `not_found` o `not_found` respectivamente.
+- **E06-REQ-38 – Quién puede ayudar:** IF la Ayuda llega sin sesión, con PIN temporal o sobre un Carogotchi propio, inexistente, de un retirado o ajeno que descansa, THEN el Sistema deberá responder `unauthenticated`, `forbidden`, `forbidden`, `not_found`, `not_found` o `not_found` respectivamente. Con un `memberId` distinto del de la sesión deberá responder `forbidden`.
 - **E06-REQ-39 – Solo por Interacciones:** IF un Miembro envía sobre un Carogotchi ajeno un comando que no es `carogotchi.help`, `carogotchi.gift`, el `carogotchi.date` que añadirá E07, el renombrado de administración de AD-11 ni un lote de retirada o reactivación, THEN el Sistema deberá rechazarlo sin cambiar su estado, con cualquier rol.
 - **E06-REQ-40 – Límite diario de Ayuda:** IF el Miembro ya lleva 3 Ayudas aceptadas en el Día del Clan (sumando `feed`, `clean` y `cheer`) y la nueva es por lo demás válida, THEN el Sistema deberá responder 409 `daily_limit_reached` sin `details` y sin guardar nada.
 - **E06-REQ-41 – Uso diario en `daily_usage`:** El Sistema deberá contar la Ayuda en `daily_usage` con `usage_type` `help` y el Día del Clan del `now` de la petición, comprobándolo en el lote con la guarda `usageBelow` de E02 con `max` 3, sin que cuente para el tope de 400 comandos de juego.
@@ -56,7 +56,7 @@ Un familiar da comida, limpia o anima a un Carogotchi ajeno y, con 3 Ayudas a un
 - **E06-REQ-57 – Otro llegó antes:** IF una Interacción de cura o de Ayuda se rechaza porque el Carogotchi que la pantalla mostraba enfermo ya está curado, THEN la web deberá volver a leerlo y mostrar «¡Ya está curado!».
 - **E06-REQ-58 – Ejemplos de las reglas:** Las pruebas de `rules` deberán cubrir que un enfermo en 0/0/0/0 recibe «dar comida», «limpiar» y «animar» y queda `well` en 2880/4320/2880/2880 y que un medidor lleno solo se acepta estando `sick`.
 - **E06-REQ-59 – Carreras y límite exacto:** Las pruebas de API deberán comprobar con D1 que 10 Ayudas simultáneas del mismo Miembro sobre 10 Carogotchis distintos dan exactamente 3 aceptadas y 7 `daily_limit_reached`, que sobre un mismo enfermo se aceptan 3 y cada `conflict` repetido da `daily_limit_reached` o el motivo de juego y cubrir reintento, dos familiares a la vez, la tercera Ayuda desde dos personas, el cuidado del dueño a la vez y las retiradas a la vez.
-- **E06-REQ-60 – Pruebas `@ci` de la Ayuda:** La integración continua deberá ejecutar con la etiqueta `@ci` los casos «un familiar de otra Familia ayuda tres veces a un enfermo y lo recupera sin que el dueño esté conectado», «con el Límite agotado la API responde `daily_limit_reached` y nada cambia» y «ayudar al Carogotchi propio o al de un retirado se rechaza».
+- **E06-REQ-60 – Pruebas `@ci` de la Ayuda:** La integración continua deberá ejecutar en el navegador, con la etiqueta `@ci`, el caso «un familiar de otra Familia ayuda tres veces a un enfermo y lo recupera sin que el dueño esté conectado» y, en las pruebas de API, los casos «con el Límite agotado la API responde `daily_limit_reached` y nada cambia» y «ayudar al Carogotchi propio o al de un retirado se rechaza».
 - **E06-REQ-61 – Dos móviles de Familias distintas:** WHEN la historia está desplegada en `preview`, una persona deberá comprobar con dos móviles de Familias distintas que uno ayuda al Carogotchi del otro, que los cuadritos bajan y que el dueño ve el estado nuevo al abrir Casa.
 
 ## Invariants & Boundaries
@@ -76,7 +76,7 @@ Un familiar da comida, limpia o anima a un Carogotchi ajeno y, con 3 Ayudas a un
 | E06-REQ-44, 45, 46, 48, 49 | Dos familiares a la vez, tercera Ayuda desde dos personas y retirada o descanso a la vez | Un solo lote con `interaction.help` y sin `care.performed`, una sola cura `by: help`, repetición o `not_found` y `unauthenticated` | Pruebas de API y consulta a D1 |
 | E06-REQ-50, 51 | Semana con Ayudas entre Familias, dentro de la misma, 50 % de un solo Miembro con `total` 4 y con `total` 6 y un Miembro retirado a mitad de semana | Solo cuentan las de Familias distintas, `members` son los activos al final, las del retirado cuentan y `alarm` es falso con 4 y verdadero con 6 | Pruebas de API |
 | E06-REQ-52, 53, 54, 55, 56, 57 | Visita con usos, agotada y con otro que cura antes | Botones, «Mañana», nombres accesibles, `toast` de cada resultado y motivo y «¡Ya está curado!» | Playwright (`e2e/specs/visit.spec.ts`) |
-| E06-REQ-60, 61 | Subconjunto `@ci` y dos móviles de Familias distintas en `preview` | Los tres casos pasan y el dueño ve el estado nuevo al abrir Casa | CI y una persona |
+| E06-REQ-60, 61 | El caso `@ci` del rescate, los dos casos de la API y dos móviles de Familias distintas en `preview` | Los tres casos pasan en la integración continua y el dueño ve el estado nuevo al abrir Casa | CI y una persona |
 
 Verify: En local, un familiar de otra Familia ayuda tres veces a un enfermo en 0/0/0/0 sin sesión del dueño, el Carogotchi queda `well` en 2880/4320/2880/2880 y la cuarta Ayuda responde `daily_limit_reached`.
 
@@ -97,8 +97,9 @@ Verify: En local, un familiar de otra Familia ayuda tres veces a un enfermo en 0
 
 ## Notes
 
+- El paso 0 separa el uso del día y el autor de los hechos en `care/command-parts.ts` y `care/transition-facts.ts` (D-E06-19).
 - Orden de construcción: segunda historia; bloquea a la 6.3. Espera además a la 2.6 de E02 (`metrics`). E08 puede empezar tras ella si se acepta que Regalos y Emotes lleguen después.
 - No va en paralelo con otra historia de E06.
 - Choca en `packages/rules/src/care.ts` (`ctx`, `CareState`), `packages/content/src/care.json`, `packages/contracts/src/carogotchi.ts`, `features/care`, `features/metrics`, `policy.ts` y la tabla de rutas.
-- Pasos de persona: probar en `preview` con dos móviles de Familias distintas y un Carogotchi enfermo.
+- Pasos de persona: probar en `preview` con dos móviles de Familias distintas y un Carogotchi enfermo, después de fusionar. Tarda en enfermar unas 40 horas desde que nace, sin ningún push mientras tanto (D-E06-45). En la misma prueba se mira si se echa en falta saber cuántas Ayudas quedan para curarlo (D-E06-36).
 - Comprobación adicional (riesgo alto): revisar las carreras 1, 2, 3, 5, 6, 7, 8, 9, 12, 14 y 18 del arch-epic antes de fusionar.

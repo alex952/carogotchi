@@ -10,7 +10,7 @@ context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md
 after: ["2.5", "4.1"]
 refined: true
 hitl: false
-risk: medium
+risk: high
 ---
 
 # Cada Miembro ve el Clan y visita a los Carogotchis de otros
@@ -19,15 +19,17 @@ risk: medium
 
 Cada Miembro abre la pestaña Clan, ve quién está enfermo o triste, recorre las Familias y visita el Carogotchi de otro en solo lectura, con sus usos de Interacciones de hoy. La visita queda anotada una vez al día.
 
+**Riesgo alto:** es la primera lectura de todas las Familias, lleva la migración de la épica y anota visitas con un tope que tiene que ser exacto.
+
 ## Requirements
 
-- **E06-REQ-01 – Leer el Clan:** WHEN un Miembro con sesión pide `GET /api/clan`, el Sistema deberá responder 200 con `serverNow`, `needHelp` y `families`, sin guardar nada.
+- **E06-REQ-01 – Leer el Clan:** WHEN un Miembro con sesión pide `GET /api/clan`, el Sistema deberá responder 200 con `serverNow`, `memberId` (el de la sesión), `needHelp` y `families`, sin guardar nada.
 - **E06-REQ-02 – Familias y Miembros:** El Sistema deberá devolver en `families` la Familia propia primero (`own` verdadero) y las demás por nombre, también las que no tienen Carogotchis, cada una con `id`, `name` y sus Miembros activos por nombre (`id`, `displayName`, `avatarId`, `carogotchis`).
 - **E06-REQ-03 – Carogotchis en la lista:** El Sistema deberá devolver de cada Carogotchi de casa un `Mini` con solo `id`, `speciesId`, `stage`, `name`, `wellbeing`, `asleep` y `version`, en un orden estable entre lecturas y con un máximo de 500 Carogotchis por respuesta.
 - **E06-REQ-04 – Quién necesita ayuda:** El Sistema deberá incluir en `needHelp` los Carogotchis visibles de otros Miembros que estén `sick` o `sad` tras `advance`, cada uno como `{ carogotchi, owner: { id, displayName, avatarId, familyId } }`, con los enfermos primero, dentro de cada grupo por nombre del Carogotchi y 20 como mucho.
 - **E06-REQ-05 – Transiciones aún sin guardar:** WHEN un Carogotchi ha pasado a `sad` o `sick` por el tiempo sin que nadie haya guardado esa transición, el Sistema deberá mostrarlo con ese estado aplicando `advance` en memoria, sin escribir nada.
 - **E06-REQ-06 – Retirados y descansando:** El Sistema deberá excluir de `GET /api/clan` a los Miembros retirados, sus Carogotchis y los Carogotchis que descansan, con una consulta que parte de los Miembros activos, une solo sus Carogotchis de casa y no lee los que descansan.
-- **E06-REQ-07 – Ver un Carogotchi ajeno:** WHEN un Miembro pide `GET /api/carogotchis/{id}` de otro, el Sistema deberá responder `serverNow`, `carogotchi` (la vista sin `actions`), `owner` (`id`, `displayName`, `avatarId`, `family` con `id` y `name`) e `interactions`, sin guardar nada.
+- **E06-REQ-07 – Ver un Carogotchi ajeno:** WHEN un Miembro pide `GET /api/carogotchis/{id}` de otro, el Sistema deberá responder `serverNow`, `memberId` (el de la sesión), `carogotchi` (la vista sin `actions`), `owner` (`id`, `displayName`, `avatarId`, `family` con `id` y `name`) e `interactions`, sin guardar nada.
 - **E06-REQ-08 – Usos de hoy:** El Sistema deberá devolver en `interactions` los `used` y `max` de `help`, `gift` y `emote` del Miembro que mira en el Día del Clan del `now` de la petición y en `help.kinds` el valor `ok` o el motivo de rechazo de `feed`, `clean` y `cheer` que dé `availableHelps` de `rules`.
 - **E06-REQ-09 – Límites como contenido:** El paquete `content` deberá declarar en `limits.json` los Límites diarios `help` 3, `gift` 1 y `emote` 5 y el tope `visit` 20, que no se expone en `interactions`, validados contra su esquema.
 - **E06-REQ-10 – Mirar uno propio:** WHEN un Miembro pide `GET /api/carogotchis/{id}` de un Carogotchi propio, el Sistema deberá responder 200 con `interactions` a `null`.
@@ -37,7 +39,7 @@ Cada Miembro abre la pestaña Clan, ve quién está enfermo o triste, recorre la
 - **E06-REQ-14 – Anotar la visita:** WHEN un Miembro envía `POST /api/carogotchis/{id}/visit` con `{}` sobre un Carogotchi ajeno visible por primera vez en el Día del Clan y por debajo del tope de visitas, el Sistema deberá responder 200 `{}` y guardar en un mismo lote la fila de `visits` (con `visited_at`), el uso `visit` y el hecho `visit.made` con `payload` `{}`, autor, dueño, sus dos Familias y el Carogotchi.
 - **E06-REQ-15 – Una visita al día:** WHEN se repite la visita del mismo Miembro al mismo Carogotchi en el mismo Día del Clan, también con dos peticiones a la vez, el Sistema deberá responder 200 sin añadir otro `visit.made` ni otro uso, sin recibo y sin contar para los Límites de Interacción.
 - **E06-REQ-16 – Visitarse a uno mismo:** IF un Miembro envía la visita sobre un Carogotchi propio, THEN el Sistema deberá responder `forbidden`, con cualquier rol.
-- **E06-REQ-17 – Tabla de visitas:** El Sistema deberá crear con la migración `0012_social.sql` (número orientativo) la tabla `visits` con clave primaria `(visitor_member_id, carogotchi_id, clan_day)` y `visited_at INTEGER NOT NULL` y la columna `carogotchis.sick_help_count`, un entero de 0 o más con 0 por defecto, sin alterar las filas existentes.
+- **E06-REQ-17 – Tabla de visitas:** El Sistema deberá crear con la migración `0012_social.sql` la tabla `visits` con clave primaria `(visitor_member_id, carogotchi_id, clan_day)` y `visited_at INTEGER NOT NULL` y la columna `carogotchis.sick_help_count`, un entero de 0 o más con 0 por defecto, sin alterar las filas existentes.
 - **E06-REQ-18 – Pestaña Clan:** La web deberá mostrar «Clan» como tercera pestaña, con la franja «Necesitan ayuda» (miniatura al doble con insignia, nombre del Carogotchi y «de {dueño}») y debajo las Familias.
 - **E06-REQ-19 – Todos bien:** IF `needHelp` llega vacío, THEN la web deberá mostrar «¡Todos están bien!» en la franja.
 - **E06-REQ-20 – Desplegar Familias:** La web deberá mostrar la Familia propia primero y desplegada, desplegar cada Familia a sus Miembros y cada Miembro a sus Carogotchis y enseñar en una Familia sin mascotas sus avatares con «Aún sin Carogotchi».
@@ -89,9 +91,11 @@ Verify: En local, un Miembro abre Clan, ve en «Necesitan ayuda» un enfermo de 
 ## Notes
 
 - Orden de construcción: primera historia; bloquea a la 6.2. Espera a la 2.5 de E02 y a la 4.1.
-- Dentro de la épica no va en paralelo con nada; con E03, E05 y E09 sí.
+- Dentro de la épica no va en paralelo con nada.
 - El paso 0 añade la carpeta `social` a `apps/api/vitest.config.ts`, fija la migración, `clan-view.ts`, `interactions.ts` y las rutas con su `action`.
-- Para E08: `listVisibleCarogotchis` devuelve `{ ownerId, mini, pendingTransitions }` y `social` exporta `needHelp(now, actor)`.
-- La migración `0012_social.sql` lleva `visits` (con `visited_at`) y `sick_help_count` (que usa la 6.2) y `availableHelps` nace aquí en `packages/rules/src/care.ts`; el número es orientativo: una prueba exige numeración sin huecos y quien fusiona segundo renumera (AD-19).
-- Choca con otras épicas en `apps/api/src/http/policy.ts`, la tabla de rutas, `apps/web/src/app/shell.tsx`, `styles.css` y `e2e/support/labels.ts`.
+- Para E08: `listClanCarogotchis` (D-E06-18) devuelve `{ ownerId, mini, pendingTransitions }` y `social` exporta `needHelp(now, actor)`.
+- La migración `0012_social.sql` lleva `visits` (con `visited_at`) y `sick_help_count` (que usa la 6.2) y `availableHelps` nace aquí en `packages/rules/src/care.ts`. Una prueba exige numeración sin huecos y quien fusiona segundo renumera (AD-19).
+- Choca con otras épicas en `apps/api/src/http/policy.ts`, la tabla de rutas, `apps/web/src/features/entry/entry.tsx`, `styles.css` y `e2e/support/labels.ts`.
 - Pasos de persona: ninguno.
+- Comprobación adicional (riesgo alto): revisar las carreras 10, 17 y 19 del arch-epic y quién ve a quién antes de fusionar.
+- Decisiones de la construcción: D-E06-12 a D-E06-45, en la épica.
