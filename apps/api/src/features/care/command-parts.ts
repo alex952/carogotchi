@@ -1,10 +1,12 @@
 /** What the commands on a Carogotchi share: what they are given, how they refuse and how they save. */
 
-import { speciesById } from '@caromagotchi/content/data';
+import { findItem, speciesById } from '@caromagotchi/content/data';
 import type { StateChangedDetails, StateChangedReason } from '@caromagotchi/contracts/carogotchi';
+import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import { type ReceiptKey, receiptStatement } from '../../store/receipts';
 import { type Batch, RetryableStoreError, type Store } from '../../store/store';
 import { ApiError } from '../api-error';
+import { quantityOf } from '../items/items';
 import { type Use, useCommand } from '../usage/daily-usage';
 import { advanceTo, type Carogotchi, findCarogotchi } from './carogotchis';
 import type { Owner } from './transition-facts';
@@ -23,6 +25,27 @@ export interface JudgedCarogotchi {
 
 export const refused = (reason: StateChangedReason) =>
   new ApiError('state_changed', { reason } satisfies StateChangedDetails);
+
+/** An item that is not for that action, that is retired or that does not exist (D-E04-30). */
+export const invalidItem = () =>
+  new ApiError('validation_failed', { fields: ['itemId'] } satisfies ValidationFailedDetails);
+
+export function itemInUse(itemId: string) {
+  const item = findItem(itemId);
+  if (!item || item.retired) throw invalidItem();
+  return item;
+}
+
+/** The guard of `spend` repeats it inside the batch. */
+export async function requireUnit(
+  { store }: Services,
+  { memberId }: Owner,
+  itemId: string | undefined,
+): Promise<void> {
+  if (itemId !== undefined && (await quantityOf(store, memberId, itemId)) === 0) {
+    throw refused('no_item');
+  }
+}
 
 /** The same version that was authorised, or the attempt starts again. */
 export async function readJudged(

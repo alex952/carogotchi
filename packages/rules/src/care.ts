@@ -251,18 +251,30 @@ export function applyCare(
   care: CareRules,
 ): CareResult {
   if (ctx.by === 'relative') {
-    if ('item' in ctx) throw new Error('not implemented');
+    if ('item' in ctx) return giftOfRelative(state, action as CareAction, ctx, species, care);
     if (action !== ctx.help) throw new Error('The help is not that of the action');
     return helpOfRelative(state, ctx, care);
   }
   // Of an owner the first signature takes no `cheer`.
-  return careOfOwner(state, action as CareAction, ctx, species, care);
+  return careWith(state, action as CareAction, ctx, species, care);
 }
 
-function careOfOwner(
+/** What an owner does with the same item, and only who does it changes. A toy never acts on it. */
+function giftOfRelative(
   state: CareState,
   action: CareAction,
-  ctx: OwnerCtx,
+  { now, item }: GiftCtx,
+  species: SpeciesRules,
+  care: CareRules,
+): CareResult {
+  if (item.kind === 'toy') return { ok: false, reason: 'wrong_item' };
+  return careWith(state, action, { by: 'gift', now, item }, species, care);
+}
+
+function careWith(
+  state: CareState,
+  action: CareAction,
+  ctx: { readonly by: 'owner' | 'gift'; readonly now: number; readonly item?: ItemUse },
   species: SpeciesRules,
   care: CareRules,
 ): CareResult {

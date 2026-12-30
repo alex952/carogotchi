@@ -843,3 +843,116 @@ describe('a help', () => {
     expect(rebase(before, 99).sickHelpCount).toBe(2);
   });
 });
+
+describe('a gift', () => {
+  const food = (points: number, happiness?: number): ItemUse => ({
+    kind: 'food',
+    effect: { food: points, ...(happiness !== undefined && { happiness }) },
+  });
+  const medicine = (healFloor: number): ItemUse => ({ kind: 'medicine', effect: { healFloor } });
+  const toy: ItemUse = { kind: 'toy', effect: { happiness: 2880, energyCost: 0 } };
+  const baya = food(4320);
+  const tirita = medicine(4320);
+  const ACTION = { food: 'feed', medicine: 'heal', toy: 'feed' } as const;
+  const give = (state: CareState, item: ItemUse, now = L) =>
+    applyCare(state, ACTION[item.kind], { by: 'relative', now, item }, musguin, care);
+  const ill = (values: Values, sickHelpCount = 0, more: Partial<CareState> = {}) =>
+    stateOf(values, { ...sick, sickHelpCount, ...more });
+  const recovered = (occurredAt = L) => ({ type: 'carogotchi.recovered', occurredAt, by: 'gift' });
+  const asleep = { asleep: true } as const;
+
+  it.each<[string, CareState, ItemUse, CareState, boolean]>([
+    ['1', ill([0, 5000, 0, 0], 2), tirita, stateOf([4320, 5000, 4320, 4320]), true],
+    ['2', ill(EMPTY, 0, asleep), tirita, stateOf([4320, 4320, 4320, 4320], asleep), true],
+    ['4', ill(EMPTY, 1), baya, ill([4320, 0, 0, 0], 1), false],
+    ['5', ill([5760, 0, 6000, 0], 2), food(2880, 1440), ill([7200, 0, 7200, 0], 2), false],
+  ])('example F%s', (_name, before, item, state, heals) => {
+    const copy = structuredClone(before);
+    expect(give(before, item)).toEqual({
+      ok: true,
+      state,
+      transitions: heals ? [recovered()] : [],
+    });
+    expect(before).toEqual(copy);
+  });
+
+  it.each<[string, CareState, ItemUse, string]>([
+    ['3', ill(EMPTY, 0, asleep), baya, 'asleep'],
+    ['6', stateOf([7000, 1000, 5000, 5000], sad(L)), baya, 'not_needed'],
+    ['7', stateOf(FULL), tirita, 'not_sick'],
+    ['8, food', newEgg(L, musguin), baya, 'egg'],
+    ['8, medicine', newEgg(L, musguin), tirita, 'egg'],
+    ['9', ill([7000, 0, 0, 0]), baya, 'not_needed'],
+    ['R66, asleep and full', stateOf(FULL, asleep), baya, 'asleep'],
+    ['R66, an egg asleep', { ...newEgg(L, musguin), ...asleep }, baya, 'egg'],
+    ['R66, resting', stateOf(FULL, { ...asleep, stage: 'adult', restedAt: L }), baya, 'resting'],
+    ['R68, resting', stateOf(FULL, { stage: 'adult', restedAt: L }), tirita, 'resting'],
+    ['R66, the first of the fifth segment', ill([5761, 0, 0, 0]), baya, 'not_needed'],
+  ])('is refused: example F%s', (_name, state, item, reason) => {
+    expect(give(state, item)).toEqual({ ok: false, reason });
+  });
+
+  it('R67: food settles the wellbeing of one that is not sick', () => {
+    expect(give(stateOf([1000, 5000, 5000, 5000], sad(L - 9)), baya)).toEqual({
+      ok: true,
+      state: stateOf([5320, 5000, 5000, 5000]),
+      transitions: [],
+    });
+    expect(give(stateOf([1000, 1000, 5000, 5000], sad(L - 9)), baya)).toMatchObject({
+      state: { food: 5320, ...sad(L - 9) },
+    });
+  });
+
+  it('R68: the recovery is never dated before the last minute applied', () => {
+    expect(give(ill(EMPTY), tirita, L - 5)).toMatchObject({ transitions: [recovered(L)] });
+    expect(give(ill(EMPTY), tirita, L + 5)).toMatchObject({ transitions: [recovered(L + 5)] });
+  });
+
+  it('R65: an item that does not go with its action is said before any other reason', () => {
+    const egg = newEgg(L, musguin);
+    for (const [action, item] of [
+      ['feed', tirita],
+      ['heal', baya],
+      ['feed', toy],
+      ['heal', toy],
+    ] as const) {
+      expect(applyCare(egg, action, { by: 'relative', now: L, item }, musguin, care)).toEqual({
+        ok: false,
+        reason: 'wrong_item',
+      });
+    }
+    // Nor does a toy with its own action, which no relative has.
+    const play = 'play' as 'feed';
+    expect(applyCare(stateOf(EMPTY), play, { by: 'relative', now: L, item: toy }, musguin, care))
+      // It would be accepted of its owner.
+      .toEqual({ ok: false, reason: 'wrong_item' });
+  });
+
+  it('R69: does what it does for its owner, and only `by` changes', () => {
+    const states = [
+      stateOf(FULL),
+      stateOf([5760, 5000, 1000, 5000], sad(L)),
+      stateOf([3000, 5000, 3000, 5000], asleep),
+      ill([5761, 0, 0, 0], 1),
+      ill([100, 6000, 4321, 0], 2),
+      ill(EMPTY, 2, asleep),
+      newEgg(L, musguin),
+    ];
+    for (const state of states) {
+      for (const item of [baya, food(2880, 1440), food(7200), tirita, medicine(7200)]) {
+        const own = applyCare(
+          state,
+          ACTION[item.kind],
+          { by: 'owner', now: L, item },
+          musguin,
+          care,
+        );
+        expect(give(state, item)).toEqual(
+          own.ok
+            ? { ...own, transitions: own.transitions.map((one) => ({ ...one, by: 'gift' })) }
+            : own,
+        );
+      }
+    }
+  });
+});
