@@ -1,15 +1,29 @@
-/** Steps and checks of the API tests of E06. The contracts of story 6.1 are in `../CONTRACTS-6.1.md`. */
-import { limits } from '@caromagotchi/content/data';
+/** Steps and checks of the API tests of E06: `../CONTRACTS-6.1.md` and `../CONTRACTS-6.2.md`. */
+import { care, limits } from '@caromagotchi/content/data';
 import {
   type CarogotchiPage,
   type ClanView,
   carogotchiPageSchema,
   clanViewSchema,
 } from '@caromagotchi/contracts/clan-view';
+import {
+  type HelpResponse,
+  helpKindSchema,
+  helpResponseSchema,
+} from '@caromagotchi/contracts/interactions';
+import type { HelpKind } from '@caromagotchi/rules/care';
 import { expect } from 'vitest';
 import { success } from './adoption';
 import type { Browser } from './browser';
-import { facts, type seedCarogotchi } from './carogotchis';
+import {
+  type CarogotchiSeed,
+  EMPTY,
+  facts,
+  memberIn,
+  newCommandId,
+  seedBaby,
+  type seedCarogotchi,
+} from './carogotchis';
 import { TEST_NOW } from './clock';
 import { testEnv } from './env';
 import { type Row, rows } from './inspect';
@@ -105,4 +119,56 @@ export async function told(response: Response) {
   const { error } = (await response.json()) as { error: Record<string, unknown> };
   const { requestId: _, ...rest } = error;
   return { status: response.status, ...rest };
+}
+
+/* ---------- Story 6.2: a help ---------- */
+
+export const KINDS = helpKindSchema.options;
+export const STAT_OF = { feed: 'food', clean: 'hygiene', cheer: 'happiness' } as const;
+export const POINTS_OF = {
+  feed: care.help.feed.food,
+  clean: care.help.clean.hygiene,
+  cheer: care.help.cheer.happiness,
+} as const;
+
+/** As the screen of the Member of the session, unless `memberId` says whose screen it is. */
+export const sendHelp = async (
+  phone: Browser,
+  id: string,
+  kind: HelpKind = 'feed',
+  { commandId = newCommandId(), memberId }: { commandId?: string; memberId?: string } = {},
+) =>
+  phone.post(`${pagePath(id)}/help`, {
+    commandId,
+    memberId: memberId ?? (await memberIn(phone)),
+    kind,
+  });
+
+/** What an accepted help answered, as it was sent: no key is left over. */
+export async function helped(response: Response): Promise<HelpResponse> {
+  const { body } = await success(response);
+  const read = helpResponseSchema.parse(body);
+  expect(body, 'no key is left over').toStrictEqual(read);
+  return read;
+}
+
+/** Awake, sick and with nothing left: it takes any help. */
+export const seedSick = (memberId: string, seed: CarogotchiSeed = {}) =>
+  seedBaby(memberId, { ...EMPTY, wellbeing: 'sick', ...seed });
+
+/** Awake and sad: it takes any help, and each kind three times without its meter being full. */
+export const seedNeedy = (memberId: string, seed: CarogotchiSeed = {}) =>
+  seedBaby(memberId, { ...EMPTY, wellbeing: 'sad', sad_since: TEST_NOW, ...seed });
+
+export const factsOfType = async (type: string) =>
+  (await facts()).filter((fact) => (fact as { type?: unknown }).type === type);
+export const helpFacts = () => factsOfType('interaction.help');
+
+/** `ok`, or the reason or the code of the refusal. */
+export async function outcomeOf(response: Response): Promise<string> {
+  if (response.status < 300) return 'ok';
+  const { error } = (await response.clone().json()) as {
+    error: { code: string; details?: { reason?: string } };
+  };
+  return error.details?.reason ?? error.code;
 }

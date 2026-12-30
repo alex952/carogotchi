@@ -9,6 +9,7 @@ import type {
   CareResult,
   CareRules,
   CareState,
+  HelpKind,
   SpeciesRules,
   StatName,
   Transition,
@@ -203,6 +204,7 @@ export function referenceApply(
     }
     state.wellbeing = 'well';
     state.sadSince = null;
+    state.sickHelpCount = 0;
     const occurredAt = Math.max(now, state.lastUpdatedAt);
     transitions.push({ type: 'carogotchi.recovered', occurredAt, by: 'owner' });
   } else if (state.wellbeing !== 'sick') {
@@ -221,4 +223,48 @@ export function referenceApply(
     }
   }
   return { ok: true, state, transitions };
+}
+
+export const HELPS: readonly HelpKind[] = ['feed', 'clean', 'cheer'];
+
+/** What the help of somebody else does: R1 to R6 of `apps/api/test/CONTRACTS-6.2.md`. */
+export function referenceHelp(
+  initial: CareState,
+  help: HelpKind,
+  now: number,
+  care: CareRules,
+): CareResult {
+  const stat = ({ feed: 'food', clean: 'hygiene', cheer: 'happiness' } as const)[help];
+  const isSick = initial.wellbeing === 'sick';
+  if (initial.restedAt !== null) return { ok: false, reason: 'resting' };
+  if (initial.stage === 'egg') return { ok: false, reason: 'egg' };
+  if (initial.asleep) return { ok: false, reason: 'asleep' };
+  if (!isSick && initial[stat] > care.statMax - care.segment) {
+    return { ok: false, reason: 'not_needed' };
+  }
+
+  const state = { ...initial };
+  if (help === 'feed') state.food = clip(state.food + care.help.feed.food, care);
+  if (help === 'clean') state.hygiene = clip(state.hygiene + care.help.clean.hygiene, care);
+  if (help === 'cheer') state.happiness = clip(state.happiness + care.help.cheer.happiness, care);
+  if (!isSick) {
+    const isLow = lowStats(state, care).length > 0;
+    state.wellbeing = isLow ? 'sad' : 'well';
+    if (!isLow) state.sadSince = null;
+    return { ok: true, state, transitions: [] };
+  }
+  state.sickHelpCount += 1;
+  if (state.sickHelpCount < care.help.sickHelpsToRecover) {
+    return { ok: true, state, transitions: [] };
+  }
+  for (const name of STAT_NAMES) state[name] = Math.max(state[name], care.actions.heal.floor);
+  state.wellbeing = 'well';
+  state.sadSince = null;
+  state.sickHelpCount = 0;
+  const occurredAt = Math.max(now, state.lastUpdatedAt);
+  return {
+    ok: true,
+    state,
+    transitions: [{ type: 'carogotchi.recovered', occurredAt, by: 'help' }],
+  };
 }
