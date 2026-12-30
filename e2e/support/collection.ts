@@ -205,10 +205,12 @@ export const confirmRest = (page: Page, name: string) =>
   button(question(page, name), LABELS.confirmRest);
 export const refuseRest = (page: Page, name: string) => button(question(page, name), LABELS.no);
 
-/** From the open sheet to the question about that one. */
+/** From the open sheet to the question about that one, once it takes touches (D-E05-69). */
 export async function askToRest(page: Page, name: string) {
   await sendButton(page, name).click();
   await expect(question(page, name)).toBeVisible();
+  // Nothing on the page says when: its buttons are never disabled, because the keyboard works.
+  await page.waitForTimeout(450);
 }
 
 export async function sendToRest(page: Page, name: string) {

@@ -327,6 +327,7 @@ export function PetsSheet({
           question={`¿${asked.name} se va a descansar?`}
           warning="No habrá que cuidarlo. Nadie podrá visitarlo."
           yes="A descansar"
+          underFinger
           busy={action.busy}
           onYes={() => send('rest', asked)}
           onNo={stopAsking}
