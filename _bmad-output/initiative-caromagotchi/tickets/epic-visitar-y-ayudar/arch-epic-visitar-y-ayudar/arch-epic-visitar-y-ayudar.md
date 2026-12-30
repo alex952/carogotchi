@@ -113,7 +113,7 @@ Releído el 2026-12-30 sobre `a242202`, con E01 a E05 construidas (D-E06-20).
 - **`families`:** todas las Familias del Clan, la propia primero (`own: true`) y las demás por `name_key`, `id`; dentro, sus Miembros activos por `display_name_key`, `id` (incluido quien pide) y, por Miembro, sus Carogotchis de casa por `created_at`, `id`. Una Familia sin Miembros activos va con `members: []` y la web enseña su nombre y «Aún sin Carogotchi» (D-E06-22). El total de Carogotchis se corta en 500.
 - **`needHelp`:** Carogotchis visibles de **otros** Miembros (también de la propia Familia) con `wellbeing` `sick` o `sad` tras `advance` hasta `now`, incluidas transiciones pendientes. Orden: `sick` antes que `sad`, después por nombre (`localeCompare` en `es`) y por `id`; se corta en 20 **después** de ordenar. Los Huevos siempre están `well`, así que nunca salen.
 - **`GET /api/carogotchis/{id}`:** `carogotchi` es la vista de E02 y E05 sin `actions`; `resting` solo puede ser cierto en uno propio. `interactions` es `null` si es propio. Sobre uno propio que descansa también responde 200.
-- **`interactions`:** `used` y `max` de `help`, `gift` y `emote` de **quien pide** en `clanDay(now)`; `help.kinds` es la disponibilidad de la regla (`ok`, `egg`, `asleep` o `not_needed`) y no refleja el Límite: la web lo cruza con `used` y `max`. `max` sale de `limits.json` (D-E06-15). La regla puede devolver también `resting`, que ninguna ruta sirve (D-E06-16).
+- **`interactions`:** `used` y `max` de `help`, `gift` y `emote` de **quien pide** en `clanDay(now)`; `help.kinds` es la disponibilidad de la regla (`ok`, `egg`, `asleep` o `not_needed`, que desde D-E06-93 empieza en 5760) y no refleja el Límite: la web lo cruza con `used` y `max`. `max` sale de `limits.json` (D-E06-15). La regla puede devolver también `resting`, que ninguna ruta sirve (D-E06-16).
 - **Visita:** cuerpo `{}` estricto. Responde 200 `{}` sin escribir si ya hay fila de `(visitante, Carogotchi, clanDay(now))` o si el visitante ya lleva 20 visitas anotadas ese día (`limits.visit`); no es un error y no se le dice nada. Si no, anota la fila, suma 1 al uso `visit` y registra `visit.made`. No usa recibo, no aparece en `interactions` y no cuenta para el tope de 400 comandos.
 - **Respuesta de una Ayuda:** `{ serverNow, carogotchi, transitions, interactions }`, con `carogotchi` sin `actions` y `transitions` por `occurredAt` (las pendientes guardadas y `recovered` si cura). El Regalo añade `applied`. Con un juguete `applied` es `false`, `transitions` está vacía, `version` no cambia y la vista se calcula en memoria.
 - **Emote:** `{ serverNow, interactions }`.
@@ -261,8 +261,8 @@ availableHelps(state, now, species, care): Record<HelpKind, 'ok' | 'resting' | '
 
 **Ayuda** (`help`):
 
-1. `egg` en la etapa `egg`; `asleep` si duerme; `not_needed` si el medidor de su estadística es 5 **y no está `sick`**.
-2. Suma el efecto de `care.json`, con tope 7200. No gasta Energía ni comprueba `too_tired` ni `sick` (animar a un enfermo vale).
+1. `egg` en la etapa `egg`; `asleep` si duerme; `not_needed` si su estadística está en 5760 o más **y no está `sick`**. 5760 es el último valor que no llena el medidor, `(medidores − 1) × segmento`, y se deduce de la regla del medidor lleno: no es una cifra de `care.json` (D-E06-93).
+2. Suma el efecto de `care.json`, con tope 5760, sin bajar lo que ya esté por encima (D-E06-93). No gasta Energía ni comprueba `too_tired` ni `sick` (animar a un enfermo vale).
 3. Si estaba `sick`: `sickHelpCount + 1`. Al llegar a `sickHelpsToRecover`, se aplica «Curar» en el mismo resultado: cada estadística por debajo de `actions.heal.floor` (2880) sube a él, `well`, `sad_since = null`, `sickHelpCount = 0` y transición `carogotchi.recovered` `by: 'help'`.
 4. Si no estaba `sick`: el bienestar se recalcula como en un cuidado de E02 (`sad` si queda alguna estadística baja, `well` si no).
 
@@ -270,7 +270,7 @@ availableHelps(state, now, species, care): Record<HelpKind, 'ok' | 'resting' | '
 
 | Objeto | Disponible si | Efecto | `applied` |
 |---|---|---|---|
-| Comida (`feed`) | No `egg`, despierto y medidor de Comida < 5, **esté o no `sick`** (`not_needed`) | El `effect` del Objeto, tope 7200; bienestar como en la Ayuda; **no suma** al contador y no cura | `true` |
+| Comida (`feed`) | No `egg`, despierto y Comida < 5760 (D-E06-93), **esté o no `sick`** (`not_needed`) | El `effect` del Objeto, tope 5760 también para su Alegría, sin bajar lo que ya esté por encima; bienestar como en la Ayuda; **no suma** al contador y no cura | `true` |
 | Medicina (`heal`) | No `egg` y `sick` (si no, `not_sick`); dormido vale y no lo despierta | `healFloor` del Objeto, `well`, contador a 0, `recovered` `by: 'gift'` | `true` |
 | Juguete | No `egg` (`egg`); dormido vale | No toca el Carogotchi (no pasa por `applyCare`); suma 1 a la pila del dueño | `false` |
 
@@ -292,7 +292,7 @@ Son pruebas de `rules`, comprobadas el 2026-12-27 con un guion que aplica la reg
 
 | N.º | Entrada | Paso | Cálculo | Esperado |
 |---|---|---|---|---|
-| 1 | `sick`, 7000/5000/5000/5000, `count` 0 | `help feed` | min(7000 + 2880, 7200) | 7200/5000/5000/5000, `count` 1 |
+| 1 | `sick`, 7000/5000/5000/5000, `count` 0 | `help feed` | 7000 ya pasa de 5760: no sube ni baja (D-E06-93) | 7000/5000/5000/5000, `count` 1 |
 | 2 | `sad`, 7000/1000/5000/5000 (Limpieza baja) | `help feed` | medidor `ceil(7000/1440)` = 5 | `ok: false`, `not_needed`; no gasta Límite |
 | 3 | `sad`, 1000/5000/6000/5000 | `help feed` | 1000 + 2880 = 3880, ninguna baja | 3880/5000/6000/5000, `well`, `sad_since = null`, sin hecho |
 | 4 | `sick`, 100/100/100/500 | `help cheer` | 100 + 2880 = 2980; Energía intacta | 100/100/2980/500, `sick`, `count` 1 |
@@ -321,7 +321,7 @@ Son pruebas de `rules`, comprobadas el 2026-12-27 con un guion que aplica la reg
 |---|---|
 | Gana A con `help feed` | 2880/2880/2880/2880, `well`, `count` 0 |
 | B se repite con el estado nuevo, `help feed` | Medidor 2: se acepta como Ayuda normal, 5760/2880/2880/2880, sin contador ni `recovered` |
-| Si el medidor de B fuera 5 | `not_needed`; con medicina, `not_sick` |
+| Si la Comida de B fuera 5760 o más | `not_needed` (D-E06-93); con medicina, `not_sick` |
 
 **F – Regalos**
 
@@ -331,7 +331,7 @@ Son pruebas de `rules`, comprobadas el 2026-12-27 con un guion que aplica la reg
 | 2 | `sick`, 0/0/0/0, **dormido** | `tirita` | suelo 4320 | 4320/4320/4320/4320, `well`, sigue dormido |
 | 3 | Ese mismo enfermo dormido | Ayuda o `baya` | despierto exigido | `asleep`; juguete y Emote, aceptados |
 | 4 | `sick`, 0/0/0/0, `count` 1 | `baya` (`food` 4320) | 0 + 4320 | 4320/0/0/0, `sick`, `count` 1 |
-| 5 | `sick`, 5760/0/6000/0, `count` 2 | `galleta` (2880 y 1440) | medidor de Comida 4; min(8640, 7200); min(7440, 7200) | 7200/0/7200/0, `sick`, `count` 2 |
+| 5 | `sick`, 5759/0/6000/0, `count` 2 | `galleta` (2880 y 1440) | 5759 < 5760; Comida hasta 5760; la Alegría, ya por encima, se queda (D-E06-93) | 5760/0/6000/0, `sick`, `count` 2 |
 | 6 | `sad`, 7000/1000/5000/5000 | `baya` | medidor 5 | `not_needed`; el Objeto no se gasta |
 | 7 | `well` | `tirita` | – | `not_sick` |
 | 8 | Huevo | cualquiera, juguete incluido | – | `egg` |
@@ -404,9 +404,11 @@ sequenceDiagram
 ```ts
 // care (6.1 y 6.2)
 listClanCarogotchis(store, now): Promise<{ ownerId: string; mini: Mini; pendingTransitions: Transition[] }[]>
-planRelativeCare(services, judged: JudgedCarogotchi, { actor, owner }, use: { help } | { item }): Promise<
-  | { ok: false; reason: CareRefusal | 'wrong_item' }
-  | { ok: true; guard: Guard; statements: Statement[]; facts: NewFact[]; carogotchi: CarogotchiView; transitions: Transition[] }>
+planRelativeCare(services, judged: JudgedCarogotchi, { actor, owner }, use: { help } | { item }): Promise<   // item: comida o medicina
+  | { ok: false; reason: CareRefusal }
+  | ({ ok: true; guard: Guard; statements: Statement[]; pendingFacts: NewFact[]; ownFacts: NewFact[]; transitions: Transition[] } & RelativeLook)>   // D-E06-53
+lookAtRelative(services, judged, { actor, owner }): Promise<RelativeLook>   // juguete y Emote, sin guardar nada (D-E06-70)
+type RelativeLook = { fact; carogotchi: CarogotchiView; helps: Record<HelpKind, HelpState> }
 // usage (6.1)
 dailyUsage(store, memberId, clanDay): Promise<{ help: number; gift: number; emote: number; visit: number }>
 consumeDaily(memberId, usageType, clanDay, max): { guard: Guard; statement: Statement }
@@ -441,6 +443,8 @@ WHERE clan_day IN (?, ?, ?, ?, ?, ?, ?)
 GROUP BY actor_member_id;
 ```
 
+Como se construyó, la consulta pasa por `readWhole`, que le añade el `LIMIT` que piden las lecturas de `activity`; la sentencia de arriba no lo escribe.
+
 `crossFamilyInteractions` y `total` son la suma de las filas y `topCount`, la mayor. Las de un Miembro retirado a mitad de semana cuentan en las tres; `members` son los Miembros activos al final de la semana (regla de E02). `alarm` es `total >= 5 && topCount * 5 > total * 2`.
 
 ### Lo que comparten los comandos
@@ -464,6 +468,8 @@ transitionFacts(transitions, carogotchi, people, now)        // recovered lleva 
 - **Cuándo.** `factsOf` se separa en el paso 0 de la 6.1, porque lo usa la visita. `save` y `transitionFacts`, en el de la 6.2. La visita no usa `save`: no lleva recibo.
 
 Es lo que ya piden AD-6, AD-8, AD-20 y su enmienda de E02; no cambia ninguna decisión de la columna.
+
+**Como se construyó**, además de lo anterior, queda código compartido que conviene conocer antes de escribir otro igual: `nextUse` y `saveInteraction` en `features/social/interactions.ts` (el Límite y el lote de las tres Interacciones); `http/route-parts.ts` (lo que comparten los archivos de rutas); y en la web, `app/use-alive.ts` (si la pantalla sigue a la vista cuando llega una respuesta) y `app/use-own-read.ts` (leer lo que dice de qué Miembro es).
 
 ### Lotes de cada comando
 
@@ -504,7 +510,7 @@ Qué fila lee cada guarda y si el lote la escribe (aislamiento por instantánea)
 | N.º | Carrera | Qué la resuelve | Qué recibe quien pierde |
 |---|---|---|---|
 | 1 | Dos familiares ayudan a la vez al mismo Carogotchi | `versionIs`; el segundo se repite | Éxito, o `state_changed` (`not_needed`; `not_sick` con medicina) |
-| 2 | 10 Ayudas simultáneas del mismo Miembro con Límite 3 | `usageBelow` (y `versionIs` si comparten Carogotchi) | Exactamente 3 aceptadas. Sobre Carogotchis distintos, 7 `daily_limit_reached`; sobre el mismo, algunas pueden agotar los 3 intentos y recibir `conflict` (al reintentarlas reciben `daily_limit_reached` o el motivo de juego, `not_needed`, según el estado) |
+| 2 | 10 Ayudas simultáneas del mismo Miembro con Límite 3 | `usageBelow` (y `versionIs` si comparten Carogotchi) | Exactamente 3 aceptadas. Sobre Carogotchis distintos, 7 `daily_limit_reached`; sobre el mismo, las demás reciben `daily_limit_reached`, `conflict` tras agotar los 3 intentos o, si se juzgan cuando ya está curado, el motivo de juego, que va antes que el Límite (D-E06-66). Un `conflict` reintentado da `daily_limit_reached` o el motivo de juego |
 | 3 | El mismo `commandId` dos veces a la vez | Clave primaria del recibo | La respuesta guardada; un solo uso, gasto y efecto |
 | 4 | Regalar la última unidad desde dos dispositivos | `itemQuantityAtLeast` y `usageBelow`; al repetir, la pila está en 0 y se comprueba antes que la regla y el Límite | `state_changed` `no_item`, también si la unidad la usó el dueño de la pila con su propio Carogotchi |
 | 5 | Ayudar mientras el dueño cuida | `versionIs` | Se repite con el estado nuevo: éxito o motivo |
@@ -534,8 +540,8 @@ Textos y aspecto son de `EXPERIENCE.md` y `DESIGN.md`; aquí, lo que condiciona 
 - **Límite agotado:** el botón sigue visible, con luna y «Mañana», nombre accesible «Ayudar: dar comida, vuelve mañana» y al tocarlo, «Vuelve mañana», no el texto del tope de los 400 (D-E06-32).
 - **Resultados** (`toast` y animación solo tras la respuesta): «{nombre} ha comido», «{nombre} está más limpio», «{nombre} se anima», «¡{nombre} ya está bien!», «Regalo enviado», «Emote enviado». Rechazos: «No tiene hambre», «Ya está limpio», «Ya está contento», «Está dormido», «Es un huevo», «Está sano», «Ya no te queda». Ante `conflict`, «Reintentar» repite con el mismo `commandId`. Si la pantalla mostraba enfermo y llega un `state_changed`, relee y, si ya está sano, «¡Ya está curado!».
 - **Con una hoja abierta**, los motivos y mensajes se dicen dentro de ella; el resultado de lo enviado, en la página con la hoja ya cerrada (D-E06-25).
-- **Doble toque:** la hoja de Emotes no admite toques durante sus primeros 400 ms ni los botones de Ayuda durante los 400 ms siguientes a cada respuesta (D-E06-34).
-- **Regalo:** `sheet` «Elige un regalo» con la Mochila propia (`GET /api/items`). Desactivados con motivo según la vista, no según `interactions.help.kinds.feed`: comida según `meters.food` y el sueño («No tiene hambre», «Está dormido») y medicina según `wellbeing` («Está sano»); en un Huevo no hay hoja. Al elegir, diálogo «¿Regalar {la baya} a {nombre}?» con «Regalar» y «No», «No» enfocado. Sin Objetos, «No tienes nada que regalar». Ante `no_item`, se vuelve a leer la Mochila.
+- **Doble toque:** la hoja de Emotes no admite toques durante sus primeros 400 ms (D-E06-34). Los cinco botones y la barra esperan 400 ms después de cada respuesta, fallo o 10 s sin respuesta (D-E06-56, 61 y 80), Clan y la barra al volver de una Visita (D-E06-95) e «Ir al Clan» de la Mochila al salir (D-E06-90). Una tecla mantenida cuenta como una sola pulsación (D-E06-96). «Regalo» y «Emote» siguen enteros sobre la barra al decir lo que ha pasado (D-E06-94).
+- **Regalo:** `sheet` «Elige un regalo» con la Mochila propia (`GET /api/items`). Desactivados con motivo según la vista: comida según el sueño, `meters.food` y, además, que `interactions.help.kinds.feed` no sea `not_needed`, que es como la web ve el tope de D-E06-93 («No tiene hambre», «Está dormido»), y medicina según `wellbeing` («Está sano»); en un Huevo no hay hoja. Al elegir, diálogo «¿Regalar {la baya} a {nombre}?» con «Regalar» y «No», «No» enfocado. Sin Objetos, «No tienes nada que regalar». Ante `no_item`, se vuelve a leer la Mochila.
 - **Mochila** (`features/backpack/`, 6.3): la ficha de un Objeto gana «Regalar», que no regala desde ahí: muestra «Visita a alguien para regalar» y el botón «Ir al Clan».
 - **Emote:** `sheet` «Envía un emote» con los 6 iconos y nombres; un toque envía.
 - **Lector de pantalla:** «Ayudar: dar comida, quedan 2 hoy»; la mascota, «{nombre}, cría de {dueño}, está malito».
@@ -557,7 +563,7 @@ Rango de esta épica: AD-90 a AD-99.
 
 - **Binds:** 6.2, 6.3, E07
 - **Prevents:** un segundo motor de efectos, que la Ayuda cuente como cuidado del dueño o que un familiar duerma o despierte.
-- **Rule:** `ctx.by = 'relative'` con `ctx.help` o `ctx.item`. Mismos efectos que el cuidado básico (dar comida +2 segmentos, limpiar +3, animar +2 sin Energía). `cheer` es una acción propia del contexto «familiar», sin coste ni exigencia de Energía y válida en un enfermo. Disponible sin Huevo, despierto y con el medidor por debajo de 5, salvo en un enfermo, al que la Ayuda se acepta con el medidor lleno. Los hechos son `interaction.help`, nunca `care.performed`.
+- **Rule:** `ctx.by = 'relative'` con `ctx.help` o `ctx.item`. Mismos efectos que el cuidado básico (dar comida +2 segmentos, limpiar +3, animar +2 sin Energía). `cheer` es una acción propia del contexto «familiar», sin coste ni exigencia de Energía y válida en un enfermo. Disponible sin Huevo, despierto y con la estadística por debajo de 5760, salvo en un enfermo, al que la Ayuda se acepta también por encima. Lo que hace un familiar nunca llena un medidor: la Ayuda sube como mucho hasta 5760 (D-E06-93). Los hechos son `interaction.help`, nunca `care.performed`.
 - **Why:** AD-2, AD-4 y AD-8. Las reglas son las que el dueño ya entiende.
 
 ### AD-92 – Curación con ayuda ajena y contador
@@ -571,7 +577,7 @@ Rango de esta épica: AD-90 a AD-99.
 
 - **Binds:** 6.3, E04
 - **Prevents:** gastar la última unidad dos veces, Objetos duplicados o un Regalo que se pueda devolver.
-- **Rule:** El gasto usa `items.spend` con `itemQuantityAtLeast` en el mismo lote que el efecto. Comida y medicina se aplican al instante; la comida exige Comida por debajo de 5 también en un enfermo. Los juguetes suman a la pila del dueño con `grantStatements`. A un Huevo no se le regala nada. La medicina solo a un enfermo. Un Regalo no escribe `grants` ni `item.used`, no se devuelve ni se negocia y la web pide confirmación. `social` no escribe `item_stacks` directamente.
+- **Rule:** El gasto usa `items.spend` con `itemQuantityAtLeast` en el mismo lote que el efecto. Comida y medicina se aplican al instante; la comida exige Comida por debajo de 5760 también en un enfermo y no sube ninguna estadística por encima de 5760 (D-E06-93). Los juguetes suman a la pila del dueño con `grantStatements`. A un Huevo no se le regala nada. La medicina solo a un enfermo. Un Regalo no escribe `grants` ni `item.used`, no se devuelve ni se negocia y la web pide confirmación. `social` no escribe `item_stacks` directamente.
 - **Why:** AD-62. Quien recibe no tiene que estar conectado y el Regalo es unidireccional.
 
 ### AD-94 – Límites diarios sobre `daily_usage`
@@ -659,13 +665,13 @@ E06 no pide datos nuevos. La única comunicación entre Familias son los seis Em
 
 | Capa | Dónde | Qué demuestra |
 |---|---|---|
-| Reglas | `packages/rules` | Ejemplos A a F y H; contador en 1, 2 y 3; el medidor lleno solo se acepta `sick`; `cheer` no gasta Energía; salir de `sick` por las tres vías pone el contador a 0; ejemplo H; el Regalo de comida con medidor lleno es `not_needed` también enfermo; dormido y Huevo; `availableHelps`; con los resultados de E02 y E04 intactos |
+| Reglas | `packages/rules` | Ejemplos A a F y H; contador en 1, 2 y 3; el medidor lleno solo se acepta `sick`; `cheer` no gasta Energía; salir de `sick` por las tres vías pone el contador a 0; ejemplo H; el Regalo de comida desde 5760 es `not_needed` también enfermo y nada de lo que hace un familiar llena un medidor (D-E06-93); dormido y Huevo; `availableHelps`; con los resultados de E02 y E04 intactos |
 | Contenido | `packages/content` | `limits.json`, `help` de `care.json` y `emotes.json` validan; los seis ids exactos |
 | API | `apps/api/test/social/` (añadida a `vitest.config.ts`) | Política de las 6 rutas (sin sesión, propio, retirado, que descansa, PIN temporal, también administradores); recorrido de INV-7; límite exacto; reintento y doble entrega; carreras 1, 4, 5, 6, 7, 8, 10, 11, 12, 13 y 18 con el `Store` que intercala; «Necesitan ayuda» con un enfermo cuya transición nadie ha guardado (`TestClock`); D1 sin cambios tras las lecturas; una visita al día; el tope de 20 y la carrera 19; la sentencia de limpieza; el motivo de juego antes que el Límite y, con un objetivo válido, `daily_limit_reached`; un rechazo no toca `daily_usage` ni la pila; columnas de los hechos; `okr3CrossFamily` cuenta solo Familias distintas, ningún Emote, las de un Miembro retirado a mitad de semana y sin alarma con `total` menor que 5 |
 | Migraciones | `apps/api/test/node/` (existente) | Numeración, solo añadir y `STRICT` |
-| Navegador | `e2e/specs/clan.spec.ts`, `visit.spec.ts` | A 360×740, 320×480 y 1280×800 y con colores forzados (D-E06-26): pestaña, franja y despliegue; Visita; Ayudas, Regalo, Emote y Límite agotado; con estados sembrados |
+| Navegador | `e2e/specs/clan.spec.ts`, `visit.spec.ts`, `gifts-emotes.spec.ts` y `visit-defects.spec.ts` | A 360×740, 320×480 y 1280×800 y con colores forzados (D-E06-26): pestaña, franja y despliegue; Visita; Ayudas, Regalo, Emote y Límite agotado; con estados sembrados |
 
-**Prueba del límite (10 simultáneas).** El `runWithRetry` de 3 intentos hace que, si las 10 comparten Carogotchi, cada ronda gane una sola por `versionIs` y las 7 que pierden tres veces reciban `conflict` (simulado el 2026-12-27: 3 aceptadas, 7 `conflict`). La prueba principal usa **10 Carogotchis distintos** que aceptan la Ayuda, así solo decide `usageBelow`: **exactamente 3 respuestas 200 y 7 `daily_limit_reached`**, `daily_usage.count = 3` y 3 Carogotchis cambiados. Una segunda prueba sobre el mismo Carogotchi enfermo exige exactamente 3 aceptadas y el resto `daily_limit_reached` o `conflict`; repetir cada `conflict` con su `commandId` da `daily_limit_reached` o el motivo de juego (`not_needed`, porque ya está curado y su medidor lleno) y la prueba acepta cualquiera de los dos. La web ofrece «Reintentar» con el mismo `commandId`. Para Emotes, sin `versionIs`, 10 sobre uno solo dan exactamente 5 y 5. Estos recuentos exactos son propios de D1, que ejecuta los lotes en serie ([Portability](#portability)). El segundo Regalo del día se prueba con un Objeto con existencias sobre un objetivo válido (una `baya` con Comida por debajo de 5 segmentos).
+**Prueba del límite (10 simultáneas).** El `runWithRetry` de 3 intentos hace que, si las 10 comparten Carogotchi, cada ronda gane una sola por `versionIs` y las 7 que pierden tres veces reciban `conflict` (simulado el 2026-12-27: 3 aceptadas, 7 `conflict`). La prueba principal usa **10 Carogotchis distintos** que aceptan la Ayuda, así solo decide `usageBelow`: **exactamente 3 respuestas 200 y 7 `daily_limit_reached`**, `daily_usage.count = 3` y 3 Carogotchis cambiados. Una segunda prueba sobre el mismo Carogotchi enfermo exige exactamente 3 aceptadas y el resto `daily_limit_reached`, `conflict` o el motivo de juego (D-E06-66); repetir cada `conflict` con su `commandId` da `daily_limit_reached` o el motivo de juego (`not_needed`, porque ya está curado y su estadística está en el tope) y la prueba acepta cualquiera de los dos. La web ofrece «Reintentar» con el mismo `commandId`. Para Emotes, sin `versionIs`, 10 sobre uno solo dan exactamente 5 y 5. Estos recuentos exactos son propios de D1, que ejecuta los lotes en serie ([Portability](#portability)). El segundo Regalo del día se prueba con un Objeto con existencias sobre un objetivo válido (una `baya` con Comida por debajo de 5 segmentos).
 
 ### Prueba de recorrido de INV-7
 
@@ -712,7 +718,7 @@ El SQL evita `rowid`, fechas y JSON en SQL. `advance` del Clan usa el mismo cód
 
 ## Spine impact and deferred
 
-**Enmiendas que necesita la columna** (las aplica el orquestador):
+**Enmiendas a la columna**, aplicadas el 2026-12-30:
 
 | Dónde | Qué |
 |---|---|
@@ -738,7 +744,7 @@ El SQL evita `rowid`, fechas y JSON en SQL. `advance` del Clan usa el mismo cód
 
 ## Open questions
 
-Ninguna abierta. Las decisiones D-E06-12 a D-E06-45, tomadas el 2026-12-30 antes de construir, están en la [épica](../epic-visitar-y-ayudar.md).
+Ninguna abierta. Las decisiones D-E06-12 a D-E06-45, tomadas el 2026-12-30 antes de construir, y D-E06-46 a D-E06-96, tomadas al construir, están en la [épica](../epic-visitar-y-ayudar.md). D-E06-93 revisa D-E06-03 y D-E06-11.
 
 Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, con sus alternativas en la [épica](../epic-visitar-y-ayudar.md): D-E06-01 (Límites diarios), D-E06-02 (curación con ayuda ajena), D-E06-03 (efecto de la Ayuda), D-E06-04 (Regalos), D-E06-05 (Emotes), D-E06-06 (a quién), D-E06-07 (cómo se anota una visita), D-E06-08 (un rechazo no gasta), D-E06-09 (cuadritos), D-E06-10 (tope de visitas), D-E06-11 (comida regalada con sitio en el medidor) y las de riesgo R-E06-01 (menores y contacto entre casas) y R-E06-02 (Regalo irreversible).
 
