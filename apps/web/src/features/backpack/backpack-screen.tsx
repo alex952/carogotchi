@@ -17,6 +17,7 @@ import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import type { ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
+import { useAlive } from '../../app/use-alive';
 import { type OnCover, useCover } from '../../app/use-cover';
 import { useHold } from '../../app/use-hold';
 import { useReturn } from '../../app/use-return';
@@ -120,7 +121,7 @@ export function BackpackScreen({
     arrival,
   );
   /** An answer can come when Mochila is no longer on the screen. */
-  const alive = useRef(true);
+  const alive = useAlive();
 
   /** Whether `error` is about the session, and so another screen takes the place of this one. */
   const hasEnded = (error: unknown): boolean => {
@@ -171,13 +172,9 @@ export function BackpackScreen({
   };
 
   useEffect(() => {
-    alive.current = true;
     onArrived();
     opening.run(() => read(listMyItems));
     refreshPets();
-    return () => {
-      alive.current = false;
-    };
   }, []);
   // A read that fails here changes nothing.
   const refresh = () => {
