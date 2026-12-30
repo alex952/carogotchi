@@ -1714,7 +1714,7 @@ button.pet-scene {
   aspect-ratio: 1;
 }
 
-/* The sky gives the room for «Regalo» and «Emote» to be whole over the bar as the visit opens:
+/* The sky gives the room for «Regalo», «Cita» and «Emote» to be whole over the bar as the visit opens:
    26.75rem is all the rest, with a header of two lines. The scene keeps its size. In a lower window
    they do not fit anyway. */
 @media (min-height: 560px) {
@@ -1808,7 +1808,7 @@ button.pet-scene {
   column-gap: 4px;
 }
 
-/* «Regalo» and «Emote», side by side, or one under the other where they do not fit. In an egg,
+/* «Regalo», «Cita» and «Emote», side by side, or one under another where they do not fit. In an egg,
    «Emote» alone and as wide as the screen. */
 .sends {
   container: sends / inline-size;
@@ -1816,17 +1816,14 @@ button.pet-scene {
 
 .sends-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 8px;
 }
 
-.sends-grid > :only-child {
-  grid-column: 1 / -1;
-}
-
-@container sends (max-width: 12rem) {
+@container sends (max-width: 15rem) {
   .sends-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-auto-flow: row;
   }
 }
 
@@ -1871,4 +1868,139 @@ button.pet-scene {
   flex: none;
   margin-top: 12px;
   text-align: center;
+}
+
+/* The five hearts of a friendship: beside what they are about, or under it if they do not fit. */
+.hearts {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+
+.hearts > * {
+  display: flex;
+}
+
+.friendship-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+/* «¿Quién va a la cita?». */
+.date-list {
+  padding: 0;
+}
+
+.date-nobody {
+  flex: none;
+  margin-bottom: 12px;
+}
+
+.date-words {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: min-content;
+}
+
+.date-name {
+  flex: 1 1 7.5rem;
+  min-width: min-content;
+}
+
+.sheet .date-name > .title {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+
+/* As tall as a row, with its thumbnail. */
+.date-box {
+  flex: none;
+  height: 76px;
+}
+
+/* The visit, which stays as it was under the scene of a date. */
+.visit-behind:not([hidden]) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+/* «¡Cita!»: one drawing as wide as its sky. */
+.date-image {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: end center;
+}
+
+.date-image > * {
+  position: relative;
+  grid-area: 1 / 1;
+}
+
+/* Each in the middle of its half, at the largest whole scale that fits there, with the feet where the
+   ground starts: `--ground` is the height of `pet-screen__ground`. */
+.date-pair {
+  --ground: 12px;
+  --scale: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: center;
+  width: 100%;
+  margin-bottom: calc(var(--ground) - 3px * var(--scale));
+}
+
+.date-pair .sprite {
+  width: calc(32px * var(--scale));
+  height: calc(32px * var(--scale));
+}
+
+@container pet (min-width: 192px) {
+  .date-pair {
+    --scale: 3;
+  }
+}
+
+@container pet (min-width: 240px) {
+  .date-pair {
+    --ground: 15px;
+  }
+}
+
+@container pet (min-width: 256px) {
+  .date-pair {
+    --scale: 4;
+  }
+}
+
+@container pet (min-width: 288px) {
+  .date-pair {
+    --ground: 18px;
+  }
+}
+
+@media (min-width: 600px) {
+  @container pet (min-width: 320px) {
+    .date-pair {
+      --ground: 24px;
+    }
+  }
+}
+
+.date-hearts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+}
+
+.date-level {
+  font-weight: 700;
 }

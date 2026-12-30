@@ -114,7 +114,7 @@ describe('art:check on a folder', () => {
     writeArt(web);
     appendFileSync(path.join(web, sprites('sprites.css')), '\n');
     // Other pixels, and noise: it differs from what is generated and it is heavy.
-    writeFileSync(path.join(web, sprites('layers.png')), encodePng(noiseGrid(128, 352, 99)));
+    writeFileSync(path.join(web, sprites('layers.png')), encodePng(noiseGrid(128, 384, 99)));
 
     const lines = checkArt(web);
 

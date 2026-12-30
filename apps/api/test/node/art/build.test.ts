@@ -135,13 +135,13 @@ describe('the generated files', () => {
     });
   });
 
-  it('E03-REQ-08: `layers.png` is 128×352, a row per layer, and what has no source is empty', () => {
+  it('E03-REQ-08: `layers.png` is 128×384, a row per layer, and what has no source is empty', () => {
     const grid = sheet('layers.png');
-    // rain, blanket, thermometer, zzz, bubbles, bandage, crumbs, sparkle, crack, nest, gift.
+    // rain, blanket, thermometer, zzz, bubbles, bandage, crumbs, sparkle, crack, nest, gift, date-hearts.
     const sources: Record<number, readonly (readonly string[])[]> = { 8: CRACK, 9: [NEST] };
 
-    expect([grid.length, grid[0]?.length]).toEqual([352, 128]);
-    for (let row = 0; row < 11; row += 1) {
+    expect([grid.length, grid[0]?.length]).toEqual([384, 128]);
+    for (let row = 0; row < 12; row += 1) {
       for (let column = 0; column < 4; column += 1) {
         expect(cell(grid, row, column), `row ${row}, column ${column}`).toEqual(
           sources[row]?.[column] ?? blank(),
@@ -337,6 +337,20 @@ describe('sprites.css', () => {
       expect(media, selector).toMatch(/prefers-reduced-motion:\s*no-preference/);
       expect(selector).toMatch(/^html:not\(\.less-motion\) /);
     }
+  });
+
+  it('E07-REQ-29: `date-hearts` plays once and stays on its last frame, and no other layer does', () => {
+    const animations = rules(css()).flatMap(({ selector, declarations }) => {
+      const [, name] = /\.layer-([a-z-]+)/.exec(selector) ?? [];
+      return name && declarations.animation ? [[name, declarations.animation] as const] : [];
+    });
+
+    expect(animations.length, 'control').toBeGreaterThan(1);
+    for (const [name, animation] of animations) {
+      if (name === 'date-hearts') expect(animation).toMatch(/\b1600ms\b.* 1 forwards$/);
+      else expect(animation, name).toMatch(/ infinite$/);
+    }
+    expect(animations.map(([name]) => name)).toContain('date-hearts');
   });
 
   it('E03-REQ-11: it is linked from index.html, and nothing imports it from a script', () => {
