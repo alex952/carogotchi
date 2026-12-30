@@ -64,7 +64,6 @@ describe('what counts', () => {
     await seedFact({ type: 'interaction.gift', at: during(1, 2), actor: own[0], owner: own[1] });
     for (const type of [
       'interaction.emote',
-      'interaction.date',
       'visit.made',
       'care.performed',
       'carogotchi.recovered',

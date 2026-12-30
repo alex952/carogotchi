@@ -58,7 +58,7 @@ Este documento fija lo que comparten las historias 7.1 y 7.2 de [E07](../epic-am
 | Recibos y Límites (AD-6, AD-41, AD-94) | `commandId` y Límite `date` sobre `daily_usage`; el tope de 400 comandos no cuenta las Citas |
 | Concesiones y Amistad con clave única (AD-7) | Una fila por pareja ordenada y `friendship:{friendshipId}:{milestone}:{memberId}` |
 | Actividad que solo crece (AD-8) | `interaction.date`, `friendship.level_up` y `egg.granted`, solo con ids |
-| Lo que hace un familiar nunca llena un medidor (D-E06-93) | La Alegría del visitado sube como mucho hasta 5760 (D-E07-11) |
+| Lo que hace un familiar nunca llena un medidor (D-E06-93) | La Alegría de los dos sube como mucho hasta 5760 (D-E07-11 y D-E07-12) |
 | Visibilidad en un sitio (AD-46) | Quien descansa o es de un retirado es `not_found` y no participa |
 | Huevos pendientes (AD-73) | El Huevo de amistad usa el mismo camino que los de E05 |
 | Migraciones que solo añaden (AD-19) | Una tabla nueva, sin datos |
@@ -67,7 +67,7 @@ Este documento fija lo que comparten las historias 7.1 y 7.2 de [E07](../epic-am
 
 ## Codebase grounding
 
-Leído en este worktree el 2026-12-30, con E01 a E06 construidas. Los nombres son los del código.
+Leído en este worktree el 2026-12-30, con E01 a E06 construidas y antes del paso 0 de la 7.1. Los nombres son los del código. Lo que fija el paso 0, regla a regla, está en `apps/api/test/CONTRACTS-7.1.md` (R133 a R194).
 
 | Costura | Qué hay hoy | Qué amplía esta épica |
 |---|---|---|
@@ -131,10 +131,11 @@ Esquemas:
 - **`withCarogotchiId`:** si está mal formado, no existe, es de una Especie que el contenido no conoce o es un Carogotchi ajeno que quien pide no puede ver (de un retirado o que descansa), `validation_failed` con `details.fields: ["withCarogotchiId"]`; las dos respuestas son iguales para no revelar que existe. Si es de otro Miembro y visible, `forbidden`. El propio que descansa es `own_unavailable`.
 - **Límite:** 1 Cita por Miembro y Día del Clan, gane quien gane puntos y vaya el Carogotchi que vaya. Es la última comprobación, después del motivo de juego, la hace `nextUse` de `social` como en los demás Límites (D-E06-92) y se repite con `usageBelow` dentro del lote. El tope de 400 comandos de E02 no aplica.
 - **Puntos:** dependen solo del bienestar del **visitado** tras `advance` y **antes** de sumar la Alegría de la Cita: 2 si `well`, 1 si `sad` o `sick`. Nunca 0.
-- **Efecto:** cada uno gana hasta 1440 de Alegría, sin gasto de Energía: el propio con tope 7200 y el visitado con tope 5760. Un visitado que ya pasa de 5760 no gana ni pierde nada y la Cita se acepta igual, con los mismos puntos (D-E07-11). `not_needed` no es un motivo de la Cita. No cuenta como Ayuda (no mueve `sick_help_count`), ni como cuidado (no hay `care.performed`, racha ni Objeto) ni saca de `sick`.
+- **Efecto:** cada uno gana hasta 1440 de Alegría, sin gasto de Energía y con tope 5760, el propio y el visitado (D-E07-12). Quien ya está en 5760 o por encima no gana ni pierde nada y la Cita se acepta igual, con los mismos puntos. `not_needed` no es un motivo de la Cita. No cuenta como Ayuda (no mueve `sick_help_count`), ni como cuidado (no hay `care.performed`, racha ni Objeto) ni saca de `sick`.
 - **Un rechazo no escribe nada:** ni estado, ni uso, ni recibo (D-E06-08).
 - **`friendship.level`** es `levelOf(points)` calculado al responder; `leveledUp` compara con el nivel de los puntos anteriores.
 - **`nextEggAt`:** `null` si la pareja es de la misma Familia; si no, `nextEggAt(points)`.
+- **Especie desconocida entre los propios:** uno propio de una Especie que el contenido no conoce no sale en `friendships` y la Visita se lee igual (como D-E06-46).
 - **`friendships`:** una entrada por cada Carogotchi propio en casa que no sea Huevo (si no hay ninguno, `[]` sin consultar `friendships`), en el orden de `listCarogotchisOf` de `care/queries.ts` (`created_at`, `id`), dormidos y enfermos incluidos. Sin fila, `level` 0 y `points` 0 (`nextEggAt` 20 o `null`). Sobre un Carogotchi propio (`interactions: null`), `friendships` es `[]` y `crossFamily`, `false`. `crossFamily` es la comparación de la Familia del actor con la del dueño; no depende de que haya fila.
 - **`GET` no escribe:** `advance` en memoria (AD-45).
 - **Sin pareja del mismo dueño:** visitar el propio es `forbidden` por política, con cualquier rol.
@@ -258,7 +259,7 @@ No hay limpieza: las filas no caducan.
   "firstEggAt": 20, "eggEvery": 30, "dateHappiness": 1440 }
 ```
 
-`limits.json` queda `{ "help": 3, "gift": 1, "emote": 5, "visit": 20, "date": 1 }` (`visit` es el tope de visitas de E06, D-E06-24). El tope 5760 del visitado no está en ningún JSON: se deduce de la regla del medidor lleno (D-E06-93). El esquema exige enteros positivos, `eggEvery` y `firstEggAt` mayores o iguales que `pointsWell` y que `pointsUnwell` (así, con un contenido estable, una Cita nunca cruza dos hitos), `pointsPerLevel >= pointsWell` y `maxLevel <= 5` (el `CHECK` de `level`: subirlo exige migración).
+`limits.json` queda `{ "help": 3, "gift": 1, "emote": 5, "visit": 20, "date": 1 }` (`visit` es el tope de visitas de E06, D-E06-24). El tope 5760 de los dos no está en ningún JSON: se deduce de la regla del medidor lleno (D-E06-93). El esquema exige enteros positivos, `eggEvery` y `firstEggAt` mayores o iguales que `pointsWell` y que `pointsUnwell` (así, con un contenido estable, una Cita nunca cruza dos hitos), `pointsPerLevel >= pointsWell` y `maxLevel <= 5` (el `CHECK` de `level`: subirlo exige migración).
 
 **Qué se protege si cambia el contenido:** los puntos y los Huevos concedidos. Los corazones se calculan al leer (`levelOf`), así que subir `pointsPerLevel` con el juego abierto quitaría corazones a la vista: no se sube.
 
@@ -280,8 +281,7 @@ applyDate(own: CareState, partner: CareState, care: CareRules, rules: Friendship
 
 `applyDate` recibe los dos estados ya avanzados hasta `now`, como `applyCare`: `care` los avanza con `advanceJudged` y guarda las transiciones pendientes. Comprueba `own_unavailable` (propio con `restedAt`, Huevo, dormido o `sick`), `egg` y `asleep` (visitado), calcula `points` con el bienestar del visitado y suma la Alegría:
 
-- **Propio:** `min(v + dateHappiness, 7200)`.
-- **Visitado:** `max(v, min(v + dateHappiness, 5760))`, con la misma función que la Ayuda y la comida regalada (`raisedByRelative` de `care.ts`, que hay que exportar): 5760 se deduce de la regla del medidor lleno y no se copia (D-E06-93 y D-E07-11).
+- **Los dos:** `max(v, min(v + dateHappiness, 5760))`, con la misma función que la Ayuda y la comida regalada (`raisedByRelative` de `care.ts`, exportada): 5760 se deduce de la regla del medidor lleno y no se copia (D-E06-93 y D-E07-12).
 
 Después recalcula el bienestar como cualquier cuidado (`settled`): un `sick` sigue `sick` y conserva `sickHelpCount`; si no, `sad` cuando alguna estadística está baja (conserva `sad_since`) o `well` cuando ninguna. Puede sacar de `sad` y nunca de `sick`. La suma nunca crea una transición.
 
@@ -383,7 +383,7 @@ Cría de Musguín despierta (3/2/3/2), orden `food`/`hygiene`/`happiness`/`energ
 | 5 | 5000/5000/5000/5000, `well` | min(5000 + 1440, 5760) | 5000/5000/5760/5000, `well` | 2 |
 | 6 | 5000/5000/5760/5000, `well` | 5760 es el tope | 5000/5000/5760/5000, `well`; la Cita se acepta | 2 |
 
-El propio, con la misma suma y tope 7200: 5000 queda en 6440, 5760 en 7200 y 6500 en 7200.
+El propio, con la misma suma y el mismo tope: 1000 queda en 2440, 5000 en 5760, 5760 en 5760 y 6500 en 6500 (D-E07-12).
 
 Con `advance`, desde 7200 en las cuatro en `L`:
 
@@ -393,7 +393,7 @@ Con `advance`, desde 7200 en las cuatro en `L`:
 | `L + 1920 min` | 1440/3360/1440/3360, `sad`, `became_sad` | 1440/3360/2880/3360, sigue `sad` por la Comida; se guarda `became_sad` | 1 |
 | `L + 3360 min` | 0/480/0/480, `sick` | 0/480/1440/480, `sick`; se guardan las dos transiciones | 1 |
 
-El segmento ganado es exacto salvo por el tope: `ceil((v + 1440) / 1440) = ceil(v / 1440) + 1` mientras `v <= 5760` en el propio y `v <= 4320` en el visitado. Entre 4320 y 5760 el visitado gana menos de un segmento y desde 5760, nada.
+El segmento ganado es exacto salvo por el tope: `ceil((v + 1440) / 1440) = ceil(v / 1440) + 1` mientras `v <= 4320`, en los dos. Entre 4320 y 5760 se gana menos de un segmento y desde 5760, nada.
 
 ### Ritmo esperado
 
@@ -471,7 +471,7 @@ sequenceDiagram
 | `grants` | `grantEgg` con `reason` `friendship` y la clave de amistad, una por dueño. Solo `features/grants` escribe `grants` | Huevos (7.2) |
 | `activity` | `newFact` | Hechos |
 
-`social` compone `GET /api/carogotchis/{id}` y pide a `friendship` `readFriendships(visitedId, myHomeIds)`. El archivo de esa lectura (`friendship/queries.ts`) solo importa `store`, contenido y `rules`: nada de `social`, `care` ni `collection`. El comando (`friendship/date.ts`) importa `social/interactions.ts`, que no importa `friendship`. Así no hay ciclo entre archivos. `care` y `collection` no importan `friendship`, y `collection` sigue importando de `care` solo `queries.ts`.
+`social` compone `GET /api/carogotchis/{id}` y pide a `friendship` `readFriendships(store, visitedId, myIds, crossFamily)`, que devuelve una entrada por id, en su orden; `crossFamily` decide `nextEggAt` también cuando no hay fila. El archivo de esa lectura (`friendship/queries.ts`) solo importa `store`, contenido y `rules`: nada de `social`, `care` ni `collection`. El comando (`friendship/date.ts`) importa `social/interactions.ts`, que no importa `friendship`. Así no hay ciclo entre archivos. `care` y `collection` no importan `friendship`, y `collection` sigue importando de `care` solo `queries.ts`.
 
 La consulta de la Visita es una sola, con como mucho `homeMax` ids propios (hoy 3) y tantos `?` como ids. Si el Miembro no tiene ninguno que pueda quedar, no se ejecuta: un `IN ()` vacío no es portable. Con 3:
 
@@ -483,7 +483,7 @@ WHERE (carogotchi_a_id = ? AND carogotchi_b_id IN (?, ?, ?))
 
 ### Lotes de cada comando
 
-El adaptador ejecuta guardas, sentencias en su orden, hechos y vacía `batch_guard`. Guardas de `carogotchi.date`: `memberActive` del actor, `memberActive` del dueño del visitado, `versionIs` del propio, `versionIs` del visitado, `usageBelow { actor, 'date', clanDay(now), 1 }` y, si la fila existe, `versionIs` de `friendships`.
+El adaptador ejecuta guardas, sentencias en su orden, hechos y vacía `batch_guard`. Guardas de `carogotchi.date`: `memberActive` del actor, `memberActive` del dueño del visitado, `versionIs` del propio, `versionIs` del visitado, `versionIs` de `friendships` si la fila existe y, al final, porque la pone `save`, `usageBelow { actor, 'date', clanDay(now), 1 }`.
 
 | Caso | Sentencias, en orden | Hechos |
 |---|---|---|
@@ -546,12 +546,12 @@ La carrera 1 con 18 puntos y el visitado de cada uno `sad` muestra que el hito p
 
 ### Pantallas
 
-Textos y aspecto son de `EXPERIENCE.md` y `DESIGN.md`; aquí, lo que condiciona el código. La web no decide resultados. Lo que falta por decidir está en [Open questions](#open-questions).
+Textos y aspecto son de `EXPERIENCE.md` y `DESIGN.md`; aquí, lo que condiciona el código. La web no decide resultados. Lo decidido sobre ellas está en [Open questions](#open-questions).
 
-- **Visita** (`features/visit/`): tarjeta «Amistad» con 5 corazones `blush` (llenos con relleno, vacíos solo contorno) de la **mejor** Amistad entre el visitado y mis Carogotchis (más puntos; a igualdad, el primero de la lista). Entre Familias distintas termina en el icono de Huevo y bajo ella «Faltan citas para el huevo», sin cifras ni cuenta atrás; misma Familia, sin Huevo y «Los huevos de amistad nacen entre familias distintas». Sobre un Huevo no se muestran la tarjeta ni el botón.
-- **Botón «Cita»** con su cuadrito de Límite; agotado, luna y «Mañana»; al tocarlo «Vuelve mañana».
+- **Visita** (`features/visit/`): debajo de la fila de «Regalo», «Cita» y «Emote» (D-E07-13), tarjeta «Amistad» con 5 corazones `blush` (llenos con relleno, vacíos solo contorno) de la **mejor** Amistad entre el visitado y mis Carogotchis (más puntos; a igualdad, el primero de la lista). Entre Familias distintas termina en el icono de Huevo y bajo ella «Faltan citas para el huevo», sin cifras ni cuenta atrás; misma Familia, sin Huevo y «Los huevos de amistad nacen entre familias distintas». Sobre un Huevo no se muestran la tarjeta ni el botón.
+- **Botón «Cita»** con su cuadrito de Límite; agotado, luna y «Mañana»; al tocarlo «Vuelve mañana». Entra en «una Interacción cada vez», con un solo «Reintentar» para los seis botones que repite el `commandId` (D-E07-15).
 - **Hoja** «¿Quién va a la cita?»: mis Carogotchis de casa (de `GET /api/carogotchis`), con los corazones de cada uno con el visitado (de `friendships`). Los no disponibles, desactivados con motivo: «Es un huevo», «Está dormido», «Está malito». El servidor vuelve a comprobarlo todo. Al elegir, diálogo «¿{mío} queda con {visitado}?» con «¡A la cita!» y «No».
-- **Escena** a pantalla completa tras la respuesta: los dos en `happy`, corazones subiendo uno a uno (con movimiento reducido, imagen fija y el número de corazones), título «¡Cita!», texto «{mío} y {visitado} son más amigos» y «¡Vale!». Si `leveledUp`, «¡Ya tienen {n} corazones!».
+- **Escena** a pantalla completa tras la respuesta: los dos en `happy`, corazones subiendo uno a uno (con movimiento reducido, imagen fija y el número de corazones), título «¡Cita!», texto «{mío} y {visitado} son más amigos» y «¡Vale!». Si `leveledUp`, «¡Ya tienen {n} corazones!». No dice nada de la Alegría (D-E07-16) y «¡Vale!» no admite toques ni teclas durante los primeros 400 ms (D-E07-14).
 - **Huevo:** si `granted` trae un `egg`, pantalla «¡Huevo de amistad!»; es la pantalla de premio de E05 con ese título: «Ver huevo» (hace `egg.claim` y lo muestra en Casa) y «Luego»; con la casa llena, «Mis Carogotchis» en lugar de «Ver huevo» y «No caben más en casa. Manda uno a descansar.» solo si un descanso es posible o, si no, «No caben más en casa. Espera a que crezcan.». Un `home_full` al traerlo muestra el mismo texto. El Huevo de quien hace la Cita puede volver a salirle en «Mientras no estabas» de E08 mientras siga `pending`: se acepta.
 - **Otro perfil:** `forbidden` por `memberId` se trata como en E06: la web empieza de nuevo con quien ha entrado (D-E06-12).
 - **Rechazos:** `asleep` «Está dormido», `egg` «Es un huevo», `daily_limit_reached` «Vuelve mañana», `own_unavailable` «Elige otro». Tras un `state_changed` se relee; ante `not_found`, se vuelve a Clan.
@@ -576,7 +576,7 @@ Rango de esta épica: AD-100 a AD-109. Usados: AD-100 a AD-106.
 
 - **Binds:** 7.1, E06, E08
 - **Prevents:** que las Ayudas, Regalos o Emotes, que son de un Miembro hacia un Carogotchi, inventen una pareja.
-- **Rule:** Solo `carogotchi.date` escribe `friendships` (D-E07-01). El Miembro elige un Carogotchi propio en casa, despierto, no Huevo y no enfermo; el visitado es ajeno, visible, no Huevo y despierto. Se resuelve al momento contra el estado actual: 2 puntos si el visitado está bien y 1 si está triste o enfermo, según su bienestar tras `advance` y antes de la Alegría de la Cita (D-E07-02). No cuenta para el tope de 400 comandos ni anota `visit.made`. El propio gana 1 segmento de Alegría con tope 7200 y el visitado, como mucho hasta 5760, sin que la Cita se rechace por estar ahí (D-E07-11). Límite 1 por Miembro y Día del Clan en `limits.json` (D-E07-03, INV-8).
+- **Rule:** Solo `carogotchi.date` escribe `friendships` (D-E07-01). El Miembro elige un Carogotchi propio en casa, despierto, no Huevo y no enfermo; el visitado es ajeno, visible, no Huevo y despierto. Se resuelve al momento contra el estado actual: 2 puntos si el visitado está bien y 1 si está triste o enfermo, según su bienestar tras `advance` y antes de la Alegría de la Cita (D-E07-02). No cuenta para el tope de 400 comandos ni anota `visit.made`. Los dos ganan 1 segmento de Alegría como mucho hasta 5760, sin que la Cita se rechace por estar ahí (D-E07-12). Límite 1 por Miembro y Día del Clan en `limits.json` (D-E07-03, INV-8).
 - **Why:** regla única y explicable a un niño: si quedan, se hacen amigos. El mockup de Visita sugería que ayudar subía la Amistad; manda esta decisión.
 
 ### AD-102 – El lote de la Cita guarda los dos Carogotchis y la Amistad
@@ -632,7 +632,7 @@ Con 40 Miembros y 1 Cita al día cada uno: unas 1 200 filas normales y menos de 
 
 | Amenaza | Defensa | Lo que queda |
 |---|---|---|
-| Tocar un Carogotchi ajeno fuera de las reglas (INV-7) | La Cita solo suma hasta 1440 de Alegría y nunca llena el medidor del visitado (D-E07-11), así que no quita al dueño un cuidado ni la racha; el cliente no envía valores | El dueño no elige: la Cita no le pide permiso (PRD) |
+| Tocar un Carogotchi ajeno fuera de las reglas (INV-7) | La Cita solo suma hasta 1440 de Alegría y nunca llena el medidor de ninguno de los dos (D-E07-12), así que no quita al dueño un cuidado ni la racha; el cliente no envía valores | El dueño no elige: la Cita no le pide permiso (PRD) |
 | Gastar la Cita de otro perfil en un dispositivo compartido | `memberId` distinto del de la sesión, `forbidden` (D-E06-12) | – |
 | Ir a la Cita con el Carogotchi de otro | `carogotchi.joinDate`: `forbidden` | – |
 | Averiguar si existe un Carogotchi oculto | `not_found` en el visitado y `validation_failed` igual para oculto e inexistente en el propio | – |
@@ -651,7 +651,7 @@ E07 no recoge ningún dato nuevo de la persona ni añade texto entre Miembros (I
 
 | Capa | Dónde | Qué demuestra |
 |---|---|---|
-| Reglas | `packages/rules` | Toda la tabla de `levelOf`, `milestonesReached` y `nextEggAt`; `datePoints`; el ejemplo completo; con el contenido actual una Cita nunca cruza dos hitos; los ejemplos de `applyDate`, los tres motivos y su orden; una Cita nunca deja lleno el medidor de Alegría de un visitado que no lo estaba y nunca lo baja (D-E07-11); la tabla del sorteo |
+| Reglas | `packages/rules` | Toda la tabla de `levelOf`, `milestonesReached` y `nextEggAt`; `datePoints`; el ejemplo completo; con el contenido actual una Cita nunca cruza dos hitos; los ejemplos de `applyDate`, los tres motivos y su orden; una Cita nunca deja lleno el medidor de Alegría de ninguno de los dos si no lo estaba y nunca lo baja (D-E07-12); la tabla del sorteo |
 | Contenido | `packages/content` | `friendship.json` cumple el esquema; `date` 1; hay dos Especies de amistad no retiradas |
 | API | `apps/api/test/friendship/` | Ver la lista siguiente |
 | Migraciones | `apps/api/test/node/` (existente) | Numeración, solo añadir, `STRICT` |
@@ -664,7 +664,7 @@ E07 no recoge ningún dato nuevo de la persona ni añade texto entre Miembros (I
 - Carrera 1, el «hito de Amistad cruzado a la vez» que pide la columna, con el `Store` que intercala: a 19 puntos, dos concesiones y no cuatro. Carrera 2, primera Cita simultánea: una fila y 4 puntos. Carreras 4, 5, 6 y 7.
 - Pareja: el mismo par desde los dos lados da la misma fila con `a < b`.
 - `memberId` de otro perfil: `forbidden`, también con un `withCarogotchiId` que no existe, sin gastar nada.
-- Tope del visitado (D-E07-11): con Alegría 5000 queda en 5760; con 5760 y con 7000 no cambia, la Cita se acepta, suma 2 puntos y gasta el Límite; después, `play` del dueño se acepta si quedó en 5760. De la misma Familia, igual.
+- Tope de los dos (D-E07-12): con Alegría 5000 queda en 5760; con 5760 y con 7000 no cambia, la Cita se acepta, suma 2 puntos y gasta el Límite; después, `play` de su dueño se acepta si quedó en 5760. De la misma Familia, igual.
 - Un recibo de una Ayuda guardado sin `interactions.date` se sigue leyendo.
 - Orden de las negativas: con el Límite gastado, un propio enfermo responde `own_unavailable` y un visitado dormido, `asleep`.
 - La ruta entra en la prueba que recorre todas las rutas y en la lista blanca de INV-7 de E06.
@@ -718,7 +718,7 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 
 | Dónde | Qué |
 |---|---|
-| AD-2 | `rules` gana `datePoints`, `levelOf`, `milestonesReached`, `nextEggAt` y `applyDate`. «Lo que hace un familiar nunca llena un medidor» vale también para lo que una Cita da al visitado (D-E07-11) |
+| AD-2 | `rules` gana `datePoints`, `levelOf`, `milestonesReached`, `nextEggAt` y `applyDate`. «Lo que hace un familiar nunca llena un medidor» vale también para lo que una Cita da a los dos, también al propio (D-E07-12) |
 | AD-5 | `versionIs` admite `friendships` |
 | AD-6 | `usage_type` `date`, Límite 1 |
 | AD-7 | El hito se concede de uno en uno (`milestones_granted + 1`); cada dueño tiene su sorteo |
@@ -730,6 +730,18 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 | Contract index | Fila «Cita y Amistad» con este `contract.yaml`; progresión en `packages/rules/src/friendship.ts` |
 | Explicitly deferred decisions y PRD OQ-9 | Cerrar umbral, hitos y repetición (AD-100 y AD-103) |
 
+**Escalado al sistema UX** (`EXPERIENCE.md` y `DESIGN.md` no se han tocado; las aplica el orquestador):
+
+| Dónde | Qué dice hoy | Qué debe decir |
+|---|---|---|
+| `EXPERIENCE.md`, Information Architecture, «Visita» | «la tarjeta «Amistad» entre la carcasa y «Ayudar»» | Debajo de la fila de «Regalo», «Cita» y «Emote» (D-E07-13) |
+| `DESIGN.md`, Components, «Visita (E06)» | «la `card` «Amistad» va sobre `paper` entre la carcasa y «Ayudar»» | Lo mismo (D-E07-13). En la fila de `pet-screen`, el sitio que cede el cielo es para los tres botones |
+| `EXPERIENCE.md`, Component Patterns, «Escena de Cita (E07)» | «¡Vale!» se puede tocar desde el principio | No admite toques ni teclas durante los primeros 400 ms; Esc y «Atrás», sí (D-E07-14) |
+| `EXPERIENCE.md`, Component Patterns, «Quién ve la Cita (E07)», y A-UX-22 | El dueño ausente «ve su Carogotchi más alegre» y se entera por su Alegría | Solo si su Alegría estaba por debajo del tope; los corazones y el huevo no dependen de ella (D-E07-12) |
+| `EXPERIENCE.md`, Component Patterns, «Interacciones (Visita)» y State Patterns, «Cita en curso…» | «Cita» no figura entre los botones de «una Interacción cada vez» | Son seis botones con un solo «Reintentar» (D-E07-15) |
+| `EXPERIENCE.md`, Component Patterns, «Escena de Cita (E07)» | No dice nada de un visitado que no gana Alegría | La escena no habla de la Alegría (D-E07-16) |
+| `EXPERIENCE.md`, Component Patterns, «Medidor de Amistad (E07)» | Icono de huevo y línea bajo los corazones, sin separar historias | Los dos llegan con la 7.2 (E07-REQ-48 y 49); la 7.1 enseña solo los corazones |
+
 **Aplazado**
 
 | Qué | Épica |
@@ -740,21 +752,16 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 
 ## Open questions
 
-Decidida al preparar la construcción, el 2026-12-30:
+No queda ninguna abierta. Decididas al preparar la construcción, el 2026-12-30:
 
-- **D-E07-11 – Una Cita nunca llena la Alegría del visitado:** lo que una Cita da al Carogotchi de otro dueño, de otra Familia o de la misma, sube su Alegría como mucho hasta el último valor en el que el cuidado de su dueño aún se acepta (5760, 4 segmentos), el mismo tope de D-E06-93. Si ya está ahí o por encima, no sube ni baja. La Cita no se rechaza por eso: da los mismos puntos, gasta el Límite y concede el Huevo si toca. El Carogotchi de quien hace la Cita sigue ganando 1 segmento con tope 7200. El tope se deduce de la regla del medidor lleno y no es una cifra nueva. Revisa D-E07-02, que daba 1 segmento a los dos. Alternativas: rechazar la Cita con `not_needed`, o dejarla sin tope. Motivo: sin tope, un familiar podría dejar al dueño sin un cuidado que se acepte y hacerle perder la racha del día; rechazarla impediría quedar justo con los que mejor se cuidan y la Amistad es lo que se busca. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E07-11 – Una Cita nunca llena la Alegría del visitado:** lo que una Cita da al Carogotchi de otro dueño, de otra Familia o de la misma, sube su Alegría como mucho hasta el último valor en el que el cuidado de su dueño aún se acepta (5760, 4 segmentos), el mismo tope de D-E06-93. Si ya está ahí o por encima, no sube ni baja. La Cita no se rechaza por eso: da los mismos puntos, gasta el Límite y concede el Huevo si toca. El Carogotchi de quien hace la Cita sigue ganando 1 segmento con tope 7200. El tope se deduce de la regla del medidor lleno y no es una cifra nueva. Revisa D-E07-02, que daba 1 segmento a los dos. Alternativas: rechazar la Cita con `not_needed`, o dejarla sin tope. Motivo: sin tope, un familiar podría dejar al dueño sin un cuidado que se acepte y hacerle perder la racha del día; rechazarla impediría quedar justo con los que mejor se cuidan y la Amistad es lo que se busca. Decidido por el orquestador; pendiente de revisión del responsable de producto. **Revisada el mismo día por D-E07-12:** el propio tiene el mismo tope que el visitado.
+- **D-E07-12 – La Alegría de los dos para en el tope de un familiar:** en una Cita los dos Carogotchis, el propio y el visitado, ganan 1 segmento de Alegría como mucho hasta el último valor en el que el cuidado de su dueño aún se acepta (5760, 4 segmentos), nunca hasta 7200. El tope se deduce de la regla del medidor lleno, como en D-E06-93, y no es una cifra nueva. Una Cita no se rechaza porque un medidor esté en el tope o por encima: da menos Alegría o ninguna y nada baja; los puntos, el uso del día, los hechos y los huevos no cambian. Revisa D-E07-02 y D-E07-11, que daban al propio un tope de 7200. Alternativas: dejar que la Cita llene la Alegría del propio. Motivo: una Cita no cuenta como cuidado, así que un medidor lleno por ella quitaría a su dueño un cuidado que se acepte y podría costarle la racha; y una sola regla para los dos se explica mejor. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E07-13 – La tarjeta «Amistad», debajo de los botones de enviar:** en la Visita, la tarjeta va debajo de la fila de «Regalo», «Cita» y «Emote», no entre la carcasa y «Ayudar». Así los botones de enviar siguen enteros al abrir la Visita a 360×740 (D-E06-94). Alternativas: ponerla encima de «Ayudar» y encoger más la escena. Motivo: a esa altura al cielo solo le quedan 44 px que ceder; la tarjeta se mira y los botones se tocan. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E07-14 – Doble toque en «¡Vale!» de la escena:** «¡Vale!» no admite toques ni teclas durante los primeros 400 ms, sin cambiar de aspecto, como los botones del premio (D-E05-31, `useSettled` con `settling`). Esc y «Atrás» funcionan desde el principio y, al cerrarse la escena, la barra y los botones de la Visita no admiten toques durante otros 400 ms. Alternativas: admitirlo desde el principio, como decía `EXPERIENCE.md`. Motivo: sale donde un niño ya estaba tocando y el segundo toque cerraría la escena sin verla. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E07-15 – «Cita» entra en «una Interacción cada vez»:** mientras una Ayuda, un Regalo, una Cita o un Emote espera su respuesta, ninguno de los seis botones envía, abre una hoja ni dice nada. Hay un solo «Reintentar» para los seis, que repite el mismo `commandId`. Amplía D-E06-72. Alternativas: un «Reintentar» propio para la Cita. Motivo: dos «Reintentar» a la vez no se distinguen, y repetir el `commandId` nunca gasta dos Citas. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E07-16 – La escena no habla de la Alegría:** la escena «¡Cita!» no dice nada de la Alegría, tampoco cuando el visitado no gana ninguna. Se ve y se lee igual. Alternativas: decir que ya estaba contento. Motivo: lo que se celebra es la Amistad, y avisar de que no ha ganado nada parecería un fallo. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
-Abiertas, enviadas al orquestador y sin respuesta en este documento:
-
-| N.º | Pregunta | Afecta a |
-|---|---|---|
-| 1 | ¿Debe parar también en 5760 la Alegría del Carogotchi propio? Una Cita no cuenta como cuidado y puede llenarle el medidor | `applyDate` (7.1) |
-| 2 | ¿Dónde va la tarjeta «Amistad» para que los botones de enviar sigan enteros al abrir la Visita (D-E06-94)? En 360×740 al cielo solo le quedan 44 px que ceder | Visita (7.1) |
-| 3 | ¿Espera «¡Vale!» de la escena los 400 ms de un doble toque? `EXPERIENCE.md` dice que se puede tocar desde el principio | Escena (7.1) |
-| 4 | ¿Entra «Cita» en «una Interacción cada vez», con un solo «Reintentar» (D-E06-72)? | Visita (7.1) |
-| 5 | ¿Dice algo la escena cuando el visitado no gana Alegría? | Escena (7.1) |
-
-Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, con sus alternativas en la [épica](../epic-amistad-entre-carogotchis.md): D-E07-01 (solo las Citas suman), D-E07-02 (la Cita y sus puntos), D-E07-03 (una al día), D-E07-04 (niveles y Huevo, OQ-9), D-E07-05 (repetición, OQ-9), D-E07-06 (Especie), D-E07-07 (misma Familia), D-E07-08 (no baja), D-E07-09 (Huevo que espera), D-E07-10 (un hito por Cita), D-E07-11 (tope del visitado, arriba) y las de riesgo R-E07-01 (ritmo) y R-E07-02 (irreversible).
+Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, con sus alternativas en la [épica](../epic-amistad-entre-carogotchis.md): D-E07-01 (solo las Citas suman), D-E07-02 (la Cita y sus puntos), D-E07-03 (una al día), D-E07-04 (niveles y Huevo, OQ-9), D-E07-05 (repetición, OQ-9), D-E07-06 (Especie), D-E07-07 (misma Familia), D-E07-08 (no baja), D-E07-09 (Huevo que espera), D-E07-10 (un hito por Cita), D-E07-11 y D-E07-12 (tope de la Alegría), D-E07-13 a D-E07-16 (pantallas) y las de riesgo R-E07-01 (ritmo) y R-E07-02 (irreversible).
 
 ## Assumptions
 

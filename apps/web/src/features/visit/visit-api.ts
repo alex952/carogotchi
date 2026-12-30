@@ -1,5 +1,8 @@
 import { type CarogotchiPage, carogotchiPageSchema } from '@caromagotchi/contracts/clan-view';
 import {
+  type DateRequest,
+  type DateResponse,
+  dateResponseSchema,
   type EmoteRequest,
   type EmoteResponse,
   emoteResponseSchema,
@@ -38,3 +41,7 @@ export const sendGift = async (id: string, request: GiftRequest): Promise<GiftRe
 /** As `sendHelp`. */
 export const sendEmote = async (id: string, request: EmoteRequest): Promise<EmoteResponse> =>
   emoteResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/emote`, request));
+
+/** As `sendHelp`: a retry with the same `commandId` never spends a second date. */
+export const sendDate = async (id: string, request: DateRequest): Promise<DateResponse> =>
+  dateResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/date`, request));

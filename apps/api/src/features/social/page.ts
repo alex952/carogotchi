@@ -15,7 +15,7 @@ import { interactionsOf } from './interactions';
  */
 export async function readPage(
   { store, now }: Services,
-  { memberId }: Reader,
+  { memberId, familyId }: Reader,
   carogotchiId: string,
 ): Promise<CarogotchiPage> {
   const found = await readForVisit(store, carogotchiId, memberId, now);
@@ -31,5 +31,8 @@ export async function readPage(
       owner.id === memberId
         ? null
         : interactionsOf(await dailyUsage(store, memberId, clanDay(now)), helps),
+    // Those of `readFriendships`, once it has its logic (E07-REQ-24).
+    friendships: [],
+    crossFamily: owner.family.id !== familyId,
   };
 }

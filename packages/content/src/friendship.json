@@ -1,0 +1,9 @@
+{
+  "pointsWell": 2,
+  "pointsUnwell": 1,
+  "pointsPerLevel": 4,
+  "maxLevel": 5,
+  "firstEggAt": 20,
+  "eggEvery": 30,
+  "dateHappiness": 1440
+}

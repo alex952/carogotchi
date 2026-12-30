@@ -30,6 +30,7 @@ const INTERACTIONS = {
   help: { used: 0, max: 3, kinds: { feed: 'ok', clean: 'ok', cheer: 'not_needed' } },
   gift: { used: 0, max: 1 },
   emote: { used: 5, max: 5 },
+  date: { used: 1, max: 1 },
 };
 const CLAN = {
   serverNow: 1799064000000,
@@ -45,6 +46,8 @@ const PAGE = {
   carogotchi: VIEW,
   owner: { ...OWNER, family: { id: FAMILY, name: 'Olivo Dos' } },
   interactions: INTERACTIONS,
+  friendships: [{ myCarogotchiId: FAMILY, level: 4, points: 19, nextEggAt: 20 }],
+  crossFamily: true,
 };
 
 describe('a Carogotchi in a list', () => {
@@ -68,7 +71,7 @@ describe('the answers', () => {
   });
 
   it('E06-REQ-10: of their own, without uses; and never with what can be done', () => {
-    const own = { ...PAGE, interactions: null };
+    const own = { ...PAGE, interactions: null, friendships: [], crossFamily: false };
     expect(carogotchiPageSchema.parse(own)).toEqual(own);
     const { carogotchi } = carogotchiPageSchema.parse({
       ...PAGE,
@@ -80,13 +83,33 @@ describe('the answers', () => {
   it('AD-44: take what a newer server adds, and another limit', () => {
     expect(clanViewSchema.parse({ ...CLAN, more: 1 })).toEqual(CLAN);
     const generous = { ...INTERACTIONS, gift: { used: 2, max: 4 } };
-    expect(interactionsSchema.parse({ ...generous, date: { used: 0, max: 1 } })).toEqual(generous);
+    expect(interactionsSchema.parse({ ...generous, wave: { used: 0, max: 1 } })).toEqual(generous);
   });
 
   it('E06-REQ-08: say of every kind of help whether it can be done', () => {
     const { cheer: _, ...two } = INTERACTIONS.help.kinds;
     const without = { ...INTERACTIONS, help: { ...INTERACTIONS.help, kinds: two } };
     expect(interactionsSchema.safeParse(without).success).toBe(false);
+  });
+});
+
+describe('the friendships of a visit', () => {
+  const parses = (changes: object) =>
+    carogotchiPageSchema.safeParse({ ...PAGE, ...changes }).success;
+
+  it('E07-REQ-24: come always, with the four keys of each', () => {
+    expect(parses({ friendships: undefined })).toBe(false);
+    expect(parses({ crossFamily: undefined })).toBe(false);
+    const [one] = PAGE.friendships;
+    for (const key of Object.keys(one as object)) {
+      expect(parses({ friendships: [{ ...one, [key]: undefined }] }), key).toBe(false);
+    }
+  });
+
+  it('E07-REQ-24: of one Family there is no next egg, and how many there can be is not said', () => {
+    const [one] = PAGE.friendships;
+    const four = Array.from({ length: 4 }, () => ({ ...one, nextEggAt: null }));
+    expect(parses({ friendships: four, crossFamily: false })).toBe(true);
   });
 });
 

@@ -21,6 +21,8 @@ export interface FactInput<Type extends ActivityType> {
   readonly owner: Person;
   /** Null only in an egg that waits: there is no Carogotchi yet. Always said. */
   readonly carogotchiId: string | null;
+  /** The one that went to a date with it. Absent in everything else. */
+  readonly otherCarogotchiId?: string;
   readonly origin?: Origin;
   /**
    * `max(now, last_updated_at)` for what a command does, so that it is never dated before what the
@@ -40,6 +42,7 @@ export function newFact<Type extends ActivityType>({
   actor,
   owner,
   carogotchiId,
+  otherCarogotchiId,
   origin,
   occurredAt,
   recordedAt,
@@ -51,7 +54,7 @@ export function newFact<Type extends ActivityType>({
     actorMemberId: actor?.memberId ?? null,
     actorFamilyId: actor?.familyId ?? null,
     carogotchiId,
-    otherCarogotchiId: null,
+    otherCarogotchiId: otherCarogotchiId ?? null,
     ownerMemberId: owner.memberId,
     ownerFamilyId: owner.familyId,
     origin: origin ?? null,

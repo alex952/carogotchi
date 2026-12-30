@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  dateRequestSchema,
+  dateResponseSchema,
   emoteIdSchema,
   emoteRequestSchema,
   emoteResponseSchema,
@@ -7,6 +9,7 @@ import {
   giftResponseSchema,
   helpRequestSchema,
   helpResponseSchema,
+  interactionsSchema,
 } from './interactions';
 
 const ID = '7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17';
@@ -131,5 +134,73 @@ describe('an Emote', () => {
   it('E06-REQ-73: its answer says nothing of the Carogotchi', () => {
     const { serverNow, interactions } = RESPONSE;
     expect(emoteResponseSchema.parse(RESPONSE)).toEqual({ serverNow, interactions });
+  });
+});
+
+describe('a date', () => {
+  const DATE = { ...SENDER, withCarogotchiId: '3f9e1c22-8a4b-4d67-9c15-6b0e2f7a5d31' };
+  const { transitions: __, ...COMMON } = RESPONSE;
+  const ACTIONS = {
+    warm: 'not_egg',
+    feed: 'ok',
+    clean: 'ok',
+    play: 'ok',
+    sleep: 'ok',
+    wake: 'awake',
+    heal: 'not_sick',
+  };
+  const ANSWER = {
+    ...COMMON,
+    own: { ...RESPONSE.carogotchi, id: DATE.withCarogotchiId, actions: ACTIONS },
+    friendship: { level: 1, points: 5, crossFamily: true, nextEggAt: 20, leveledUp: true },
+    granted: [],
+    interactions: { ...RESPONSE.interactions, date: { used: 1, max: 1 } },
+  };
+  const parses = (changes: object) =>
+    dateResponseSchema.safeParse({ ...ANSWER, ...changes }).success;
+
+  it('E07-REQ-10, D-E06-12: its request has the three keys, and no other', () => {
+    expect(dateRequestSchema.parse(DATE)).toEqual(DATE);
+    for (const key of Object.keys(DATE)) {
+      expect(dateRequestSchema.safeParse({ ...DATE, [key]: undefined }).success, key).toBe(false);
+    }
+    for (const more of [{ points: 2 }, { speciesId: 'trenzo' }, { message: 'hola' }]) {
+      expect(dateRequestSchema.safeParse({ ...DATE, ...more }).success).toBe(false);
+    }
+  });
+
+  it('E07-REQ-13: says which field is not an id', () => {
+    const { error } = dateRequestSchema.safeParse({ ...DATE, withCarogotchiId: 'Musgo' });
+    expect(error?.issues.map(({ path }) => path)).toEqual([['withCarogotchiId']]);
+  });
+
+  it('E07-REQ-10: its answer has both, and only that of whoever asks says what can be done', () => {
+    expect(dateResponseSchema.parse(ANSWER)).toEqual(ANSWER);
+    expect(
+      dateResponseSchema.parse({
+        ...ANSWER,
+        carogotchi: { ...RESPONSE.carogotchi, actions: ACTIONS },
+      }).carogotchi,
+    ).toEqual(RESPONSE.carogotchi);
+    expect(parses({ own: RESPONSE.carogotchi })).toBe(false);
+  });
+
+  it('E07-REQ-10: of one Family there is no next egg, and there are 5 hearts at most', () => {
+    const { friendship } = ANSWER;
+    const same = { ...friendship, crossFamily: false, nextEggAt: null };
+    expect(parses({ friendship: same })).toBe(true);
+    expect(parses({ friendship: { ...friendship, level: 6 } })).toBe(false);
+  });
+
+  it('E07-REQ-10: gives one egg at most, whatever its reason', () => {
+    const egg = { kind: 'egg', grantId: ID, speciesId: 'invented', reason: 'friendship' };
+    expect(parses({ granted: [egg] })).toBe(true);
+    expect(parses({ granted: [{ ...egg, reason: 'later' }] })).toBe(true);
+    expect(parses({ granted: [egg, egg] })).toBe(false);
+  });
+
+  it('E07-REQ-10: the uses of a receipt older than E07 are still read', () => {
+    expect(interactionsSchema.parse(RESPONSE.interactions)).toEqual(RESPONSE.interactions);
+    expect(helpResponseSchema.parse(RESPONSE)).toEqual(RESPONSE);
   });
 });

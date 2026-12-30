@@ -10,12 +10,13 @@ import { consumeDaily, dailyUsage, type Use } from '../usage/daily-usage';
 
 /** The limits are of whoever looks, and what the Carogotchi admits says nothing of them. */
 export const interactionsOf = (
-  { help, gift, emote }: Awaited<ReturnType<typeof dailyUsage>>,
+  { help, gift, emote, date }: Awaited<ReturnType<typeof dailyUsage>>,
   kinds: CarogotchiForVisit['helps'],
 ): Interactions => ({
   help: { used: help, max: limits.help, kinds },
   gift: { used: gift, max: limits.gift },
   emote: { used: emote, max: limits.emote },
+  date: { used: date, max: limits.date },
 });
 
 /**

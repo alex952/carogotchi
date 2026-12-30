@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { careSchema } from './care-schema';
-import { care, clan, emotes, findEmote, limits, species, speciesById } from './data';
+import { care, clan, emotes, findEmote, friendship, limits, species, speciesById } from './data';
 import { emotesSchema } from './emotes-schema';
+import { friendshipSchema } from './friendship-schema';
 import { limitsSchema } from './limits-schema';
 
 // Only add to this list: an id that was published is never removed or reused (E02-REQ-23).
@@ -22,9 +23,10 @@ it('E02-REQ-22: every file matches its schema', () => {
   expect(species.length).toBeGreaterThan(0);
 });
 
-it('E06-REQ-09: the limits of the day are whole numbers from 1, and no other key is accepted', () => {
-  expect(limits).toEqual({ help: 3, gift: 1, emote: 5, visit: 20 });
-  expect(limitsSchema.safeParse({ ...limits, date: 1 }).success).toBe(false);
+it('E06-REQ-09, E07-REQ-01: the limits of the day are whole numbers from 1, and no other key is accepted', () => {
+  expect(limits).toEqual({ help: 3, gift: 1, emote: 5, visit: 20, date: 1 });
+  expect(limitsSchema.safeParse({ ...limits, wave: 1 }).success).toBe(false);
+  expect(limitsSchema.safeParse({ ...limits, date: undefined }).success).toBe(false);
   expect(limitsSchema.safeParse({ ...limits, gift: 0 }).success).toBe(false);
   expect(limitsSchema.safeParse({ ...limits, emote: 1.5 }).success).toBe(false);
 });
@@ -59,6 +61,34 @@ it('E06-REQ-74: there are six Emotes, in the order of the sheet', () => {
   const [first] = emotes;
   for (const wrong of [[], [first, first], [{ ...first, text: 'x' }], [{ ...first, name: '' }]]) {
     expect(emotesSchema.safeParse(wrong).success).toBe(false);
+  }
+});
+
+it('E07-REQ-01: a friendship has its seven figures, and no date is worth two hearts or two eggs', () => {
+  expect(friendship).toEqual({
+    pointsWell: 2,
+    pointsUnwell: 1,
+    pointsPerLevel: 4,
+    maxLevel: 5,
+    firstEggAt: 20,
+    eggEvery: 30,
+    dateHappiness: 1440,
+  });
+  // D-E07-02: a date adds one segment.
+  expect(friendship.dateHappiness).toBe(care.segment);
+  for (const changes of [
+    { pointsUnwell: 0 },
+    { pointsWell: 1.5 },
+    { pointsWell: 5 },
+    { pointsPerLevel: 1 },
+    { firstEggAt: 1 },
+    { eggEvery: 1 },
+    { maxLevel: 6 },
+    { dateHappiness: undefined },
+    { happinessMax: 5760 },
+  ]) {
+    const changed = { ...friendship, ...changes };
+    expect(friendshipSchema.safeParse(changed).success, JSON.stringify(changes)).toBe(false);
   }
 });
 

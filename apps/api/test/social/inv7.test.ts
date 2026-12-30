@@ -1,7 +1,8 @@
 /**
  * INV-7: nobody changes the Carogotchi of another, except in the ways of a closed list (R40 of
- * CONTRACTS-6.2.md, R109 of CONTRACTS-6.3.md and «Prueba de recorrido de INV-7» of the design). It walks
- * every `POST` that the app serves: a new one without its row here makes it fail.
+ * CONTRACTS-6.2.md, R109 of CONTRACTS-6.3.md, R161 of CONTRACTS-7.1.md and «Prueba de recorrido de
+ * INV-7» of the design of E06). It walks every `POST` that the app serves: a new one without its row
+ * here makes it fail.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DAY, NOW, setUp } from '../collection/setup';
@@ -53,6 +54,8 @@ type Way =
       readonly columns: readonly string[];
       /** What whoever does it needs to have. */
       readonly has?: (actorId: string) => Promise<void>;
+      /** What the request says that is of whoever does it. */
+      readonly names?: (actorId: string) => Promise<object>;
       readonly retired?: true;
     };
 
@@ -143,6 +146,14 @@ const WAYS: Record<string, Way> = {
     who: ACTORS,
     columns: ['food', 'version'],
   },
+  // It is still sick, and no help is counted.
+  '/api/carogotchis/:id/date': {
+    kind: 'allowed',
+    target: sickPet,
+    names: async (actorId) => ({ withCarogotchiId: (await seedBaby(actorId)).id }),
+    who: ACTORS,
+    columns: ['happiness', 'version'],
+  },
   '/api/carogotchis/:id/rename': {
     kind: 'allowed',
     target: sickPet,
@@ -227,8 +238,8 @@ it('E06-REQ-39 (R40): every `POST` has its row here, and there is none of a rout
 
 it('E06-REQ-39 (R40): the list of who changes that of another is closed', () => {
   const allowed = Object.entries(WAYS).filter(([, { kind }]) => kind === 'allowed');
-  // E07 adds the date.
   expect(allowed.map(([path]) => path).sort()).toEqual([
+    '/api/carogotchis/:id/date',
     '/api/carogotchis/:id/gift',
     '/api/carogotchis/:id/help',
     '/api/carogotchis/:id/rename',
@@ -310,6 +321,7 @@ describe('the closed list', () => {
     const warmed = await seedCarogotchi(owner.id, { warmth: 1, last_warmed_at: NOW });
     await seedResting(owner.id);
     await way.has?.(people[actor].id);
+    const named = await way.names?.(people[actor].id);
     if (way.retired) {
       await retiredByAdmin(world, owner.id);
       clock.advance(DAY);
@@ -319,7 +331,7 @@ describe('the closed list', () => {
 
     const sent = await phone.post(
       path.replace(':id', id),
-      bodyOf(path, people[actor].id, way.body),
+      bodyOf(path, people[actor].id, { ...way.body, ...named }),
     );
 
     const changed = changedColumns(before, await petsOf(owner.id));

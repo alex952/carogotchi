@@ -39,6 +39,9 @@ export const activityPayloadSchemas = {
   /** Never `item.used` nor `item.granted`: it changes hands (AD-93). `applied` is false for a toy. */
   'interaction.gift': z.strictObject({ itemId: itemIdSchema, applied: z.boolean() }),
   'interaction.emote': z.strictObject({ emoteId: emoteIdSchema }),
+  /** Those of the pair with this date counted, not what it has added (AD-105). */
+  'interaction.date': z.strictObject({ points: z.int().min(1), level: z.int().min(0).max(5) }),
+  'friendship.level_up': z.strictObject({ level: z.int().min(1).max(5) }),
 } as const;
 
 export type ActivityType = keyof typeof activityPayloadSchemas;

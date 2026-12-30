@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { carogotchiViewSchema } from './carogotchi';
 import { avatarIdSchema, displayNameSchema, groupNameSchema, idSchema } from './clan';
-import { interactionsSchema } from './interactions';
+import { friendshipSummarySchema, interactionsSchema } from './interactions';
 
 /** What a list says of a Carogotchi: neither its figures nor whose it is. */
 export const miniSchema = carogotchiViewSchema.pick({
@@ -73,6 +73,13 @@ export const carogotchiPageSchema = readSchema.extend({
   owner: personSchema.extend({ family: z.object({ id: idSchema, name: groupNameSchema }) }),
   /** Null when it is of whoever asks. */
   interactions: interactionsSchema.nullable(),
+  /**
+   * One for each of whoever asks that is at home and is not an egg, from the oldest to the newest, also
+   * without a date yet. Empty when it is of whoever asks. How many there can be is of the content.
+   */
+  friendships: z.array(friendshipSummarySchema),
+  /** Its owner is of another Family than whoever asks. */
+  crossFamily: z.boolean(),
 });
 
 export type CarogotchiPage = z.infer<typeof carogotchiPageSchema>;

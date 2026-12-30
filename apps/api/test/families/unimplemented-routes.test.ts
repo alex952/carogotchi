@@ -47,10 +47,15 @@ describe('the routes without logic', () => {
       const phone = newBrowser();
       await signInAs(phone, world.admin, world.codeA.id);
       const example = exampleBody(path);
-      // A command that says who the screen shows has to say who calls.
-      const body = 'memberId' in example ? { ...example, memberId: world.admin.id } : example;
+      const targets = await targetsOf(path, world);
+      const body = {
+        ...example,
+        // A command that says who the screen shows has to say who calls, and a date, one of theirs.
+        ...('memberId' in example && { memberId: world.admin.id }),
+        ...('withCarogotchiId' in example && { withCarogotchiId: targets[0] }),
+      };
       const statuses: number[] = [];
-      for (const id of await targetsOf(path, world)) {
+      for (const id of targets) {
         const url = path.replace(':id', id);
         const response = method === 'GET' ? await phone.get(url) : await phone.post(url, body);
         if (response.status === 500) unimplemented.add(`${method} ${path}`);

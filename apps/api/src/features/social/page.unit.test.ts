@@ -90,7 +90,10 @@ describe('one of another', () => {
         },
         gift: { used: 1, max: limits.gift },
         emote: { used: 0, max: limits.emote },
+        date: { used: 0, max: limits.date },
       },
+      friendships: [],
+      crossFamily: true,
     });
     expect(await snapshot()).toEqual(before);
   });

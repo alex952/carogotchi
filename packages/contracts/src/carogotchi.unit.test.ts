@@ -151,6 +151,8 @@ describe('the payload of a fact', () => {
       'interaction.help': { kind: 'cheer' },
       'interaction.gift': { itemId: 'invented', applied: true },
       'interaction.emote': { emoteId: 'te-echo-de-menos' },
+      'interaction.date': { points: 21, level: 5 },
+      'friendship.level_up': { level: 5 },
     } satisfies Record<keyof typeof activityPayloadSchemas, object>;
     for (const [type, payload] of Object.entries(examples)) {
       const schema = activityPayloadSchemas[type as keyof typeof examples];

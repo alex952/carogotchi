@@ -1,5 +1,6 @@
 /**
- * Steps of the browser tests of E06. Screens: `apps/api/test/CONTRACTS-6.1.md` to `CONTRACTS-6.3.md`.
+ * Steps of the browser tests of E06 and E07. Screens: `apps/api/test/CONTRACTS-6.1.md` to
+ * `CONTRACTS-6.3.md` and `CONTRACTS-7.1.md`.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -30,6 +31,7 @@ export const VISIT = '/api/carogotchis/*/visit';
 export const HELP = '/api/carogotchis/*/help';
 export const GIFT = '/api/carogotchis/*/gift';
 export const EMOTE = '/api/carogotchis/*/emote';
+export const DATE = '/api/carogotchis/*/date';
 
 /* ---------- Who they have ---------- */
 
