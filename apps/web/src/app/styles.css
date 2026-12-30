@@ -1604,7 +1604,6 @@ button.pet-scene {
 
 /* At the bottom of the window over the bar, wherever the cards are scrolled to. Saying nothing, it
    takes no touch from the card under it. */
-.carodex-said,
 .said {
   position: sticky;
   bottom: var(--tab-bar);

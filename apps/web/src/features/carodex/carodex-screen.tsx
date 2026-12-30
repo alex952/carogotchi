@@ -285,7 +285,7 @@ export function CarodexScreen({
           )}
         </div>
         {/* Over the bar and under no card: showing it must not scroll the cards. */}
-        <div class="carodex-said">
+        <div class="said">
           <Notice>{told && <Toast key={toldKey} message={told} />}</Notice>
         </div>
       </Screen>
