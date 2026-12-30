@@ -3,19 +3,18 @@ import type { GiftRequest, GiftResponse } from '@caromagotchi/contracts/interact
 import type { ItemUse } from '@caromagotchi/rules/care';
 import type { Guard } from '../../store/store';
 import { newFact } from '../activity/facts';
-import { ApiError } from '../api-error';
 import {
   itemInUse,
   type JudgedCarogotchi,
   type People,
   refused,
+  requireProfile,
   requireUnit,
   type Services,
-  save,
 } from '../care/command-parts';
 import { lookAtRelative, planRelativeCare, type RelativeCare } from '../care/relative';
 import { grantStatements, spend } from '../items/items';
-import { interactionsOf, nextUse } from './interactions';
+import { interactionsOf, nextUse, saveInteraction } from './interactions';
 
 /**
  * In this order: whose screen it is, whether the item is in use, whether the Member has any left,
@@ -28,9 +27,8 @@ export async function gift(
   judged: JudgedCarogotchi,
   { memberId, itemId }: GiftRequest,
 ): Promise<GiftResponse> {
-  const { actor, owner } = people;
-  // As in `adopt`: another tab entered with another profile.
-  if (memberId !== actor.memberId) throw new ApiError('forbidden');
+  const { actor } = people;
+  requireProfile(actor, memberId);
   const item = itemInUse(itemId);
   await requireUnit(services, actor, itemId);
 
@@ -48,8 +46,8 @@ export async function gift(
     applied,
   };
   const spent = spend(actor.memberId, itemId);
-  await save(services, actor, use, 200, body, {
-    guards: [{ name: 'memberActive', memberId: owner.memberId }, ...effect.guards, spent.guard],
+  await saveInteraction(services, people, use, body, {
+    guards: [...effect.guards, spent.guard],
     statements: [spent.statement, ...effect.statements],
     facts: [
       ...effect.pendingFacts,
