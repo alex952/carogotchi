@@ -10,6 +10,7 @@ import type {
   CareRules,
   CareState,
   HelpKind,
+  ItemUse,
   SpeciesRules,
   StatName,
   Transition,
@@ -267,4 +268,49 @@ export function referenceHelp(
     state,
     transitions: [{ type: 'carogotchi.recovered', occurredAt, by: 'help' }],
   };
+}
+
+/** What an item from somebody else does: R65 to R69 of `apps/api/test/CONTRACTS-6.3.md`. */
+export function referenceGift(
+  initial: CareState,
+  action: 'feed' | 'heal',
+  item: ItemUse,
+  now: number,
+  care: CareRules,
+): CareResult {
+  const fits =
+    (item.kind === 'food' && action === 'feed') || (item.kind === 'medicine' && action === 'heal');
+  if (!fits) return { ok: false, reason: 'wrong_item' };
+  if (initial.restedAt !== null) return { ok: false, reason: 'resting' };
+  if (initial.stage === 'egg') return { ok: false, reason: 'egg' };
+
+  const state = { ...initial };
+  if (item.kind === 'medicine') {
+    if (state.wellbeing !== 'sick') return { ok: false, reason: 'not_sick' };
+    for (const name of STAT_NAMES) {
+      state[name] = clip(Math.max(state[name], item.effect.healFloor), care);
+    }
+    state.wellbeing = 'well';
+    state.sadSince = null;
+    state.sickHelpCount = 0;
+    const occurredAt = Math.max(now, state.lastUpdatedAt);
+    return {
+      ok: true,
+      state,
+      transitions: [{ type: 'carogotchi.recovered', occurredAt, by: 'gift' }],
+    };
+  }
+
+  if (state.asleep) return { ok: false, reason: 'asleep' };
+  // Of one that is sick too, unlike a help.
+  if (state.food > care.statMax - care.segment) return { ok: false, reason: 'not_needed' };
+  const { food, happiness = 0 } = item.effect as { food: number; happiness?: number };
+  state.food = clip(state.food + food, care);
+  state.happiness = clip(state.happiness + happiness, care);
+  if (state.wellbeing !== 'sick') {
+    const isLow = lowStats(state, care).length > 0;
+    state.wellbeing = isLow ? 'sad' : 'well';
+    if (!isLow) state.sadSince = null;
+  }
+  return { ok: true, state, transitions: [] };
 }

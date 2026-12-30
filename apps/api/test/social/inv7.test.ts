@@ -26,7 +26,7 @@ import { isPending } from '../support/pending';
 import { retiredByAdmin } from '../support/retirement';
 import { registeredRoutes } from '../support/seams';
 import { seedMember } from '../support/seed';
-import { seedSick } from '../support/social';
+import { held, seedSick, TOYS } from '../support/social';
 
 beforeEach(resetDatabase);
 
@@ -339,6 +339,92 @@ describe('the closed list', () => {
       const moved = async (one: string) => (await petsOf(owner.id)).find((row) => row.id === one);
       expect(await moved(sad.id)).toMatchObject({ sad_since: NOW + DAY, food: 0 });
       expect(await moved(warmed.id)).toMatchObject({ last_warmed_at: NOW + DAY, warmth: 1 });
+    }
+  });
+
+  const GIFT = '/api/carogotchis/:id/gift';
+
+  it.each(ACTORS)(
+    'E06-REQ-87 (R109): a medicine by %s changes the stats, the wellbeing and the count, and no more',
+    async (actor) => {
+      const { world, owner, people, phoneFor } = await owned();
+      const id = await pet((ownerId) => seedSick(ownerId, { asleep: 1, sick_help_count: 2 }))(
+        owner.id,
+        world.familyA.id,
+      );
+      await seedStack(people[actor].id, 'tirita', 1);
+      await seedStack(owner.id, 'tirita', 1);
+      const before = await petsOf(owner.id);
+
+      const sent = await (await phoneFor(actor)).post(
+        GIFT.replace(':id', id),
+        bodyOf(GIFT, people[actor].id, { itemId: 'tirita' }),
+      );
+
+      expect(sent.status, await sent.clone().text()).toBe(200);
+      const after = await petsOf(owner.id);
+      expect(changedColumns(before, after)).toEqual(
+        [
+          'energy',
+          'food',
+          'happiness',
+          'hygiene',
+          'sick_help_count',
+          'version',
+          'wellbeing',
+        ].sort(),
+      );
+      expect(after.filter((row) => row.id !== id)).toEqual(before.filter((row) => row.id !== id));
+      expect(await held(owner.id)).toEqual({ tirita: 1 });
+    },
+  );
+
+  it.each(ACTORS.flatMap((actor) => TOYS.map((itemId) => [actor, itemId] as const)))(
+    'E06-REQ-87 (R109): a toy by %s changes none, and only adds one to the stack of the owner: %s',
+    async (actor, itemId) => {
+      const { world, owner, people, phoneFor } = await owned();
+      const id = await sickPet(owner.id, world.familyA.id);
+      for (const { id: memberId } of [...Object.values(people), owner]) {
+        for (const one of TOYS) await seedStack(memberId, one, 2);
+      }
+      const before = await petsOf(owner.id);
+      const stacks = await rows('item_stacks');
+
+      const sent = await (await phoneFor(actor)).post(
+        GIFT.replace(':id', id),
+        bodyOf(GIFT, people[actor].id, { itemId }),
+      );
+
+      expect(sent.status, await sent.clone().text()).toBe(200);
+      expect(await petsOf(owner.id)).toEqual(before);
+      const quantityFor: Record<string, number> = { [people[actor].id]: 1, [owner.id]: 3 };
+      expect(await rows('item_stacks')).toEqual(
+        stacks.map((row) =>
+          row.item_id === itemId && quantityFor[String(row.member_id)]
+            ? { ...row, quantity: quantityFor[String(row.member_id)], version: 2 }
+            : row,
+        ),
+      );
+    },
+  );
+
+  it('E06-REQ-87 (R109): no other route adds to the backpack of another', async () => {
+    for (const { path } of POSTS.filter((one) => one.path !== GIFT)) {
+      const way = WAYS[path];
+      await resetDatabase();
+      const { world, owner, people, phoneFor } = await owned();
+      const target =
+        way?.kind === 'owner'
+          ? way.cases[0]?.target
+          : (way as { target?: Target } | undefined)?.target;
+      const id = await target?.(owner.id, world.familyA.id);
+      await seedStack(owner.id, 'pelota', 1);
+      const phone = await phoneFor('clanAdmin');
+
+      const body = way?.kind === 'owner' ? way.cases[0]?.body : undefined;
+      await phone.post(path.replace(':id', String(id)), bodyOf(path, people.clanAdmin.id, body));
+
+      expect(await held(owner.id), path).toEqual({ pelota: 1 });
     }
   });
 

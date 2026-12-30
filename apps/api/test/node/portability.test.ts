@@ -20,8 +20,9 @@ const imports = (file: string) => specifiers(read(file));
 const isCloudflareModule = (specifier: string) =>
   /^(cloudflare:|@cloudflare\/|wrangler($|\/)|miniflare($|\/))/.test(specifier);
 
+// `\b` takes an accent for the end of a word, and then «Envía un emote» would name `Env`.
 const PLATFORM_TYPES =
-  /\b(D1Database|D1PreparedStatement|D1Result|ExecutionContext|ExportedHandler|KVNamespace|R2Bucket|DurableObject\w*|ScheduledController|CloudflareBindings|Env)\b/;
+  /(?<![\p{L}\p{N}_])(D1Database|D1PreparedStatement|D1Result|ExecutionContext|ExportedHandler|KVNamespace|R2Bucket|DurableObject\w*|ScheduledController|CloudflareBindings|Env)(?![\p{L}\p{N}_])/u;
 
 // Matched on the raw text, because a reference directive is a comment.
 const REFERENCE = /\/\/\/\s*<reference\b/;
@@ -49,6 +50,25 @@ describe('portability boundary', () => {
     );
     expect(found).toEqual([]);
   });
+
+  it.each([
+    ['const read = (env: Env) => env;', true],
+    ['type Bindings = Env', true],
+    ['Pick<Env, "DB">', true],
+    ['Cloudflare.Env', true],
+    ['(db: D1Database) => db', true],
+    ['DurableObjectNamespace<Room>', true],
+    ['<Sheet title="Envía un emote" />', false],
+    ['«Envíalo»', false],
+    ['ñEnv', false],
+    ['EnvName', false],
+    ['processEnv', false],
+  ])(
+    'E01-REQ-116: the scan takes a type for a whole word, accents included: %s',
+    (source, named) => {
+      expect(namesPlatformTypes(source)).toBe(named);
+    },
+  );
 
   it('E01-REQ-116: only platform/cloudflare names Cloudflare types', () => {
     expect(outsideAdapters().filter((file) => namesPlatformTypes(read(file)))).toEqual([]);

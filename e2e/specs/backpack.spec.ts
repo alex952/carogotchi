@@ -91,6 +91,7 @@ import {
 } from '../support/care';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
+import { bringIntoView } from '../support/collection';
 import {
   addFamily,
   addMembers,
@@ -1453,7 +1454,7 @@ const SHEETS: Readonly<Record<string, readonly (readonly ['Comida' | 'Alegría',
 };
 
 test.describe('the sheet of an item', () => {
-  test('E04-REQ-60, E04-REQ-48: what each of the nine is for, how many there are, and «Usar»', {
+  test('E04-REQ-60, E04-REQ-48: what each of the nine is for, how many there are, «Usar» and «Regalar»', {
     tag: '@desktop',
   }, async ({ page }) => {
     await atBackpack(page, ALL_NINE);
@@ -1476,10 +1477,10 @@ test.describe('the sheet of an item', () => {
       else expect(words, item.id).not.toContain(LABELS.itemHeals);
       expect(words, 'what a toy costs is not said').not.toContain(LABELS.meters.energy);
       const buttons = sheet.getByRole('button');
-      await expect(buttons).toHaveCount(2);
+      await expect(buttons).toHaveCount(3);
       await expect(buttons.nth(0)).toHaveAccessibleName(LABELS.close);
       await expect(buttons.nth(1)).toHaveAccessibleName(LABELS.use);
-      expect(words).not.toMatch(/regalar/i);
+      await expect(buttons.nth(2)).toHaveAccessibleName(LABELS.give);
       const drawing = sheet.locator('svg').first();
       expect(await drawing.boundingBox(), item.id).toMatchObject({ width: 48, height: 48 });
       expect(await drawingOf(drawing, 16), item.id).toEqual(ITEM_ICONS[item.id]);
@@ -1518,7 +1519,7 @@ test.describe('the sheet of an item', () => {
     await page.keyboard.press('Enter');
 
     await expect(button(itemSheet(page, FIRST), LABELS.use)).toBeFocused();
-    for (const pressed of ['Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+    for (const pressed of ['Tab', 'Tab', 'Tab', ...Array<string>(4).fill('Shift+Tab')]) {
       await page.keyboard.press(pressed);
       // The browser itself may take a turn between the last and the first.
       const outside = await page.evaluate(() => {
@@ -1599,7 +1600,7 @@ test.describe('the sheet of an item', () => {
       await expectUncut(sheet.getByRole('heading', { name: item.name, exact: true }));
       for (const text of [LABELS.youHave(12), '+2', '+1']) {
         const line = sheet.getByText(text, { exact: true });
-        await line.scrollIntoViewIfNeeded();
+        await bringIntoView(line);
         await expectInSight(line);
       }
       await expectInSight(closeSheet(page, item));

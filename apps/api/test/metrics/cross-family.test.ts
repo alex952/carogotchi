@@ -1,7 +1,8 @@
-/** OKR-3: helps and gifts between different Families, and who gives too many (R41 to R43, story 6.2). */
+/** OKR-3: helps and gifts between different Families, and who gives too many (R41 to R43, story 6.2; R110, story 6.3). */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetDatabase } from '../support/database';
 import { testEnv } from '../support/env';
+import { seedStack } from '../support/items';
 import {
   clanOf,
   dayOf,
@@ -15,7 +16,7 @@ import {
 } from '../support/metrics';
 import { createD1Store, okr3CrossFamily } from '../support/seams';
 import { seedRetirement } from '../support/seed';
-import { helped, seedSick, sendHelp } from '../support/social';
+import { emoted, gifted, helped, seedSick, sendEmote, sendGift, sendHelp } from '../support/social';
 
 beforeEach(resetDatabase);
 
@@ -217,4 +218,45 @@ it('E06-REQ-45, E06-REQ-50: a help that was really given counts for its week', a
 
   expect(found.okr3).toEqual({ crossFamilyInteractions: 1, members: 9 });
   expect(found.okr1.activeFamilies, 'a help makes a Family active').toBe(1);
+});
+
+describe('gifts and Emotes that were really made (R110)', () => {
+  it.each(['baya', 'tirita', 'pelota'])(
+    'E06-REQ-72, E06-REQ-87: a `%s` counts between two Families, and not within one',
+    async (itemId) => {
+      const { world, own, other } = await threeFamilies();
+      const at = during(1, 3);
+      const [giver, brother, cousin, far] = [own[0], own[1], own[2], other[0]];
+      if (!giver || !brother || !cousin || !far) throw new Error('four Members are needed');
+      for (const { id } of [giver, brother]) await seedStack(id, itemId, 1);
+      const [theirs, near] = [
+        await seedSick(far.id, { last_updated_at: at }),
+        await seedSick(cousin.id, { last_updated_at: at }),
+      ];
+
+      await gifted(await sendGift(await phoneAt(at, giver, world.codeId), theirs.id, itemId));
+      await gifted(await sendGift(await phoneAt(at, brother, world.codeId), near.id, itemId));
+
+      expect(await figuresOf(world)).toMatchObject({
+        crossFamilyInteractions: 1,
+        topCount: 1,
+        total: 1,
+      });
+      // Of whoever gives, and not of the owner.
+      expect((await readWeek(world, 1)).okr1.activeFamilies).toBe(1);
+    },
+  );
+
+  it('E06-REQ-87: no Emote counts, though it makes the Family of who sends it active', async () => {
+    const { world, own, other } = await threeFamilies();
+    const at = during(1, 3);
+    const actor = own[0];
+    if (!actor || !other[0]) throw new Error('two Members are needed');
+    const pet = await seedSick(other[0].id, { last_updated_at: at });
+    const phone = await phoneAt(at, actor, world.codeId);
+    for (let sent = 0; sent < 5; sent += 1) await emoted(await sendEmote(phone, pet.id));
+
+    expect(await figuresOf(world)).toMatchObject({ crossFamilyInteractions: 0, topCount: 0 });
+    expect((await readWeek(world, 1)).okr1.activeFamilies).toBe(1);
+  });
 });
