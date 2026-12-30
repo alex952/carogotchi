@@ -304,16 +304,16 @@ The table of «Rules», each meter on both sides of 4 and 5 segments, and that i
 
 It was checked on 2026-12-30 with a whole implementation of the API, since thrown away. With what is marked «Done» in place, every earlier test of the API passed with it. The list of browser specs comes from reading them.
 
-| Test                                                                            | Who   | Why                                                                                                             |
-| ------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------- |
-| `adoption/list-and-adopt.test.ts`, `collection/claim.test.ts`, `seedCarogotchi` | Done  | `sick_help_count` in whole rows                                                                                 |
-| `entry/all-routes.test.ts`, `policy.unit.test.ts`                               | Done  | Three routes and their rows                                                                                     |
-| `node/art/gift.test.ts`                                                         | Done  | The word `gift` is now an interaction and an icon too: it only looks at the scene, which is what paints a layer |
-| `node/art/contact-sheet.test.ts`                                                | Done  | One line more, the last one                                                                                     |
-| `families/unimplemented-routes.test.ts`                                         | Tests | `PENDING` is empty again                                                                                        |
-| `expectBar` of `e2e/support/backpack.ts`                                        | Tests | Four tabs, and «Clan» is the third                                                                              |
-| `backpack.spec.ts`, «three tabs, icon over word…» and «the focus goes…»         | Tests | Four tabs, each a quarter of the bar                                                                            |
-| Whatever walks the bar with the keyboard, in `carodex` and `care`               | Tests | One stop more between Mochila and the Carodex                                                                   |
+| Test                                                                                   | Who   | Why                                                                                                             |
+| -------------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------- |
+| `adoption/list-and-adopt.test.ts`, `collection/claim.test.ts`, `seedCarogotchi`        | Done  | `sick_help_count` in whole rows                                                                                 |
+| `entry/all-routes.test.ts`, `policy.unit.test.ts`                                      | Done  | Three routes and their rows                                                                                     |
+| `node/art/gift.test.ts`                                                                | Done  | The word `gift` is now an interaction and an icon too: it only looks at the scene, which is what paints a layer |
+| `node/art/contact-sheet.test.ts`                                                       | Done  | One line more, the last one                                                                                     |
+| `families/unimplemented-routes.test.ts`                                                | Tests | `PENDING` is empty again                                                                                        |
+| `expectBar` of `e2e/support/backpack.ts`                                               | Tests | Four tabs, and «Clan» is the third                                                                              |
+| `backpack.spec.ts`, «three tabs, icon over word…» and «the focus goes…»                | Tests | Four tabs, each a quarter of the bar                                                                            |
+| Whatever walks the bar with the keyboard, in `adoption`, `care`, `carodex` and `scene` | Tests | One stop more between Mochila and the Carodex                                                                   |
 
 One that breaks and is not here is a fault of the track that broke it.
 
