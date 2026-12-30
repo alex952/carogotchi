@@ -1,7 +1,7 @@
 ---
 title: "El Administrador de Familia gestiona a los suyos"
 ticket: "3"
-status: built
+status: done
 interactive: false
 review: "independent"
 baseline_revision: "1f9af95a6146edc03125b961d436c03b4c62f181"
