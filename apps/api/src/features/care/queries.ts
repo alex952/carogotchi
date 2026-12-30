@@ -1,17 +1,21 @@
 /** What other modules read of the Carogotchis (AD-46). It never writes. */
+import { care, speciesById } from '@caromagotchi/content/data';
 import type { Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView, MemberCarogotchis } from '@caromagotchi/contracts/carogotchi';
 import type { Mini } from '@caromagotchi/contracts/clan-view';
-import type { Transition } from '@caromagotchi/rules/care';
+import { availableHelps, type Transition } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
 import {
   advanceTo,
   type Carogotchi,
+  findCarogotchiFor,
   findVisibleCarogotchi,
+  listAllVisibleCarogotchis,
   listCarogotchisOfAll,
   listOwnCarogotchis,
   listVisibleCarogotchis,
   MAX_LISTED,
+  miniOf,
   viewOf,
 } from './carogotchis';
 
@@ -77,10 +81,41 @@ export interface ClanCarogotchi {
  * 500 (AD-95). Nothing is saved.
  */
 export async function listClanCarogotchis(
-  _store: Store,
-  _now: number,
+  store: Store,
+  now: number,
 ): Promise<readonly ClanCarogotchi[]> {
-  throw new Error('not implemented');
+  const found = await listAllVisibleCarogotchis(store);
+  return found.map((carogotchi) => {
+    const advanced = advanceTo(carogotchi, now);
+    return {
+      ownerId: carogotchi.ownerId,
+      mini: miniOf(carogotchi, advanced),
+      pendingTransitions: advanced.transitions,
+    };
+  });
+}
+
+/** One Carogotchi for whoever looks at it, and what a help of each kind would get. */
+export interface CarogotchiForVisit {
+  /** As it is at `now`. Never with `actions`, not even for its owner. */
+  readonly carogotchi: CarogotchiView;
+  readonly helps: ReturnType<typeof availableHelps>;
+}
+
+/** `null` if there is no such one, its owner is retired or it rests and is not of `askerId`. */
+export async function readForVisit(
+  store: Store,
+  id: string,
+  askerId: string,
+  now: number,
+): Promise<CarogotchiForVisit | null> {
+  const found = await findCarogotchiFor(store, id, askerId);
+  if (!found) return null;
+  const advanced = advanceTo(found, now);
+  return {
+    carogotchi: viewOf(found, advanced),
+    helps: availableHelps(advanced.state, now, speciesById(found.speciesId), care),
+  };
 }
 
 /** `null` if there is no such one, it rests or its owner is retired. */
