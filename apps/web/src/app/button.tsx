@@ -43,7 +43,7 @@ interface ButtonProps {
   readonly worksOffline?: boolean;
   /** The kind of help that it sends, written as `data-help`. */
   readonly help?: string;
-  /** «Regalo» or «Emote», written as `data-interaction`. */
+  /** «Regalo», «Cita» or «Emote», written as `data-interaction`. */
   readonly interaction?: string;
 }
 

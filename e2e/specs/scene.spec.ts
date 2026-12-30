@@ -781,13 +781,13 @@ test.describe('the style sheet', () => {
     await page.goto('/');
 
     for (const [name, y] of [
-      ['crack', '80%'],
-      ['nest', '90%'],
+      ['crack', '72.7273%'],
+      ['nest', '81.8182%'],
     ] as const) {
       const probe = await classed(page, `layer layer-${name}`);
-      expect(await styleOf(probe, 'background-size')).toBe('400% 1100%');
+      expect(await styleOf(probe, 'background-size')).toBe('400% 1200%');
       expect(await styleOf(probe, 'background-position-y')).toBe(y);
-      expect(await paintedImage(probe)).toMatchObject({ width: 128, height: 352 });
+      expect(await paintedImage(probe)).toMatchObject({ width: 128, height: 384 });
     }
     for (const [name, x] of [
       ['sky-day', '0%'],

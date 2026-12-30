@@ -13,7 +13,8 @@ export type LayerName =
   | 'sparkle'
   | 'crack'
   | 'nest'
-  | 'gift';
+  | 'gift'
+  | 'date-hearts';
 export type SceneName = 'sky-day' | 'sky-rain' | 'sky-night';
 
 export interface AnimationSpec {
@@ -278,7 +279,7 @@ export const manifest: Manifest = {
     adult: '/sprites/unknown-adult.png?v=944e5b29',
   },
   layers: {
-    src: '/sprites/layers.png?v=79e2b03d',
+    src: '/sprites/layers.png?v=0960619e',
     rows: {
       rain: {
         row: 0,
@@ -334,6 +335,11 @@ export const manifest: Manifest = {
         row: 10,
         frames: 1,
         msPerFrame: 200,
+      },
+      'date-hearts': {
+        row: 11,
+        frames: 4,
+        msPerFrame: 400,
       },
     },
   },
