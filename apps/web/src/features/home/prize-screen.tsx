@@ -4,9 +4,9 @@ import { isApiError } from '../../app/api-client';
 import { Button } from '../../app/button';
 import { DAILY_LIMIT, FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { Screen } from '../../app/screen';
-import { holdTabs } from '../../app/tab-hold';
 import { useAction } from '../../app/use-action';
 import { useHold } from '../../app/use-hold';
+import { useLeaveOnce } from '../../app/use-leave-once';
 import { DOUBLE_TOUCH_MS } from '../../app/use-settled';
 import { PetScene } from '../../scene/pet-scene';
 import { HAS_CHANGED } from './changed-text';
@@ -78,8 +78,7 @@ export function PrizeScreen({
   const main = useRef<HTMLButtonElement>(null);
   const later = useRef<HTMLButtonElement>(null);
   useHold(action.busy, onHold);
-  // Whatever closes it, the bar that comes back is under what was just touched.
-  useLayoutEffect(() => () => holdTabs(), []);
+  const leave = useLeaveOnce(onLater, action.busy);
   // Without scrolling: it opens with its title in view. After the focus that `Screen` takes.
   useLayoutEffect(() => main.current?.focus({ preventScroll: true }), [full]);
   useLayoutEffect(() => {
@@ -91,22 +90,6 @@ export function PrizeScreen({
     // The server may have done it all the same.
     onReread();
   }, [action.failed]);
-
-  /** Once: the browser moves later, and a second step back would leave the app. */
-  const gone = useRef(false);
-  const leave = useRef(() => {});
-  leave.current = () => {
-    if (action.busy || gone.current) return;
-    gone.current = true;
-    onLater();
-  };
-  useEffect(() => {
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.repeat) leave.current();
-    };
-    window.addEventListener('keydown', onEscape);
-    return () => window.removeEventListener('keydown', onEscape);
-  }, []);
 
   /** «Reintentar» runs the same closure, so it sends the same `commandId`. */
   const claim = () => {
@@ -185,7 +168,7 @@ export function PrizeScreen({
           worksOffline
           disabled={action.busy}
           settling={settling}
-          onClick={() => leave.current()}
+          onClick={() => leave(onLater)}
         >
           Luego
         </Button>
