@@ -13,12 +13,7 @@ import { registeredRoutes } from '../support/seams';
 
 beforeEach(resetDatabase);
 
-/** Those of story 6.1. */
-const PENDING: string[] = [
-  'GET /api/carogotchis/:id',
-  'GET /api/clan',
-  'POST /api/carogotchis/:id/visit',
-];
+const PENDING: string[] = [];
 
 type World = Awaited<ReturnType<typeof seedRoles>>;
 
@@ -36,10 +31,14 @@ async function targetsOf(path: string, world: World): Promise<readonly string[]>
   return [world.familyB.id];
 }
 
+/** Whoever is told one of these has not reached the logic of the route: it may have none. */
+const TURNED_AWAY = [401, 403, 404, 422];
+
 describe('the routes without logic', () => {
   it('E01-REQ-93: are the pending ones and no other', async () => {
     captureConsole();
     const unimplemented = new Set<string>();
+    const unreached: string[] = [];
 
     for (const { method, path, caller } of registeredRoutes()) {
       if (caller === 'operator') continue;
@@ -51,13 +50,20 @@ describe('the routes without logic', () => {
       const example = exampleBody(path);
       // A command that says who the screen shows has to say who calls.
       const body = 'memberId' in example ? { ...example, memberId: world.admin.id } : example;
+      const statuses: number[] = [];
       for (const id of await targetsOf(path, world)) {
         const url = path.replace(':id', id);
         const response = method === 'GET' ? await phone.get(url) : await phone.post(url, body);
         if (response.status === 500) unimplemented.add(`${method} ${path}`);
+        statuses.push(response.status);
+      }
+      if (caller === 'session' && statuses.every((status) => TURNED_AWAY.includes(status))) {
+        unreached.push(`${method} ${path}: ${statuses.join(', ')}`);
       }
     }
 
     expect([...unimplemented].sort()).toEqual(PENDING.sort());
+    // A new route without its body in `exampleBody`, or without its target here, would look finished.
+    expect(unreached).toEqual([]);
   });
 });

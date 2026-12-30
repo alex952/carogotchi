@@ -1,4 +1,14 @@
 /** Steps of the browser tests of E06. Screens of story 6.1: `apps/api/test/CONTRACTS-6.1.md`. */
+import { expect, type Locator, type Page } from '@playwright/test';
+import { back, home, LIST } from './adoption';
+import { clanTab, ITEMS_PATH } from './backpack';
+import { MIDDLE } from './care';
+import { reading, taken } from './carodex';
+import { localRow, localSql, type PetSeed } from './database';
+import { button, profile, redeemCode, typePin } from './entry';
+import { headingOne } from './families';
+import { INVENTED_CLAN_NAME } from './invented-names';
+import { LABELS } from './labels';
 
 /** The Families that these tests create and remove, with their invented codes and Members. */
 export const FAMILY = { name: 'Olivo Veinticinco', code: '2525HMES25' };
@@ -13,3 +23,246 @@ export const PIN = '4071';
 export const CLAN = '/api/clan';
 export const PAGE = /\/api\/carogotchis\/[0-9a-f-]{36}$/;
 export const VISIT = '/api/carogotchis/*/visit';
+
+/* ---------- Who they have ---------- */
+
+/** One stat empty, for as long as that has been so. */
+const NEGLECTED = { ...MIDDLE, food: 0 };
+export const sick = (name: string, seed: PetSeed = {}): PetSeed => ({
+  name,
+  stats: NEGLECTED,
+  wellbeing: 'sick',
+  ...seed,
+});
+export const sad = (name: string, seed: PetSeed = {}): PetSeed => ({
+  name,
+  stats: NEGLECTED,
+  wellbeing: 'sad',
+  ...seed,
+});
+/** An adult whose energy is low, so that it goes on sleeping. */
+export const asleep = (name: string, seed: PetSeed = {}): PetSeed => ({
+  name,
+  stage: 'adult',
+  stats: { ...MIDDLE, energy: 2000 },
+  asleep: true,
+  ...seed,
+});
+export const well = (name: string, seed: PetSeed = {}): PetSeed => ({
+  name,
+  stats: MIDDLE,
+  ...seed,
+});
+
+const idOf = (member: string) => `(SELECT id FROM members WHERE display_name = '${member}')`;
+
+export const petIdNamed = (name: string) =>
+  String(localRow(`SELECT id FROM carogotchis WHERE name = '${name}'`)?.id);
+
+/** As if its owner had cared for it from another device. */
+export const changeNamed = (name: string, assignments: string) =>
+  localSql(`UPDATE carogotchis SET ${assignments}, version = version + 1 WHERE name = '${name}'`);
+
+/** As if another device had sent it to rest. */
+export const sendAway = (name: string) =>
+  changeNamed(
+    name,
+    `stage = 'adult', evolved_at = ${Date.now()}, resting = 1, rested_at = ${Date.now()}`,
+  );
+
+/** What the server has written down of the visits of that Member. */
+export const visitsWritten = (member: string) => {
+  const count = (query: string) => Number(localRow(query)?.n);
+  return {
+    rows: count(`SELECT COUNT(*) AS n FROM visits WHERE visitor_member_id = ${idOf(member)}`),
+    facts: count(
+      `SELECT COUNT(*) AS n FROM activity WHERE type = 'visit.made' AND actor_member_id = ${idOf(member)}`,
+    ),
+  };
+};
+
+/* ---------- Entering ---------- */
+
+/**
+ * From a first visit to Casa of that Member, with its two reads answered: what a test changes in the
+ * database after it does not reach them.
+ */
+export async function enter(page: Page, name = NOA, code = FAMILY.code) {
+  await page.goto('/');
+  await redeemCode(page, code);
+  await profile(page, name).click();
+  const reads = Promise.all([taken(page, LIST), taken(page, ITEMS_PATH)]);
+  // If the PIN is refused, what fails is the wait for Casa and not this one.
+  reads.catch(() => {});
+  await typePin(page, PIN);
+  await expect(home(page)).toBeVisible();
+  await reads;
+  // Casa says nothing in its first 100 ms, so that a live region announces it.
+  await page.waitForTimeout(150);
+}
+
+/* ---------- Clan ---------- */
+
+/** Its title is the name of the Clan. */
+export const clanTitle = (page: Page) => headingOne(page, INVENTED_CLAN_NAME);
+export const clanMain = (page: Page) =>
+  page.getByRole('main', { name: INVENTED_CLAN_NAME, exact: true });
+
+export const strip = (page: Page) => page.getByRole('list', { name: LABELS.needHelp, exact: true });
+export const cards = (page: Page) => strip(page).getByRole('button');
+type Need = Parameters<typeof LABELS.needHelpCard>[2];
+export const card = (page: Page, name: string, owner = IRIS, state: Need = 'está malito') =>
+  button(strip(page), LABELS.needHelpCard(name, owner, state));
+
+export const families = (page: Page) =>
+  page.getByRole('list', { name: LABELS.families, exact: true });
+/** A Family, a Member or a Carogotchi of the lists: each one is a button with its name. */
+export const listed = (page: Page, name: string) => button(families(page), name);
+/** What is under the button of a Family, and that of no other. */
+export const insideFamily = (page: Page, name: string) =>
+  families(page)
+    .getByRole('listitem')
+    .filter({ has: button(page, name) })
+    .first();
+
+export const petNamed = (
+  name: string,
+  state: Parameters<typeof LABELS.petAlt>[2] = 'está bien',
+  stage: 'cría' | 'adulto' = 'cría',
+) => LABELS.petAlt(name, stage, state);
+
+export const expectOpen = (one: Locator, open = true) =>
+  expect(one).toHaveAttribute('aria-expanded', String(open));
+
+export async function unfold(page: Page, ...names: string[]) {
+  for (const name of names) {
+    await listed(page, name).click();
+    await expectOpen(listed(page, name));
+  }
+}
+
+/** Touches the tab and waits for the Clan with what it reads. */
+export async function openClan(page: Page) {
+  await reading(page, CLAN, () => clanTab(page).click());
+  await expect(clanTitle(page)).toBeVisible();
+  await expect(families(page)).toBeVisible();
+}
+
+export async function atClan(page: Page, name = NOA, code = FAMILY.code) {
+  await enter(page, name, code);
+  await openClan(page);
+}
+
+/* ---------- Visita ---------- */
+
+export const visitMain = (page: Page, name: string) =>
+  page.getByRole('main', { name, exact: true });
+export { back };
+
+/** The next answer to that `GET` of one Carogotchi, once the page has taken it in. */
+export async function pageTaken(page: Page) {
+  const response = await page.waitForResponse(
+    (answer) => answer.request().method() === 'GET' && PAGE.test(new URL(answer.url()).pathname),
+  );
+  await response.finished();
+}
+
+/** The next answer to a visit, whatever it is. */
+export async function visitTaken(page: Page) {
+  const response = await page.waitForResponse((answer) => /\/visit$/.test(answer.url()));
+  await response.finished();
+}
+
+/**
+ * Touches it and waits for its screen, with both answers: the visit has been written down, so what a
+ * test changes in the database next is not overtaken by it.
+ */
+export async function openVisit(page: Page, target: Locator, name: string) {
+  const answers = Promise.all([pageTaken(page), visitTaken(page)]);
+  answers.catch(() => {});
+  await target.click();
+  await expect(visitMain(page, name)).toBeVisible();
+  await answers;
+  await expect(row(page, 'emote')).toBeVisible();
+}
+
+export const drawn = (page: Page, name: string) =>
+  page
+    .locator('.pet-screen')
+    .getByRole('img', { name, exact: true })
+    .or(page.locator('.pet-screen').getByRole('button', { name, exact: true }));
+
+export type Limit = 'help' | 'gift' | 'emote';
+const ROWS = { help: LABELS.helpsToday, gift: LABELS.giftRow, emote: LABELS.emoteRow } as const;
+export const row = (page: Page, limit: Limit) => page.locator(`[data-limit="${limit}"]`);
+export const squares = (page: Page, limit: Limit) => row(page, limit).locator('[data-full]');
+
+/** That row, seen and heard: `left` full squares on the left, and the others empty. */
+export async function expectUses(page: Page, limit: Limit, left: number, max: number) {
+  await expect(row(page, limit)).toBeVisible();
+  await expect(row(page, limit).getByText(ROWS[limit], { exact: true }).first()).toBeVisible();
+  await expect(squares(page, limit)).toHaveCount(max);
+  await expect
+    .poll(() =>
+      squares(page, limit).evaluateAll((all) => all.map((one) => one.getAttribute('data-full'))),
+    )
+    .toEqual(Array.from({ length: max }, (_, at) => String(at < left)));
+  const hidden = await squares(page, limit).evaluateAll((all) =>
+    all.every((one) => !!one.closest('[aria-hidden="true"]')),
+  );
+  expect(hidden, 'no square is heard').toBe(true);
+  // What a screen reader has of the row, with its own name if it has one.
+  expect(await row(page, limit).ariaSnapshot()).toContain(LABELS.usesLeft(ROWS[limit], left, max));
+}
+
+/* ---------- What goes to the server ---------- */
+
+export interface Request {
+  readonly method: string;
+  readonly path: string;
+  readonly refresh: string | undefined;
+  readonly body: string | null;
+}
+
+/** Each request to the API from now on. */
+export function requestsOf(page: Page) {
+  const sent: Request[] = [];
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (!pathname.startsWith('/api/')) return;
+    sent.push({
+      method: request.method(),
+      path: pathname,
+      refresh: request.headers()['x-refresh'],
+      body: request.postData(),
+    });
+  });
+  const of = (method: string, path: RegExp) =>
+    sent.filter((one) => one.method === method && path.test(one.path));
+  return {
+    sent,
+    posts: () => sent.filter(({ method }) => method === 'POST'),
+    visits: () => of('POST', /\/visit$/),
+    clans: () => of('GET', /^\/api\/clan$/),
+    pages: () => of('GET', PAGE),
+  };
+}
+
+/** Changes every answer to that path before the page reads it, until `unroute`. */
+export const altering = (
+  page: Page,
+  to: string | RegExp,
+  change: (body: Record<string, unknown>) => unknown,
+) =>
+  page.route(typeof to === 'string' ? `**${to}` : to, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    await route.fulfill({ response, json: change(await response.json()) });
+  });
+
+/** Scrolls the window there at once, and gives where it has come to. */
+export const scrollTo = (target: Locator) =>
+  target.evaluate((element) => {
+    element.scrollIntoView({ block: 'center', behavior: 'instant' });
+    return window.scrollY;
+  });

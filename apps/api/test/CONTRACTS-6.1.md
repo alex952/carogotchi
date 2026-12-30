@@ -304,40 +304,39 @@ The table of «Rules», each meter on both sides of 4 and 5 segments, and that i
 
 It was checked on 2026-12-30 with a whole implementation of the API, since thrown away. With what is marked «Done» in place, every earlier test of the API passed with it. The list of browser specs comes from reading them.
 
-| Test                                                                            | Who   | Why                                                                                                             |
-| ------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------- |
-| `adoption/list-and-adopt.test.ts`, `collection/claim.test.ts`, `seedCarogotchi` | Done  | `sick_help_count` in whole rows                                                                                 |
-| `entry/all-routes.test.ts`, `policy.unit.test.ts`                               | Done  | Three routes and their rows                                                                                     |
-| `node/art/gift.test.ts`                                                         | Done  | The word `gift` is now an interaction and an icon too: it only looks at the scene, which is what paints a layer |
-| `node/art/contact-sheet.test.ts`                                                | Done  | One line more, the last one                                                                                     |
-| `families/unimplemented-routes.test.ts`                                         | Tests | `PENDING` is empty again                                                                                        |
-| `expectBar` of `e2e/support/backpack.ts`                                        | Tests | Four tabs, and «Clan» is the third                                                                              |
-| `backpack.spec.ts`, «three tabs, icon over word…» and «the focus goes…»         | Tests | Four tabs, each a quarter of the bar                                                                            |
-| Whatever walks the bar with the keyboard, in `carodex` and `care`               | Tests | One stop more between Mochila and the Carodex                                                                   |
+| Test                                                                                   | Who   | Why                                                                                                             |
+| -------------------------------------------------------------------------------------- | ----- | --------------------------------------------------------------------------------------------------------------- |
+| `adoption/list-and-adopt.test.ts`, `collection/claim.test.ts`, `seedCarogotchi`        | Done  | `sick_help_count` in whole rows                                                                                 |
+| `entry/all-routes.test.ts`, `policy.unit.test.ts`                                      | Done  | Three routes and their rows                                                                                     |
+| `node/art/gift.test.ts`                                                                | Done  | The word `gift` is now an interaction and an icon too: it only looks at the scene, which is what paints a layer |
+| `node/art/contact-sheet.test.ts`                                                       | Done  | One line more, the last one                                                                                     |
+| `families/unimplemented-routes.test.ts`                                                | Tests | `PENDING` is empty again                                                                                        |
+| `expectBar` of `e2e/support/backpack.ts`                                               | Tests | Four tabs, and «Clan» is the third                                                                              |
+| `backpack.spec.ts`, «three tabs, icon over word…» and «the focus goes…»                | Tests | Four tabs, each a quarter of the bar                                                                            |
+| Whatever walks the bar with the keyboard, in `adoption`, `care`, `carodex` and `scene` | Tests | One stop more between Mochila and the Carodex                                                                   |
 
 One that breaks and is not here is a fault of the track that broke it.
 
 ## Requirement → where it is tested
 
-The test track completes it. «Browser» is `e2e/specs/clan.spec.ts`.
+«Browser» is `e2e/specs/clan.spec.ts`, whose tests carry the number of their requirement.
 
-| E06-REQ  | Where                                                                         |
-| -------- | ----------------------------------------------------------------------------- |
-| 01 to 03 | `clan-view.test.ts`, `clan-view.unit.test.ts` of the contracts                |
-| 04, 05   | `clan-view.test.ts`                                                           |
-| 06       | `clan-view.test.ts`, `access.test.ts`                                         |
-| 07       | `page.test.ts`                                                                |
-| 08       | `page.test.ts`, `rules/test/helps.test.ts`                                    |
-| 09       | `data.unit.test.ts` of the content, `page.test.ts`                            |
-| 10       | `page.test.ts`                                                                |
-| 11 to 13 | `access.test.ts`, `entry/all-routes.test.ts`, `policy.unit.test.ts` of `http` |
-| 14, 15   | `visit.test.ts`, `visit-races.test.ts`                                        |
-| 16       | `access.test.ts`                                                              |
-| 17       | `schema.test.ts`, `node/sql-and-migrations.test.ts`                           |
-| 18 to 24 | Browser                                                                       |
-| 25, 26   | Browser                                                                       |
-| 89       | `visit.test.ts`, `visit-races.test.ts`                                        |
-| 90       | `schema.test.ts`, `node/visit-clean-up.test.ts`                               |
+| E06-REQ  | Where                                                                                                |
+| -------- | ---------------------------------------------------------------------------------------------------- |
+| 01 to 03 | `clan-view.test.ts`, `access.test.ts`, `clan-view.unit.test.ts` of the contracts                     |
+| 04, 05   | `clan-view.test.ts`, `page.test.ts` (05, of a visit)                                                 |
+| 06       | `access.test.ts`, `clan-view.test.ts` (the two queries and the index)                                |
+| 07       | `page.test.ts`, `access.test.ts`                                                                     |
+| 08       | `page.test.ts`, `rules/test/helps.test.ts`                                                           |
+| 09       | `data.unit.test.ts` of the content, `page.test.ts`                                                   |
+| 10       | `page.test.ts`, `access.test.ts`                                                                     |
+| 11 to 13 | `access.test.ts`, `visit-races.test.ts`, `entry/all-routes.test.ts`, `policy.unit.test.ts` of `http` |
+| 14, 15   | `visit.test.ts`, `visit-races.test.ts`                                                               |
+| 16       | `access.test.ts`                                                                                     |
+| 17       | `schema.test.ts`, `node/sql-and-migrations.test.ts`                                                  |
+| 18 to 26 | Browser                                                                                              |
+| 89       | `visit.test.ts`, `visit-races.test.ts`                                                               |
+| 90       | `schema.test.ts`, `node/visit-clean-up.test.ts`                                                      |
 
 ## Not testable here
 
