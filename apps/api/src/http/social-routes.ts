@@ -1,3 +1,4 @@
+import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import {
   type DateRequest,
   dateRequestSchema,
@@ -6,7 +7,7 @@ import {
   helpRequestSchema,
   visitRequestSchema,
 } from '@caromagotchi/contracts/interactions';
-import type { JudgedCarogotchi, People } from '../features/care/command-parts';
+import { type JudgedCarogotchi, type People, requireProfile } from '../features/care/command-parts';
 import { loadClanCarogotchi } from '../features/care/resources';
 import { date } from '../features/friendship/date';
 import { readClan } from '../features/social/clan';
@@ -15,7 +16,9 @@ import { gift } from '../features/social/gift';
 import { help } from '../features/social/help';
 import { readPage } from '../features/social/page';
 import { visit } from '../features/social/visit';
+import { ApiError } from './errors';
 import type { Call, Route } from './pipeline';
+import { denialReason } from './policy';
 import { judged, memberOf, ownerOf, route } from './route-parts';
 
 /** What a Member sees of the others and does with their Carogotchis (E06, E07). */
@@ -102,6 +105,15 @@ const peopleOf = ({ actor, resource }: Pick<Call<unknown>, 'actor' | 'resource'>
  * one of another is `forbidden`, and one that there is not, or that whoever asks may not see, is
  * `validation_failed` with `withCarogotchiId`, so that nobody learns that it exists (E07-REQ-13).
  */
-async function joining(_call: Call<DateRequest>): Promise<JudgedCarogotchi> {
-  throw new Error('not implemented');
+async function joining({ actor, input, store }: Call<DateRequest>): Promise<JudgedCarogotchi> {
+  requireProfile(memberOf(actor), input.memberId);
+  const own = await loadClanCarogotchi(store, input.withCarogotchiId);
+  const denial = denialReason(actor, 'carogotchi.joinDate', own);
+  if (denial === 'not_found') {
+    throw new ApiError('validation_failed', {
+      fields: ['withCarogotchiId'],
+    } satisfies ValidationFailedDetails);
+  }
+  if (denial) throw new ApiError(denial);
+  return judged(own);
 }

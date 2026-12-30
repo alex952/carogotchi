@@ -153,21 +153,22 @@ it('E05-REQ-58: the sickness of one that rests ends there, and one at rest all w
   expect(await counter()).toEqual({ count: 2, carogotchis: 2, alarm: true });
 });
 
-it('E06-REQ-50, 51: counts the helps and gifts between Families of the week, by author', async () => {
+it('E06-REQ-50, 51, E07-REQ-20: counts the helps, gifts and dates between Families of the week, by author', async () => {
   const { kid, tutor, other, retired } = await seedRoles();
   const done = (type: string, at: number, actor: typeof kid, owner: typeof kid) =>
     seedFact({ type, at, actor, owner });
   const monday = startOf(2);
   await done('interaction.help', monday, kid, other);
   await done('interaction.gift', during(2, 3), kid, other);
-  await done('interaction.help', endOf(2) - 1, kid, other);
+  await done('interaction.date', endOf(2) - 1, kid, other);
   await done('interaction.help', during(2, 1), other, kid);
   // Whoever is retired by now also did it.
   await done('interaction.help', during(2, 1), retired, kid);
-  for (const type of ['interaction.emote', 'visit.made', 'care.performed']) {
+  for (const type of ['interaction.emote', 'visit.made', 'care.performed', 'friendship.level_up']) {
     await done(type, during(2, 2), kid, other);
   }
   await done('interaction.help', during(2, 2), kid, tutor);
+  await done('interaction.date', during(2, 2), kid, tutor);
   await done('interaction.help', monday - 1, kid, other);
   await done('interaction.help', endOf(2), kid, other);
 
