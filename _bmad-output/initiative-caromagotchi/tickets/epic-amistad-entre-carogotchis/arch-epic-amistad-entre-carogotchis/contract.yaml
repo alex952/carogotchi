@@ -10,7 +10,7 @@ info:
     solo lo que E07 añade. Las peticiones rechazan claves desconocidas; las respuestas las toleran (AD-44). Los ejemplos usan
     datos inventados.'
 x-status: final
-x-updated: '2026-12-27'
+x-updated: '2026-12-30'
 servers:
 - url: /
 paths:
@@ -19,10 +19,11 @@ paths:
       operationId: carogotchi_date
       summary: Una Cita con un Carogotchi propio
       description: 'id es el visitado. Orden de las respuestas, tras sesión y PIN: visitado oculto, not_found; visitado
-        propio, forbidden; withCarogotchiId mal formado, inexistente u oculto (de otro Miembro retirado o que descansa),
+        propio, forbidden; memberId que no es el de la sesión, forbidden (D-E06-12); withCarogotchiId mal formado, inexistente u oculto (de otro Miembro retirado o que descansa),
         validation_failed; visible pero de otro Miembro, forbidden; motivo de juego, state_changed (own_unavailable, egg
         o asleep, en ese orden); por último, daily_limit_reached (1 por Miembro y Día del Clan). No cuenta para el tope
-        de 400 comandos ni anota visit.made. Un rechazo no escribe nada. El Huevo de granted se trae con POST /api/eggs/{id}/claim
+        de 400 comandos ni anota visit.made. La Alegría del visitado sube como mucho hasta 5760 y, desde ahí, no sube
+        ni baja; la Cita no se rechaza por eso (D-E07-11). Un rechazo no escribe nada. El Huevo de granted se trae con POST /api/eggs/{id}/claim
         (E05, egg.claim), donde id es su grantId.'
       x-action: carogotchi.date
       x-story: '7.1'
@@ -46,14 +47,19 @@ paths:
               additionalProperties: false
               required:
               - commandId
+              - memberId
               - withCarogotchiId
               properties:
                 commandId:
                   $ref: '#/components/schemas/CommandId'
+                memberId:
+                  $ref: '#/components/schemas/Id'
+                  description: El perfil que enseña la pantalla. Se comprueba y nunca es quien actúa (D-E06-12).
                 withCarogotchiId:
                   $ref: '#/components/schemas/Id'
             example:
               commandId: b2f6d8a0-4c19-4e73-95bd-1a7e3c5f8d46
+              memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
               withCarogotchiId: 3f9e1c22-8a4b-4d67-9c15-6b0e2f7a5d31
       responses:
         '200':
@@ -75,12 +81,12 @@ paths:
                   stats:
                     food: 4320
                     hygiene: 5760
-                    happiness: 7200
+                    happiness: 5760
                     energy: 5760
                   meters:
                     food: 3
                     hygiene: 4
-                    happiness: 5
+                    happiness: 4
                     energy: 4
                   egg: null
                   hatchReady: false
@@ -128,13 +134,14 @@ paths:
                 - kind: egg
                   grantId: 5c8a2e94-1f7d-4b36-a2c5-8e0d6b4f9a21
                   speciesId: trenzo
+                  reason: friendship
                 interactions:
                   help:
                     used: 0
                     max: 3
                     kinds:
                       feed: ok
-                      clean: ok
+                      clean: not_needed
                       cheer: not_needed
                   gift:
                     used: 0
@@ -494,6 +501,7 @@ components:
       description: Día del Clan, Europe/Madrid (AD-9).
     SpeciesId:
       type: string
+      minLength: 1
       description: Id estable de packages/content (AD-10).
     Stage:
       type: string
@@ -723,6 +731,7 @@ components:
       - kind
       - grantId
       - speciesId
+      - reason
       properties:
         kind:
           const: egg
@@ -730,8 +739,10 @@ components:
           $ref: '#/components/schemas/Id'
         speciesId:
           $ref: '#/components/schemas/SpeciesId'
+        reason:
+          $ref: '#/components/schemas/EggReason'
       x-extends: E05 GrantedEgg
-      x-change: Sin cambios respecto a E05; se trae con POST /api/eggs/{id}/claim (id = grantId).
+      x-change: Sin cambios respecto a E05, con reason friendship; se trae con POST /api/eggs/{id}/claim (id = grantId).
     PendingEgg:
       type: object
       required:
@@ -751,7 +762,9 @@ components:
       x-extends: E05 EggReason
       x-change: Sin cambios; friendship es un valor nuevo de la cadena abierta.
       type: string
-      description: Texto abierto. E07 añade friendship. La web ignora un valor que no conoce.
+      minLength: 1
+      description: Texto abierto solo en las respuestas. E07 añade friendship. La web ignora un valor que no conoce. El
+        motivo que se guarda en grants y en egg.granted es una lista cerrada (D-E05-17) y la 7.2 le añade friendship.
     StateChangedDetails:
       x-extends: E05 StateChangedDetails
       x-change: 'own_unavailable, sobre la lista de E06 (que incluye no_item). La Cita responde own_unavailable, egg o
@@ -787,10 +800,11 @@ components:
       type: string
       enum:
       - ok
+      - resting
       - egg
       - asleep
       - not_needed
-      description: Disponibilidad de la regla; no refleja el Límite.
+      description: Disponibilidad de la regla; no refleja el Límite. Ninguna ruta sirve resting (D-E06-16).
     Interactions:
       type: object
       required:
@@ -860,8 +874,9 @@ components:
               minimum: 0
             max:
               type: integer
-              const: 1
-      description: Usos de quien pide en el Día del Clan. Los max salen de limits.json y los de E06 no son constantes (D-E06-15).
+              minimum: 1
+      description: Usos de quien pide en el Día del Clan. Los max salen de limits.json, ninguno es una constante y la web pinta
+        tantos cuadritos como digan (D-E06-15). date se envía siempre; falta solo en los recibos de E06 guardados antes.
       x-extends: E06 Interactions
       x-change: date.
     FriendshipResult:
@@ -927,8 +942,10 @@ components:
           $ref: '#/components/schemas/Instant'
         carogotchi:
           $ref: '#/components/schemas/CarogotchiView'
+          description: El visitado, sin actions.
         own:
           $ref: '#/components/schemas/CarogotchiView'
+          description: El propio, con actions.
         friendship:
           $ref: '#/components/schemas/FriendshipResult'
         granted:
@@ -942,8 +959,8 @@ components:
     CarogotchiPage:
       type: object
       x-extends: E06 CarogotchiPage
-      x-change: 'Solo lo que añade E07: interactions gana date, friendships y crossFamily. serverNow, carogotchi y owner son
-        los de E06.'
+      x-change: 'Solo lo que añade E07: interactions gana date, friendships y crossFamily. serverNow, memberId, carogotchi
+        y owner son los de E06.'
       required:
       - interactions
       - friendships
@@ -956,9 +973,9 @@ components:
           description: null si el Carogotchi es propio.
         friendships:
           type: array
-          maxItems: 3
           items:
             $ref: '#/components/schemas/FriendshipSummary'
+          description: Como mucho homeMax de clan.json, hoy 3. No es una constante del esquema.
         crossFamily:
           type: boolean
     MetricsWeek:
