@@ -144,6 +144,9 @@ main:focus {
   outline: none;
 }
 
+/* The browser shows no focus that the page gives after a touch. The card of «Ver en el Carodex» does
+   show it. */
+[data-arrived="true"] > :focus,
 :focus-visible {
   outline: 4px solid var(--sea);
   outline-offset: 2px;

@@ -89,6 +89,8 @@ export function CarodexScreen({
   const tabRefs = useRef<Partial<Record<Segment, HTMLButtonElement | null>>>({});
   const scrolls = useRef<Record<Segment, number>>({ mine: 0, family: 0 });
   const wanted = useRef(card);
+  /** The card that has taken the focus by itself, which shows it also after a touch (D-E05-72). */
+  const [arrivedAt, setArrivedAt] = useState<string>();
   const panelId = useId();
   const tabId = useId();
   const settled = useSettled(undefined, !!openId);
@@ -174,6 +176,7 @@ export function CarodexScreen({
     const found = panel.current?.querySelector<HTMLElement>(`[data-card="${speciesId}"] > button`);
     found?.focus({ preventScroll: true });
     found?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    setArrivedAt(speciesId);
   }, [mine]);
 
   const data = segment === 'mine' ? mine : family;
@@ -294,7 +297,12 @@ export function CarodexScreen({
               {segment === 'family' && count === 0 && <p class="hint">Aún no ha nacido ninguno</p>}
               <ul class="species-grid">
                 {CATALOGUE.map((species) => (
-                  <li key={species.id} data-card={species.id}>
+                  <li
+                    key={species.id}
+                    data-card={species.id}
+                    data-arrived={species.id === arrivedAt}
+                    onFocusOut={() => setArrivedAt(undefined)}
+                  >
                     <SpeciesCard
                       species={species}
                       discovered={isDiscovered(species.id)}
