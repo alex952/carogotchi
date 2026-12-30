@@ -10,7 +10,7 @@ import {
   type Transition,
 } from '@caromagotchi/rules/care';
 import type { Guard, NewFact, Statement } from '../../store/store';
-import { advanceTo, updateCarogotchi, versionOf, viewOf } from './carogotchis';
+import { advanceTo, type Carogotchi, updateCarogotchi, versionOf, viewOf } from './carogotchis';
 import {
   advanceJudged,
   factsOf,
@@ -21,27 +21,31 @@ import {
 } from './command-parts';
 import { transitionFacts } from './transition-facts';
 
+/** What `social` tells of the Carogotchi of another. */
+export interface RelativeLook {
+  /** What the fact of the interaction shares with the others of its batch. */
+  readonly fact: ReturnType<typeof factsOf>;
+  /** As it is now, or as it is left. Never with `actions`. */
+  readonly carogotchi: CarogotchiView;
+  /** What a help would get now. */
+  readonly helps: ReturnType<typeof availableHelps>;
+}
+
 export type RelativeCare =
   | { readonly ok: false; readonly reason: CareRefusal }
-  | {
+  | (RelativeLook & {
       readonly ok: true;
       /** Nobody has changed it since it was judged. Those of the Members are for whoever saves it. */
       readonly guard: Guard;
       /** The Carogotchi, with its `sick_help_count` and its next `version`. */
       readonly statements: readonly Statement[];
-      /** What the fact of the interaction shares with the others of its batch. */
-      readonly fact: ReturnType<typeof factsOf>;
       /** What time had left to save. They go before the fact of the interaction. */
       readonly pendingFacts: readonly NewFact[];
       /** `carogotchi.recovered`, if this heals it. After the fact of the interaction. */
       readonly ownFacts: readonly NewFact[];
-      /** As it is left. Never with `actions`. */
-      readonly carogotchi: CarogotchiView;
-      /** What another help would get now. */
-      readonly helps: ReturnType<typeof availableHelps>;
       /** Those of `pendingFacts` and `ownFacts`, in that order. */
       readonly transitions: readonly Transition[];
-    };
+    });
 
 /** What acts on the Carogotchi of another. A toy does not: it goes to its owner. */
 export type RelativeUse =
@@ -72,25 +76,14 @@ export async function planRelativeCare(
 
   const after = { ...before, state: result.state, version: before.version + 1 };
   return {
+    ...lookAt(after, people, now),
     ok: true,
     guard: versionOf(before),
     statements: [updateCarogotchi(after)],
-    fact: factsOf(after, people, now),
     pendingFacts: transitionFacts(pending, after, people, now),
     ownFacts: transitionFacts(result.transitions, after, people, now),
-    carogotchi: viewOf(after, advanceTo(after, now)),
-    helps: availableHelps(after.state, now, species, care),
     transitions: [...pending, ...result.transitions],
   };
-}
-
-export interface RelativeLook {
-  /** What the fact of the interaction shares with those of every command. */
-  readonly fact: ReturnType<typeof factsOf>;
-  /** As it is now, with what time has done and nobody has saved. Never with `actions`. */
-  readonly carogotchi: CarogotchiView;
-  /** What a help would get now. */
-  readonly helps: ReturnType<typeof availableHelps>;
 }
 
 /**
@@ -103,11 +96,15 @@ export async function lookAtRelative(
   judged: JudgedCarogotchi,
   people: People,
 ): Promise<RelativeLook> {
-  const found = await readJudged(store, judged);
-  const advanced = advanceTo(found, now);
+  return lookAt(await readJudged(store, judged), people, now);
+}
+
+/** With what time has done to it, which nobody may have saved. */
+function lookAt(carogotchi: Carogotchi, people: People, now: number): RelativeLook {
+  const advanced = advanceTo(carogotchi, now);
   return {
-    fact: factsOf(found, people, now),
-    carogotchi: viewOf(found, advanced),
-    helps: availableHelps(advanced.state, now, speciesById(found.speciesId), care),
+    fact: factsOf(carogotchi, people, now),
+    carogotchi: viewOf(carogotchi, advanced),
+    helps: availableHelps(advanced.state, now, speciesById(carogotchi.speciesId), care),
   };
 }
