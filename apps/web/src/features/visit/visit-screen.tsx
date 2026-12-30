@@ -110,6 +110,9 @@ const isOlder = (
   answer.carogotchi.version < than.carogotchi.version ||
   (answer.carogotchi.version === than.carogotchi.version && answer.serverNow < than.serverNow);
 
+const isHealedBy = (by: 'help' | 'gift', { transitions }: HelpResponse): boolean =>
+  transitions.some((one) => one.type === 'carogotchi.recovered' && one.by === by);
+
 /** Resolves when nobody waits for the action any more. */
 const givenUp = (signal: AbortSignal): Promise<undefined> =>
   new Promise((resolve) => signal.addEventListener('abort', () => resolve(undefined)));
@@ -166,6 +169,10 @@ export function VisitScreen({
     setPage(next);
     return true;
   };
+
+  /** What a command has answered, over the rest of the page. As `show`. */
+  const showChanged = (changed: Partial<CarogotchiPage>): boolean =>
+    !!latest.current && show({ ...latest.current, ...changed });
 
   /**
    * Gives what it has read, unless another screen takes the place. Throws what says nothing about the
@@ -292,33 +299,25 @@ export function VisitScreen({
     });
 
   const helped = (kind: HelpKind, name: string, answer: HelpResponse) => {
-    const { serverNow, carogotchi, interactions, transitions } = answer;
-    const now = latest.current;
-    const isShown = !!now && show({ ...now, serverNow, carogotchi, interactions });
+    const { serverNow, carogotchi, interactions } = answer;
+    const isShown = showChanged({ serverNow, carogotchi, interactions });
     // Only the help that heals says so, and it says nothing else (D-E06-55).
-    const heals = transitions.some(
-      (one) => one.type === 'carogotchi.recovered' && one.by === 'help',
-    );
+    const heals = isHealedBy('help', answer);
     // One that is older than the screen is only told (D-E06-62).
     if (isShown) play(heals ? 'heal' : PLAYED[kind]);
     say({ text: heals ? cured(name) : HELPED[kind](name), done: true });
   };
 
   const given = ({ item, name }: Asked, answer: GiftResponse) => {
-    const { serverNow, carogotchi, interactions, transitions } = answer;
-    const now = latest.current;
-    const isShown = !!now && show({ ...now, serverNow, carogotchi, interactions });
-    if (isShown) play(GIFT_PLAYED[item.kind]);
-    const heals = transitions.some(
-      (one) => one.type === 'carogotchi.recovered' && one.by === 'gift',
-    );
-    say({ text: GIFT_SENT, done: true }, heals ? { text: cured(name), done: true } : undefined);
+    const { serverNow, carogotchi, interactions } = answer;
+    if (showChanged({ serverNow, carogotchi, interactions })) play(GIFT_PLAYED[item.kind]);
+    const then = isHealedBy('gift', answer) ? { text: cured(name), done: true } : undefined;
+    say({ text: GIFT_SENT, done: true }, then);
   };
 
   /** An Emote brings no Carogotchi: only the uses. */
   const emoted = ({ serverNow, interactions }: EmoteResponse) => {
-    const now = latest.current;
-    if (now) show({ ...now, serverNow, interactions });
+    showChanged({ serverNow, interactions });
     say({ text: 'Emote enviado', done: true });
   };
 
