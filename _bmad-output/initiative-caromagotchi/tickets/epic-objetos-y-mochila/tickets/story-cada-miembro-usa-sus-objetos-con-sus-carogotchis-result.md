@@ -1,7 +1,7 @@
 ---
 title: "Cada Miembro usa sus Objetos con sus Carogotchis"
 ticket: 2
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "4f36390"

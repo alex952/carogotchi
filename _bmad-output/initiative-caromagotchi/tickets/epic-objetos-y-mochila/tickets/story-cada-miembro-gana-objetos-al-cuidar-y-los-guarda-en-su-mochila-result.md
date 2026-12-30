@@ -1,7 +1,7 @@
 ---
 title: "Cada Miembro gana Objetos al cuidar y los guarda en su Mochila"
 ticket: 1
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "a86022b"
