@@ -1,16 +1,12 @@
 /** The eggs that are won: which Species comes out, and what granting one saves (AD-73, AD-78). */
 
 import { species } from '@caromagotchi/content/data';
-import type { EggGrantReason } from '@caromagotchi/contracts/collection';
 import type { Granted } from '@caromagotchi/contracts/items';
 import { pick, type Weighted } from '@caromagotchi/rules/pick';
 import type { NewFact, Statement, Store } from '../../store/store';
 import { clanDay } from '../activity/clan-day';
 import { newFact } from '../activity/facts';
-import { eggGrantKey, grantEgg, grantedKeys } from '../grants/grants';
-
-/** Why an egg that waits was won. That of an adoption is born at home. */
-export type EggWinReason = Exclude<EggGrantReason, 'adoption'>;
+import { type EggWinReason, eggGrantKey, grantEgg, grantedKeys } from '../grants/grants';
 
 /** Those that an egg can bring, in the order of the catalogue. */
 const DRAW: readonly Weighted<string>[] = species.flatMap((one) =>
@@ -39,6 +35,8 @@ export interface EggGrants {
   readonly granted: readonly Granted[];
 }
 
+export const NO_EGG: EggGrants = { statements: [], facts: [], granted: [] };
+
 /**
  * The egg that the Member wins now, or nothing if its key was already granted. If another command
  * grants it before the batch, the unique key refuses the batch and the attempt starts again.
@@ -46,7 +44,7 @@ export interface EggGrants {
 export async function dueEggGrant(store: Store, input: EggGrantInput): Promise<EggGrants> {
   const { memberId, familyId, carogotchiId, reason, seed, now, occurredAt } = input;
   const key = eggGrantKey(reason, { memberId, carogotchiId, clanDay: clanDay(now) });
-  if ((await grantedKeys(store, [key])).has(key)) return { statements: [], facts: [], granted: [] };
+  if ((await grantedKeys(store, [key])).has(key)) return NO_EGG;
 
   const grantId = crypto.randomUUID();
   const speciesId = pick(DRAW, seed);

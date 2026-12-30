@@ -77,12 +77,12 @@ export async function speciesOfPendingEgg(
   return found?.content_id;
 }
 
-/** That of an adoption has a row and a key of its own: `grantAdoption`. */
-type WinReason = Exclude<EggGrantReason, 'adoption'>;
+/** Why an egg that waits was won. That of an adoption has a row and a key of its own: `grantAdoption`. */
+export type EggWinReason = Exclude<EggGrantReason, 'adoption'>;
 
 /** The key of an egg that is won: that of a day for the Member, that of its growth for the pet. */
 export function eggGrantKey(
-  reason: WinReason,
+  reason: EggWinReason,
   of: { readonly memberId: string; readonly carogotchiId: string; readonly clanDay: string },
 ): string {
   switch (reason) {
@@ -106,7 +106,7 @@ export function grantEgg({
   readonly key: string;
   readonly memberId: string;
   readonly speciesId: string;
-  readonly reason: WinReason;
+  readonly reason: EggWinReason;
   readonly now: number;
 }): Statement {
   return {

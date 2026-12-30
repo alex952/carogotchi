@@ -22,6 +22,9 @@ export interface StreakStep extends StreakBatch {
   readonly givesEgg: boolean;
 }
 
+/** What a care that does not count adds. */
+export const NO_STREAK: StreakStep = { guards: [], statements: [], givesEgg: false };
+
 interface StoredStreak extends StreakState {
   readonly version: number;
 }
@@ -61,7 +64,7 @@ export async function streakOfCare(
   const stored = await findStreak(store, memberId);
   const before = stored ?? NEVER_CARED;
   const { state, changed } = recordCareDay(before, clanDay(now));
-  if (!changed) return { guards: [], statements: [], givesEgg: false };
+  if (!changed) return NO_STREAK;
 
   const { current, best, lastDay } = state;
   return {
