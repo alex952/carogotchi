@@ -204,16 +204,21 @@ export function VisitScreen({
       accepted(kind, name, answer);
     });
 
+  /** Why nothing is sent. As in Casa, a «Reintentar» on offer goes away with it (D-E06-59). */
+  const refuse = (text: string) => {
+    helping.dismiss();
+    setTold({ text });
+  };
+
   const help = (kind: HelpKind, button: HTMLButtonElement) => {
     // While a help is on its way no button does anything, not even say its reason.
     if (helping.busy || !page) return;
     const uses = page.interactions?.help;
     if (!uses) return;
-    // What cannot be done is only told: a «Reintentar» on offer stays until a help is sent (D-E06-59).
     // With nothing left, that is what is said, whatever else stands in the way.
-    if (uses.used >= uses.max) return setTold({ text: COME_BACK_TOMORROW });
+    if (uses.used >= uses.max) return refuse(COME_BACK_TOMORROW);
     const reason = uses.kinds[kind];
-    if (reason !== 'ok') return setTold({ text: helpRefusal(kind, reason) });
+    if (reason !== 'ok') return refuse(helpRefusal(kind, reason));
     sentFrom.current = button;
     const request = { commandId: crypto.randomUUID(), memberId, kind };
     const { name, wellbeing } = page.carogotchi;
@@ -227,8 +232,6 @@ export function VisitScreen({
   };
 
   const failed = !page && opening.failed;
-  /** A reason takes the place of «No ha podido ser», and leaves its «Reintentar». */
-  const showsFailure = helping.failed && !told;
   const pet = page?.carogotchi;
   const isEgg = pet?.stage === 'egg';
   const badge = pet && !isEgg ? sceneOf(pet).badge : undefined;
@@ -297,8 +300,8 @@ export function VisitScreen({
               </>
             )}
             {/* Under the buttons, so that nothing that it says moves them. It stays for an egg. */}
-            <Notice compact reveal={showsFailure ? 'failed' : (told?.text ?? false)} withButton>
-              {showsFailure ? (
+            <Notice compact reveal={helping.failed ? 'failed' : (told?.text ?? false)} withButton>
+              {helping.failed ? (
                 <FailureToast error={helping.error} />
               ) : (
                 told && <Toast message={told} />
