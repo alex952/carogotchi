@@ -37,10 +37,10 @@ describe('the source', () => {
 });
 
 describe('what is committed', () => {
-  it('E03-REQ-70: the first cell of row 10 of `layers.png` has it, and the sheet keeps its size', () => {
+  it('E03-REQ-70: the first cell of row 10 of `layers.png` has it, and the sheet has a row per layer', () => {
     const png = decodePng(readFileSync(path.join(WEB, 'public/sprites/layers.png')));
 
-    expect([png.width, png.height]).toEqual([128, 352]);
+    expect([png.width, png.height]).toEqual([128, 384]);
     expect([0, 1, 2, 3].map((column) => cell(png.grid, 10, column))).toEqual([
       gift().frames[0],
       blank(),

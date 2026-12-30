@@ -58,6 +58,7 @@ const ART: readonly [string, number, number, string, (pixel: Pixel) => boolean][
   ['bandage', 1, 200, 'PMK', ({ row, column }) => between(row, 2, 9) && column >= 20],
   ['crumbs', 2, 200, 'GYK', atTheSides],
   ['sparkle', 4, 200, 'YC', aboveOrBeside],
+  ['date-hearts', 4, 400, 'KHC', ({ row }) => row <= 11],
 ];
 
 const BLANKET: readonly string[] = [
@@ -341,10 +342,10 @@ describe('what is generated', () => {
     const sheet = png('layers.png');
     const skies = png('scenes.png');
 
-    expect([sheet.width, sheet.height]).toEqual([128, 352]);
+    expect([sheet.width, sheet.height]).toEqual([128, 384]);
     expect([skies.width, skies.height]).toEqual([96, 32]);
     expect(readdirSync(path.join(WEB, 'public/sprites'))).toHaveLength(54);
-    const rows = Array.from({ length: 11 }, (_, row) =>
+    const rows = Array.from({ length: 12 }, (_, row) =>
       opaque(sheet.grid.slice(row * 32, row * 32 + 32)).length > 0 ? 'drawn' : 'empty',
     );
     expect(rows.filter((row) => row === 'empty')).toHaveLength(0);

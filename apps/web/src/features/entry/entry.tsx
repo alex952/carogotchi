@@ -1,5 +1,9 @@
 import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
-import type { CarogotchiView, MyCarogotchis } from '@caromagotchi/contracts/carogotchi';
+import type {
+  CarogotchiResponse,
+  CarogotchiView,
+  MyCarogotchis,
+} from '@caromagotchi/contracts/carogotchi';
 import type { ClanView } from '@caromagotchi/contracts/clan-view';
 import type { FamilyCarodex, MyCarodex } from '@caromagotchi/contracts/collection';
 import type { Granted, ItemsResponse } from '@caromagotchi/contracts/items';
@@ -303,6 +307,13 @@ export function Entry() {
     if (shownId && (isBackpack || shownId !== winnerId)) setWinnerId(undefined);
   }, [shownId, isBackpack, winnerId]);
 
+  /** Keeps what an answer says of the Carogotchis of that Member, for the screen that is open too. */
+  const keepAnswer = (memberId: string, answer: MyCarogotchis | CarogotchiResponse) => {
+    const before = pets.current?.memberId === memberId ? pets.current.known : undefined;
+    pets.current = { memberId, known: keepNewest(before, answer) };
+    setListed((count) => count + 1);
+  };
+
   /** How many answers have had an egg, for a Casa that is already open. */
   const [eggsWon, setEggsWon] = useState(0);
   /** A list read here, which a screen without a list of its own has to paint. */
@@ -330,9 +341,7 @@ export function Entry() {
       startAgain();
       return 'left';
     }
-    const before = pets.current?.memberId === memberId ? pets.current.known : undefined;
-    pets.current = { memberId, known: keepNewest(before, answer) };
-    setListed((count) => count + 1);
+    keepAnswer(memberId, answer);
     return answer;
   };
 
@@ -807,6 +816,8 @@ export function Entry() {
           tabs={tabsFor(me)}
           items={backpack}
           onItems={keepBackpack}
+          pets={knownHere?.carogotchis}
+          onPets={(answer) => keepAnswer(me.id, answer)}
           onBack={back}
           onHold={hold}
           onCover={cover}
