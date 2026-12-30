@@ -21,6 +21,7 @@ export const ALREADY_CURED = '¡Ya está curado!';
 export const COME_BACK_TOMORROW = 'Vuelve mañana';
 
 export const IS_ASLEEP = 'Está dormido';
+export const IS_EGG = 'Es un huevo';
 export const NOT_HUNGRY = 'No tiene hambre';
 
 const NOT_NEEDED: Record<HelpKind, string> = {
@@ -33,6 +34,6 @@ const NOT_NEEDED: Record<HelpKind, string> = {
 export function helpRefusal(kind: HelpKind, reason: HelpState | string | undefined): string {
   if (reason === 'not_needed') return NOT_NEEDED[kind];
   if (reason === 'asleep') return IS_ASLEEP;
-  if (reason === 'egg') return 'Es un huevo';
+  if (reason === 'egg') return IS_EGG;
   return HAS_CHANGED;
 }

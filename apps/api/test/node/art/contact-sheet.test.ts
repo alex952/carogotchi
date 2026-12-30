@@ -43,9 +43,12 @@ import {
 import { FRIENDSHIP_HEARTS, RARITY_STARS } from '../../../../web/src/app/rarity-icon-maps.ts';
 import { TAB_ICONS } from '../../../../web/src/app/tab-icon-maps.ts';
 import {
+  DATE_ICON,
   EMOTE_ICON,
   EMOTE_ICONS,
   GIFT_ICON,
+  HEART_EMPTY,
+  HEART_FULL,
   HELP_ICONS,
   MOON,
 } from '../../../../web/src/app/visit-icon-maps.ts';
@@ -94,6 +97,7 @@ const LAYERS = {
   crack: 3,
   nest: 1,
   gift: 1,
+  'date-hearts': 4,
 } as const;
 
 /* ---------- «What it shows, and where» ---------- */
@@ -208,13 +212,16 @@ const REAL_ITEMS: Grid[] = [
   ...Object.values(RARITY_STARS),
   FRIENDSHIP_HEARTS,
 ];
-/** Those of a visit, in the order of DESIGN.md. */
+/** Those of a visit, in the order of DESIGN.md: those of E06 and then those of a date. */
 const REAL_VISIT: Grid[] = [
   ...Object.values(HELP_ICONS),
   GIFT_ICON,
   EMOTE_ICON,
   MOON,
   ...Object.values(EMOTE_ICONS),
+  HEART_FULL,
+  HEART_EMPTY,
+  DATE_ICON,
 ];
 
 /** Items of the two sizes that there are, told apart by their marks. */
@@ -223,7 +230,7 @@ const ITEMS: Grid[] = [
   rectangle(blank(8, 8), 0, 0, 2, 5, 'R'),
 ];
 
-/** Three Species that pass every rule, the eleven layers and the three skies, all told apart. */
+/** Three Species that pass every rule, the twelve layers and the three skies, all told apart. */
 function inventedFiles(): ArtFiles {
   const marked = (column: number) => paint(MUSGUIN.egg, [15, column, 'H']);
   return {
@@ -646,8 +653,8 @@ describe('the sheet of the repository', () => {
     expectGrid(grid.slice(4 * from, 4 * (from + 34)), enlarged(wanted.slice(from, from + 34)));
   });
 
-  it('D-E06-44: is up to date with the twelve icons of a visit, which are all different', () => {
-    expect(new Set(REAL_VISIT.map((icon) => icon.join('\n'))).size).toBe(12);
+  it('D-E06-44: is up to date with the fifteen icons of a visit, which are all different', () => {
+    expect(new Set(REAL_VISIT.map((icon) => icon.join('\n'))).size).toBe(15);
     const { grid } = decodePng(readFileSync(path.join(ROOT, SHEET)));
     const wanted = expected(loadSources(path.join(WEB, 'art')), REAL_ICONS, REAL_ITEMS, REAL_VISIT);
 

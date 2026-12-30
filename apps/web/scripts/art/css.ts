@@ -2,7 +2,13 @@
  * `public/sprites/sprites.css`. It sets the backgrounds, the sizes and the animations of the
  * sprites, the layers and the scenes, and `styles.css` sets none of those on them.
  */
-import { type AnimationSpec, EGG_ANIMATIONS, PET_ANIMATIONS, SCENES } from './layout.ts';
+import {
+  type AnimationSpec,
+  EGG_ANIMATIONS,
+  PET_ANIMATIONS,
+  PLAYED_ONCE,
+  SCENES,
+} from './layout.ts';
 import type { ManifestData } from './manifest.ts';
 
 const ANIMATIONS: readonly (readonly [string, AnimationSpec, number])[] = [
@@ -46,7 +52,8 @@ function animationRules(data: ManifestData): string {
   }
   for (const [name, { frames, msPerFrame }] of Object.entries(data.layers.rows)) {
     if (frames > 1) {
-      rules.push(rule(moving(`.layer-${name}`), [playing(frames, msPerFrame, 'infinite')], '  '));
+      const iterations = PLAYED_ONCE.includes(name) ? 1 : 'infinite';
+      rules.push(rule(moving(`.layer-${name}`), [playing(frames, msPerFrame, iterations)], '  '));
     }
   }
   return `@media (prefers-reduced-motion: no-preference) {\n${rules.join('')}}\n`;

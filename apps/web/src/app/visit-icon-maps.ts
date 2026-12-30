@@ -1,6 +1,6 @@
 /**
- * The icons of a visit, of 16×16, letter by letter as DESIGN.md has them, «Visitar y ayudar»: with the
- * legend of `apps/web/art`, as `item-icon-maps.ts`. Only data and without imports, because the contact
+ * The icons of a visit, of 16×16, letter by letter as DESIGN.md has them, «Visitar y ayudar» and
+ * «Amistad y Cita»: with the legend of `apps/web/art`, as `item-icon-maps.ts`. Only data and without imports, because the contact
  * sheet loads it in plain Node.
  */
 
@@ -233,3 +233,63 @@ export const EMOTE_ICONS: Readonly<Record<string, readonly string[]>> = {
     '................',
   ],
 };
+
+/** A heart that a friendship has filled. */
+export const HEART_FULL: readonly string[] = [
+  '................',
+  '................',
+  '..KKKK....KKKK..',
+  '.KHHHHK..KHHHHK.',
+  'KHCCHHHKKHHHHHHK',
+  'KHCHHHHHHHHHHBHK',
+  'KHHHHHHHHHHHHBBK',
+  'KHHHHHHHHHHHBBBK',
+  '.KHHHHHHHHHBBBK.',
+  '..KHHHHHHHBBBK..',
+  '...KHHHHHBBBK...',
+  '....KHHHBBBK....',
+  '.....KHBBBK.....',
+  '......KBBK......',
+  '.......KK.......',
+  '................',
+];
+
+/** One still to fill: only its line, and inside it what is behind is seen. */
+export const HEART_EMPTY: readonly string[] = [
+  '................',
+  '................',
+  '..KKKK....KKKK..',
+  '.K....K..K....K.',
+  'K......KK......K',
+  'K..............K',
+  'K..............K',
+  'K..............K',
+  '.K............K.',
+  '..K..........K..',
+  '...K........K...',
+  '....K......K....',
+  '.....K....K.....',
+  '......K..K......',
+  '.......KK.......',
+  '................',
+];
+
+/** The button «Cita»: two faces and a heart over them. */
+export const DATE_ICON: readonly string[] = [
+  '................',
+  '.....KK..KK.....',
+  '....KHHKKHHK....',
+  '....KHHHHHHK....',
+  '.....KHHHHK.....',
+  '......KHHK......',
+  '.......KK.......',
+  '..KKK......KKK..',
+  '.KLLLK....KSSSK.',
+  'KLLLLLK..KSSSSSK',
+  'KLKLKLK..KSKSKSK',
+  'KLLLLLK..KSSSSSK',
+  'KLKLKLK..KSKSKSK',
+  'KLLKLLK..KSSKSSK',
+  '.KLLLK....KSSSK.',
+  '..KKK......KKK..',
+];
