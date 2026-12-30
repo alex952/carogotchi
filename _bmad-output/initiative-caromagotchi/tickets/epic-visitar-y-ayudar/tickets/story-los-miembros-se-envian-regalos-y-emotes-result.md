@@ -27,13 +27,13 @@ After the three stories: the review of the epic (M1, `a5c66a7`) and its browser 
 
 | ID | Implementation | Evidence | Result |
 |---|---|---|---|
-| E06-REQ-62 to 66 | `social/gift.ts`, `rules/src/care.ts`, `care/relative.ts` | `social/gift`, `rules/gift` | Pass |
-| E06-REQ-67, 68 | `social/gift.ts` | `social/gift-limit`, `social/retired-gift` | Pass |
-| E06-REQ-69 to 72 | `social/gift.ts`, `items` | `social/gift`, `social/gift-limit`, `social/gift-races` | Pass |
-| E06-REQ-73, 76 | `social/emote.ts` | `social/emote`, `social/gift-limit` | Pass |
-| E06-REQ-74, 75 | `emotes.json`, closed schema | `data.unit` of the content, `node/emotes`, `social/gift-access`, `social/retired-gift` | Pass |
-| E06-REQ-77, 78 | `policy.ts`, receipt | `social/gift-access`, `social/gift-races` | Pass |
-| E06-REQ-79 to 85, 91 | `features/visit`, `features/backpack` | Browser | Pass |
+| E06-REQ-62, E06-REQ-63, E06-REQ-64, E06-REQ-65, E06-REQ-66 | `social/gift.ts`, `rules/src/care.ts`, `care/relative.ts` | `social/gift`, `rules/gift` | Pass |
+| E06-REQ-67, E06-REQ-68 | `social/gift.ts` | `social/gift-limit`, `social/retired-gift` | Pass |
+| E06-REQ-69, E06-REQ-70, E06-REQ-71, E06-REQ-72 | `social/gift.ts`, `items` | `social/gift`, `social/gift-limit`, `social/gift-races` | Pass |
+| E06-REQ-73, E06-REQ-76 | `social/emote.ts` | `social/emote`, `social/gift-limit` | Pass |
+| E06-REQ-74, E06-REQ-75 | `emotes.json`, closed schema | `data.unit` of the content, `node/emotes`, `social/gift-access`, `social/retired-gift` | Pass |
+| E06-REQ-77, E06-REQ-78 | `policy.ts`, receipt | `social/gift-access`, `social/gift-races` | Pass |
+| E06-REQ-79, E06-REQ-80, E06-REQ-81, E06-REQ-82, E06-REQ-83, E06-REQ-84, E06-REQ-85, E06-REQ-91 | `features/visit`, `features/backpack` | Browser | Pass |
 | E06-REQ-86 | `visit-icon-maps.ts` | `node/art/visit-icons`, Browser; approval of a person | Pass |
 | E06-REQ-87 | – | `social/gift-races`, `social/gift-limit`, `social/inv7`, `metrics/cross-family` | Pass in local D1 |
 | E06-REQ-88 | – | Browser (`@ci`) | Pass in local |
