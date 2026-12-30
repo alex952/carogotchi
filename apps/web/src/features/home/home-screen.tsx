@@ -27,10 +27,9 @@ import { type OnCover, useCover } from '../../app/use-cover';
 import { useRefresh } from '../../app/use-refresh';
 import { useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
-import type { Playing } from '../../scene/look';
 import { PetScene } from '../../scene/pet-scene';
 import { sceneOf } from '../../scene/state';
-import { type Played, stepsOf } from '../../scene/use-playing';
+import { usePlayed } from '../../scene/use-playing';
 import { rereadItems } from '../backpack/backpack-api';
 import { heldOf, winsOf } from '../backpack/items';
 import { LoadingScreen } from '../entry/loading-screen';
@@ -132,16 +131,7 @@ export function HomeScreen({
     error?: unknown;
   }>({ attempt: 0, failed: false });
   const [pending, setPending] = useState<Command>();
-  /** What the drawing is playing. A new object each time, so that it starts again. */
-  const [playing, setPlaying] = useState<Played>();
-  /** Takes the place of what is played, also when there is nothing to play. */
-  const play = (action: Playing) => {
-    const next: Played = {
-      action,
-      onEnd: () => setPlaying((now) => (now === next ? undefined : now)),
-    };
-    setPlaying(stepsOf(action).length ? next : undefined);
-  };
+  const { playing, play, stopPlaying } = usePlayed();
   /** One line for each meter that has just changed. */
   const [announced, setAnnounced] = useState<readonly string[]>([]);
   /** The one whose name is being changed, as it was when the sheet opened, and from where. */
@@ -317,7 +307,7 @@ export function HomeScreen({
       if (!take(answer) || name === 'adopt') return;
       if (name === 'evolve') return onGrown(answer, untold());
       // «Dormir» and «Arriba» only change the scene (E03-REQ-44).
-      if (name === 'sleep' || name === 'wake') setPlaying(undefined);
+      if (name === 'sleep' || name === 'wake') stopPlaying();
       else play(name);
       const said =
         name === 'heal' || asksLessMotion() ? { text: RESULTS[name], done: true } : undefined;
@@ -410,7 +400,7 @@ export function HomeScreen({
     action.dismiss();
     tell();
     setAnnounced([]);
-    setPlaying(undefined);
+    stopPlaying();
   };
 
   const choosePet = (id: string) => {
