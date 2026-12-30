@@ -266,6 +266,8 @@ const rules = {
   'carogotchi.read': visible,
   'carogotchi.visit': ofAnother,
   'carogotchi.help': ofAnother,
+  'carogotchi.gift': ofAnother,
+  'carogotchi.emote': ofAnother,
   'metrics.read': administration(CLAN_ADMIN),
 } satisfies Record<string, Rule>;
 

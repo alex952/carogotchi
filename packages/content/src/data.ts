@@ -10,6 +10,7 @@ import { limitsSchema } from './limits-schema';
 import { findSpecies } from './species';
 import type { Species } from './species-schema';
 
+export { emotes, findEmote } from './emotes';
 export { findItem, items } from './items';
 export { species } from './species';
 

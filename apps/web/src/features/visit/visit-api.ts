@@ -1,5 +1,11 @@
 import { type CarogotchiPage, carogotchiPageSchema } from '@caromagotchi/contracts/clan-view';
 import {
+  type EmoteRequest,
+  type EmoteResponse,
+  emoteResponseSchema,
+  type GiftRequest,
+  type GiftResponse,
+  giftResponseSchema,
   type HelpRequest,
   type HelpResponse,
   helpResponseSchema,
@@ -24,3 +30,11 @@ export const sendVisit = async (id: string): Promise<void> => {
  */
 export const sendHelp = async (id: string, request: HelpRequest): Promise<HelpResponse> =>
   helpResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/help`, request));
+
+/** As `sendHelp`: a retry with the same `commandId` never spends a second item. */
+export const sendGift = async (id: string, request: GiftRequest): Promise<GiftResponse> =>
+  giftResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/gift`, request));
+
+/** As `sendHelp`. */
+export const sendEmote = async (id: string, request: EmoteRequest): Promise<EmoteResponse> =>
+  emoteResponseSchema.parse(await apiPost(`/api/carogotchis/${id}/emote`, request));

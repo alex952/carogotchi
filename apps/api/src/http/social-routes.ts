@@ -1,6 +1,13 @@
-import { helpRequestSchema, visitRequestSchema } from '@caromagotchi/contracts/interactions';
+import {
+  emoteRequestSchema,
+  giftRequestSchema,
+  helpRequestSchema,
+  visitRequestSchema,
+} from '@caromagotchi/contracts/interactions';
 import { loadClanCarogotchi } from '../features/care/resources';
 import { readClan } from '../features/social/clan';
+import { emote } from '../features/social/emote';
+import { gift } from '../features/social/gift';
 import { help } from '../features/social/help';
 import { readPage } from '../features/social/page';
 import { visit } from '../features/social/visit';
@@ -49,6 +56,32 @@ export const socialRoutes: readonly Route[] = [
     handler: async (call) => {
       const { owner, judged } = targetOf(call.resource);
       return { body: await help(call, { actor: memberOf(call.actor), owner }, judged, call.input) };
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/api/carogotchis/:id/gift',
+    action: 'carogotchi.gift',
+    schema: giftRequestSchema,
+    loadResource: loadClanCarogotchi,
+    idempotent: true,
+    handler: async (call) => {
+      const { owner, judged } = targetOf(call.resource);
+      return { body: await gift(call, { actor: memberOf(call.actor), owner }, judged, call.input) };
+    },
+  }),
+  route({
+    method: 'POST',
+    path: '/api/carogotchis/:id/emote',
+    action: 'carogotchi.emote',
+    schema: emoteRequestSchema,
+    loadResource: loadClanCarogotchi,
+    idempotent: true,
+    handler: async (call) => {
+      const { owner, judged } = targetOf(call.resource);
+      return {
+        body: await emote(call, { actor: memberOf(call.actor), owner }, judged, call.input),
+      };
     },
   }),
 ];

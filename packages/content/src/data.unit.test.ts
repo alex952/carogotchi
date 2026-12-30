@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { careSchema } from './care-schema';
-import { care, clan, limits, species, speciesById } from './data';
+import { care, clan, emotes, findEmote, limits, species, speciesById } from './data';
+import { emotesSchema } from './emotes-schema';
 import { limitsSchema } from './limits-schema';
 
 // Only add to this list: an id that was published is never removed or reused (E02-REQ-23).
@@ -41,6 +42,23 @@ it('E06-REQ-27, E06-REQ-33: a help adds what the basic care does, and three heal
   for (const changes of [{ sickHelpsToRecover: 0 }, { feed: { food: 0 } }, { heal: {} }]) {
     const help = { ...care.help, ...changes };
     expect(careSchema.safeParse({ ...care, help }).success).toBe(false);
+  }
+});
+
+it('E06-REQ-74: there are six Emotes, in the order of the sheet', () => {
+  expect(emotes).toEqual([
+    { id: 'hola', name: 'Hola', retired: false },
+    { id: 'corazon', name: 'Corazón', retired: false },
+    { id: 'animo', name: '¡Ánimo!', retired: false },
+    { id: 'risa', name: 'Risa', retired: false },
+    { id: 'bien', name: '¡Bien!', retired: false },
+    { id: 'te-echo-de-menos', name: 'Te echo de menos', retired: false },
+  ]);
+  expect(findEmote('animo')?.name).toBe('¡Ánimo!');
+  expect(findEmote('invented')).toBeUndefined();
+  const [first] = emotes;
+  for (const wrong of [[], [first, first], [{ ...first, text: 'x' }], [{ ...first, name: '' }]]) {
+    expect(emotesSchema.safeParse(wrong).success).toBe(false);
   }
 });
 

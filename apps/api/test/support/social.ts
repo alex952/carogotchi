@@ -1,4 +1,4 @@
-/** Steps and checks of the API tests of E06: `../CONTRACTS-6.1.md` and `../CONTRACTS-6.2.md`. */
+/** Steps and checks of the API tests of E06: `../CONTRACTS-6.1.md` to `../CONTRACTS-6.3.md`. */
 import { care, limits } from '@caromagotchi/content/data';
 import {
   type CarogotchiPage,
@@ -7,6 +7,10 @@ import {
   clanViewSchema,
 } from '@caromagotchi/contracts/clan-view';
 import {
+  type EmoteResponse,
+  emoteResponseSchema,
+  type GiftResponse,
+  giftResponseSchema,
   type HelpResponse,
   helpKindSchema,
   helpResponseSchema,
@@ -172,3 +176,50 @@ export async function outcomeOf(response: Response): Promise<string> {
   };
   return error.details?.reason ?? error.code;
 }
+
+/* ---------- Story 6.3: a gift and an Emote ---------- */
+
+/** As `sendHelp`. `itemId` is what the test sends, valid or not. */
+export const sendGift = async (
+  phone: Browser,
+  id: string,
+  itemId: unknown,
+  { commandId = newCommandId(), memberId }: { commandId?: string; memberId?: string } = {},
+) =>
+  phone.post(`${pagePath(id)}/gift`, {
+    commandId,
+    memberId: memberId ?? (await memberIn(phone)),
+    itemId,
+  });
+
+/** What an accepted gift answered, as it was sent: no key is left over. */
+export async function gifted(response: Response): Promise<GiftResponse> {
+  const { body } = await success(response);
+  const read = giftResponseSchema.parse(body);
+  expect(body, 'no key is left over').toStrictEqual(read);
+  return read;
+}
+
+/** As `sendHelp`. `emoteId` is what the test sends, valid or not. */
+export const sendEmote = async (
+  phone: Browser,
+  id: string,
+  emoteId: unknown = 'hola',
+  { commandId = newCommandId(), memberId }: { commandId?: string; memberId?: string } = {},
+) =>
+  phone.post(`${pagePath(id)}/emote`, {
+    commandId,
+    memberId: memberId ?? (await memberIn(phone)),
+    emoteId,
+  });
+
+/** What an accepted Emote answered, as it was sent: no key is left over. */
+export async function emoted(response: Response): Promise<EmoteResponse> {
+  const { body } = await success(response);
+  const read = emoteResponseSchema.parse(body);
+  expect(body, 'no key is left over').toStrictEqual(read);
+  return read;
+}
+
+export const giftFacts = () => factsOfType('interaction.gift');
+export const emoteFacts = () => factsOfType('interaction.emote');

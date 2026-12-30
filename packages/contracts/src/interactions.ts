@@ -1,10 +1,10 @@
 /**
- * What a Member does with the Carogotchi of another, and how many times a day (AD-94). Story 6.3
- * adds its requests and answers here.
+ * What a Member does with the Carogotchi of another, and how many times a day (AD-94).
  */
 import { z } from 'zod';
 import { carogotchiViewSchema, commandIdSchema, transitionSchema } from './carogotchi';
 import { emptySchema, idSchema } from './clan';
+import { itemIdSchema } from './items';
 
 export const helpKindSchema = z.enum(['feed', 'clean', 'cheer']);
 
@@ -66,3 +66,57 @@ export const helpResponseSchema = z.object({
 });
 
 export type HelpResponse = z.infer<typeof helpResponseSchema>;
+
+/** `POST /api/carogotchis/{id}/gift` */
+export const giftRequestSchema = z.strictObject({
+  commandId: commandIdSchema,
+  /** As in `helpRequestSchema`. The item that is spent is always of whoever has the session. */
+  memberId: idSchema,
+  itemId: itemIdSchema,
+});
+
+export type GiftRequest = z.infer<typeof giftRequestSchema>;
+
+export const giftResponseSchema = helpResponseSchema.extend({
+  /**
+   * Food and medicine act on the Carogotchi at once. A toy goes to its owner, and then this is false,
+   * nothing of the Carogotchi has changed and there are no `transitions` (D-E06-04).
+   */
+  applied: z.boolean(),
+});
+
+export type GiftResponse = z.infer<typeof giftResponseSchema>;
+
+/**
+ * The only things that a Member can say to another (INV-4). A closed list, so that no text goes
+ * through. Their names are in `emotes.json` of the content, with the same ids (D-E06-23).
+ */
+export const emoteIdSchema = z.enum([
+  'hola',
+  'corazon',
+  'animo',
+  'risa',
+  'bien',
+  'te-echo-de-menos',
+]);
+
+export type EmoteId = z.infer<typeof emoteIdSchema>;
+
+/** `POST /api/carogotchis/{id}/emote` */
+export const emoteRequestSchema = z.strictObject({
+  commandId: commandIdSchema,
+  /** As in `helpRequestSchema`. */
+  memberId: idSchema,
+  emoteId: emoteIdSchema,
+});
+
+export type EmoteRequest = z.infer<typeof emoteRequestSchema>;
+
+/** Without the Carogotchi: an Emote changes nothing of it. */
+export const emoteResponseSchema = z.object({
+  serverNow: z.int(),
+  /** With this Emote counted. */
+  interactions: interactionsSchema,
+});
+
+export type EmoteResponse = z.infer<typeof emoteResponseSchema>;
