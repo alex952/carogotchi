@@ -116,6 +116,7 @@ import {
   refuseSend,
   requestsOf,
   row,
+  SEND_KEYS,
   SENDS,
   type Send,
   SIZES,
@@ -280,15 +281,16 @@ test('E06-REQ-84, E06-REQ-88: a medicine given to a sick one of another Family h
   await expect(tile(page, MEDICINE, 3)).toBeVisible();
 });
 
-test.describe('the two buttons', () => {
+test.describe('the three buttons', () => {
   test('E06-REQ-79 (R111): with uses left, without them and with the last one', async ({
     page,
   }) => {
     await visiting(page, { stats: HUNGRY });
     await expectUses(page, 'gift', 1, 1);
+    await expectUses(page, 'date', 1, 1);
     await expectUses(page, 'emote', 5, 5);
-    await expect(page.locator('[data-interaction]')).toHaveCount(2);
-    for (const kind of SENDS) {
+    await expect(page.locator('[data-interaction]')).toHaveCount(3);
+    for (const kind of SEND_KEYS) {
       // The name says it: the words of 6.1 for the squares are not heard any more.
       expect(await sendOf(page, kind).ariaSnapshot()).not.toMatch(/ de \d/);
     }
@@ -345,6 +347,10 @@ test.describe('the two buttons', () => {
 
     await expect(sendOf(page, 'gift')).toHaveCount(0);
     await expect(page.getByText(LABELS.giftRow, { exact: true })).toHaveCount(0);
+    // Nor «Cita», nor the card «Amistad» (R170, R174).
+    await expect(sendOf(page, 'date')).toHaveCount(0);
+    await expect(page.getByText(LABELS.dateRow, { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('meter')).toHaveCount(0);
     await expectUses(page, 'emote', 5, 5);
     await sendEmote(page);
 
@@ -375,12 +381,13 @@ test.describe('the two buttons', () => {
     await expect(closeOf(page, 'gift'), 'there is no row to give').toBeFocused();
   });
 
-  test('E06-REQ-86 (R111, R115): their icons, and those of the six, are those of DESIGN.md', async ({
+  test('E06-REQ-86, E07-REQ-31 (R111, R115, R174): their icons, and those of the six, are those of DESIGN.md', async ({
     page,
   }) => {
     await visiting(page, { stats: HUNGRY });
 
-    for (const kind of SENDS) {
+    for (const kind of SEND_KEYS) {
+      await expect(sendOf(page, kind)).toBeVisible();
       const icon = sendOf(page, kind).locator('svg').first();
       expect(await drawingOf(icon, 16)).toEqual(drawnInDesign(kind));
       expect(await boxOf(icon)).toMatchObject({ width: 32, height: 32 });
@@ -1642,14 +1649,15 @@ test.describe('«Reintentar»', () => {
   });
 });
 
-test.describe('one at a time, and one «Reintentar» for the five (D-E06-72)', () => {
-  /** Nothing at all comes of any of the five, by touch or by keyboard. */
+test.describe('one at a time, and one «Reintentar» for the six (D-E06-72, D-E07-15)', () => {
+  /** Nothing at all comes of any of the six, by touch or by keyboard (R176). */
   async function expectAllWait(page: Page) {
+    await expect(sendOf(page, 'date')).toBeVisible();
     const { posts } = requestsOf(page);
     const ever = await watchFor(page, [...RESULTS, ...REASONS, LABELS.notHungry]);
     const keys = [
       ...HELPS.map((help) => helpOf(page, help)),
-      ...SENDS.map((kind) => sendOf(page, kind)),
+      ...SEND_KEYS.map((kind) => sendOf(page, kind)),
     ];
     for (const key of keys) {
       await touch(key);
@@ -1788,11 +1796,12 @@ test.describe('two quick touches (R117, D-E06-80)', () => {
       ['refused', failure(409, 'state_changed', { reason: 'too_tired' }), LABELS.hasChanged],
       ['a failure', failure(409, 'conflict'), LABELS.actionFailed],
     ] as const) {
-      test(`E06-REQ-79: after the answer to «${WORDS[kind]}» (${what}) neither the five nor the bar take a touch for 400 ms`, async ({
+      test(`E06-REQ-79: after the answer to «${WORDS[kind]}» (${what}) neither the six nor the bar take a touch for 400 ms`, async ({
         page,
       }) => {
         await page.clock.install();
         await visiting(page, { stats: HUNGRY });
+        await expect(sendOf(page, 'date')).toBeVisible();
         const { posts } = requestsOf(page);
         if (answer) await refuseSend(page, kind, answer);
         const held = answer ? undefined : await holdOne(page, PATHS[kind], { server: true });
@@ -1809,7 +1818,7 @@ test.describe('two quick touches (R117, D-E06-80)', () => {
         }
         await untilSaid(page, text);
         const quickly = async () => {
-          for (const other of SENDS) await touch(sendOf(page, other));
+          for (const other of SEND_KEYS) await touch(sendOf(page, other));
           await touch(helpOf(page, 'clean'));
           await homeTab(page).click();
         };
@@ -1828,7 +1837,7 @@ test.describe('two quick touches (R117, D-E06-80)', () => {
     }
   }
 
-  test('E06-REQ-83 (D-E06-80): the bar and the five wait from when «Envía un emote» closes, without an answer yet', async ({
+  test('E06-REQ-83 (D-E06-80): the bar and the six wait from when «Envía un emote» closes, without an answer yet', async ({
     page,
   }) => {
     await page.clock.install();
@@ -2050,7 +2059,7 @@ test.describe('what happens elsewhere', () => {
       if (off) await expectOfflineBand(page);
     };
     await offline(true);
-    for (const kind of SENDS) {
+    for (const kind of SEND_KEYS) {
       await expectDisabledStyle(sendKey(page, kind));
       await touch(sendKey(page, kind));
       await sendKey(page, kind).press('Enter');
@@ -2167,12 +2176,13 @@ test.describe('which answer counts (R51, R57)', () => {
     await expectUses(page, 'emote', 5, 5);
     await helpsReady(page);
 
-    // The next one brings those of the three limits, and what a help would get.
+    // The next one brings those of the four limits, and what a help would get.
     await alterNext(page, EMOTE, (body) => ({
       ...body,
       interactions: {
         help: { used: 2, max: 3, kinds: { feed: 'ok', clean: 'not_needed', cheer: 'ok' } },
         gift: { used: 1, max: 1 },
+        date: { used: 1, max: 1 },
         emote: { used: 2, max: 5 },
       },
     }));
@@ -2181,6 +2191,7 @@ test.describe('which answer counts (R51, R57)', () => {
     await expectHelps(page, 1);
     await expect(helpOf(page, 'clean')).toHaveAttribute('aria-disabled', 'true');
     await expectUses(page, 'gift', 0, 1);
+    await expectUses(page, 'date', 0, 1);
     await expectUses(page, 'emote', 3, 5);
     await expect(drawn(page, drawing('está bien')).first(), 'it is still there').toBeVisible();
   });
@@ -2252,14 +2263,16 @@ test('E06-REQ-84 (R91, D-E06-37, D-E06-82): its owner has the toy without a news
 
 test.describe('layout', () => {
   for (const [width, height] of SIZES) {
-    test(`E06-REQ-79 to E06-REQ-83: at ${width}×${height}, the two buttons, both sheets with nine items and the question`, {
+    test(`E06-REQ-79 to E06-REQ-83: at ${width}×${height}, the three buttons, both sheets with nine items and the question`, {
       tag: '@desktop',
     }, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await visiting(page, { stats: { ...HUNGRY, food: 7000 } }, ALL_NINE);
+      // Without it, what follows would only run out of time.
+      await expect(sendOf(page, 'date')).toBeVisible();
 
       const places = [];
-      for (const kind of SENDS) {
+      for (const kind of SEND_KEYS) {
         const key = sendOf(page, kind);
         await bringIntoView(key);
         await expectInSight(key);
@@ -2274,18 +2287,32 @@ test.describe('layout', () => {
           expect(await boxOf(one)).toMatchObject({ width: 12, height: 12 });
         }
       }
-      for (const kind of SENDS) places.push(await boxOf(sendOf(page, kind)));
-      const [gift, emote] = places as [(typeof places)[0], (typeof places)[0]];
+      for (const kind of SEND_KEYS) places.push(await boxOf(sendOf(page, kind)));
+      type Box = (typeof places)[0];
+      const [gift, date, emote] = places as [Box, Box, Box];
       for (const box of places) expect(box.height).toBeGreaterThanOrEqual(64);
-      expect(Math.abs(gift.width - emote.width)).toBeLessThanOrEqual(1);
-      if (gift.y === emote.y) expect(gift.x).toBeLessThan(emote.x);
-      else expect(gift.x, 'or one over the other').toBe(emote.x);
+      for (const box of [date, emote]) {
+        expect(Math.abs(gift.width - box.width)).toBeLessThanOrEqual(1);
+      }
+      // Three columns, or one (R174).
+      if (gift.y === emote.y) {
+        expect(date.y).toBe(gift.y);
+        expect(gift.x).toBeLessThan(date.x);
+        expect(date.x).toBeLessThan(emote.x);
+      } else {
+        expect([date.x, emote.x], 'or one over the other').toEqual([gift.x, gift.x]);
+        expect(gift.y).toBeLessThan(date.y);
+        expect(date.y).toBeLessThan(emote.y);
+      }
       await expectRoom(page);
       expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
       const whole = emote.x + emote.width - gift.x;
       await scrollDown(page);
       await expectInSight(sendOf(page, 'emote'));
-      await expectApart(tabBar(page), [sendOf(page, 'gift'), sendOf(page, 'emote')]);
+      await expectApart(
+        tabBar(page),
+        SEND_KEYS.map((kind) => sendOf(page, kind)),
+      );
 
       // «Elige un regalo», which scrolls inside.
       const sheet = await openSends(page, 'gift');
@@ -2354,12 +2381,14 @@ test.describe('layout', () => {
 
       // Without uses, and an egg, whose «Emote» takes the whole width.
       giveUses(NOA, 'gift', 1);
+      giveUses(NOA, 'date', 1);
       giveUses(NOA, 'emote', 5);
       await refresh(page);
       await expectUses(page, 'gift', 0, 1);
+      await expectUses(page, 'date', 0, 1);
       await expectUses(page, 'emote', 0, 5);
       await expectRoom(page);
-      for (const kind of SENDS) {
+      for (const kind of SEND_KEYS) {
         expect((await boxOf(sendOf(page, kind))).height).toBeGreaterThanOrEqual(64);
         await expectUncut(sendOf(page, kind));
       }
@@ -2370,7 +2399,7 @@ test.describe('layout', () => {
       await expectRoom(page);
     });
 
-    test(`E06-REQ-84 (R112): at ${width}×${height}, what is said is over the two buttons and in view, and so is «Reintentar»`, {
+    test(`E06-REQ-84 (R112): at ${width}×${height}, what is said is over the three buttons and in view, and so is «Reintentar»`, {
       tag: '@desktop',
     }, async ({ page }) => {
       await page.setViewportSize({ width, height });
@@ -2380,6 +2409,7 @@ test.describe('layout', () => {
       await sendEmote(page);
       await expectSaid(page, LABELS.actionFailed);
       await expectInSight(retry(page));
+      await expect(sendOf(page, 'date')).toBeVisible();
       const [message, again, key, helps] = [
         await boxOf(said(page, LABELS.actionFailed)),
         await boxOf(retry(page)),
@@ -2389,6 +2419,9 @@ test.describe('layout', () => {
       expect(message.y).toBeGreaterThanOrEqual(helps.y + helps.height);
       expect(again.y).toBeGreaterThanOrEqual(message.y + message.height);
       expect(key.y).toBeGreaterThanOrEqual(again.y + again.height);
+      for (const kind of ['date', 'emote'] as const) {
+        expect((await boxOf(sendOf(page, kind))).y).toBeGreaterThanOrEqual(again.y + again.height);
+      }
       await retry(page).click();
       await expectSaid(page, LABELS.emoteSent);
       await expectInSight(said(page, LABELS.emoteSent));
@@ -2446,15 +2479,20 @@ test('E06-REQ-79, E06-REQ-82, E06-REQ-83 (R117): with the keyboard: the order, b
   await helpKey(page, 'cheer').focus();
   await page.keyboard.press('Enter');
   await expect(retry(page)).toBeVisible();
-  const order = [retry(page), sendKey(page, 'gift'), sendKey(page, 'emote'), homeTab(page)];
+  const order = [
+    retry(page),
+    sendKey(page, 'gift'),
+    sendKey(page, 'date'),
+    sendKey(page, 'emote'),
+    homeTab(page),
+  ];
   for (const next of order) {
     await page.keyboard.press('Tab');
     await expect(next).toBeFocused();
     await expect(next, 'its ring is seen').toHaveCSS('outline-style', 'solid');
     await expectInSight(next);
   }
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Shift+Tab');
+  for (let back = 0; back < 3; back += 1) await page.keyboard.press('Shift+Tab');
   await expect(sendKey(page, 'gift')).toBeFocused();
 
   // «Elige un regalo», Esc, and again to the question.
@@ -2490,7 +2528,9 @@ test('E06-REQ-79, E06-REQ-82, E06-REQ-83 (R117): with the keyboard: the order, b
   await expectSaid(page, LABELS.giftSent);
   await expect(sendKey(page, 'gift', 0), 'still there without uses').toBeFocused();
 
-  // «Envía un emote».
+  // «Envía un emote», after «Cita» (R193).
+  await page.keyboard.press('Tab');
+  await expect(sendKey(page, 'date')).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   for (const name of LABELS.emotes) {
