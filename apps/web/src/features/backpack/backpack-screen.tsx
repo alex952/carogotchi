@@ -12,7 +12,7 @@ import { MeButton } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { ConfirmDialog } from '../../app/confirm-dialog';
 import { ItemIcon } from '../../app/item-icon';
-import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
+import { FailureToast, Notice, OpeningNotice, RetryButton, Toast } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import type { ToastQueue } from '../../app/toast-queue';
@@ -252,7 +252,6 @@ export function BackpackScreen({
     setOpen({ itemId });
   };
 
-  const failed = !stacks && opening.failed;
   /** Neither seen nor heard behind a sheet, as any other message. */
   const hasFailedToUse = using.failed && settled;
 
@@ -266,15 +265,8 @@ export function BackpackScreen({
           </div>
         }
       >
-        <Notice compact reveal={failed && 'failed'}>
-          {failed ? (
-            <FailureToast error={opening.error} />
-          ) : (
-            !stacks && <p class="visually-hidden">Un momento…</p>
-          )}
-        </Notice>
-        {!stacks && (opening.failed || opening.slow) && <RetryButton onRetry={opening.retry} />}
-        {!stacks && !failed && (
+        <OpeningNotice opening={opening} isEmpty={!stacks} />
+        {!stacks && !opening.failed && (
           <div class="item-grid" aria-hidden="true">
             {Array.from({ length: BOXES }, (_, index) => (
               <div key={index} class="skeleton item-box" />

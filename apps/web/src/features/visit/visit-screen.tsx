@@ -14,7 +14,7 @@ import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { ConfirmDialog } from '../../app/confirm-dialog';
 import { Icon } from '../../app/icon';
-import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
+import { FailureToast, Notice, OpeningNotice, RetryButton, Toast } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
@@ -443,7 +443,6 @@ export function VisitScreen({
   useCover(!!open, asked ? stopAsking : close, onCover);
   useHold(!!asked && acting.busy, onHold);
 
-  const failed = !page && opening.failed;
   const pet = page?.carogotchi;
   const isEgg = pet?.stage === 'egg';
   const badge = pet && !isEgg ? sceneOf(pet).badge : undefined;
@@ -479,20 +478,13 @@ export function VisitScreen({
                 {badge && <SceneBadge badge={badge} />}
               </PetScene>
             ) : (
-              !failed && <div class="skeleton visit-pet-box" aria-hidden="true" />
+              !opening.failed && <div class="skeleton visit-pet-box" aria-hidden="true" />
             )}
           </div>
         )}
       >
-        <Notice compact reveal={failed && 'failed'}>
-          {failed ? (
-            <FailureToast error={opening.error} />
-          ) : (
-            !page && <p class="visually-hidden">Un momento…</p>
-          )}
-        </Notice>
-        {!page && (opening.failed || opening.slow) && <RetryButton onRetry={opening.retry} />}
-        {!page && !failed && (
+        <OpeningNotice opening={opening} isEmpty={!page} />
+        {!page && !opening.failed && (
           <div class="stack" aria-hidden="true">
             <div class="skeleton limit-box" />
             <div class="skeleton limit-box" />
