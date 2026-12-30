@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { constancyFigures, familyFigures, isActiveAt, isInWeek, sicknessFigures } from './figures';
+import {
+  constancyFigures,
+  familyFigures,
+  isActiveAt,
+  isInWeek,
+  restedSince,
+  sicknessFigures,
+} from './figures';
 import {
   CARE,
   type Deed,
@@ -101,6 +108,32 @@ describe('a Carogotchi in the week', () => {
     ['at rest since after the week', start - 2, end + 1, true],
   ])('E05-REQ-58: %s', (_name, hatchedAt, restedAt, expected) => {
     expect(isInWeek({ hatchedAt, restedAt }, week)).toBe(expected);
+  });
+});
+
+describe('since when one rests, once its owner has been retired', () => {
+  const first = { retiredAt: 100, reactivatedAt: 130 };
+  const second = { retiredAt: 200, reactivatedAt: 250 };
+
+  it.each([
+    ['at home', null, [first], null],
+    ['never retired', 90, [], 90],
+    ['retired now: nothing has moved it yet', 90, [{ retiredAt: 100, reactivatedAt: null }], 90],
+    ['before the only one', 120, [first], 90],
+    ['at the instant of the retirement', 130, [first], 100],
+    ['after the only one', 131, [first], 131],
+    ['before both', 170, [first, second], 90],
+    ['between both', 210, [first, second], 160],
+    ['after both', 251, [first, second], 251],
+    ['before both, in another order', 170, [second, first], 90],
+    [
+      'before one that is over and one that is not',
+      120,
+      [first, { ...second, reactivatedAt: null }],
+      90,
+    ],
+  ])('E05-REQ-58: %s', (_name, savedAt, retirements, expected) => {
+    expect(restedSince(savedAt, retirements)).toBe(expected);
   });
 });
 

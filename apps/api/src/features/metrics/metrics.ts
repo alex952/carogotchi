@@ -5,7 +5,14 @@ import { transitionId } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
 import { ApiError } from '../api-error';
 import { listCarogotchisForMetrics } from '../care/queries';
-import { constancyFigures, familyFigures, isActiveAt, isInWeek, sicknessFigures } from './figures';
+import {
+  constancyFigures,
+  familyFigures,
+  isActiveAt,
+  isInWeek,
+  restedSince,
+  sicknessFigures,
+} from './figures';
 import {
   countFriendshipEggsHatched,
   listDeeds,
@@ -60,9 +67,14 @@ async function figuresOf(store: Store, week: Week, latest: number): Promise<Metr
 const lastDayOf = ({ days }: Week): string => days[6] as string;
 
 async function longSick(store: Store, active: readonly MemberInWeek[], week: Week) {
-  const ownerIds = active.map(({ id }) => id);
-  const found = await listCarogotchisForMetrics(store, ownerIds, week.end);
-  const counted = found.filter((carogotchi) => isInWeek(carogotchi, week));
+  const retirementsOf = new Map(active.map(({ id, retirements }) => [id, retirements]));
+  const found = await listCarogotchisForMetrics(store, [...retirementsOf.keys()], week.end);
+  const counted = found
+    .map((carogotchi) => ({
+      ...carogotchi,
+      restedAt: restedSince(carogotchi.restedAt, retirementsOf.get(carogotchi.ownerId) ?? []),
+    }))
+    .filter((carogotchi) => isInWeek(carogotchi, week));
   const pending = counted.flatMap(({ id: carogotchiId, pendingTransitions }) =>
     pendingTransitions.map((transition) => ({
       id: transitionId(carogotchiId, transition),

@@ -13,11 +13,14 @@ export interface Retirement {
 export interface MemberInWeek {
   readonly id: string;
   readonly familyId: string;
-  /** Only those that started before the end of the week. */
+  /** All of them, also those of after the week. */
   readonly retirements: readonly Retirement[];
 }
 
-/** Those created before `end`, whatever their status is now. */
+/**
+ * Those created before `end`, whatever their status is now. The later retirements come too: each has
+ * moved the `rested_at` that is read with them.
+ */
 export async function listMembersUntil(store: Store, end: number): Promise<MemberInWeek[]> {
   const rows = await readWhole<{
     id: string;
@@ -28,10 +31,9 @@ export async function listMembersUntil(store: Store, end: number): Promise<Membe
     store,
     `SELECT members.id, members.family_id, periods.retired_at, periods.reactivated_at
      FROM members
-     LEFT JOIN member_retirements AS periods
-       ON periods.member_id = members.id AND periods.retired_at < ?
+     LEFT JOIN member_retirements AS periods ON periods.member_id = members.id
      WHERE members.created_at < ?`,
-    [end, end],
+    [end],
   );
   const members = new Map<string, MemberInWeek & { retirements: Retirement[] }>();
   for (const { id, family_id, retired_at, reactivated_at } of rows) {
