@@ -13,13 +13,13 @@ Contracts commit: `b4820f6`, with D-E05-57 to D-E05-63. Implementation: `dd5c5ca
 
 ## Convergence
 
-What was settled when the tracks met is in `apps/api/test/CONTRACTS-5.3.md`, «Ruled when the tracks met» (11 rulings).
+What was settled when the tracks met is in `apps/api/test/CONTRACTS-5.3.md`, «Ruled when the tracks met» (11 rulings). Mutation checks: 108 of 111 killed; the three survivors are equivalent.
 
 ## Figures of the epic
 
-At `a639bdd`: Vitest 6,479 tests (`apps/api` 5,543, `rules` 758, `contracts` 169, `content` 9), all green. In the browser, `collection.spec.ts`, `eggs.spec.ts` and `carodex.spec.ts` are new, and `pnpm e2e:ci` has 66 runs (61 `@ci` tests on `mobile`). The simplification of the epic is `d61552b`, `a873996`, `466816a`, `9447d2c` and `a639bdd`.
+At `a639bdd`: Vitest 6,479 tests (`apps/api` 5,543, `rules` 758, `contracts` 169, `content` 9), all green. In the browser, `collection.spec.ts`, `eggs.spec.ts` and `carodex.spec.ts` are new, and `pnpm e2e:ci` has 66 runs (61 `@ci` tests on `mobile`). The simplification of the epic is `d61552b`, `a873996`, `466816a`, `9447d2c` and `a639bdd`. Independent security and correctness review: nothing critical, high or medium, and two low findings. Low 1, the metrics after a reactivation, is fixed in `17bad28`; Low 2, the author address in the commits, is an open choice of the owner. Browser QA of the block (Chromium, at 360×740, 320×480 and 1280×800): no blocker, one major defect (a double tap on «A descansar») and two cosmetic ones, all fixed (`22b9ca8`, `13e39f6` and `9d69763`), plus `cc9f33b`. The other gates, at `a639bdd`: `pnpm lint`, `pnpm typecheck` and `pnpm art:check` pass.
 
-Full browser suite: pending. The documentation pass that wrote this file ran no browser test, so «Covered» below means that the test exists, and its run belongs to the final gates of the block.
+Full browser suite: at `a639bdd` (the only later commit before this file was updated, `fe53ef7`, changes documents only), `pnpm e2e` (`mobile`, plus `desktop` for the smoke spec and `@desktop`), with 4 workers: 1,640 passed, 1 skipped (an older test of `scene.spec.ts` about served files) and 0 failed. `pnpm e2e:ci`: 66 passed. `pnpm e2e:all` was not run: it is only required before a production release.
 
 ## Verification & AC Proof
 
@@ -32,13 +32,13 @@ Full browser suite: pending. The documentation pass that wrote this file ran no 
 | E05-REQ-58 | `metrics/figures.ts` | `metrics/rest-and-sickness` | Pass |
 | E05-REQ-60, E05-REQ-61, E05-REQ-74 | `carodex-routes.ts`, `policy.ts` | `collection/family-carodex`, `collection/carodex`, `entry/all-routes` | Pass |
 | E05-REQ-63 | `metrics/queries.ts` | `metrics/friendship-eggs` | Pass |
-| E05-REQ-64, E05-REQ-65, E05-REQ-67, E05-REQ-68, E05-REQ-70 | `features/carodex/` | Browser | Covered |
-| E05-REQ-66 | `rarity-icon-maps.ts`, `rarity-signs.tsx` | `node/art/rarity-icons`, `node/art/contact-sheet`; Browser | Pass on the drawings, approved on 2026-12-29 (D-E05-42); browser covered |
-| E05-REQ-69 | `species-sheet.tsx` | Browser | Covered |
-| E05-REQ-71 | `new-species-screen.tsx`, `entry.tsx` | Browser | Covered |
-| E05-REQ-72, E05-REQ-73 | `carodex-screen.tsx`, `species-card.tsx`, `Sprite` | Browser | Covered |
+| E05-REQ-64, E05-REQ-65, E05-REQ-67, E05-REQ-68, E05-REQ-70 | `features/carodex/` | Browser | Pass |
+| E05-REQ-66 | `rarity-icon-maps.ts`, `rarity-signs.tsx` | `node/art/rarity-icons`, `node/art/contact-sheet`; Browser | Pass on the drawings, approved on 2026-12-29 (D-E05-42); browser pass |
+| E05-REQ-69 | `species-sheet.tsx` | Browser | Pass |
+| E05-REQ-71 | `new-species-screen.tsx`, `entry.tsx` | Browser | Pass |
+| E05-REQ-72, E05-REQ-73 | `carodex-screen.tsx`, `species-card.tsx`, `Sprite` | Browser | Pass |
 | E05-REQ-75 | – | The files of the API above | Pass |
-| E05-REQ-76 | – | Browser (`@ci`) | Covered |
+| E05-REQ-76 | – | Browser (`@ci`) | Pass in local |
 | OKR-4 | `okr4.friendshipEggsHatched` | `metrics/friendship-eggs` | 0 until E07 |
 | INV-1, INV-7, INV-10 | The session says whose Carodex it is | `collection/family-carodex`, `collection/carodex` | Pass |
 
@@ -64,5 +64,5 @@ D-E05-57 to D-E05-63, D-E05-65 to D-E05-68 and D-E05-72. Also the rulings and PI
 
 ## Pending
 
-- The final browser gates, the pull request, its CI run and the approval of the product owner.
+- The pull request, its CI run and the approval of the product owner.
 - The human steps of `docs/process/pasos-humanos.md`, section «Épica E05».
