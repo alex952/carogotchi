@@ -47,12 +47,9 @@ export function keepNewest(
     const next = newest(answer.carogotchi);
     const isKnown = before.some(({ id }) => id === next.id);
     return {
+      ...known,
       serverNow: latest,
       canAdopt: false,
-      homeMax: known?.homeMax,
-      pendingEggs: known?.pendingEggs,
-      listedAt: known?.listedAt,
-      claimed: known?.claimed,
       carogotchis: isKnown
         ? before.map((seen) => (seen.id === next.id ? next : seen))
         : [...before, next],

@@ -18,7 +18,6 @@ import { Button } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
 import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { PixelArt } from '../../app/pixel-art';
-import { BADGE_REST, BADGE_SAD, BADGE_SICK, BADGE_SLEEP } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
@@ -44,12 +43,11 @@ import { adopt, evolve, listMyCarogotchis, refreshMyCarogotchis, takeCare } from
 import { METERS, PetCare } from './pet-care';
 import type { PetChoice } from './pet-choice';
 import { PetStrip } from './pet-strip';
+import { BADGES } from './pet-thumb';
 import { PetsSheet } from './pets-sheet';
 import { type RenameRefusal, RenameSheet } from './rename-sheet';
 
 const REFRESH_MS = 60_000;
-
-const BADGES = { sad: BADGE_SAD, sick: BADGE_SICK, sleep: BADGE_SLEEP, rest: BADGE_REST };
 
 type Command = 'adopt' | 'evolve' | CareAction;
 

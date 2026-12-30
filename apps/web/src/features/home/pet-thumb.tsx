@@ -11,7 +11,8 @@ import { lookOf } from '../../scene/look';
 import { Sprite } from '../../scene/sprite';
 import { sceneOf } from '../../scene/state';
 
-const BADGES = {
+/** The drawing of each badge, for its thumbnail and for the scene of Casa. */
+export const BADGES = {
   sad: BADGE_SAD,
   sick: BADGE_SICK,
   sleep: BADGE_SLEEP,
