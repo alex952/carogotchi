@@ -1706,6 +1706,24 @@ button.pet-scene {
   aspect-ratio: 1;
 }
 
+/* The sky gives the room for «Regalo» and «Emote» to be whole over the bar as the visit opens:
+   26.75rem is all the rest, with a header of two lines. The scene keeps its size. In a lower window
+   they do not fit anyway. */
+@media (min-height: 560px) {
+  .screen:has(> .helps) .pet-screen,
+  .visit-pet-box {
+    --scene: 200px;
+    max-height: max(var(--scene), 100dvh - var(--tab-bar) - 26.75rem);
+  }
+}
+
+@media (min-height: 560px) and (min-width: 600px) {
+  .screen:has(> .helps) .pet-screen,
+  .visit-pet-box {
+    --scene: 264px;
+  }
+}
+
 .limit-box {
   height: var(--touch-min);
 }
@@ -1770,6 +1788,8 @@ button.pet-scene {
   min-width: 0;
   min-height: 64px;
   padding: 8px 4px;
+  /* Brought into view with its shadow and its focus ring. */
+  scroll-margin-block: 8px;
 }
 
 .help-tomorrow {
