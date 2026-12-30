@@ -20,8 +20,11 @@ export const cured = (name: string): string => `¡${name} ya está bien!`;
 export const ALREADY_CURED = '¡Ya está curado!';
 export const COME_BACK_TOMORROW = 'Vuelve mañana';
 
+export const IS_ASLEEP = 'Está dormido';
+export const NOT_HUNGRY = 'No tiene hambre';
+
 const NOT_NEEDED: Record<HelpKind, string> = {
-  feed: 'No tiene hambre',
+  feed: NOT_HUNGRY,
   clean: 'Ya está limpio',
   cheer: 'Ya está contento',
 };
@@ -29,7 +32,7 @@ const NOT_NEEDED: Record<HelpKind, string> = {
 /** Why a help cannot be given, both without sending it and when the server refuses it. */
 export function helpRefusal(kind: HelpKind, reason: HelpState | string | undefined): string {
   if (reason === 'not_needed') return NOT_NEEDED[kind];
-  if (reason === 'asleep') return 'Está dormido';
+  if (reason === 'asleep') return IS_ASLEEP;
   if (reason === 'egg') return 'Es un huevo';
   return HAS_CHANGED;
 }
