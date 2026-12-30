@@ -8,6 +8,7 @@ import { FailureToast, Notice, RetryButton } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { useAction } from '../../app/use-action';
+import { useAlive } from '../../app/use-alive';
 import { useRefresh } from '../../app/use-refresh';
 import { PetScene } from '../../scene/pet-scene';
 import { sceneOf } from '../../scene/state';
@@ -54,7 +55,7 @@ export function VisitScreen({
   const [playing, setPlaying] = useState<Played>();
   const back = useRef<HTMLButtonElement>(null);
   /** An answer can come when the visit is no longer on the screen. */
-  const alive = useRef(true);
+  const alive = useAlive();
 
   /** Throws what says nothing about the session or about whether it is there. */
   const read = async (get: (id: string) => Promise<CarogotchiPage>): Promise<void> => {
@@ -79,13 +80,9 @@ export function VisitScreen({
   useLayoutEffect(() => back.current?.focus({ preventScroll: true }), []);
 
   useEffect(() => {
-    alive.current = true;
     opening.run(() => read(readPage));
     // If it cannot be written down nothing happens: the read is the one that acts (UXQ-100).
     sendVisit(id).catch(() => {});
-    return () => {
-      alive.current = false;
-    };
   }, []);
 
   // A read that fails here changes nothing.

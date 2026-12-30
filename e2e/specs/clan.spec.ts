@@ -715,6 +715,54 @@ test.describe('going back', () => {
     await expectOpen(listed(page, OTHER_FAMILY.name), false);
   });
 
+  test('E06-REQ-20 (D-E06-27): and to that of the Families, though it is in the strip too', async ({
+    page,
+  }) => {
+    givePet(IRIS, sick(MUSGO));
+    await atClan(page);
+    await unfold(page, OTHER_FAMILY.name, IRIS);
+    const inFamily = listed(page, petNamed(MUSGO, 'está malito'));
+    await openVisit(page, inFamily, MUSGO);
+
+    await back(page).click();
+
+    await expect(inFamily).toBeFocused();
+    await expect(card(page, MUSGO)).toBeVisible();
+  });
+
+  test('E06-REQ-20 (D-E06-27): after a visit, a change of tab still opens it at its top', async ({
+    page,
+  }) => {
+    const left = await deepInTheClan(page);
+    await openVisit(page, left.target, ZARZA);
+    await back(page).click();
+    await expectAsLeft(page, left);
+
+    await backpackTab(page).click();
+    await expectBar(page, 'Mochila');
+    await openClan(page);
+
+    expect(await scrollTop(page)).toBe(0);
+    await expect(clanMain(page)).toBeFocused();
+  });
+
+  test('E06-REQ-20 (D-E06-27): forward and back again leaves the page where it was then', async ({
+    page,
+  }) => {
+    const left = await deepInTheClan(page);
+    await openVisit(page, left.target, ZARZA);
+    await back(page).click();
+    await expectAsLeft(page, left);
+    const top = left.top - 60;
+    await page.evaluate((y) => window.scrollTo(0, y), top);
+
+    await page.goForward();
+    await expect(visitMain(page, ZARZA)).toBeVisible();
+    await back(page).click();
+
+    await expectAsLeft(page, { target: left.target, top });
+  });
+
   test('E06-REQ-20 (D-E06-27): it is never seen at its top first', async ({ page }) => {
     const left = await deepInTheClan(page);
     await openVisit(page, left.target, ZARZA);
@@ -1313,6 +1361,56 @@ test.describe('an answer that comes late (D-E06-39)', () => {
     expect(await ever()).toEqual([]);
   });
 
+  test('E06-REQ-26: nor does it say so of the next one that is visited', async ({ page }) => {
+    const answerIt = await waitingForOne(page);
+    await back(page).click();
+    await expect(card(page, MUSGO)).toBeFocused();
+    await answerIt();
+    await page.unroute(PAGE);
+    const ever = await watchFor(page, [LABELS.gone]);
+
+    await openVisit(page, card(page, BROTE), BROTE);
+    await back(page).click();
+
+    await expect(card(page, BROTE)).toBeFocused();
+    await page.waitForTimeout(300);
+    expect(await ever()).toEqual([]);
+  });
+
+  test('E06-REQ-25: that of a Clan of before does not take out whoever has entered since', async ({
+    page,
+  }) => {
+    givePet(NOA, well(NUBE));
+    givePet(GIL, well(CARDO));
+    await enter(page);
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route(
+      `**${CLAN}`,
+      async (route) => {
+        await answered;
+        await route.fulfill(failure(401, 'unauthenticated'));
+      },
+      { times: 1 },
+    );
+    await clanTab(page).click();
+    await expect(announced(page, LABELS.loading)).toBeAttached();
+    await signOut(page);
+    await profile(page, GIL).click();
+    await typePin(page, PIN);
+    await expect(shown(page, petNamed(CARDO))).toBeVisible();
+    const late = page.waitForResponse((one) => one.url().endsWith(CLAN));
+
+    answer();
+    await late;
+    await page.waitForTimeout(500);
+
+    await expectBar(page, 'Casa');
+    await expect(shown(page, petNamed(CARDO))).toBeVisible();
+  });
+
   test('E06-REQ-26: nor does it take anybody out of the tab where they are', async ({ page }) => {
     const answerIt = await waitingForOne(page);
     await backpackTab(page).click();
@@ -1435,7 +1533,7 @@ test.describe('the first read', () => {
       if (name === 'a visit') {
         await expect(back(page)).toBeFocused();
         await expect(visitMain(page, LABELS.visit)).toBeVisible();
-        await expect(headingOne(page, LABELS.visit)).toBeAttached();
+        expect(await isForScreenReadersOnly(headingOne(page, LABELS.visit))).toBe(true);
       }
       release();
       await ready(page);
