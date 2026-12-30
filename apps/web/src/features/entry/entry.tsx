@@ -126,11 +126,27 @@ const RETURNS: readonly Step['name'][] = [
   'admin-family',
 ];
 
-/** An answer with an earlier `serverNow` than what is kept of the same Member is dropped. */
-const newestOf = <Answer extends { readonly memberId: string; readonly serverNow: number }>(
-  now: Answer | undefined,
-  answer: Answer,
-): Answer => (now?.memberId === answer.memberId && answer.serverNow < now.serverNow ? now : answer);
+/**
+ * What the server last said of the Member `shownId`, and what keeps an answer. In memory only. One
+ * with an earlier `serverNow` than what is kept of the same Member is dropped.
+ */
+function useNewest<Answer extends { readonly memberId: string; readonly serverNow: number }>(
+  shownId: string | undefined,
+  lastMemberId: { readonly current: string | undefined },
+) {
+  const [kept, setKept] = useState<Answer>();
+  const keep = useCallback(
+    (answer: Answer) => {
+      // Asked for by a screen that has closed, and somebody else is here now.
+      if (answer.memberId !== lastMemberId.current) return;
+      setKept((now) =>
+        now?.memberId === answer.memberId && answer.serverNow < now.serverNow ? now : answer,
+      );
+    },
+    [lastMemberId],
+  );
+  return [kept?.memberId === shownId ? kept : undefined, keep] as const;
+}
 
 const stepOf = (me: Me): Step =>
   me.mustChoosePin ? { name: 'choose-pin', me, repeat: false } : { name: 'home', me };
@@ -229,27 +245,9 @@ export function Entry() {
   /** Which Carogotchi of this Member is on the screen. In memory only. */
   const choice = useMemo(createPetChoice, [shownId]);
 
-  /** What the backpack last had. In memory only. */
-  const [backpack, setBackpack] = useState<ItemsResponse>();
-  const backpackHere = backpack?.memberId === shownId ? backpack : undefined;
-  const keepBackpack = useCallback((answer: ItemsResponse) => {
-    // Asked for by a screen that has closed, and somebody else is here now.
-    if (answer.memberId !== lastMemberId.current) return;
-    setBackpack((now) => newestOf(now, answer));
-  }, []);
-
-  /** What the two Carodex last had. In memory only. */
-  const [myCarodex, setMyCarodex] = useState<MyCarodex>();
-  const [familyCarodex, setFamilyCarodex] = useState<FamilyCarodex>();
-  const keepMyCarodex = useCallback((answer: MyCarodex) => {
-    // Asked for by a screen that has closed, and somebody else is here now.
-    if (answer.memberId !== lastMemberId.current) return;
-    setMyCarodex((now) => newestOf(now, answer));
-  }, []);
-  const keepFamilyCarodex = useCallback((answer: FamilyCarodex) => {
-    if (answer.memberId !== lastMemberId.current) return;
-    setFamilyCarodex((now) => newestOf(now, answer));
-  }, []);
+  const [backpack, keepBackpack] = useNewest<ItemsResponse>(shownId, lastMemberId);
+  const [myCarodex, keepMyCarodex] = useNewest<MyCarodex>(shownId, lastMemberId);
+  const [familyCarodex, keepFamilyCarodex] = useNewest<FamilyCarodex>(shownId, lastMemberId);
 
   const isBackpack = step.name === 'backpack';
   const isBackpackOpen = useRef(isBackpack);
@@ -321,6 +319,7 @@ export function Entry() {
     /** The Carodex gives the focus to this card, from «Ver en el Carodex». */
     readonly card?: string;
   }>();
+  const arrivalHere = arrival?.memberId === shownId ? arrival : undefined;
   const forgetArrival = useCallback(() => setArrival(undefined), []);
   /** `granted` is what the milestone gave, after `message` and what was `untold`. */
   const arrive = (
@@ -425,7 +424,6 @@ export function Entry() {
     const isLeft = step.name === 'pin' && !!origin.current && !isSessionConfirmed();
     if (!('me' in step) && !isLeft) return;
     const attempt = attempts.current;
-    const shown = 'me' in step ? step.me.id : undefined;
     let now: Me;
     try {
       now = await checkSession();
@@ -435,7 +433,7 @@ export function Entry() {
       return;
     }
     // Another tab entered with another profile: what this one sent would change that profile.
-    if (now.id !== shown && attempt === attempts.current) startAgain();
+    if (now.id !== shownId && attempt === attempts.current) startAgain();
   };
   useReturn(checkWho);
 
@@ -626,9 +624,9 @@ export function Entry() {
           known={knownHere}
           onKnown={keepPets}
           choice={choice}
-          items={backpackHere}
+          items={backpack}
           onItems={keepBackpack}
-          arrival={arrival?.memberId === step.me.id ? arrival.queue : undefined}
+          arrival={arrivalHere?.queue}
           onArrived={forgetArrival}
           onMe={() => toMe(step.me)}
           onHatch={(egg) => push({ name: 'hatch', me: step.me, egg })}
@@ -644,8 +642,8 @@ export function Entry() {
           onEgg={() => haveAnEgg(step.me)}
           eggs={eggsWon}
           onPrize={(prize) => showPrize(step.me, prize)}
-          startWithAll={arrival?.memberId === step.me.id && !!arrival.allPets}
-          startOnPet={arrival?.memberId === step.me.id && !!arrival.focusPet}
+          startWithAll={!!arrivalHere?.allPets}
+          startOnPet={!!arrivalHere?.focusPet}
           onHold={hold}
           onCover={cover}
           onSomebodyElse={startAgain}
@@ -658,7 +656,7 @@ export function Entry() {
           key={step.me.id}
           me={step.me}
           tabs={tabsFor(step.me)}
-          known={backpackHere}
+          known={backpack}
           wins={wins}
           onKnown={keepBackpack}
           pets={knownHere}
@@ -667,7 +665,7 @@ export function Entry() {
           onWon={() => haveWon(step.me)}
           onEgg={() => haveAnEgg(step.me)}
           onPrize={(prize) => showPrize(step.me, prize)}
-          arrival={arrival?.memberId === step.me.id ? arrival.queue : undefined}
+          arrival={arrivalHere?.queue}
           onArrived={forgetArrival}
           onHold={hold}
           onMe={() => toMe(step.me)}
@@ -701,18 +699,17 @@ export function Entry() {
       );
     case 'carodex': {
       const { me } = step;
-      const here = arrival?.memberId === me.id ? arrival : undefined;
       return (
         <CarodexScreen
           key={me.id}
           me={me}
           tabs={tabsFor(me)}
-          mine={myCarodex?.memberId === me.id ? myCarodex : undefined}
-          family={familyCarodex?.memberId === me.id ? familyCarodex : undefined}
+          mine={myCarodex}
+          family={familyCarodex}
           onMine={keepMyCarodex}
           onFamily={keepFamilyCarodex}
-          arrival={here?.queue}
-          card={here?.card}
+          arrival={arrivalHere?.queue}
+          card={arrivalHere?.card}
           onArrived={forgetArrival}
           onMe={() => toMe(me)}
           onCover={cover}
