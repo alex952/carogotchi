@@ -75,7 +75,7 @@ export interface CareRules {
 export type Transition =
   | { type: 'carogotchi.became_sad'; occurredAt: number; stats: StatName[] }
   | { type: 'carogotchi.became_sick'; occurredAt: number }
-  | { type: 'carogotchi.recovered'; occurredAt: number; by: 'owner' | 'help' };
+  | { type: 'carogotchi.recovered'; occurredAt: number; by: 'owner' | 'help' | 'gift' };
 
 /** Why an action is refused, in the order in which the reasons are checked. */
 export type CareRefusal =
@@ -114,12 +114,20 @@ export interface OwnerCtx {
   item?: ItemUse;
 }
 
-/** Somebody with the Carogotchi of another. */
-export interface RelativeCtx {
+/** Somebody who helps the Carogotchi of another. */
+export interface HelpCtx {
   by: 'relative';
   now: number;
   /** The same as the action. */
   help: HelpKind;
+}
+
+/** Somebody who gives something to the Carogotchi of another. */
+export interface GiftCtx {
+  by: 'relative';
+  now: number;
+  /** Food with `feed` and medicine with `heal`. A toy goes to its owner and never comes here. */
+  item: ItemUse;
 }
 
 export type CareResult =
@@ -212,7 +220,7 @@ export function advance(
 
 /**
  * Applies one action to a state already advanced to `ctx.now`. An item changes what the action does,
- * never when it is accepted (D-E04-09). A relative helps, and does nothing else (AD-91).
+ * never when it is accepted (D-E04-09). A relative helps or gives, and does nothing else (AD-91).
  */
 export function applyCare(
   state: CareState,
@@ -224,18 +232,26 @@ export function applyCare(
 export function applyCare(
   state: CareState,
   action: HelpKind,
-  ctx: RelativeCtx,
+  ctx: HelpCtx,
+  species: SpeciesRules,
+  care: CareRules,
+): CareResult;
+export function applyCare(
+  state: CareState,
+  action: 'feed' | 'heal',
+  ctx: GiftCtx,
   species: SpeciesRules,
   care: CareRules,
 ): CareResult;
 export function applyCare(
   state: CareState,
   action: CareAction | HelpKind,
-  ctx: OwnerCtx | RelativeCtx,
+  ctx: OwnerCtx | HelpCtx | GiftCtx,
   species: SpeciesRules,
   care: CareRules,
 ): CareResult {
   if (ctx.by === 'relative') {
+    if ('item' in ctx) throw new Error('not implemented');
     if (action !== ctx.help) throw new Error('The help is not that of the action');
     return helpOfRelative(state, ctx, care);
   }
@@ -301,7 +317,7 @@ function careOfOwner(
 }
 
 /** It costs no energy. The last of the helps that one that is sick needs also heals it (AD-92). */
-function helpOfRelative(state: CareState, { help, now }: RelativeCtx, care: CareRules): CareResult {
+function helpOfRelative(state: CareState, { help, now }: HelpCtx, care: CareRules): CareResult {
   const reason = helpRefusalOf(state, help, care);
   if (reason) return { ok: false, reason };
 
@@ -558,7 +574,7 @@ function applyMinute(
 function healed(
   state: CareState,
   floor: number,
-  { by, now }: { readonly by: 'owner' | 'help'; readonly now: number },
+  { by, now }: { readonly by: 'owner' | 'help' | 'gift'; readonly now: number },
   care: CareRules,
 ): CareResult {
   const next: CareState = { ...state, wellbeing: 'well', sadSince: null, sickHelpCount: 0 };

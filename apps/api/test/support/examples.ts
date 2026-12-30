@@ -36,6 +36,16 @@ const BODIES: Record<string, object> = {
     memberId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11',
     kind: 'feed',
   },
+  '/api/carogotchis/:id/gift': {
+    commandId: 'b17d4e92-0c5a-4f68-9b23-e8a1c6d40f35',
+    memberId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11',
+    itemId: 'tirita',
+  },
+  '/api/carogotchis/:id/emote': {
+    commandId: '2c8f6a13-94d7-4b0e-8d52-a7b3e1f09c64',
+    memberId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11',
+    emoteId: 'animo',
+  },
   '/api/eggs/:id/claim': { commandId: '3b6d0f4c-8e12-4a39-85d7-9f1a2e4c7b60' },
   '/api/carogotchis/:id/rename': {
     memberId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11',

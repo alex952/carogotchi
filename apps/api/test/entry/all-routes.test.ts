@@ -393,6 +393,22 @@ const CALLS: Call[] = [
     anonymous: [401, 'unauthenticated'],
   },
   {
+    method: 'POST',
+    path: '/api/carogotchis/:id/gift',
+    action: 'carogotchi.gift',
+    caller: 'session',
+    body: exampleBody('/api/carogotchis/:id/gift'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/carogotchis/:id/emote',
+    action: 'carogotchi.emote',
+    caller: 'session',
+    body: exampleBody('/api/carogotchis/:id/emote'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
     method: 'GET',
     path: '/api/admin/metrics',
     action: 'metrics.read',

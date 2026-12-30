@@ -1,7 +1,7 @@
 /**
  * INV-7: nobody changes the Carogotchi of another, except in the ways of a closed list (R40 of
- * CONTRACTS-6.2.md and «Prueba de recorrido de INV-7» of the design). It walks every `POST` that the app
- * serves: a new one without its row here makes it fail.
+ * CONTRACTS-6.2.md, R109 of CONTRACTS-6.3.md and «Prueba de recorrido de INV-7» of the design). It walks
+ * every `POST` that the app serves: a new one without its row here makes it fail.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DAY, NOW, setUp } from '../collection/setup';
@@ -21,6 +21,8 @@ import { resetDatabase } from '../support/database';
 import { exampleBody } from '../support/examples';
 import { signInAs } from '../support/families';
 import { type Row, rows, update } from '../support/inspect';
+import { seedStack } from '../support/items';
+import { isPending } from '../support/pending';
 import { retiredByAdmin } from '../support/retirement';
 import { registeredRoutes } from '../support/seams';
 import { seedMember } from '../support/seed';
@@ -49,6 +51,8 @@ type Way =
       readonly body?: object;
       readonly who: readonly Actor[];
       readonly columns: readonly string[];
+      /** What whoever does it needs to have. */
+      readonly has?: (actorId: string) => Promise<void>;
       readonly retired?: true;
     };
 
@@ -90,6 +94,7 @@ const WAYS: Record<string, Way> = {
   // It gives an egg to whoever asks, and never to somebody else.
   '/api/carogotchis/adopt': { kind: 'harmless' },
   '/api/carogotchis/:id/visit': { kind: 'harmless', target: sickPet },
+  '/api/carogotchis/:id/emote': { kind: 'harmless', target: sickPet },
 
   '/api/carogotchis/:id/care': {
     kind: 'owner',
@@ -128,6 +133,15 @@ const WAYS: Record<string, Way> = {
     target: sickPet,
     who: ACTORS,
     columns: ['food', 'sick_help_count', 'version'],
+  },
+  // Food, which is not a help: it leaves the count as it was.
+  '/api/carogotchis/:id/gift': {
+    kind: 'allowed',
+    target: sickPet,
+    body: { itemId: 'baya' },
+    has: (actorId) => seedStack(actorId, 'baya', 1),
+    who: ACTORS,
+    columns: ['food', 'version'],
   },
   '/api/carogotchis/:id/rename': {
     kind: 'allowed',
@@ -213,8 +227,9 @@ it('E06-REQ-39 (R40): every `POST` has its row here, and there is none of a rout
 
 it('E06-REQ-39 (R40): the list of who changes that of another is closed', () => {
   const allowed = Object.entries(WAYS).filter(([, { kind }]) => kind === 'allowed');
-  // 6.3 adds the gift, and E07 the date.
+  // E07 adds the date.
   expect(allowed.map(([path]) => path).sort()).toEqual([
+    '/api/carogotchis/:id/gift',
     '/api/carogotchis/:id/help',
     '/api/carogotchis/:id/rename',
     '/api/members/:id/reactivate',
@@ -253,7 +268,7 @@ describe('what only its owner does', () => {
 });
 
 const HARMLESS = Object.entries(WAYS).flatMap(([path, way]) =>
-  way.kind === 'harmless' ? [[path, way] as const] : [],
+  way.kind === 'harmless' && !isPending(path) ? [[path, way] as const] : [],
 );
 
 describe('what touches none of another', () => {
@@ -281,7 +296,9 @@ describe('what touches none of another', () => {
 });
 
 const ALLOWED = Object.entries(WAYS).flatMap(([path, way]) =>
-  way.kind === 'allowed' ? ACTORS.map((actor) => [path, actor, way] as const) : [],
+  way.kind === 'allowed' && !isPending(path)
+    ? ACTORS.map((actor) => [path, actor, way] as const)
+    : [],
 );
 
 describe('the closed list', () => {
@@ -292,6 +309,7 @@ describe('the closed list', () => {
     const sad = await seedBaby(owner.id, { food: 0, wellbeing: 'sad', sad_since: NOW });
     const warmed = await seedCarogotchi(owner.id, { warmth: 1, last_warmed_at: NOW });
     await seedResting(owner.id);
+    await way.has?.(people[actor].id);
     if (way.retired) {
       await retiredByAdmin(world, owner.id);
       clock.advance(DAY);

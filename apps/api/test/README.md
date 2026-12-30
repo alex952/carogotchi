@@ -121,8 +121,12 @@ Written from the requirements, without reading the implementation.
   the three of the day, `help-races.test.ts` what happens at once and `inv7.test.ts` every `POST` against
   the Carogotchi of another: a new route needs its row there. OKR-3 is in `metrics/cross-family.test.ts`,
   and the help as a rule in `packages/rules/test/relative.test.ts`.
+  Those of story 6.3 are in [CONTRACTS-6.3.md](./CONTRACTS-6.3.md), whose rules go on from those of 6.2,
+  and its browser tests in `e2e/specs/gifts-emotes.spec.ts`, with the same Families. `node/emotes.test.ts`
+  checks that the six Emotes are the same in the contract, in the content and in the icons.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
-  needs its body in `support/examples.ts` and, for its `:id`, a target in the test.
+  needs its body in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
+  still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.

@@ -1,5 +1,5 @@
 /**
- * Steps of the browser tests of E06. Screens: `apps/api/test/CONTRACTS-6.1.md` and `CONTRACTS-6.2.md`.
+ * Steps of the browser tests of E06. Screens: `apps/api/test/CONTRACTS-6.1.md` to `CONTRACTS-6.3.md`.
  */
 import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { back, home, LIST } from './adoption';
@@ -26,6 +26,8 @@ export const CLAN = '/api/clan';
 export const PAGE = /\/api\/carogotchis\/[0-9a-f-]{36}$/;
 export const VISIT = '/api/carogotchis/*/visit';
 export const HELP = '/api/carogotchis/*/help';
+export const GIFT = '/api/carogotchis/*/gift';
+export const EMOTE = '/api/carogotchis/*/emote';
 
 /* ---------- Who they have ---------- */
 

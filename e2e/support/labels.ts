@@ -520,4 +520,33 @@ export const LABELS = {
   isEgg: 'Es un huevo',
   /** State Patterns, «El estado cambió»: somebody else healed it first. */
   alreadyCured: '¡Ya está curado!',
+
+  // Story 6.3. The section is of EXPERIENCE.md. The two buttons are seen as `giftRow` and `emoteRow`.
+
+  /** Accessibility Floor, «E06 – Visita»: how each one is heard, with `left` uses today. */
+  sendButton: (word: 'Regalo' | 'Emote', left: number) =>
+    left === 0
+      ? `${word}: vuelve mañana`
+      : `${word}, ${left === 1 ? 'queda' : 'quedan'} ${left} hoy`,
+  /** Component Patterns, «Hoja "Elige un regalo"». An item is named by `itemTile`. */
+  giftSheet: 'Elige un regalo',
+  /** Accessibility Floor, «E06 – hojas y diálogo»: one that cannot be given now, with
+   * `isAsleep`, `notHungry` or `isHealthy`. */
+  giftOff: (tile: string, reason: string) => `${tile}. ${reason}`,
+  /** State Patterns, «Sin Objetos para regalar». */
+  nothingToGive: 'No tienes nada que regalar',
+  /** Component Patterns, «Regalar un Objeto»: the item with its article, as in `useQuestion`. */
+  giftQuestion: (itemWithArticle: string, pet: string) =>
+    `¿Regalar ${itemWithArticle.replace(/^una /, 'la ').replace(/^un /, 'el ')} a ${pet}?`,
+  /** In that question, and in the sheet of an item of Mochila. */
+  give: 'Regalar',
+  /** Component Patterns, «Confirmar el Regalo» and «Emotes». */
+  giftSent: 'Regalo enviado',
+  emoteSent: 'Emote enviado',
+  /** Component Patterns, «Emotes»: the sheet and its six, in order. */
+  emoteSheet: 'Envía un emote',
+  emotes: ['Hola', 'Corazón', '¡Ánimo!', 'Risa', '¡Bien!', 'Te echo de menos'],
+  /** Component Patterns, «Regalar un Objeto desde la Mochila». */
+  visitToGive: 'Visita a alguien para regalar',
+  goToClan: 'Ir al Clan',
 } as const;

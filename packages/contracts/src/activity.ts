@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { careActionSchema, recoveredBySchema, statNameSchema } from './carogotchi';
 import { eggGrantReasonSchema, speciesIdSchema } from './collection';
-import { helpKindSchema } from './interactions';
+import { emoteIdSchema, helpKindSchema } from './interactions';
 import { itemActionSchema, itemGrantReasonSchema, itemIdSchema } from './items';
 
 /** Where a Species comes from. A column of its own in the Activity, because a goal filters by it. */
@@ -36,6 +36,9 @@ export const activityPayloadSchemas = {
   'visit.made': nothing,
   /** Never `care.performed`: taking care is of the owner (AD-91). */
   'interaction.help': z.strictObject({ kind: helpKindSchema }),
+  /** Never `item.used` nor `item.granted`: it changes hands (AD-93). `applied` is false for a toy. */
+  'interaction.gift': z.strictObject({ itemId: itemIdSchema, applied: z.boolean() }),
+  'interaction.emote': z.strictObject({ emoteId: emoteIdSchema }),
 } as const;
 
 export type ActivityType = keyof typeof activityPayloadSchemas;

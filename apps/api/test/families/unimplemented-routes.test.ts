@@ -9,11 +9,10 @@ import { captureConsole } from '../support/console';
 import { resetDatabase } from '../support/database';
 import { exampleBody } from '../support/examples';
 import { seedRoles, signInAs } from '../support/families';
+import { PENDING } from '../support/pending';
 import { registeredRoutes } from '../support/seams';
 
 beforeEach(resetDatabase);
-
-const PENDING: string[] = [];
 
 type World = Awaited<ReturnType<typeof seedRoles>>;
 
@@ -62,7 +61,7 @@ describe('the routes without logic', () => {
       }
     }
 
-    expect([...unimplemented].sort()).toEqual(PENDING.sort());
+    expect([...unimplemented].sort()).toEqual([...PENDING].sort());
     // A new route without its body in `exampleBody`, or without its target here, would look finished.
     expect(unreached).toEqual([]);
   });

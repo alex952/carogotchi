@@ -199,7 +199,7 @@ const EGG_MATRIX: typeof MATRIX = [
   ['carodex.readFamily', 'that of their Family', NOTHING, ANY_ROLE],
 ];
 
-/** E06: anybody looks at what there is for them, and nobody visits or helps their own, whatever the role. */
+/** E06: anybody looks at what there is for them, and nobody visits, helps or gives to their own, whatever the role. */
 const SOCIAL_MATRIX: typeof MATRIX = [
   ['clan.read', 'the Clan', NOTHING, ANY_ROLE],
   ['carogotchi.read', 'their own', carogotchiOf('me'), ANY_ROLE],
@@ -208,15 +208,25 @@ const SOCIAL_MATRIX: typeof MATRIX = [
   ['carogotchi.visit', 'their own, resting', restingOf('me'), FORBIDDEN],
   ['carogotchi.help', 'their own', carogotchiOf('me'), FORBIDDEN],
   ['carogotchi.help', 'their own, resting', restingOf('me'), FORBIDDEN],
-  ...(['carogotchi.read', 'carogotchi.visit', 'carogotchi.help'] as const).flatMap(
-    (action): (typeof MATRIX)[number][] => [
-      [action, 'that of another of their Family', carogotchiOf('somebody'), ANY_ROLE],
-      [action, 'that of another Family', carogotchiOf('somebody', 'other'), ANY_ROLE],
-      [action, 'that of another, resting', restingOf('somebody'), NOBODY_FINDS],
-      [action, 'that of another Family, resting', restingOf('somebody', 'other'), NOBODY_FINDS],
-      [action, 'nothing', NOTHING, NOBODY_FINDS],
-    ],
-  ),
+  ['carogotchi.gift', 'their own', carogotchiOf('me'), FORBIDDEN],
+  ['carogotchi.gift', 'their own, resting', restingOf('me'), FORBIDDEN],
+  ['carogotchi.emote', 'their own', carogotchiOf('me'), FORBIDDEN],
+  ['carogotchi.emote', 'their own, resting', restingOf('me'), FORBIDDEN],
+  ...(
+    [
+      'carogotchi.read',
+      'carogotchi.visit',
+      'carogotchi.help',
+      'carogotchi.gift',
+      'carogotchi.emote',
+    ] as const
+  ).flatMap((action): (typeof MATRIX)[number][] => [
+    [action, 'that of another of their Family', carogotchiOf('somebody'), ANY_ROLE],
+    [action, 'that of another Family', carogotchiOf('somebody', 'other'), ANY_ROLE],
+    [action, 'that of another, resting', restingOf('somebody'), NOBODY_FINDS],
+    [action, 'that of another Family, resting', restingOf('somebody', 'other'), NOBODY_FINDS],
+    [action, 'nothing', NOTHING, NOBODY_FINDS],
+  ]),
 ];
 
 const ROLES: readonly Role[] = ['member', 'family_admin', 'clan_admin'];

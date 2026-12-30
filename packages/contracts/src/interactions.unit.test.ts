@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { helpRequestSchema, helpResponseSchema } from './interactions';
+import {
+  emoteIdSchema,
+  emoteRequestSchema,
+  emoteResponseSchema,
+  giftRequestSchema,
+  giftResponseSchema,
+  helpRequestSchema,
+  helpResponseSchema,
+} from './interactions';
 
 const ID = '7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17';
 const REQUEST = {
@@ -70,5 +78,58 @@ describe('the answer of a help', () => {
     });
     expect(helpResponseSchema.parse(healed('help'))).toEqual(healed('help'));
     expect(helpResponseSchema.safeParse(healed('somebody')).success).toBe(false);
+  });
+});
+
+const { kind: _, ...SENDER } = REQUEST;
+
+describe('a gift', () => {
+  const GIFT = { ...SENDER, itemId: 'invented' };
+
+  it('E06-REQ-62, D-E06-12: its request has the three keys, and no other', () => {
+    expect(giftRequestSchema.parse(GIFT)).toEqual(GIFT);
+    for (const key of Object.keys(GIFT)) {
+      expect(giftRequestSchema.safeParse({ ...GIFT, [key]: undefined }).success, key).toBe(false);
+    }
+    for (const more of [{ quantity: 2 }, { applied: true }, { effect: {} }, { message: 'hola' }]) {
+      expect(giftRequestSchema.safeParse({ ...GIFT, ...more }).success).toBe(false);
+    }
+    expect(giftRequestSchema.safeParse({ ...GIFT, itemId: 'Not an id' }).success).toBe(false);
+  });
+
+  it('E06-REQ-62, E06-REQ-64: its answer is that of a help, with whether it has acted', () => {
+    const answer = {
+      ...RESPONSE,
+      transitions: [{ type: 'carogotchi.recovered', occurredAt: RESPONSE.serverNow, by: 'gift' }],
+      applied: true,
+    };
+    expect(giftResponseSchema.parse(answer)).toEqual(answer);
+    expect(giftResponseSchema.safeParse(RESPONSE).success).toBe(false);
+  });
+});
+
+describe('an Emote', () => {
+  const EMOTE = { ...SENDER, emoteId: 'animo' };
+
+  it('E06-REQ-73, E06-REQ-75: its request has the three keys, and no text', () => {
+    expect(emoteRequestSchema.parse(EMOTE)).toEqual(EMOTE);
+    for (const key of Object.keys(EMOTE)) {
+      expect(emoteRequestSchema.safeParse({ ...EMOTE, [key]: undefined }).success, key).toBe(false);
+    }
+    expect(emoteRequestSchema.safeParse({ ...EMOTE, text: 'hola' }).success).toBe(false);
+  });
+
+  it('E06-REQ-75: is one of the six ids, letter by letter', () => {
+    for (const emoteId of emoteIdSchema.options) {
+      expect(emoteRequestSchema.safeParse({ ...EMOTE, emoteId }).success, emoteId).toBe(true);
+    }
+    for (const emoteId of ['Hola', 'hola ', '¡Ánimo!', 'Te echo de menos', '', null, ['hola']]) {
+      expect(emoteRequestSchema.safeParse({ ...EMOTE, emoteId }).success, `${emoteId}`).toBe(false);
+    }
+  });
+
+  it('E06-REQ-73: its answer says nothing of the Carogotchi', () => {
+    const { serverNow, interactions } = RESPONSE;
+    expect(emoteResponseSchema.parse(RESPONSE)).toEqual({ serverNow, interactions });
   });
 });

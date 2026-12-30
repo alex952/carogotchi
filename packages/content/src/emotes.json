@@ -1,0 +1,8 @@
+[
+  { "id": "hola", "name": "Hola", "retired": false },
+  { "id": "corazon", "name": "Corazón", "retired": false },
+  { "id": "animo", "name": "¡Ánimo!", "retired": false },
+  { "id": "risa", "name": "Risa", "retired": false },
+  { "id": "bien", "name": "¡Bien!", "retired": false },
+  { "id": "te-echo-de-menos", "name": "Te echo de menos", "retired": false }
+]

@@ -6,6 +6,7 @@ import {
   availableHelps,
   type CareRefusal,
   type HelpKind,
+  type ItemUse,
   type Transition,
 } from '@caromagotchi/rules/care';
 import type { Guard, NewFact, Statement } from '../../store/store';
@@ -41,6 +42,10 @@ export type RelativeCare =
       readonly transitions: readonly Transition[];
     };
 
+/** What acts on the Carogotchi of another. A toy does not: it goes to its owner. */
+export type RelativeUse =
+  { readonly help: HelpKind } | { readonly item: Exclude<ItemUse, { kind: 'toy' }> };
+
 /**
  * Decides over the version that the policy judged, or the attempt starts again (D-E06-17). It saves
  * nothing and looks at no limit of the day.
@@ -49,8 +54,10 @@ export async function planRelativeCare(
   services: Services,
   judged: JudgedCarogotchi,
   people: People,
-  { help }: { readonly help: HelpKind },
+  use: RelativeUse,
 ): Promise<RelativeCare> {
+  if ('item' in use) throw new Error('not implemented');
+  const { help } = use;
   const { now } = services;
   const { before, species, state, pending } = await advanceJudged(services, judged);
   const result = applyCare(state, help, { by: 'relative', now, help }, species, care);
@@ -71,4 +78,26 @@ export async function planRelativeCare(
     helps: availableHelps(after.state, now, species, care),
     transitions: [...pending, ...result.transitions],
   };
+}
+
+export interface RelativeLook {
+  /** What the fact of the interaction shares with those of every command. */
+  readonly fact: ReturnType<typeof factsOf>;
+  /** As it is now, with what time has done and nobody has saved. Never with `actions`. */
+  readonly carogotchi: CarogotchiView;
+  /** What a help would get now. */
+  readonly helps: ReturnType<typeof availableHelps>;
+}
+
+/**
+ * The Carogotchi of another for what changes nothing of it: a toy, which goes to its owner, and an
+ * Emote (D-E06-70). Of the version that the policy judged, or the attempt starts again. There is no
+ * guard for its row, so whoever saves something needs only those of the Members (race 16).
+ */
+export async function lookAtRelative(
+  _services: Services,
+  _judged: JudgedCarogotchi,
+  _people: People,
+): Promise<RelativeLook> {
+  throw new Error('not implemented');
 }
