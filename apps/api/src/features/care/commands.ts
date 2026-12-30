@@ -1,6 +1,6 @@
 /** What a Member does with a Carogotchi. The rules decide; this reads and saves. */
 
-import { care, clan, findItem, speciesById } from '@caromagotchi/content/data';
+import { care, clan, speciesById } from '@caromagotchi/content/data';
 import type {
   AdoptRequest,
   CareAction,
@@ -14,7 +14,6 @@ import type {
   RenameCarogotchiRequest,
 } from '@caromagotchi/contracts/carogotchi';
 import type { Role } from '@caromagotchi/contracts/clan';
-import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import { type ItemGrantReason, itemActionSchema } from '@caromagotchi/contracts/items';
 import { applyCare, evolve as evolveBaby, hatch as hatchEgg } from '@caromagotchi/rules/care';
 import type { Batch, Store } from '../../store/store';
@@ -26,7 +25,7 @@ import { passOfSession, recordSecurityEvent } from '../clan/security-log';
 import { dueEggGrant, type EggGrants, NO_EGG } from '../collection/eggs';
 import { NO_STREAK, streakOfCare } from '../collection/streaks';
 import { type EggWinReason, grantAdoption, hasAdopted, listPendingEggs } from '../grants/grants';
-import { dueItemGrants, type ItemGrants, quantityOf, spend } from '../items/items';
+import { dueItemGrants, type ItemGrants, spend } from '../items/items';
 import { useCommand } from '../usage/daily-usage';
 import {
   advanceTo,
@@ -45,9 +44,12 @@ import {
   alone,
   commit,
   factsOf,
+  invalidItem,
+  itemInUse,
   type JudgedCarogotchi,
   readJudged,
   refused,
+  requireUnit,
   type Services,
 } from './command-parts';
 import { hasDiscovered } from './queries';
@@ -300,27 +302,6 @@ async function administered(
     ],
     statements: [recordSecurityEvent({ type: 'carogotchi_renamed', ...owner, devicePassId }, now)],
   };
-}
-
-/** An item that is not for that action, that is retired or that does not exist (D-E04-30). */
-const invalidItem = () =>
-  new ApiError('validation_failed', { fields: ['itemId'] } satisfies ValidationFailedDetails);
-
-function itemInUse(itemId: string) {
-  const item = findItem(itemId);
-  if (!item || item.retired) throw invalidItem();
-  return item;
-}
-
-/** The guard of `spend` repeats it inside the batch. */
-async function requireUnit(
-  { store }: Services,
-  { memberId }: Owner,
-  itemId: string | undefined,
-): Promise<void> {
-  if (itemId !== undefined && (await quantityOf(store, memberId, itemId)) === 0) {
-    throw refused('no_item');
-  }
 }
 
 function occasionsOf(action: CareAction): readonly ItemGrantReason[] {

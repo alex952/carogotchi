@@ -1,8 +1,11 @@
-/** How much of each limit of the day is spent, as the answers of `social` say it. */
+/** How much of each limit of the day is spent, as the answers of `social` say it, and the next use. */
 import { limits } from '@caromagotchi/content/data';
 import type { Interactions } from '@caromagotchi/contracts/interactions';
+import type { Store } from '../../store/store';
+import { clanDay } from '../activity/clan-day';
+import { ApiError } from '../api-error';
 import type { CarogotchiForVisit } from '../care/queries';
-import type { dailyUsage } from '../usage/daily-usage';
+import { consumeDaily, dailyUsage } from '../usage/daily-usage';
 
 /** The limits are of whoever looks, and what the Carogotchi admits says nothing of them. */
 export const interactionsOf = (
@@ -13,3 +16,21 @@ export const interactionsOf = (
   gift: { used: gift, max: limits.gift },
   emote: { used: emote, max: limits.emote },
 });
+
+/**
+ * One more of that type today, for the batch that saves it, and the uses with it counted. It is the
+ * last check of a command: a refusal for any other reason goes before the limit (AD-94).
+ */
+export async function nextUse(
+  { store, now }: { readonly store: Store; readonly now: number },
+  memberId: string,
+  type: keyof Interactions,
+) {
+  const day = clanDay(now);
+  const used = await dailyUsage(store, memberId, day);
+  if (used[type] >= limits[type]) throw new ApiError('daily_limit_reached');
+  return {
+    use: consumeDaily(memberId, type, day, limits[type]),
+    used: { ...used, [type]: used[type] + 1 },
+  };
+}

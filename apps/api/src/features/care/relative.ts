@@ -1,5 +1,5 @@
 /** What somebody does to the Carogotchi of another, for `social`, which saves it (AD-90, AD-91). */
-import { care } from '@caromagotchi/content/data';
+import { care, speciesById } from '@caromagotchi/content/data';
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import {
   applyCare,
@@ -16,6 +16,7 @@ import {
   factsOf,
   type JudgedCarogotchi,
   type People,
+  readJudged,
   type Services,
 } from './command-parts';
 import { transitionFacts } from './transition-facts';
@@ -46,6 +47,8 @@ export type RelativeCare =
 export type RelativeUse =
   { readonly help: HelpKind } | { readonly item: Exclude<ItemUse, { kind: 'toy' }> };
 
+const ACTION_OF = { food: 'feed', medicine: 'heal' } as const;
+
 /**
  * Decides over the version that the policy judged, or the attempt starts again (D-E06-17). It saves
  * nothing and looks at no limit of the day.
@@ -56,13 +59,14 @@ export async function planRelativeCare(
   people: People,
   use: RelativeUse,
 ): Promise<RelativeCare> {
-  if ('item' in use) throw new Error('not implemented');
-  const { help } = use;
   const { now } = services;
   const { before, species, state, pending } = await advanceJudged(services, judged);
-  const result = applyCare(state, help, { by: 'relative', now, help }, species, care);
+  const result =
+    'item' in use
+      ? applyCare(state, ACTION_OF[use.item.kind], { by: 'relative', now, ...use }, species, care)
+      : applyCare(state, use.help, { by: 'relative', now, ...use }, species, care);
   if (!result.ok) {
-    if (result.reason === 'wrong_item') throw new Error('A help has no item');
+    if (result.reason === 'wrong_item') throw new Error('The item is not for that action');
     return { ok: false, reason: result.reason };
   }
 
@@ -95,9 +99,15 @@ export interface RelativeLook {
  * guard for its row, so whoever saves something needs only those of the Members (race 16).
  */
 export async function lookAtRelative(
-  _services: Services,
-  _judged: JudgedCarogotchi,
-  _people: People,
+  { store, now }: Services,
+  judged: JudgedCarogotchi,
+  people: People,
 ): Promise<RelativeLook> {
-  throw new Error('not implemented');
+  const found = await readJudged(store, judged);
+  const advanced = advanceTo(found, now);
+  return {
+    fact: factsOf(found, people, now),
+    carogotchi: viewOf(found, advanced),
+    helps: availableHelps(advanced.state, now, speciesById(found.speciesId), care),
+  };
 }
