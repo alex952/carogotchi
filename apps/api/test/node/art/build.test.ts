@@ -135,13 +135,14 @@ describe('the generated files', () => {
     });
   });
 
-  it('E03-REQ-08: `layers.png` is 128×352, a row per layer, and what has no source is empty', () => {
+  it('E03-REQ-08: `layers.png` is 128×384, a row per layer, and what has no source is empty', () => {
     const grid = sheet('layers.png');
-    // rain, blanket, thermometer, zzz, bubbles, bandage, crumbs, sparkle, crack, nest, gift.
+    // rain, blanket, thermometer, zzz, bubbles, bandage, crumbs, sparkle, crack, nest, gift and
+    // `date-hearts`, of story 7.1.
     const sources: Record<number, readonly (readonly string[])[]> = { 8: CRACK, 9: [NEST] };
 
-    expect([grid.length, grid[0]?.length]).toEqual([352, 128]);
-    for (let row = 0; row < 11; row += 1) {
+    expect([grid.length, grid[0]?.length]).toEqual([384, 128]);
+    for (let row = 0; row < 12; row += 1) {
       for (let column = 0; column < 4; column += 1) {
         expect(cell(grid, row, column), `row ${row}, column ${column}`).toEqual(
           sources[row]?.[column] ?? blank(),
@@ -218,6 +219,7 @@ describe('manifest.ts', () => {
     expect(found.layers.rows.crack).toEqual({ row: 8, frames: 3, msPerFrame: 300 });
     expect(found.layers.rows.nest).toEqual({ row: 9, frames: 1, msPerFrame: 200 });
     expect(found.layers.rows.gift?.row).toBe(10);
+    expect(found.layers.rows['date-hearts']).toEqual({ row: 11, frames: 4, msPerFrame: 400 });
     expect(found.scenes.columns).toEqual({ 'sky-day': 0, 'sky-rain': 1, 'sky-night': 2 });
   });
 

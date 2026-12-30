@@ -201,19 +201,26 @@ export const drawn = (page: Page, name: string) =>
     .getByRole('img', { name, exact: true })
     .or(page.locator('.pet-screen').getByRole('button', { name, exact: true }));
 
-export type Limit = 'help' | 'gift' | 'emote';
+export type Limit = 'help' | 'gift' | 'emote' | 'date';
 export const row = (page: Page, limit: Limit) => page.locator(`[data-limit="${limit}"]`);
 export const squares = (page: Page, limit: Limit) => row(page, limit).locator('[data-full]');
 
-/** What has a sheet of its own (story 6.3). */
+/** What has a sheet that gives or sends (story 6.3). */
 export type Send = 'gift' | 'emote';
 export const SENDS = ['gift', 'emote'] as const satisfies Send[];
-export const WORDS = { gift: LABELS.giftRow, emote: LABELS.emoteRow } as const;
-/** «Regalo» or «Emote», found by its name, which says how many are left today. */
-export const sendKey = (page: Page, kind: Send, left = kind === 'gift' ? 1 : 5) =>
+/** The three buttons of a visit, in the order of the screen (R174): «Cita» has a sheet of another sort. */
+export type SendKey = Send | 'date';
+export const SEND_KEYS = ['gift', 'date', 'emote'] as const satisfies SendKey[];
+export const WORDS = {
+  gift: LABELS.giftRow,
+  date: LABELS.dateRow,
+  emote: LABELS.emoteRow,
+} as const;
+/** «Regalo», «Cita» or «Emote», found by its name, which says how many are left today. */
+export const sendKey = (page: Page, kind: SendKey, left = kind === 'emote' ? 5 : 1) =>
   button(page, LABELS.sendButton(WORDS[kind], left));
 /** The same one whatever its name is by now. */
-export const sendOf = (page: Page, kind: Send) =>
+export const sendOf = (page: Page, kind: SendKey) =>
   page.locator(`button[data-interaction="${kind}"]`);
 
 /** `left` full squares on the left and the others empty, which nobody hears. */
@@ -230,7 +237,7 @@ async function expectSquares(page: Page, limit: Limit, left: number, max: number
   expect(hidden, 'no square is heard').toBe(true);
 }
 
-/** What is left of that limit, seen and heard: a row for the helps, and a button for the other two. */
+/** What is left of that limit, seen and heard: a row for the helps, and a button for the others. */
 export async function expectUses(page: Page, limit: Limit, left: number, max: number) {
   if (limit !== 'help') return expectSends(page, limit, left, max);
   await expect(row(page, limit)).toBeVisible();
@@ -245,7 +252,7 @@ export async function expectUses(page: Page, limit: Limit, left: number, max: nu
 }
 
 /** Its name says how many are left. Without any, «Mañana» takes the place of the squares (R111). */
-async function expectSends(page: Page, kind: Send, left: number, max: number) {
+async function expectSends(page: Page, kind: SendKey, left: number, max: number) {
   const key = sendKey(page, kind, left);
   await expect(key).toBeVisible();
   await expect(key).toHaveAttribute('data-interaction', kind);

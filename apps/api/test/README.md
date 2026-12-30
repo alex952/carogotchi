@@ -136,8 +136,12 @@ Written from the requirements, without reading the implementation.
   [CONTRACTS-7.1.md](./CONTRACTS-7.1.md), whose rules go on from those of E06, with the map from
   requirement to test. Its steps and seeds are in `support/friendship.ts`, and its browser tests in
   `e2e/specs/friendship.spec.ts`, with the Families of `e2e/support/social.ts`; `giveFriendship` of
-  `e2e/support/database.ts` stands for the dates that a pair has had. The rules of a date go in
-  `packages/rules/test/friendship.test.ts`.
+  `e2e/support/database.ts` stands for the dates that a pair has had, and its steps in
+  `e2e/support/friendship.ts`. The rules of a date are in `packages/rules/test/friendship.test.ts`.
+  `date-access.test.ts` has who may have a date and with whom, `date.test.ts` the answer and the batch,
+  `date-limit.test.ts` the one of the day and the order of the refusals, `date-races.test.ts` what happens
+  at once and `page.test.ts` what a visit tells. `kept` does not read the pairs: a refusal of a date is
+  checked with `expectRefusedAs`.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.

@@ -112,6 +112,7 @@ import {
   petNamed,
   requestsOf,
   row,
+  SEND_KEYS,
   SIZES,
   sad,
   scrollTo,
@@ -455,7 +456,10 @@ const sceneBadge = (page: Page) => page.locator('.pet-screen .badge svg');
  * «Regalo» of one that is not an egg, and «Emote» (E06-REQ-22, E06-REQ-52, E06-REQ-79, INV-7).
  */
 async function expectOnlyToLookAt(page: Page, name: string, itsDrawing: string) {
-  await expect(page.getByRole('meter')).toHaveCount(0);
+  // No meter of a stat: the only one is that of «Amistad», which an egg does not have (R170, R194).
+  const meters = name === LABELS.egg ? 0 : 1;
+  await expect(page.getByRole('meter')).toHaveCount(meters);
+  await expect(page.getByRole('meter', { name: LABELS.friendship })).toHaveCount(meters);
   for (const label of [
     ...Object.values(LABELS.keys),
     ...Object.values(LABELS.raiseWith),
@@ -470,6 +474,7 @@ async function expectOnlyToLookAt(page: Page, name: string, itsDrawing: string) 
   const others = [
     ...HELPS.map((help) => helpName(help, 3)),
     LABELS.sendButton(LABELS.giftRow, 1),
+    LABELS.sendButton(LABELS.dateRow, 1),
     LABELS.sendButton(LABELS.emoteRow, 5),
   ];
   expect(buttons.filter((one) => one !== LABELS.back && one !== itsDrawing)).toEqual(
@@ -505,16 +510,29 @@ test.describe('the visit', () => {
     ).toBeVisible();
     await expectUses(page, 'help', 3, 3);
     await expectUses(page, 'gift', 1, 1);
+    await expectUses(page, 'date', 1, 1);
     await expectUses(page, 'emote', 5, 5);
     await expectOnlyToLookAt(page, MUSGO, itsDrawing);
     // Under the frame, from top to bottom.
     const tops = [];
-    for (const part of [frame, row(page, 'help'), sendOf(page, 'gift'), sendOf(page, 'emote')]) {
+    const friendship = page.getByRole('meter', { name: LABELS.friendship });
+    for (const part of [
+      frame,
+      row(page, 'help'),
+      sendOf(page, 'gift'),
+      sendOf(page, 'date'),
+      sendOf(page, 'emote'),
+      friendship,
+    ]) {
       tops.push((await boxOf(part)).y);
     }
     expect(tops[1]).toBeGreaterThan(tops[0] as number);
     expect(tops[2]).toBeGreaterThan(tops[1] as number);
-    expect(tops[3], 'side by side').toBe(tops[2]);
+    expect(tops.slice(3, 5), 'side by side').toEqual([tops[2], tops[2]]);
+    const lefts = [];
+    for (const kind of SEND_KEYS) lefts.push((await boxOf(sendOf(page, kind))).x);
+    expect(lefts, '«Regalo», «Cita» and «Emote»').toEqual(lefts.toSorted((a, b) => a - b));
+    expect(tops[5], 'the card is under them (R170)').toBeGreaterThan(tops[2] as number);
     // The answer has every figure of it, and the screen has none.
     const words = (await screen.innerText())
       .replaceAll(IRIS, '')
@@ -533,6 +551,8 @@ test.describe('the visit', () => {
     await expect(drawn(page, itsDrawing).first()).toBeVisible();
     expect(await drawingOf(sceneBadge(page), 16)).toEqual(drawnBadge('badge-sleep'));
     await expectUses(page, 'help', 3, 3);
+    // Asleep it is not available, and keeps its square (R174).
+    await expectUses(page, 'date', 1, 1);
     await expectOnlyToLookAt(page, ZARZA, itsDrawing);
   });
 
@@ -556,6 +576,10 @@ test.describe('the visit', () => {
     await expect(sendOf(page, 'gift')).toHaveCount(0);
     await expect(page.getByText(LABELS.helpSection, { exact: true })).toHaveCount(0);
     await expect(page.getByText(LABELS.giftRow, { exact: true })).toHaveCount(0);
+    // Nor «Cita», nor the card «Amistad» (R170, R174).
+    await expect(sendOf(page, 'date')).toHaveCount(0);
+    await expect(page.getByText(LABELS.dateRow, { exact: true })).toHaveCount(0);
+    await expect(page.getByText(LABELS.friendship, { exact: true })).toHaveCount(0);
     await expectOnlyToLookAt(page, LABELS.egg, LABELS.visitedEgg(IRIS));
   });
 
@@ -610,6 +634,7 @@ test.describe('the visit', () => {
     givePet(IRIS, sick(MUSGO));
     giveUses(NOA, 'help', 3);
     giveUses(NOA, 'gift', 1);
+    giveUses(NOA, 'date', 1);
     giveUses(NOA, 'emote', 7);
     await atClan(page);
     const ever = await watchFor(page, [LABELS.dailyLimit, LABELS.comeBackTomorrow]);
@@ -617,11 +642,12 @@ test.describe('the visit', () => {
 
     await expectUses(page, 'help', 0, 3);
     await expectUses(page, 'gift', 0, 1);
+    await expectUses(page, 'date', 0, 1);
     await expectUses(page, 'emote', 0, 5);
     await row(page, 'help').click();
     await page.waitForTimeout(200);
     expect(await ever()).toEqual([]);
-    await expect(spentKeys(page)).toHaveCount(5);
+    await expect(spentKeys(page)).toHaveCount(6);
   });
 
   test('E06-REQ-23 (D-E06-15): as many squares as the server says', async ({ page }) => {
@@ -632,6 +658,7 @@ test.describe('the visit', () => {
       interactions: {
         help: { used: 1, max: 6, kinds: { feed: 'ok', clean: 'ok', cheer: 'ok' } },
         gift: { used: 0, max: 2 },
+        date: { used: 1, max: 3 },
         emote: { used: 3, max: 4 },
       },
     }));
@@ -640,6 +667,7 @@ test.describe('the visit', () => {
 
     await expectUses(page, 'help', 5, 6);
     await expectUses(page, 'gift', 2, 2);
+    await expectUses(page, 'date', 2, 3);
     await expectUses(page, 'emote', 1, 4);
   });
 
@@ -1915,13 +1943,23 @@ test.describe('layout', () => {
       await expect(back(page)).toBeInViewport({ ratio: 1 });
       const square = await boxOf(squares(page, 'help').first());
       expect(square).toMatchObject({ width: 12, height: 12 });
-      for (const part of [row(page, 'help'), sendOf(page, 'gift'), sendOf(page, 'emote')]) {
+      const friendship = page.getByRole('meter', { name: LABELS.friendship });
+      // Without it, what follows would only run out of time.
+      await expect(sendOf(page, 'date')).toBeVisible();
+      for (const part of [
+        row(page, 'help'),
+        ...SEND_KEYS.map((kind) => sendOf(page, kind)),
+        friendship,
+      ]) {
         await bringIntoView(part);
         await expectUncut(part);
       }
       await scrollDown(page);
       await expectInSight(sendOf(page, 'emote'));
       await expectApart(tabBar(page), [sendOf(page, 'emote')]);
+      // The card is the last thing over the bar (R170).
+      await expectInSight(friendship);
+      await expectApart(tabBar(page), [friendship]);
     });
   }
 
@@ -2012,11 +2050,12 @@ test.describe('keyboard and colours', () => {
     await expect(back(page)).toBeFocused();
     await expect(back(page)).toHaveCSS('outline-style', 'solid');
     await expectUses(page, 'help', 3, 3);
-    // The pet, which jumps, the five buttons and the bar: no square takes the focus.
+    // The pet, which jumps, the six buttons and the bar: no square takes the focus, nor the card.
     for (const next of [
       button(page, LABELS.visitedPet(BROTE, 'cría', IRIS, 'está bien')),
       ...HELPS.map((help) => button(page, helpName(help, 3))),
       sendKey(page, 'gift'),
+      sendKey(page, 'date'),
       sendKey(page, 'emote'),
       homeTab(page),
       backpackTab(page),
