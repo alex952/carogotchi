@@ -36,6 +36,7 @@ export function useAction({ givesUp = false } = {}) {
       if (!isCurrent()) return;
       if (!givesUp) return setState('slow');
       abandon();
+      setError(undefined);
       setState('failed');
     }, SLOW_MS);
     let next: State = 'idle';
@@ -62,7 +63,7 @@ export function useAction({ givesUp = false } = {}) {
     busy: state === 'busy' || state === 'slow',
     slow: state === 'slow',
     failed: state === 'failed',
-    /** What the last failure threw. */
+    /** What the last failure threw. Nothing if it was given up without an answer. */
     error,
     run: async (action: Action) => {
       if (!current.current) await start(action);
