@@ -684,10 +684,10 @@ describe('availableHelps', () => {
     ['sick and empty', stateOf(EMPTY, sick), same('ok')],
     ['sick and asleep', stateOf(FULL, { ...sick, asleep: true }), same('asleep')],
     ['asleep and hungry', stateOf(EMPTY, { ...sad(L), asleep: true }), same('asleep')],
-    // The first figure of the fifth segment, one stat at a time.
-    ['with clean at 5', stateOf([5760, 5761, 0, 0], sad(L)), ['ok', 'not_needed', 'ok']],
-    ['with feed at 5', stateOf([5761, 5760, 0, 0], sad(L)), ['not_needed', 'ok', 'ok']],
-    ['with cheer at 5', stateOf([5760, 5760, 5761, 0], sad(L)), ['ok', 'ok', 'not_needed']],
+    // The cap (R127), one stat at a time.
+    ['with clean at the cap', stateOf([5759, 5760, 0, 0], sad(L)), ['ok', 'not_needed', 'ok']],
+    ['with feed at the cap', stateOf([5760, 5759, 0, 0], sad(L)), ['not_needed', 'ok', 'ok']],
+    ['with cheer at the cap', stateOf([5759, 5759, 5760, 0], sad(L)), ['ok', 'ok', 'not_needed']],
     ['an egg', newEgg(L, musguin), same('egg')],
     ['an egg, before its sleep', { ...newEgg(L, musguin), asleep: true }, same('egg')],
     ['one that rests, sick', stateOf(EMPTY, { ...sick, ...rested }), same('resting')],
@@ -726,7 +726,7 @@ describe('a help', () => {
   });
 
   it.each<[string, CareState, HelpKind, CareState]>([
-    ['1', ill([7000, 5000, 5000, 5000]), 'feed', ill([7200, 5000, 5000, 5000], 1)],
+    ['1', ill([7000, 5000, 5000, 5000]), 'feed', ill([7000, 5000, 5000, 5000], 1)],
     ['3', stateOf([1000, 5000, 6000, 5000], sad(L)), 'feed', stateOf([3880, 5000, 6000, 5000])],
     ['4', ill([100, 100, 100, 500]), 'cheer', ill([100, 100, 2980, 500], 1)],
   ])('example B%s', (_name, before, help, state) => {
@@ -799,7 +799,7 @@ describe('a help', () => {
   it('leaves what is over the floor, and is never dated before the last minute applied', () => {
     expect(helped(ill([7000, 2879, 2881, 0], 2), 'feed', L - 5)).toEqual({
       ok: true,
-      state: stateOf([7200, 2880, 2881, 2880]),
+      state: stateOf([7000, 2880, 2881, 2880]),
       transitions: [recovered(L)],
     });
   });
@@ -812,8 +812,8 @@ describe('a help', () => {
   it('E06-REQ-28 to 30: is refused exactly when `availableHelps` says it, with its reason', () => {
     const states = [
       stateOf(FULL),
-      stateOf([5760, 5761, 0, 0], sad(L)),
-      stateOf([5761, 5760, 5761, 0], sad(L)),
+      stateOf([5759, 5760, 0, 0], sad(L)),
+      stateOf([5760, 5759, 5761, 0], sad(L)),
       stateOf([5000, 5000, 5000, 5000], { asleep: true }),
       ill(FULL, 1),
       ill(FULL, 1, { asleep: true }),
@@ -865,7 +865,7 @@ describe('a gift', () => {
     ['1', ill([0, 5000, 0, 0], 2), tirita, stateOf([4320, 5000, 4320, 4320]), true],
     ['2', ill(EMPTY, 0, asleep), tirita, stateOf([4320, 4320, 4320, 4320], asleep), true],
     ['4', ill(EMPTY, 1), baya, ill([4320, 0, 0, 0], 1), false],
-    ['5', ill([5760, 0, 6000, 0], 2), food(2880, 1440), ill([7200, 0, 7200, 0], 2), false],
+    ['5', ill([5759, 0, 6000, 0], 2), food(2880, 1440), ill([5760, 0, 6000, 0], 2), false],
   ])('example F%s', (_name, before, item, state, heals) => {
     const copy = structuredClone(before);
     expect(give(before, item)).toEqual({
@@ -887,7 +887,7 @@ describe('a gift', () => {
     ['R66, an egg asleep', { ...newEgg(L, musguin), ...asleep }, baya, 'egg'],
     ['R66, resting', stateOf(FULL, { ...asleep, stage: 'adult', restedAt: L }), baya, 'resting'],
     ['R68, resting', stateOf(FULL, { stage: 'adult', restedAt: L }), tirita, 'resting'],
-    ['R66, the first of the fifth segment', ill([5761, 0, 0, 0]), baya, 'not_needed'],
+    ['R127, at the cap', ill([5760, 0, 0, 0]), baya, 'not_needed'],
   ])('is refused: example F%s', (_name, state, item, reason) => {
     expect(give(state, item)).toEqual({ ok: false, reason });
   });
@@ -928,18 +928,18 @@ describe('a gift', () => {
       .toEqual({ ok: false, reason: 'wrong_item' });
   });
 
-  it('R69: does what it does for its owner, and only `by` changes', () => {
+  it('R69: does what it does for its owner, and only `by` changes, below the cap', () => {
     const states = [
       stateOf(FULL),
-      stateOf([5760, 5000, 1000, 5000], sad(L)),
+      stateOf([1440, 5000, 1000, 5000], sad(L)),
       stateOf([3000, 5000, 3000, 5000], asleep),
       ill([5761, 0, 0, 0], 1),
-      ill([100, 6000, 4321, 0], 2),
+      ill([100, 6000, 4320, 0], 2),
       ill(EMPTY, 2, asleep),
       newEgg(L, musguin),
     ];
     for (const state of states) {
-      for (const item of [baya, food(2880, 1440), food(7200), tirita, medicine(7200)]) {
+      for (const item of [baya, food(2880, 1440), tirita, medicine(7200)]) {
         const own = applyCare(
           state,
           ACTION[item.kind],
@@ -954,5 +954,14 @@ describe('a gift', () => {
         );
       }
     }
+  });
+
+  it('R127: food stops at the cap in both stats, and never lowers one that is over it', () => {
+    expect(give(stateOf([3000, 5000, 5000, 5000]), food(7200, 1440))).toMatchObject({
+      state: { food: 5760, happiness: 5760 },
+    });
+    expect(give(stateOf([3000, 5000, 6500, 5000]), food(7200, 1440))).toMatchObject({
+      state: { food: 5760, happiness: 6500 },
+    });
   });
 });

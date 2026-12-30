@@ -427,6 +427,12 @@ test.describe('«Elige un regalo»', () => {
       { stats: { ...HUNGRY, food: 7000 } },
       { food: LABELS.notHungry, medicine: LABELS.isHealthy },
     ],
+    [
+      // Its meter shows 4, and only its owner can fill the fifth segment (R127).
+      'awake, with Comida as far as others can take it',
+      { stats: { ...HUNGRY, food: 5760 } },
+      { food: LABELS.notHungry, medicine: LABELS.isHealthy },
+    ],
     ['sick', sick(MUSGO), {}],
     [
       // `help.kinds` says `ok` of it: the reason comes from the view.

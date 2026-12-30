@@ -543,6 +543,7 @@ export function VisitScreen({
           opener={opener.current}
           memberId={memberId}
           pet={pet}
+          feeding={uses?.help.kinds.feed}
           items={items}
           onItems={onItems}
           asking={!!asked}

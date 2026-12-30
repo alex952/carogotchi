@@ -3,10 +3,11 @@
  * `apps/api/test/CONTRACTS-6.1.md`.
  */
 import { describe, expect, it } from 'vitest';
-import { availableActions, availableHelps, type CareState, metersOf } from '../src/care';
+import { availableActions, availableHelps, type CareState } from '../src/care';
 import { adult, baby, care, deepFreeze, egg, L, musguin, stats } from './support/fixtures';
 import { randomCare, randomResting, randomSpecies, randomState } from './support/generate';
 import { SEEDS, seeded } from './support/random';
+import { relativeCap } from './support/reference';
 
 const helps = (state: CareState, now = state.lastUpdatedAt) =>
   availableHelps(deepFreeze(state), now, musguin, care);
@@ -28,8 +29,8 @@ describe('the table', () => {
     ['sick, awake and empty', baby({ ...SICK, ...stats(0, 0, 0, 0) }), all('ok')],
     ['sick and asleep', baby({ ...SICK, asleep: true }), all('asleep')],
     [
-      'sad with 5760/5761/0/0',
-      baby({ ...SAD, ...stats(5760, 5761, 0, 0) }),
+      'sad with 5759/5760/0/0',
+      baby({ ...SAD, ...stats(5759, 5760, 0, 0) }),
       { feed: 'ok', clean: 'not_needed', cheer: 'ok' },
     ],
     ['an egg', egg(), all('egg')],
@@ -56,19 +57,22 @@ describe('each meter by itself', () => {
     ['cheer', 'happiness'],
   ] as const;
 
-  it.each(OF_KIND)('E06-REQ-08: «%s» looks at %s, with 4 and with 5 segments', (kind, stat) => {
-    const empty = stats(0, 0, 0, 0);
-    const full = stats(7200, 7200, 7200, 7200);
+  it.each(OF_KIND)(
+    'E06-REQ-08: «%s» looks at %s, below 5760 and from there on (R127)',
+    (kind, stat) => {
+      const empty = stats(0, 0, 0, 0);
+      const full = stats(7200, 7200, 7200, 7200);
 
-    expect(helps(baby({ ...SAD, ...full, [stat]: 5760 }))).toEqual({
-      ...all('not_needed'),
-      [kind]: 'ok',
-    });
-    expect(helps(baby({ ...SAD, ...empty, [stat]: 5761 }))).toEqual({
-      ...all('ok'),
-      [kind]: 'not_needed',
-    });
-  });
+      expect(helps(baby({ ...SAD, ...full, [stat]: 5759 }))).toEqual({
+        ...all('not_needed'),
+        [kind]: 'ok',
+      });
+      expect(helps(baby({ ...SAD, ...empty, [stat]: 5760 }))).toEqual({
+        ...all('ok'),
+        [kind]: 'not_needed',
+      });
+    },
+  );
 
   it('E06-REQ-08: the energy says nothing, neither empty nor full', () => {
     for (const energy of [0, 1, 1440, 5761, 7200]) {
@@ -93,22 +97,23 @@ describe('any state', () => {
       const now = state.lastUpdatedAt;
       const found = availableHelps(state, now, species, rules);
 
-      const meters = metersOf(state, rules);
-      const reason = (meter: number) => {
+      const reason = (value: number) => {
         if (state.restedAt !== null) return 'resting';
         if (state.stage === 'egg') return 'egg';
         if (state.asleep) return 'asleep';
-        return meter === 5 && state.wellbeing !== 'sick' ? 'not_needed' : 'ok';
+        return value >= relativeCap(rules) && state.wellbeing !== 'sick' ? 'not_needed' : 'ok';
       };
       expect(found, JSON.stringify(state)).toStrictEqual({
-        feed: reason(meters.food),
-        clean: reason(meters.hygiene),
-        cheer: reason(meters.happiness),
+        feed: reason(state.food),
+        clean: reason(state.hygiene),
+        cheer: reason(state.happiness),
       });
 
       if (state.wellbeing === 'sick') continue;
-      const { feed, clean } = availableActions(state, now, species, rules);
-      expect({ feed: found.feed, clean: found.clean }, 'as its owner').toEqual({ feed, clean });
+      // As its owner, except at the cap, where only the owner still fits.
+      const own = availableActions(state, now, species, rules);
+      if (state.food !== relativeCap(rules)) expect(found.feed).toBe(own.feed);
+      if (state.hygiene !== relativeCap(rules)) expect(found.clean).toBe(own.clean);
     }
   });
 });

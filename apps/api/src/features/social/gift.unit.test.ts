@@ -200,9 +200,9 @@ describe('a gift', () => {
     expect(body).toMatchObject({
       applied: true,
       transitions: [],
-      carogotchi: { wellbeing: 'sick', stats: { food: 7200, hygiene: 0 }, version: 2 },
+      carogotchi: { wellbeing: 'sick', stats: { food: 5760, hygiene: 0 }, version: 2 },
     });
-    expect(await rowById('carogotchis', id)).toMatchObject({ food: 7200, sick_help_count: 2 });
+    expect(await rowById('carogotchis', id)).toMatchObject({ food: 5760, sick_help_count: 2 });
     // Never dated before what it has already lived.
     expect(await facts()).toMatchObject([
       { type: 'interaction.gift', occurred_at: TEST_NOW + 5, recorded_at: TEST_NOW },
@@ -290,8 +290,9 @@ describe('a gift', () => {
 describe('what is refused', () => {
   it('R75: which item fits, whichever it is of its kind', async () => {
     const { kid, other, phone } = await giver(9);
-    const four = { ...hungry, food: 5760 };
-    const five = { ...hungry, food: 5761 };
+    // Both sides of the cap (R127).
+    const four = { ...hungry, food: 5759 };
+    const five = { ...hungry, food: 5760 };
     const ill = { wellbeing: 'sick' } as const;
     const table = [
       [() => seedCarogotchi(other.id), 'egg', 'egg', 'egg'],
@@ -536,12 +537,12 @@ describe('twice, and at once', () => {
 
   it('R102: its owner feeds it meanwhile, and the gift is judged again', async () => {
     const { kid, other, phone, phoneOf } = await giver();
-    const { id } = await seedBaby(other.id, { ...hungry, food: 100, wellbeing: 'sick' });
+    const { id } = await seedBaby(other.id, { ...hungry, food: 0, wellbeing: 'sick' });
     const owner = await phoneOf('other');
     const slow = overtaken(phone, () => takeCare(owner, id, 'feed'));
 
     expect((await gifted(await sendGift(slow.phone, id, 'galleta'))).carogotchi.stats.food).toBe(
-      100 + 2880 + 2880,
+      2880 + 2880,
     );
     expect(await left(kid.id, 'galleta')).toBe(1);
   });

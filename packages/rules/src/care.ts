@@ -259,7 +259,7 @@ export function applyCare(
   return careWith(state, action as CareAction, ctx, species, care);
 }
 
-/** What an owner does with the same item, and only who does it changes. A toy never acts on it. */
+/** What an owner does with the same item, but food never fills a meter. A toy never acts on it. */
 function giftOfRelative(
   state: CareState,
   action: CareAction,
@@ -280,11 +280,15 @@ function careWith(
 ): CareResult {
   const { item } = ctx;
   if (item && ACTION_OF_ITEM[item.kind] !== action) return { ok: false, reason: 'wrong_item' };
-  const reason = refusalOf(state, action, ctx.now, species, care);
+  const isGift = ctx.by === 'gift';
+  const reason =
+    refusalOf(state, action, ctx.now, species, care) ??
+    (isGift && action === 'feed' && !hasRoomForRelative(state, 'food', care) ? 'not_needed' : null);
   if (reason) return { ok: false, reason };
 
   const { feed, clean, play, heal } = care.actions;
-  const raised = (stat: StatName, points: number) => clip(state[stat] + points, care);
+  const raised = (stat: StatName, points: number) =>
+    isGift ? raisedByRelative(state[stat], points, care) : clip(state[stat] + points, care);
   switch (action) {
     case 'warm':
       return {
@@ -335,7 +339,9 @@ function helpOfRelative(state: CareState, { help, now }: HelpCtx, care: CareRule
 
   const effect: Partial<Stats> = care.help[help];
   const helped = { ...state };
-  for (const stat of STAT_NAMES) helped[stat] = clip(state[stat] + (effect[stat] ?? 0), care);
+  for (const stat of STAT_NAMES) {
+    helped[stat] = raisedByRelative(state[stat], effect[stat] ?? 0, care);
+  }
   if (state.wellbeing !== 'sick') return settled(helped, care);
 
   helped.sickHelpCount += 1;
@@ -364,8 +370,9 @@ export function availableActions(
 }
 
 /**
- * What a help of each kind would get, for a state already advanced to `now`. The full meter refuses it
- * only in one that is not sick (AD-91). It says nothing of the limit of the day.
+ * What a help of each kind would get, for a state already advanced to `now`. The meter refuses it
+ * only in one that is not sick (AD-91), and one point before it refuses its owner (D-E06-93). It says
+ * nothing of the limit of the day.
  */
 export function availableHelps(
   state: CareState,
@@ -659,14 +666,29 @@ function helpRefusalOf(state: CareState, kind: HelpKind, care: CareRules): HelpR
   if (state.restedAt !== null) return 'resting';
   if (state.stage === 'egg') return 'egg';
   if (state.asleep) return 'asleep';
-  // Every help counts towards healing one that is sick, so a full meter does not refuse it (AD-91).
-  if (state.wellbeing !== 'sick' && isFull(state, HELPED_STAT[kind], care)) return 'not_needed';
+  // Every help counts towards healing one that is sick, so its meter does not refuse it (AD-91).
+  if (state.wellbeing !== 'sick' && !hasRoomForRelative(state, HELPED_STAT[kind], care)) {
+    return 'not_needed';
+  }
   return null;
 }
 
 /** Every segment of its meter is filled, although the stat may be below its maximum. */
 const isFull = (state: CareState, stat: StatName, care: CareRules) =>
   meterOf(state[stat], care) >= meterOf(care.statMax, care);
+
+/**
+ * The highest value that is not full. A help and gifted food stop there, so that they never leave the
+ * owner without a care that is accepted, which is what keeps the streak (D-E06-93).
+ */
+const relativeCap = (care: CareRules) => (meterOf(care.statMax, care) - 1) * care.segment;
+
+const hasRoomForRelative = (state: CareState, stat: StatName, care: CareRules) =>
+  state[stat] < relativeCap(care);
+
+/** One that is already over the cap stays as it is. */
+const raisedByRelative = (value: number, points: number, care: CareRules) =>
+  Math.max(value, Math.min(value + points, relativeCap(care)));
 
 function isCooling(state: CareState, now: number, species: SpeciesRules): boolean {
   const interval = species.egg.warmIntervalMinutes * MINUTE;

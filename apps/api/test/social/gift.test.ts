@@ -309,7 +309,7 @@ describe('each of the nine', () => {
   const AS_LEFT = {
     baya: [stats(4320, 0, 0, 0), 'sick'],
     galleta: [stats(2880, 0, 1440, 0), 'sick'],
-    sopa: [stats(7200, 0, 0, 0), 'sick'],
+    sopa: [stats(5760, 0, 0, 0), 'sick'],
     pelota: [stats(0, 0, 0, 0), 'sick'],
     peonza: [stats(0, 0, 0, 0), 'sick'],
     cometa: [stats(0, 0, 0, 0), 'sick'],
@@ -360,13 +360,21 @@ const SICK = { wellbeing: 'sick' } as const;
 const ASLEEP = { asleep: 1, energy: 100 } as const;
 const CELLS: readonly [string, CarogotchiSeed, food: string, medicine: string, toy: string][] = [
   ['an egg', { stage: 'egg' }, 'egg', 'egg', 'egg'],
-  ['awake and well, Comida at 4', AT(5760), 'ok', 'not_sick', 'ok'],
+  ['awake and well, Comida just below the cap (R127)', AT(5759), 'ok', 'not_sick', 'ok'],
   ['awake and sad, Comida at 0', AT(0, SAD), 'ok', 'not_sick', 'ok'],
-  ['awake and sad, Comida at 4', AT(5760, { hygiene: 0, ...SAD }), 'ok', 'not_sick', 'ok'],
+  [
+    'awake and sad, Comida just below the cap',
+    AT(5759, { hygiene: 0, ...SAD }),
+    'ok',
+    'not_sick',
+    'ok',
+  ],
+  ['awake and well, Comida at the cap', AT(5760), 'not_needed', 'not_sick', 'ok'],
   ['awake and well, Comida at 5', AT(5761), 'not_needed', 'not_sick', 'ok'],
   ['awake and sad, Comida at 5', AT(7000, { hygiene: 0, ...SAD }), 'not_needed', 'not_sick', 'ok'],
   ['sick, Comida at 0', AT(0, SICK), 'ok', 'ok', 'ok'],
-  ['sick, Comida at 4', AT(5760, SICK), 'ok', 'ok', 'ok'],
+  ['sick, Comida just below the cap', AT(5759, SICK), 'ok', 'ok', 'ok'],
+  ['sick, Comida at the cap', AT(5760, SICK), 'not_needed', 'ok', 'ok'],
   ['sick, Comida at 5', AT(5761, SICK), 'not_needed', 'ok', 'ok'],
   ['asleep and well', AT(3000, ASLEEP), 'asleep', 'not_sick', 'ok'],
   ['asleep and full', { ...FULL, ...ASLEEP }, 'asleep', 'not_sick', 'ok'],
@@ -617,8 +625,8 @@ describe('what time had left to save', () => {
 
     const answer = await gifted(await sendGift(await phoneOf('kid'), pet.id, 'baya'));
 
-    expect(answer.carogotchi).toMatchObject({ asleep: false, stats: { food: 7200 } });
-    expect(await petRow(pet.id)).toMatchObject({ asleep: 0, food: 7200 });
+    expect(answer.carogotchi).toMatchObject({ asleep: false, stats: { food: 5760 } });
+    expect(await petRow(pet.id)).toMatchObject({ asleep: 0, food: 5760 });
   });
 });
 
