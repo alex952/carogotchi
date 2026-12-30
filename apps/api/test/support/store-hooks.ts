@@ -35,7 +35,7 @@ export function hookedStore(hooks: {
         looks += 1;
         if (looks === 1) await hooks.looked?.();
       }
-      if (/\bFROM\s+carogotchis\b/i.test(args[0])) {
+      if (/\b(FROM|JOIN)\s+carogotchis\b/i.test(args[0])) {
         reads += 1;
         if (reads === 1) await hooks.read?.();
       }

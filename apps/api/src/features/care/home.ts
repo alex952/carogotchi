@@ -21,6 +21,7 @@ import {
   viewForOwner,
 } from './carogotchis';
 import {
+  alone,
   commit,
   factsOf,
   type JudgedCarogotchi,
@@ -91,7 +92,9 @@ export async function claim(
   await commit(services, owner, 201, body, {
     guards: [delivery.guard, place],
     statements: [insertCarogotchi(egg, now), delivery.statement, bumpMember(memberId)],
-    facts: [newFact({ ...factsOf(egg, owner, now), type: 'carogotchi.adopted', payload: {} })],
+    facts: [
+      newFact({ ...factsOf(egg, alone(owner), now), type: 'carogotchi.adopted', payload: {} }),
+    ],
   });
   return body;
 }

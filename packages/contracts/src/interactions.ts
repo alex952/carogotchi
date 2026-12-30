@@ -1,0 +1,42 @@
+/**
+ * What a Member does with the Carogotchi of another, and how many times a day (AD-94). Stories 6.2 and
+ * 6.3 add their requests and answers here.
+ */
+import { z } from 'zod';
+import { emptySchema } from './clan';
+
+export const helpKindSchema = z.enum(['feed', 'clean', 'cheer']);
+
+export type HelpKind = z.infer<typeof helpKindSchema>;
+
+/**
+ * Whether the rules would accept that help. It says nothing of the limit of the day. `resting` is the
+ * first reason of the rules, but no route sends it: for the others one that rests does not exist
+ * (D-E06-16).
+ */
+export const helpStateSchema = z.enum(['ok', 'resting', 'egg', 'asleep', 'not_needed']);
+
+export type HelpState = z.infer<typeof helpStateSchema>;
+
+const usesSchema = z.object({
+  /** Those accepted on the Clan day of `serverNow`. */
+  used: z.int().min(0),
+  /** Of the content. Not a constant: a page left open reads another limit (D-E06-15). */
+  max: z.int().min(1),
+});
+
+/** The uses of today of whoever asks. */
+export const interactionsSchema = z.object({
+  /** One limit for the three kinds. */
+  help: usesSchema.extend({ kinds: z.record(helpKindSchema, helpStateSchema) }),
+  gift: usesSchema,
+  emote: usesSchema,
+});
+
+export type Interactions = z.infer<typeof interactionsSchema>;
+
+/**
+ * `POST /api/carogotchis/{id}/visit`. No `commandId`: repeating it on the same Clan day saves nothing.
+ * It answers the same empty object, whether or not it has saved the visit.
+ */
+export const visitRequestSchema = emptySchema;

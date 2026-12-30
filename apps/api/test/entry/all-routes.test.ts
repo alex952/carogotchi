@@ -364,6 +364,28 @@ const CALLS: Call[] = [
   },
   {
     method: 'GET',
+    path: '/api/clan',
+    action: 'clan.read',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'GET',
+    path: '/api/carogotchis/:id',
+    action: 'carogotchi.read',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/carogotchis/:id/visit',
+    action: 'carogotchi.visit',
+    caller: 'session',
+    body: exampleBody('/api/carogotchis/:id/visit'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'GET',
     path: '/api/admin/metrics',
     action: 'metrics.read',
     caller: 'session',

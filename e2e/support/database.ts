@@ -184,6 +184,8 @@ function forgetGame(members: string): string {
     'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
     `DELETE FROM activity WHERE owner_member_id IN (${members}) ` +
     `OR actor_member_id IN (${members}); ` +
+    `DELETE FROM visits WHERE visitor_member_id IN (${members}) ` +
+    `OR carogotchi_id IN (SELECT id FROM carogotchis WHERE member_id IN (${members})); ` +
     own.map((table) => `DELETE FROM ${table} WHERE member_id IN (${members}); `).join('') +
     `${APPEND_ONLY}\n`
   );
@@ -409,6 +411,20 @@ export function reachDailyLimit(displayName: string): void {
     'INSERT INTO daily_usage (member_id, usage_type, clan_day, count) ' +
       `VALUES (${member}, 'command', '${day}', ${max}) ` +
       `ON CONFLICT (member_id, usage_type, clan_day) DO UPDATE SET count = ${max}`,
+  );
+}
+
+/** The Member has already done that `count` times today, for the squares of a visit and its limit. */
+export function giveUses(
+  displayName: string,
+  type: 'help' | 'gift' | 'emote' | 'visit',
+  count: number,
+): void {
+  const member = `(SELECT id FROM members WHERE display_name = '${displayName}')`;
+  localSql(
+    'INSERT INTO daily_usage (member_id, usage_type, clan_day, count) ' +
+      `VALUES (${member}, '${type}', '${clanDay(Date.now())}', ${count}) ` +
+      `ON CONFLICT (member_id, usage_type, clan_day) DO UPDATE SET count = ${count}`,
   );
 }
 

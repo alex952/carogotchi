@@ -199,11 +199,30 @@ const EGG_MATRIX: typeof MATRIX = [
   ['carodex.readFamily', 'that of their Family', NOTHING, ANY_ROLE],
 ];
 
+/** E06: anybody looks at what there is for them, and nobody visits their own, whatever the role. */
+const SOCIAL_MATRIX: typeof MATRIX = [
+  ['clan.read', 'the Clan', NOTHING, ANY_ROLE],
+  ['carogotchi.read', 'their own', carogotchiOf('me'), ANY_ROLE],
+  ['carogotchi.read', 'their own, resting', restingOf('me'), ANY_ROLE],
+  ['carogotchi.visit', 'their own', carogotchiOf('me'), FORBIDDEN],
+  ['carogotchi.visit', 'their own, resting', restingOf('me'), FORBIDDEN],
+  ...(['carogotchi.read', 'carogotchi.visit'] as const).flatMap(
+    (action): (typeof MATRIX)[number][] => [
+      [action, 'that of another of their Family', carogotchiOf('somebody'), ANY_ROLE],
+      [action, 'that of another Family', carogotchiOf('somebody', 'other'), ANY_ROLE],
+      [action, 'that of another, resting', restingOf('somebody'), NOBODY_FINDS],
+      [action, 'that of another Family, resting', restingOf('somebody', 'other'), NOBODY_FINDS],
+      [action, 'nothing', NOTHING, NOBODY_FINDS],
+    ],
+  ),
+];
+
 const ROLES: readonly Role[] = ['member', 'family_admin', 'clan_admin'];
 
-const CELLS = [...MATRIX, ...RESTING_MATRIX, ...EGG_MATRIX].flatMap(
-  ([action, scope, resource, row]) =>
-    ROLES.map((role, column) => ({ action, scope, resource, role, answer: row[column] as Answer })),
+const ALL_ROWS = [...MATRIX, ...RESTING_MATRIX, ...EGG_MATRIX, ...SOCIAL_MATRIX];
+
+const CELLS = ALL_ROWS.flatMap(([action, scope, resource, row]) =>
+  ROLES.map((role, column) => ({ action, scope, resource, role, answer: row[column] as Answer })),
 );
 
 /** The column «PIN reciente» of the matrix. */
@@ -249,19 +268,16 @@ describe('an action that needs a session', () => {
     }
   });
 
-  it.each([...MATRIX, ...RESTING_MATRIX, ...EGG_MATRIX])(
-    '%s on %s without a session: unauthenticated',
-    (action, _scope, resource) => {
-      expect(callerOf(action)).toBe('session');
-      const nobody: Actor[] = [
-        { kind: 'anonymous' },
-        { kind: 'anonymous', pass },
-        { kind: 'anonymous', sessionExpired: true },
-        { kind: 'operator' },
-      ];
-      for (const actor of nobody) expectAnswer(actor, action, resource, 'unauthenticated');
-    },
-  );
+  it.each(ALL_ROWS)('%s on %s without a session: unauthenticated', (action, _scope, resource) => {
+    expect(callerOf(action)).toBe('session');
+    const nobody: Actor[] = [
+      { kind: 'anonymous' },
+      { kind: 'anonymous', pass },
+      { kind: 'anonymous', sessionExpired: true },
+      { kind: 'operator' },
+    ];
+    for (const actor of nobody) expectAnswer(actor, action, resource, 'unauthenticated');
+  });
 });
 
 /** Whatever the session is like, and without one. */

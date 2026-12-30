@@ -452,4 +452,45 @@ export const LABELS = {
   /** Component Patterns, «"¡Nueva especie!"». Its other button is `okay`. */
   newSpecies: '¡Nueva especie!',
   seeInCarodex: 'Ver en el Carodex',
+
+  // Story 6.1. The section is of EXPERIENCE.md.
+
+  /**
+   * Information Architecture: the third tab. Look for it with `exact`: «Administrar el clan» has the
+   * same word. The title of its screen is the name of the Clan.
+   */
+  clanTab: 'Clan',
+  /** Component Patterns, «Franja "Necesitan ayuda"». */
+  needHelp: 'Necesitan ayuda',
+  allWell: '¡Todos están bien!',
+  /** Accessibility Floor, «E06 – nombres y listas»: a card of that strip. */
+  needHelpCard: (name: string, owner: string, state: 'está malito' | 'está triste') =>
+    `${name}, de ${owner}, ${state}`,
+  /** Component Patterns, «Franja "Necesitan ayuda"»: what is read under the name. */
+  ofOwner: (owner: string) => `de ${owner}`,
+  /** Component Patterns, «Listas de Familias». Without any pet, `noPetYet`; an egg, `egg`. */
+  families: 'Familias',
+  /** Component Patterns, «Cabecera y escena de la Visita». */
+  ofOwnerAndFamily: (owner: string, family: string) => `de ${owner} – ${family}`,
+  /** Accessibility Floor, «E06 – Visita»: the drawing. */
+  visitedPet: (
+    name: string,
+    stage: 'cría' | 'adulto',
+    owner: string,
+    state: 'está bien' | 'está triste' | 'está malito' | 'está dormido',
+  ) => `${name}, ${stage} de ${owner}, ${state}`,
+  visitedEgg: (owner: string) => `Huevo de ${owner}`,
+  /** Component Patterns, «Sección "Ayudar"» and «Fila "Regalo" y "Emote"». */
+  helpSection: 'Ayudar',
+  helpsToday: 'Ayudas de hoy',
+  giftRow: 'Regalo',
+  emoteRow: 'Emote',
+  /**
+   * Accessibility Floor, «E06 – Visita»: how the squares of a row are heard. The document says it of
+   * `helpsToday`; until 6.3 the other two rows are heard in the same way (CONTRACTS-6.1.md).
+   */
+  usesLeft: (row: string, left: number, max: number) =>
+    `${row}: ${left === 1 ? 'queda' : 'quedan'} ${left} de ${max}`,
+  /** State Patterns, «Ya no se ve». */
+  gone: 'Ya no está',
 } as const;
