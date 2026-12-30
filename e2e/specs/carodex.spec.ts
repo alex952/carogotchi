@@ -26,6 +26,7 @@ import {
   backpack,
   backpackTab,
   carodexTab,
+  clanTab,
   countMessages,
   DROPS,
   drawingOf,
@@ -2042,6 +2043,7 @@ test.describe('keyboard and colours', () => {
       ...(await cards(page).all()),
       homeTab(page),
       backpackTab(page),
+      clanTab(page),
       carodexTab(page),
     ]) {
       await page.keyboard.press('Tab');
