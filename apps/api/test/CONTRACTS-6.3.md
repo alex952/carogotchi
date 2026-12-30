@@ -1,9 +1,9 @@
 # Contracts for the three tracks – story 6.3
 
-What the tracks of story 6.3 share: «Los Miembros se envían Regalos y Emotes», E06-REQ-62 to 88 and 91. The design is `arch-epic-visitar-y-ayudar.md` (AD-91 to AD-99), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E06-01 to D-E06-84 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-6.2.md](./CONTRACTS-6.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
+What the tracks of story 6.3 share: «Los Miembros se envían Regalos y Emotes», E06-REQ-62 to 88 and 91. The design is `arch-epic-visitar-y-ayudar.md` (AD-91 to AD-99), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E06-01 to D-E06-92 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-6.2.md](./CONTRACTS-6.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. It was decided during the build and the product owner has yet to review it.
-- The rules go on from those of 6.2, **R65** to **R118**, so that a number names one rule in the whole epic.
+- The rules go on from those of 6.2, **R65** to **R126**, so that a number names one rule in the whole epic.
 
 Of E08 and not of this story: that the owner is told who gave or sent anything. Of E07: «Cita». Text at 200 % is not a requirement (D-E06-26).
 
@@ -194,7 +194,7 @@ The two rows «Regalo» and «Emote» of 6.1 become two buttons, in the same pla
 | Without a connection                                          | Disabled, with the band                                                      | The same                     | Nothing                                                                            |
 
 - The squares are hidden from a screen reader, and `usesLeft` is no longer heard for these two: the name says it. «Ayudas de hoy» does not change.
-- **R112. One place and one `retry`** (D-E06-72 and 73). What is said of the five is where R64 has it: over «Regalo» or, in an egg, over «Emote». Opening a sheet takes away what was said, but not a `retry` on offer: that goes away when anything is sent, and when a button that cannot be used says why (R54).
+- **R112. One place and one `retry`** (D-E06-72 and 73). What is said of the five is where R64 has it: over «Regalo» or, in an egg, over «Emote». Opening a sheet takes away what was said, except `giftSent` with `cured` still to come (R123), but not a `retry` on offer: that goes away when anything is sent, and when a button that cannot be used says why (R54).
 
 ### «Elige un regalo» (E06-REQ-80 and 81)
 
@@ -398,3 +398,25 @@ By the orchestrator, on 2026-12-30:
 - **R65**: a toy with `play` is `wrong_item` too.
 
 `node/portability.test.ts` took «Envía un emote» for the type `Env`, because `\b` ends a word at an accent. It looks for whole words now, and forbids the same names as before.
+
+## Ruled when the tracks met
+
+By the orchestrator, on 2026-12-30:
+
+- **R119.** The question of a gift is over «Elige un regalo», which is still seen behind it and cannot be reached by touch, by keyboard or by a screen reader. While the gift waits, neither of them closes, however many times Esc is pressed. (D-E06-85). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R120.** A touch on the pet while a cure, food or the box of a toy plays does not count until nothing plays, as in R58 and in Casa: it takes no message away and starts nothing. (D-E06-86). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R121.** If a refresh says `not_found` while a gift waits, then once the gift is answered, accepted or not, fails or is given up after 10 s, the screen goes to Clan with `gone`. Neither `giftSent` nor `retry` is seen. (D-E06-87). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R122.** After `no_item` Mochila is read again. The visit does not have to be. (D-E06-88). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R123.** A sheet opened within the 3 s of `giftSent` with `cured` to come takes neither away. The time stops; once the sheet closes, `giftSent` has what was left of its 3 s, and then `cured` comes and stays. To send anything, an Emote included, a button that cannot be used and a touch on the pet still take both away. (D-E06-89). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R124.** `goToClan` in Mochila takes neither a touch nor a key for its first 400 ms, and looks as always, with the same `settling` as `use` of «¿Usar …?». (D-E06-90). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R125.** In a window of 740×360, or of 320×640 with text at 200 %, what does not fit in the sheet of an item is reached by scrolling it. The tests of E04 at those sizes scroll to each part first, and there are no new ones at 200 %. (D-E06-91). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R126.** What each track decided on its own stands: a toy with `play` of a relative is `wrong_item`, the gift sheet shows the backpack that was known while it reads, and `nextUse` is the only place that checks a limit of the day. (D-E06-92). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+| Rule       | Tested in                                                                                             |
+| ---------- | ----------------------------------------------------------------------------------------------------- |
+| R119, R121 | `gifts-emotes.spec.ts`, «the question»                                                                |
+| R120, R123 | `gifts-emotes.spec.ts`, «what comes of a gift»                                                        |
+| R122       | `gifts-emotes.spec.ts`, «a gift that is refused»                                                      |
+| R124       | `gifts-emotes.spec.ts`, ««Regalar» in Mochila»                                                        |
+| R125       | `backpack.spec.ts` and `use-items.spec.ts`, the layout of the sheet of an item                        |
+| R126       | `rules/test/gift.test.ts`; `gifts-emotes.spec.ts`, «the backpack of who visits»; `gift-limit.test.ts` |

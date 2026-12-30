@@ -224,11 +224,12 @@ export function VisitScreen({
     if (goneMeanwhile.current) gone();
   }, [acting.failed]);
 
-  // «Regalo enviado» and then, to stay, that it is healed (D-E06-76).
+  // «Regalo enviado» and then, to stay, that it is healed (D-E06-76). A sheet stops the time.
   useExpiry(
     told?.then ? told : undefined,
     () => setTold((now) => (now?.then ? { message: now.then } : now)),
     TOAST_MS,
+    !!open,
   );
 
   // A read that fails here changes nothing.
@@ -368,8 +369,9 @@ export function VisitScreen({
     if (!uses) return;
     if (uses.used >= uses.max) return refuse(COME_BACK_TOMORROW);
     opener.current = button;
-    // What was said goes away, and a «Reintentar» on offer stays.
-    say();
+    // What was said goes away, unless it is healed and that is still to be said (D-E06-89). A
+    // «Reintentar» on offer stays.
+    if (!told?.then) say();
     setOpen({ sheet: kind });
   };
 
@@ -544,6 +546,7 @@ export function VisitScreen({
           items={items}
           onItems={onItems}
           asking={!!asked}
+          waiting={!!asked && acting.busy}
           onAsk={(item) => setOpen({ sheet: 'gift', asked: { item, name: pet.name ?? '' } })}
           onClose={close}
           onSomebodyElse={onSomebodyElse}

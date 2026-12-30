@@ -9,6 +9,7 @@ import { KEY_HEAL } from '../../app/provisional-art';
 import { Sheet } from '../../app/sheet';
 import type { Message } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
+import { DOUBLE_TOUCH_MS, useSettled } from '../../app/use-settled';
 import { HAS_CHANGED, refusalText } from '../home/changed-text';
 import type { Known } from '../home/freshness';
 import { METERS } from '../home/pet-care';
@@ -63,6 +64,9 @@ export function ItemSheet({
   /** «Regalar» has been touched: it stays so until the sheet closes. */
   const [giving, setGiving] = useState(false);
   const toClan = useRef<HTMLButtonElement>(null);
+
+  /** «Ir al Clan» comes where «Regalar» was: the second touch of a double one falls on it. */
+  const ready = useSettled(DOUBLE_TOUCH_MS, !giving);
 
   useLayoutEffect(() => {
     if (giving) toClan.current?.focus();
@@ -139,6 +143,7 @@ export function ItemSheet({
             class="sheet-end"
             control={toClan}
             worksOffline
+            settling={!ready}
             onClick={onClan}
           >
             Ir al Clan

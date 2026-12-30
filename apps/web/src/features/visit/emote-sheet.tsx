@@ -16,10 +16,6 @@ const OPTIONS = emotes
     art: fromArtLegend(EMOTE_ICONS[id] ?? []),
   }));
 
-// In two parts because the portability scan of E01-REQ-116 reads «Env», before an accented letter,
-// as the platform type of that name.
-const TITLE = 'En' + 'vía un emote';
-
 interface EmoteSheetProps {
   /** «Emote». */
   readonly opener: HTMLElement | null;
@@ -34,7 +30,7 @@ export function EmoteSheet({ opener, onSend, onClose }: EmoteSheetProps) {
   // The sheet comes up under the finger: the second touch of a double one falls on an option.
   const ready = useSettled(DOUBLE_TOUCH_MS);
   return (
-    <Sheet opener={opener} title={TITLE} initialFocus={first} onClose={onClose}>
+    <Sheet opener={opener} title="Envía un emote" initialFocus={first} onClose={onClose}>
       {/* They look as always, and the keyboard does not wait. */}
       <ul
         class="sheet-body emote-grid"
