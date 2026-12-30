@@ -780,13 +780,17 @@ test.describe('the style sheet', () => {
   }) => {
     await page.goto('/');
 
-    for (const [name, y] of [
-      ['crack', '72.7273%'],
-      ['nest', '81.8182%'],
+    // Twelve rows since `date-hearts`, the last one (CONTRACTS-7.1.md, «Art»).
+    for (const [name, row] of [
+      ['crack', 8],
+      ['nest', 9],
+      ['date-hearts', 11],
     ] as const) {
       const probe = await classed(page, `layer layer-${name}`);
       expect(await styleOf(probe, 'background-size')).toBe('400% 1200%');
-      expect(await styleOf(probe, 'background-position-y')).toBe(y);
+      const y = await styleOf(probe, 'background-position-y');
+      expect(y).toMatch(/%$/);
+      expect(Number.parseFloat(y)).toBeCloseTo((row / 11) * 100, 2);
       expect(await paintedImage(probe)).toMatchObject({ width: 128, height: 384 });
     }
     for (const [name, x] of [

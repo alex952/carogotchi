@@ -653,7 +653,7 @@ describe('the sheet of the repository', () => {
     expectGrid(grid.slice(4 * from, 4 * (from + 34)), enlarged(wanted.slice(from, from + 34)));
   });
 
-  it('D-E06-44: is up to date with the fifteen icons of a visit, which are all different', () => {
+  it('D-E06-44, E07-REQ-31: is up to date with the fifteen icons of a visit, which are all different', () => {
     expect(new Set(REAL_VISIT.map((icon) => icon.join('\n'))).size).toBe(15);
     const { grid } = decodePng(readFileSync(path.join(ROOT, SHEET)));
     const wanted = expected(loadSources(path.join(WEB, 'art')), REAL_ICONS, REAL_ITEMS, REAL_VISIT);

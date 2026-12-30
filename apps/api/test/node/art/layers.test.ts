@@ -1,12 +1,15 @@
 /**
  * Story 3.2: the layers of the state and of the actions, on the art of this repository.
- * Contracts: `apps/api/test/CONTRACTS-3.2.md`, «The art to draw».
+ * Contracts: `apps/api/test/CONTRACTS-3.2.md`, «The art to draw». `date-hearts`, of story 7.1:
+ * `CONTRACTS-7.1.md`, «Art», and DESIGN.md, «Escena de Cita».
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { type Grid, loadSources } from '../../../../web/scripts/art/index.ts';
-import { blank, decodePng, paint, WEB } from './support';
+import { read } from '../../support/repo';
+import { blank, cell, decodePng, paint, WEB } from './support';
 
 const layers = () => loadSources(path.join(WEB, 'art')).layers;
 
@@ -58,7 +61,6 @@ const ART: readonly [string, number, number, string, (pixel: Pixel) => boolean][
   ['bandage', 1, 200, 'PMK', ({ row, column }) => between(row, 2, 9) && column >= 20],
   ['crumbs', 2, 200, 'GYK', atTheSides],
   ['sparkle', 4, 200, 'YC', aboveOrBeside],
-  ['date-hearts', 4, 400, 'KHC', ({ row }) => row <= 11],
 ];
 
 const BLANKET: readonly string[] = [
@@ -246,6 +248,7 @@ describe('the layers of story 3.2', () => {
       [
         ...ART.map(([name]) => name),
         'crack',
+        'date-hearts',
         'gift',
         'nest',
         'sky-day',
@@ -307,6 +310,76 @@ describe('the layers of story 3.2', () => {
     expect((frames[0] as Grid).map((line) => line.replaceAll('C', 'N'))).toEqual(
       blank().map((_, row) => (row >= 29 ? 'F' : 'N').repeat(32)),
     );
+  });
+});
+
+/** Frame 0 is drawn in DESIGN.md. The others it says in words: where each heart is. */
+const FIRST_HEART =
+  /\*\*`date-hearts`, fotograma 0\*\*\n\n```text\n([\s\S]*?)\n```/
+    .exec(read('_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md'))?.[1]
+    ?.split('\n') ?? [];
+
+/**
+ * The frames of `date-hearts`. PINNED: the three hearts are the one of frame 0, moved. It is at
+ * columns 12 to 18 of rows 5 to 10; the left one at columns 3 to 9 of those rows, the right one at
+ * columns 22 to 28 of rows 4 to 9, and in the last frame the one of the middle is 2 rows higher.
+ */
+const dateHearts = (): string[][] => {
+  const heartAt = (top: number, left: number) =>
+    opaque(FIRST_HEART).map(
+      ({ row, column, letter }) => [row - 5 + top, column - 12 + left, letter] as const,
+    );
+  const [middle, left, right, risen] = [
+    heartAt(5, 12),
+    heartAt(5, 3),
+    heartAt(4, 22),
+    heartAt(3, 12),
+  ];
+  return [
+    [...middle],
+    [...middle, ...left],
+    [...middle, ...left, ...right],
+    [...risen, ...left, ...right],
+  ].map((pixels) => paint(blank(), ...pixels));
+};
+
+describe('the layer of story 7.1', () => {
+  it('E07-REQ-31 (control): frame 0 of DESIGN.md is one heart of 7×6 at the centre', () => {
+    const pixels = opaque(FIRST_HEART);
+    const rows = pixels.map(({ row }) => row);
+    const columns = pixels.map(({ column }) => column);
+
+    expect([Math.min(...rows), Math.max(...rows)]).toEqual([5, 10]);
+    expect([Math.min(...columns), Math.max(...columns)]).toEqual([12, 18]);
+  });
+
+  it('E07-REQ-31: `date-hearts` has 4 frames of 400 ms, with `K`, `H` and `C`, on rows 0 to 11', () => {
+    const { ms, frames } = layer('date-hearts');
+
+    expect([frames.length, ms]).toEqual([4, 400]);
+    expect(lettersOf(frames)).toEqual(['C', 'H', 'K']);
+    for (const [at, frame] of frames.entries()) {
+      expect(
+        opaque(frame).filter(({ row }) => row > 11),
+        `frame ${at}`,
+      ).toEqual([]);
+    }
+  });
+
+  it('E07-REQ-31: its frames are those of DESIGN.md', () => {
+    expect(layer('date-hearts').frames).toEqual(dateHearts());
+  });
+
+  // PINNED: a new row goes after the others, which stay where they are.
+  it('E07-REQ-31: it has row 11 of `layers.png`, the last one, and of the manifest', async () => {
+    const sheet = decodePng(readFileSync(path.join(WEB, 'public/sprites/layers.png')));
+    const file = pathToFileURL(path.join(WEB, 'src/scene/manifest.ts')).href;
+    const { manifest } = (await import(/* @vite-ignore */ file)) as {
+      manifest: { layers: { rows: Record<string, unknown> } };
+    };
+
+    expect(manifest.layers.rows['date-hearts']).toEqual({ row: 11, frames: 4, msPerFrame: 400 });
+    expect([0, 1, 2, 3].map((column) => cell(sheet.grid, 11, column))).toEqual(dateHearts());
   });
 });
 

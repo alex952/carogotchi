@@ -5,10 +5,11 @@
  * here makes it fail.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DAY, NOW, setUp } from '../collection/setup';
+import { DAY, MINUTE, NOW, setUp } from '../collection/setup';
 import { newBrowser } from '../support/browser';
 import { ACTIONS } from '../support/care';
 import {
+  FULL,
   newCommandId,
   seedAdult,
   seedBaby,
@@ -439,6 +440,76 @@ describe('the closed list', () => {
       expect(await held(owner.id), path).toEqual({ pelota: 1 });
     }
   });
+
+  const DATE = '/api/carogotchis/:id/date';
+  /** What `advance` moves in a baby that is awake, besides what a date does. */
+  const TIME = ['energy', 'food', 'growth_minutes', 'hygiene', 'last_updated_at'];
+
+  it.each(
+    ACTORS.flatMap((actor) =>
+      (
+        [
+          ['one that is well', {}, ['happiness', 'version']],
+          [
+            'one that stops being sad',
+            { happiness: 1000, wellbeing: 'sad', sad_since: NOW },
+            ['happiness', 'sad_since', 'version', 'wellbeing'],
+          ],
+          ['one that is full', { happiness: 7200 }, ['version']],
+          [
+            'one that had got sick and nobody had saved it',
+            { ...FULL, last_updated_at: NOW - 3400 * MINUTE },
+            // 0 of happiness, and the date.
+            ['happiness', 'version', 'wellbeing', ...TIME],
+          ],
+        ] as const
+      ).map(([what, seed, columns]) => [actor, what, seed, columns] as const),
+    ),
+  )(
+    'E07-REQ-32 (R161): a date of %s with %s changes no more than it should',
+    async (actor, _, seed, columns) => {
+      const { owner, people, phoneFor } = await owned();
+      const actorId = people[actor].id;
+      const { id } = await seedBaby(owner.id, {
+        food: 3000,
+        hygiene: 3000,
+        happiness: 3000,
+        energy: 3000,
+        ...seed,
+      });
+      await seedSick(owner.id);
+      const mine = await seedBaby(actorId, { happiness: 3000 });
+      await seedSick(actorId);
+      for (const memberId of [owner.id, actorId]) await seedStack(memberId, 'pelota', 1);
+      const [before, beforeOwn] = [await petsOf(owner.id), await petsOf(actorId)];
+      /** All that either of them has besides their Carogotchis, but the use of whoever asks. */
+      const rest = async () => ({
+        members: await rows('members'),
+        stacks: await rows('item_stacks'),
+        streaks: await rows('streaks'),
+        grants: await rows('grants'),
+        visits: await rows('visits'),
+        usage: (await rows('daily_usage')).filter(({ member_id }) => member_id !== actorId),
+      });
+      const had = await rest();
+
+      const sent = await (await phoneFor(actor)).post(
+        DATE.replace(':id', id),
+        bodyOf(DATE, actorId, { withCarogotchiId: mine.id }),
+      );
+
+      expect(sent.status, await sent.clone().text()).toBe(200);
+      const after = await petsOf(owner.id);
+      expect(changedColumns(before, after)).toEqual([...columns].sort());
+      expect(after.filter((row) => row.id !== id)).toEqual(before.filter((row) => row.id !== id));
+      const afterOwn = await petsOf(actorId);
+      expect(changedColumns(beforeOwn, afterOwn)).toEqual(['happiness', 'version']);
+      expect(afterOwn.filter((row) => row.id !== mine.id)).toEqual(
+        beforeOwn.filter((row) => row.id !== mine.id),
+      );
+      expect(await rest()).toEqual(had);
+    },
+  );
 
   it('E06-REQ-39 (R40): a help changes no more than its stat, whichever it is', async () => {
     const { owner, people, phoneFor } = await owned();
