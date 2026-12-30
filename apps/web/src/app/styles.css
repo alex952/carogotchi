@@ -1763,7 +1763,8 @@ button.pet-scene {
   }
 }
 
-.help-button {
+.help-button,
+.send-button {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
@@ -1777,4 +1778,69 @@ button.pet-scene {
   align-items: center;
   justify-content: center;
   column-gap: 4px;
+}
+
+/* «Regalo» and «Emote», side by side, or one under the other where they do not fit. In an egg,
+   «Emote» alone and as wide as the screen. */
+.sends {
+  container: sends / inline-size;
+}
+
+.sends-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sends-grid > :only-child {
+  grid-column: 1 / -1;
+}
+
+@container sends (max-width: 12rem) {
+  .sends-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* «Elige un regalo»: why one cannot be given, under its name. */
+.gift-reason {
+  display: block;
+  font-weight: 400;
+}
+
+.gift-empty {
+  text-align: center;
+}
+
+/* As tall as a row. */
+.gift-box {
+  flex: none;
+  height: 64px;
+}
+
+/* «Envía un emote». */
+.emote-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+  list-style: none;
+}
+
+.emote-option {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 4px;
+}
+
+/* «Regalar» of the sheet of an item, once touched. */
+.sheet-give {
+  flex: none;
+  margin-top: 12px;
+  text-align: center;
 }
