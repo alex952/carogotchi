@@ -846,7 +846,7 @@ KKKKKKKKKKKKKKKK
 
 #### Hoja de contacto
 
-`docs/art/hoja-de-contacto.png` (`pnpm art:sheet`): todas las Especies, etapas, filas y siluetas, cada capa sobre los tres fondos, la reserva `unknown`, los cinco iconos de pestaña, seguidos en su línea desde la 5.2 de las cinco insignias de estado (triste, enfermo, dormido, descansa y huevo) y, desde E04, en una línea más, los nueve iconos de Objeto, `UNKNOWN_ITEM` y el punto de regalo (D-E04-19) y, desde la 5.3, los signos de rareza (D-E05-42), a ×4 sobre fondo `paper` y sin texto (D-E03-25). No se despliega. Una persona la mira y aprueba el aspecto y la originalidad antes de abrir el juego.
+`docs/art/hoja-de-contacto.png` (`pnpm art:sheet`): todas las Especies, etapas, filas y siluetas, cada capa sobre los tres fondos, la reserva `unknown`, los cinco iconos de pestaña, seguidos en su línea desde la 5.2 de las cinco insignias de estado (triste, enfermo, dormido, descansa y huevo) y, desde E04, en una línea más, los nueve iconos de Objeto, `UNKNOWN_ITEM` y el punto de regalo (D-E04-19) y, desde la 5.3, los signos de rareza (D-E05-42) y, desde la 6.1, en otra línea más, los doce iconos de la Visita (D-E06-44), a ×4 sobre fondo `paper` y sin texto (D-E03-25). No se despliega. Una persona la mira y aprueba el aspecto y la originalidad antes de abrir el juego.
 
 ### Arte provisional de E02
 
@@ -1928,7 +1928,7 @@ Pictogramas propios, a ×2 junto a su paso y ocultos al lector de pantalla. Repr
 
 ### Visitar y ayudar (E06)
 
-Doce dibujos originales de 16×16 con la [leyenda única](#fuente-en-texto-y-leyenda), contorno `K` y 4 colores como máximo cada uno, contorno incluido. Un carácter es un píxel. Son decorativos para el lector de pantalla. Los de Ayuda, «Regalo» y «Emote» se ven a ×2 en sus botones, los Emotes a ×3 en su hoja y `moon` a ×1. No sustituyen a `key-sleep`, que sigue siendo «Dormir».
+Doce dibujos originales de 16×16 con la [leyenda única](#fuente-en-texto-y-leyenda), contorno `K` y 4 colores como máximo cada uno, contorno incluido. Un carácter es un píxel. Son decorativos para el lector de pantalla. Los de Ayuda, «Regalo» y «Emote» se ven a ×2 en sus botones, los Emotes a ×3 en su hoja y `moon` a ×1. No sustituyen a `key-sleep`, que sigue siendo «Dormir». En el código están, letra por letra, en `apps/web/src/app/visit-icon-maps.ts`. Una persona los aprueba en la [hoja de contacto](#hoja-de-contacto) antes del primer push (D-E06-44).
 
 **`help-feed`** – «Dar comida»: un cuenco con comida.
 
@@ -2098,25 +2098,25 @@ KRRRRRRRRRRRRRRK
 ................
 ```
 
-**`emote-animo`** – «¡Ánimo!»: un brazo flexionado.
+**`emote-animo`** – «¡Ánimo!»: un brazo flexionado, con manga y tres rayas de fuerza junto al puño.
 
 ```text
+.R....KKKKKK....
+..R..KYYYYYYK...
+.....KKKKYYYYK..
+RR...KYYYYYYYK..
+.....KKKKYYYYK..
+..R..KYYYYYYYK..
+.R....KKKKYYK...
+...KKKK..KYYK...
+.KKYYYYK.KYYYK..
+KRKYYYYYKKYYYYK.
+KRKYYYYYYKYYYYYK
+KRKYYYYYYYYYYYYK
+KRKYYYYYYYYYYYYK
+KRKYYYYYYYYYYYK.
+KKKKKKKKKKKKKK..
 ................
-..KKKKK.........
-.KYYYYYK........
-.KYKYKYK........
-.KYYYYYK........
-..KYYYK.........
-..KYYYK.........
-..KYYYK..KKKK...
-..KYYYK.KYYYYK..
-..KYYYKKYYYYYYK.
-..KYYYYKYYYYYYKK
-..KYYYYYKKKYYKEK
-..KYYYYYYYYYYKEK
-..KYYYYYYYYYYKEK
-...KKYYYYYYYYKEK
-.....KKKKKKKKKKK
 ```
 
 **`emote-risa`** – «Risa»: una cara que ríe.

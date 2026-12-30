@@ -58,9 +58,15 @@ describe('what is committed', () => {
     expect(manifest.layers.rows.gift).toEqual({ row: 10, frames: 1, msPerFrame: 200 });
   });
 
-  it('E03-REQ-70: no screen paints it: only the manifest names it', () => {
-    const naming = sources().filter(
-      (file) => file.startsWith('apps/web/src/') && /\bgift\b/i.test(stripComments(read(file))),
+  // Outside `scene`, the word is the interaction of E06 and its icon, which are not this layer. Only
+  // `scene` paints one. The gift of a toy, in story 6.3, is what will name it there.
+  it('E03-REQ-70: no screen paints it: in the scene, only the manifest names it', () => {
+    const web = sources().filter((file) => file.startsWith('apps/web/src/'));
+    const paintsLayers = web.filter((file) => /\blayer: '/.test(stripComments(read(file))));
+    expect(paintsLayers, 'control').toEqual(['apps/web/src/scene/look.ts']);
+    const naming = web.filter(
+      (file) =>
+        file.startsWith('apps/web/src/scene/') && /\bgift\b/i.test(stripComments(read(file))),
     );
 
     expect(naming).toEqual(['apps/web/src/scene/manifest.ts']);
