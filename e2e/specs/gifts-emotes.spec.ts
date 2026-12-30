@@ -525,6 +525,28 @@ test.describe('«Elige un regalo»', () => {
   }
 });
 
+test('E06-REQ-80, E06-REQ-82, E06-REQ-83 (R114, R117): the focus goes back also in a browser that does not give it to what is touched', async ({
+  page,
+}) => {
+  await visiting(page, { stats: HUNGRY });
+  // As Safari: the click comes, and the focus stays where it was.
+  const touchOnly = (target: Locator) =>
+    target.evaluate((element) => (element as HTMLElement).click());
+  for (const kind of SENDS) {
+    await back(page).focus();
+    await touchOnly(sendOf(page, kind));
+    await expect(sheetOf(page, kind)).toBeVisible();
+    if (kind === 'gift') {
+      await closeOf(page, 'gift').focus();
+      await touchOnly(giftOption(page, FOOD, 3));
+      await touchOnly(refuseKey(page, FOOD, MUSGO));
+      await expect(giftOption(page, FOOD, 3)).toBeFocused();
+    }
+    await touchOnly(closeOf(page, kind));
+    await expect(sendOf(page, kind)).toBeFocused();
+  }
+});
+
 test.describe('the backpack of who visits (R113, D-E06-78)', () => {
   /** Nothing is known of it: no read has worked since who visits entered. */
   async function withNothingKnown(page: Page, items: Record<string, number> = SOME) {
@@ -679,6 +701,16 @@ test.describe('the backpack of who visits (R113, D-E06-78)', () => {
   });
 });
 
+/** The buttons that the browser gives to a screen reader: none of what a modal dialog covers. */
+async function heardButtons(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  const { nodes } = await session.send('Accessibility.getFullAXTree');
+  await session.detach();
+  return nodes
+    .filter(({ ignored, role }) => !ignored && role?.value === 'button')
+    .map(({ name }) => String(name?.value));
+}
+
 test.describe('the question (R114)', () => {
   test('E06-REQ-82: that of each of the nine, and «No», Esc and back return to its row', async ({
     page,
@@ -700,7 +732,14 @@ test.describe('the question (R114)', () => {
       await expect(question.getByRole('button')).toHaveCount(2);
       await expect(giveKey(page, item, MUSGO)).toBeVisible();
       await expect(refuseKey(page, item, MUSGO)).toBeFocused();
-      await expect(giftSheet(page), 'it takes the place of the sheet').toBeHidden();
+      // R119: the sheet is still seen behind it, and nobody can reach it.
+      await expect(giftSheet(page)).toBeVisible();
+      if (at === 0) {
+        await expectNothingBehind(question);
+        const heard = await heardButtons(page);
+        expect(heard).toContain(LABELS.give);
+        expect(heard).not.toContain(LABELS.close);
+      }
       await ways[at % 3]?.(item);
 
       await expect(question).toHaveCount(0);
@@ -763,6 +802,25 @@ test.describe('the question (R114)', () => {
     await expect(sendOf(page, 'gift')).toBeFocused();
   });
 
+  test('E06-REQ-82 (R119): while it waits, Esc again and again closes neither the question nor the sheet that is behind', async ({
+    page,
+  }) => {
+    await visiting(page, { stats: HUNGRY });
+    const answer = await holdOne(page, GIFT, { server: true });
+    await give(page, FOOD, 3);
+    await answer.reached;
+
+    // At once: the browser closes what is under the question before the question is open again.
+    await Promise.all(Array.from({ length: 6 }, () => page.keyboard.press('Escape')));
+    await page.waitForTimeout(300);
+
+    await expect(giftQuestion(page, FOOD, MUSGO)).toBeVisible();
+    await expectNothingBehind(giftQuestion(page, FOOD, MUSGO));
+    answer.release();
+    await expectSaid(page, LABELS.giftSent);
+    await expect(sendOf(page, 'gift')).toBeFocused();
+  });
+
   test('E06-REQ-82 (D-E06-81): a refresh changes neither what was asked nor the question', async ({
     page,
   }) => {
@@ -800,7 +858,50 @@ test.describe('the question (R114)', () => {
     await expect(clanTitle(page)).toBeVisible();
     await expect(said(page, LABELS.gone)).toBeVisible();
     await expect(dialogs(page)).toHaveCount(0);
+    expect(sendsWritten(NOA, 'gift'), 'R121: also with one that was accepted').toEqual({
+      uses: 1,
+      facts: 1,
+    });
   });
+
+  for (const how of ['fails', 'is refused', 'is given up after 10 s'] as const) {
+    test(`E06-REQ-84 (R121): and also if the gift ${how}: Clan, without «Reintentar»`, async ({
+      page,
+    }) => {
+      await page.clock.install();
+      await visiting(page, { stats: HUNGRY });
+      const ever = await watchFor(page, [...FAILURES, ...RESULTS, LABELS.noneLeft]);
+      let answer = () => {};
+      const answered = new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      const reached = page.waitForRequest(`**${GIFT}`);
+      await page.route(`**${GIFT}`, async (route) => {
+        await answered;
+        const refused = failure(409, 'state_changed', { reason: 'no_item' });
+        await route
+          .fulfill(how === 'is refused' ? refused : failure(500, 'internal'))
+          .catch(() => {});
+      });
+      await askToGive(page, FOOD, 3, MUSGO);
+      await page.clock.runFor(HOLD_MS + 100);
+      await giveKey(page, FOOD, MUSGO).click();
+      await reached;
+      retireProfile(IRIS);
+      await refresh(page);
+      await page.clock.runFor(300);
+      await expect(giftQuestion(page, FOOD, MUSGO)).toBeVisible();
+
+      if (how === 'is given up after 10 s') await page.clock.runFor(10_500);
+      else answer();
+
+      await expect(clanTitle(page)).toBeVisible();
+      await expect(said(page, LABELS.gone)).toBeVisible();
+      await expect(dialogs(page)).toHaveCount(0);
+      expect(await ever()).toEqual([]);
+      answer();
+    });
+  }
 });
 
 test.describe('what comes of a gift (R116)', () => {
@@ -948,10 +1049,14 @@ test.describe('what comes of a gift (R116)', () => {
       },
     ],
     [
-      'opening a sheet',
+      'an Emote',
       async (page: Page) => {
-        await openSends(page, 'emote');
-        await closeOf(page, 'emote').click();
+        const answer = await holdOne(page, EMOTE, { server: true });
+        await sendEmote(page);
+        await answer.reached;
+        await expect(page.getByText(LABELS.giftSent), 'at once').toHaveCount(0);
+        answer.release();
+        await expectSaid(page, LABELS.emoteSent);
       },
     ],
     ['a button that is spent', (page: Page) => touch(sendKey(page, 'gift', 0))],
@@ -968,6 +1073,73 @@ test.describe('what comes of a gift (R116)', () => {
       await expect(page.getByText(LABELS.giftSent)).toHaveCount(0);
       await page.waitForTimeout(3500);
       expect(await ever()).toEqual([]);
+    });
+  }
+
+  test('E06-REQ-84 (R123, D-E06-89): a sheet opened within the 3 s stops them: once closed, what was left, and then that it is well', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await visiting(page, sick(MUSGO, { stats: EMPTY }));
+    await askToGive(page, MEDICINE, 4, MUSGO);
+    await page.clock.runFor(HOLD_MS + 100);
+    await stopTheClock(page);
+    await giveKey(page, MEDICINE, MUSGO).click();
+    await untilSaid(page, LABELS.giftSent);
+    await page.clock.runFor(1000);
+
+    await sendKey(page, 'emote').click();
+    await untilThere(page, emoteSheet(page));
+    await page.clock.runFor(8000);
+    await expect(page.getByText(LABELS.cured(MUSGO))).toHaveCount(0);
+    await closeOf(page, 'emote').click();
+    await page.clock.runFor(20);
+    await expect(dialogs(page)).toHaveCount(0);
+    const told = await listenFor(page, 9000, [LABELS.giftSent, LABELS.cured(MUSGO)]);
+
+    expect(told.map(({ text }) => text)).toEqual([LABELS.giftSent, LABELS.cured(MUSGO)]);
+    expect(told[0]?.ms, 'what was left of the 3 s').toBeGreaterThan(1200);
+    expect(told[0]?.ms).toBeLessThan(2300);
+    expect(told[1]?.ms, 'and it stays').toBeGreaterThan(5000);
+
+    // Said, it is as any other message: opening a sheet takes it away (R112).
+    await sendKey(page, 'emote').click();
+    await untilThere(page, emoteSheet(page));
+    await closeOf(page, 'emote').click();
+    await page.clock.runFor(4000);
+    await expect(page.getByText(LABELS.cured(MUSGO))).toHaveCount(0);
+    await expect(page.getByText(LABELS.giftSent)).toHaveCount(0);
+  });
+
+  for (const [what, seed, item, layer] of [
+    ['a cure', sick(MUSGO, { stats: EMPTY }), MEDICINE, 'bandage'],
+    ['the box of a toy', { stats: HUNGRY }, TOY, 'gift'],
+  ] as const) {
+    test(`E06-REQ-84 (R120): a touch on the pet while ${what} plays does not count until nothing does`, async ({
+      page,
+    }) => {
+      await page.clock.install();
+      await visiting(page, seed);
+      const segments = await watchScene(page);
+      await askToGive(page, item, SOME[item.id] as number, MUSGO);
+      await page.clock.runFor(HOLD_MS + 100);
+      await stopTheClock(page);
+      await giveKey(page, item, MUSGO).click();
+      await untilSaid(page, LABELS.giftSent);
+      const pet = button(page, drawing('está bien'));
+
+      await page.clock.runFor(300);
+      await touch(pet);
+      await page.clock.runFor(100);
+      await expect(said(page, LABELS.giftSent), 'it takes nothing away').toBeVisible();
+      await expect(page.locator(`.pet-screen [data-layer="${layer}"]`)).toHaveCount(1);
+      await page.clock.runFor(2200);
+      await touch(pet);
+      await page.clock.runFor(100);
+
+      await expect(page.getByText(LABELS.giftSent)).toHaveCount(0);
+      const played = (await segments()).filter(({ layers }) => layers.includes(layer));
+      expect(played, 'nor starts it again').toHaveLength(1);
     });
   }
 
@@ -1179,7 +1351,7 @@ test.describe('a gift that is refused (E06-REQ-85)', () => {
     readonly text: string;
   }[] = [
     {
-      what: 'no_item: the last one was spent',
+      what: 'no_item (R122): the last one was spent',
       seed: { stats: HUNGRY },
       item: FOOD,
       change: () => giveItems(NOA, { [TOY.id]: 2 }),
@@ -1410,7 +1582,8 @@ test.describe('«Reintentar»', () => {
 
       await page.clock.runFor(9000);
       await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
-      await expect(dialogs(page)).toHaveCount(kind === 'gift' ? 1 : 0);
+      if (kind === 'gift') await expect(giftQuestion(page, FOOD, MUSGO)).toBeVisible();
+      else await expect(dialogs(page)).toHaveCount(0);
       await page.clock.runFor(1500);
       await expectSaid(page, LABELS.actionFailed);
       await expect(sendOf(page, kind)).toBeFocused();
@@ -2454,7 +2627,42 @@ test.describe('«Regalar» in Mochila (R118)', () => {
     await page.keyboard.press('Space');
 
     await expect(goToClan(page, FOOD)).toBeFocused();
+    await letGo(page);
     await page.keyboard.press('Enter');
+    await expect(clanTitle(page)).toBeVisible();
+  });
+
+  test('E06-REQ-91 (R124): «Ir al Clan» takes nothing for its first 400 ms, and looks as always', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await atMochila(page);
+    await openSheet(page, FOOD, 3);
+    // Longer than the wait: it counts from when «Ir al Clan» comes, and not from the sheet.
+    await page.clock.runFor(2000);
+    await stopTheClock(page);
+    await giveIn(page, FOOD).click();
+    const go = goToClan(page, FOOD);
+    await untilThere(page, go);
+    const look = () =>
+      go.evaluate((element) => {
+        const { borderTopStyle, backgroundColor, color } = getComputedStyle(element);
+        return [borderTopStyle, backgroundColor, color].join(' ');
+      });
+    const early = await look();
+
+    await touch(go);
+    await page.clock.runFor(200);
+    await touch(go);
+    await page.keyboard.press('Enter');
+    await page.clock.runFor(20);
+    await expect(itemSheet(page, FOOD)).toBeVisible();
+    await page.clock.runFor(HOLD_MS);
+
+    expect(await look()).toBe(early);
+    await expect(go).toBeFocused();
+    await go.click();
+    await page.clock.runFor(100);
     await expect(clanTitle(page)).toBeVisible();
   });
 });

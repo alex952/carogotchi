@@ -28,8 +28,10 @@ interface GiftSheetProps {
   readonly items: ItemsResponse | undefined;
   /** Whoever keeps it drops an answer with an earlier `serverNow` than the one it has. */
   readonly onItems: (answer: ItemsResponse) => void;
-  /** The question is over the sheet. */
+  /** The question is over the sheet, which is still seen behind it. */
   readonly asking: boolean;
+  /** What was asked has been sent and has no answer yet. */
+  readonly waiting: boolean;
   readonly onAsk: (item: Item) => void;
   readonly onClose: () => void;
   readonly onSomebodyElse: () => void;
@@ -44,6 +46,7 @@ export function GiftSheet({
   items,
   onItems,
   asking,
+  waiting,
   onAsk,
   onClose,
   onSomebodyElse,
@@ -94,7 +97,13 @@ export function GiftSheet({
   const failed = !rows && reading.failed;
 
   return (
-    <Sheet opener={opener} title="Elige un regalo" initialFocus={first} onClose={onClose}>
+    <Sheet
+      opener={opener}
+      title="Elige un regalo"
+      initialFocus={first}
+      covered={waiting}
+      onClose={onClose}
+    >
       {rows?.length ? (
         <ul class="sheet-body care-options">
           {rows.map(({ item, quantity, off }, index) => (
