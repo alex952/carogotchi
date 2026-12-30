@@ -18,7 +18,6 @@ import { type ItemGrantReason, itemActionSchema } from '@caromagotchi/contracts/
 import { applyCare, evolve as evolveBaby, hatch as hatchEgg } from '@caromagotchi/rules/care';
 import type { Batch, Store } from '../../store/store';
 import { newFact } from '../activity/facts';
-import { ApiError } from '../api-error';
 import type { AccessTokens } from '../clan/access';
 import { bumpMember } from '../clan/member-version';
 import { passOfSession, recordSecurityEvent } from '../clan/security-log';
@@ -49,6 +48,7 @@ import {
   type JudgedCarogotchi,
   readJudged,
   refused,
+  requireProfile,
   requireUnit,
   type Services,
 } from './command-parts';
@@ -82,8 +82,7 @@ export async function adopt(
   { memberId }: AdoptRequest,
 ): Promise<CarogotchiResponse> {
   const { store, now, seed } = services;
-  // Another tab entered with another profile: the person believes they adopt for the first one.
-  if (memberId !== owner.memberId) throw new ApiError('forbidden');
+  requireProfile(owner, memberId);
   if (await hasAdopted(store, owner.memberId)) throw refused('already_adopted');
 
   const { adoptionSpeciesIds } = clan;
@@ -260,8 +259,7 @@ export async function rename(
   judged: JudgedCarogotchi,
   { memberId, name }: RenameCarogotchiRequest,
 ): Promise<CarogotchiResponse> {
-  // As in `adopt`: another tab entered with another profile.
-  if (memberId !== actor.memberId) throw new ApiError('forbidden');
+  requireProfile(actor, memberId);
   const isOwner = actor.memberId === owner.memberId;
   const before = await readJudged(store, judged);
   if (before.state.stage === 'egg') throw refused('egg');

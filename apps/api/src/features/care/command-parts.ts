@@ -26,6 +26,14 @@ export interface JudgedCarogotchi {
 export const refused = (reason: StateChangedReason) =>
   new ApiError('state_changed', { reason } satisfies StateChangedDetails);
 
+/**
+ * The profile that the screen shows, `shownId`, is that of the session. Another tab may have entered
+ * with another one, and the person believes that they act as the first.
+ */
+export function requireProfile({ memberId }: Pick<Owner, 'memberId'>, shownId: string): void {
+  if (memberId !== shownId) throw new ApiError('forbidden');
+}
+
 /** An item that is not for that action, that is retired or that does not exist (D-E04-30). */
 export const invalidItem = () =>
   new ApiError('validation_failed', { fields: ['itemId'] } satisfies ValidationFailedDetails);

@@ -1,11 +1,12 @@
 /** How much of each limit of the day is spent, as the answers of `social` say it, and the next use. */
 import { limits } from '@caromagotchi/content/data';
 import type { Interactions } from '@caromagotchi/contracts/interactions';
-import type { Store } from '../../store/store';
+import type { Batch } from '../../store/store';
 import { clanDay } from '../activity/clan-day';
 import { ApiError } from '../api-error';
+import { type People, type Services, save } from '../care/command-parts';
 import type { CarogotchiForVisit } from '../care/queries';
-import { consumeDaily, dailyUsage } from '../usage/daily-usage';
+import { consumeDaily, dailyUsage, type Use } from '../usage/daily-usage';
 
 /** The limits are of whoever looks, and what the Carogotchi admits says nothing of them. */
 export const interactionsOf = (
@@ -22,7 +23,7 @@ export const interactionsOf = (
  * last check of a command: a refusal for any other reason goes before the limit (AD-94).
  */
 export async function nextUse(
-  { store, now }: { readonly store: Store; readonly now: number },
+  { store, now }: Services,
   memberId: string,
   type: keyof Interactions,
 ) {
@@ -34,3 +35,16 @@ export async function nextUse(
     used: { ...used, [type]: used[type] + 1 },
   };
 }
+
+/** `save` for what a Member does with the Carogotchi of another, whose owner is still active. */
+export const saveInteraction = (
+  services: Services,
+  { actor, owner }: People,
+  use: Use,
+  body: object,
+  batch: Batch,
+): Promise<void> =>
+  save(services, actor, use, 200, body, {
+    ...batch,
+    guards: [{ name: 'memberActive', memberId: owner.memberId }, ...batch.guards],
+  });
