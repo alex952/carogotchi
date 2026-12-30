@@ -1,7 +1,7 @@
 ---
 title: "Un familiar ayuda a un Carogotchi y lo saca de la enfermedad"
 ticket: 2
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "a242202"

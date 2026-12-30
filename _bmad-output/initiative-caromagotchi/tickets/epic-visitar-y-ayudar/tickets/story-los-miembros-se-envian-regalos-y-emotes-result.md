@@ -1,7 +1,7 @@
 ---
 title: "Los Miembros se envían Regalos y Emotes"
 ticket: 3
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "a242202"
