@@ -3,7 +3,7 @@
 What the tracks of story 6.3 share: «Los Miembros se envían Regalos y Emotes», E06-REQ-62 to 88 and 91. The design is `arch-epic-visitar-y-ayudar.md` (AD-91 to AD-99), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E06-01 to D-E06-96 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-6.2.md](./CONTRACTS-6.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. It was decided during the build and the product owner has yet to review it.
-- The rules go on from those of 6.2, **R65** to **R130**, so that a number names one rule in the whole epic.
+- The rules go on from those of 6.2, **R65** to **R131**, so that a number names one rule in the whole epic.
 
 Of E08 and not of this story: that the owner is told who gave or sent anything. Of E07: «Cita». Text at 200 % is not a requirement (D-E06-26).
 
@@ -435,6 +435,7 @@ By the orchestrator, on 2026-12-30:
 - **R128. What is said of a gift or an Emote moves neither button out of sight.** Once it is said, after `Notice` has brought it into view, the page scrolls until the button that it is about is whole over the bar, with its squares or «Mañana». That also holds for a reason that is said without sending, for `retry` and for a help. What comes in over the button and the scroll make up for each other, so no other control comes under the finger. As the visit opens, at 360×740 and 1280×800, both buttons are whole over the bar, with a header of up to two lines: in a window of 560 px of height or more `pet-screen` gives the room, down to the height of its scene. An egg and a lower window stay as they were. (D-E06-94). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **R129. Clan takes no touch for 400 ms from when it comes from a visit**, by «Atrás», the back of the browser or because it is gone, and neither does the bar. It is `holdTabs` and `dropHeld`: the keyboard does not wait, and it looks as always. (D-E06-95). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **R130. The repeat of a key that is held activates no `Button`**, in the whole web: one press is one activation, also if the focus goes to another button while the key is down. A new press never waits (R50, R115). (D-E06-96). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R131. Nothing of the pet comes over the band without a connection.** `pet-screen` keeps to itself the order in which its layers and its `badge` are painted.
 
 | Rule | Tested in                                                                                                                                                                                                  |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -442,3 +443,4 @@ By the orchestrator, on 2026-12-30:
 | R128 | `visit-defects.spec.ts`, «what is said of a gift or an Emote»                                                                                                                                              |
 | R129 | `visit-defects.spec.ts`, «two quick touches on «Atrás»»                                                                                                                                                    |
 | R130 | `visit-defects.spec.ts`, «a key that is held»                                                                                                                                                              |
+| R131 | `visit-defects.spec.ts`, «the band without a connection»                                                                                                                                                   |
