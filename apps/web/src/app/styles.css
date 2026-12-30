@@ -1138,6 +1138,13 @@ button.pet-scene {
   }
 }
 
+/* On the black of a dark theme the line of an icon would not be seen. On a light one it is `ink`. */
+@media (forced-colors: active) and (prefers-color-scheme: dark) {
+  .art-line {
+    fill: currentcolor;
+  }
+}
+
 /* The button beside a meter covers its card. */
 .stat-raise {
   position: absolute;
