@@ -139,8 +139,9 @@ export function VisitScreen({
   const [playing, setPlaying] = useState<Played>();
   /** The five send one at a time, and share «Reintentar» (D-E06-72). */
   const acting = useAction({ givesUp: true });
-  /** Who sent last, and its button. */
+  /** Who sent last. */
   const [sent, setSent] = useState<Sender>();
+  /** The button that what is said is about, and that «Reintentar» gives the focus back to. */
   const sentFrom = useRef<HTMLButtonElement | undefined>(undefined);
   /** What was said of the last one, sent or not. It stays until the next action, as in Casa. */
   const [told, setTold] = useState<Told>();
@@ -231,6 +232,13 @@ export function VisitScreen({
     TOAST_MS,
     !!open,
   );
+
+  // What is said pushes «Regalo» and «Emote» down. After `Notice` has brought it into view, the button
+  // that it is about comes too, so the page scrolls by as much and the button does not move (R128).
+  useLayoutEffect(() => {
+    if (!told && !acting.failed) return;
+    sentFrom.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  }, [told, acting.failed]);
 
   // A read that fails here changes nothing.
   useRefresh(() => {
@@ -327,7 +335,8 @@ export function VisitScreen({
   };
 
   /** Why nothing is sent. As in Casa, a «Reintentar» on offer goes away with it (D-E06-59). */
-  const refuse = (text: string) => {
+  const refuse = (text: string, button: HTMLButtonElement) => {
+    sentFrom.current = button;
     acting.dismiss();
     say({ text });
   };
@@ -338,9 +347,9 @@ export function VisitScreen({
     const uses = page.interactions?.help;
     if (!uses) return;
     // With nothing left, that is what is said, whatever else stands in the way.
-    if (uses.used >= uses.max) return refuse(COME_BACK_TOMORROW);
+    if (uses.used >= uses.max) return refuse(COME_BACK_TOMORROW, button);
     const reason = uses.kinds[kind];
-    if (reason !== 'ok') return refuse(helpRefusal(kind, reason));
+    if (reason !== 'ok') return refuse(helpRefusal(kind, reason), button);
     sentFrom.current = button;
     const request = { commandId: crypto.randomUUID(), memberId, kind };
     const name = page.carogotchi.name ?? '';
@@ -367,7 +376,7 @@ export function VisitScreen({
     if (acting.busy) return;
     const uses = page?.interactions?.[kind];
     if (!uses) return;
-    if (uses.used >= uses.max) return refuse(COME_BACK_TOMORROW);
+    if (uses.used >= uses.max) return refuse(COME_BACK_TOMORROW, button);
     opener.current = button;
     // What was said goes away, unless it is healed and that is still to be said (D-E06-89). A
     // «Reintentar» on offer stays.
