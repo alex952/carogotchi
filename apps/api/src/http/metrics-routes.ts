@@ -1,9 +1,7 @@
 import { metricsQuerySchema } from '@caromagotchi/contracts/metrics';
 import { readMetrics } from '../features/metrics/metrics';
 import type { Route } from './pipeline';
-
-/** Infers the input of the handler from the schema beside it; the table forgets both. */
-const route = <Input, Reserved>(definition: Route<Input, Reserved>): Route => definition;
+import { route } from './route-parts';
 
 export const metricsRoutes: readonly Route[] = [
   route({
