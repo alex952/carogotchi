@@ -4,6 +4,7 @@ import {
   advance,
   applyCare,
   availableActions,
+  availableHelps,
   type CareAction,
   type CareRules,
   type CareState,
@@ -662,5 +663,33 @@ describe('newEgg', () => {
     expect(advance(state, L, musguin, care).hatchReady).toBe(true);
     const born = hatch(state, L, musguin, care);
     expect(born).toMatchObject({ ok: true, state: { stage: 'baby', ...musguin.hatch } });
+  });
+});
+
+describe('availableHelps', () => {
+  const helps = (state: CareState) => {
+    const { feed, clean, cheer } = availableHelps(state, L, musguin, care);
+    return [feed, clean, cheer];
+  };
+  const same = (answer: string) => [answer, answer, answer];
+  const rested = { stage: 'adult', restedAt: L } as const;
+
+  it.each([
+    ['well and full', stateOf(FULL), same('not_needed')],
+    ['sad', stateOf([7000, 1000, 5000, 5000], sad(L)), ['not_needed', 'ok', 'ok']],
+    ['sick and full', stateOf(FULL, sick), same('ok')],
+    ['sick and empty', stateOf(EMPTY, sick), same('ok')],
+    ['sick and asleep', stateOf(FULL, { ...sick, asleep: true }), same('asleep')],
+    ['asleep and hungry', stateOf(EMPTY, { ...sad(L), asleep: true }), same('asleep')],
+    // The first figure of the fifth segment, one stat at a time.
+    ['with clean at 5', stateOf([5760, 5761, 0, 0], sad(L)), ['ok', 'not_needed', 'ok']],
+    ['with feed at 5', stateOf([5761, 5760, 0, 0], sad(L)), ['not_needed', 'ok', 'ok']],
+    ['with cheer at 5', stateOf([5760, 5760, 5761, 0], sad(L)), ['ok', 'ok', 'not_needed']],
+    ['an egg', newEgg(L, musguin), same('egg')],
+    ['an egg, before its sleep', { ...newEgg(L, musguin), asleep: true }, same('egg')],
+    ['one that rests, sick', stateOf(EMPTY, { ...sick, ...rested }), same('resting')],
+    ['one that rests, asleep', stateOf(FULL, { asleep: true, ...rested }), same('resting')],
+  ])('E06-REQ-08: %s', (_name, state, expected) => {
+    expect(helps(state)).toEqual(expected);
   });
 });

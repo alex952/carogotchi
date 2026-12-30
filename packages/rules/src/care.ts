@@ -276,12 +276,13 @@ export function availableActions(
  * only in one that is not sick (AD-91). It says nothing of the limit of the day.
  */
 export function availableHelps(
-  _state: CareState,
+  state: CareState,
   _now: number,
   _species: SpeciesRules,
-  _care: CareRules,
+  care: CareRules,
 ): Record<HelpKind, 'ok' | HelpRefusal> {
-  throw new Error('not implemented');
+  const answer = (kind: HelpKind) => helpRefusalOf(state, kind, care) ?? 'ok';
+  return { feed: answer('feed'), clean: answer('clean'), cheer: answer('cheer') };
 }
 
 /** Turns an egg that is ready into a baby. `lastUpdatedAt` does not move. */
@@ -531,12 +532,32 @@ function refusalOf(
   if (action === 'wake') return state.asleep ? null : 'awake';
   if (state.asleep) return 'asleep';
   if (action === 'play' && state.wellbeing === 'sick') return 'sick';
-  if (meterOf(state[RAISED_STAT[action]], care) >= meterOf(care.statMax, care)) return 'not_needed';
+  if (isFull(state, RAISED_STAT[action], care)) return 'not_needed';
   if (action === 'play' && state.energy - care.actions.play.energyCost <= care.low) {
     return 'too_tired';
   }
   return null;
 }
+
+const HELPED_STAT = {
+  feed: 'food',
+  clean: 'hygiene',
+  cheer: 'happiness',
+} as const satisfies Record<HelpKind, StatName>;
+
+/** The first reason to refuse a help, in the order of `HelpRefusal`, or null if it is accepted. */
+function helpRefusalOf(state: CareState, kind: HelpKind, care: CareRules): HelpRefusal | null {
+  if (state.restedAt !== null) return 'resting';
+  if (state.stage === 'egg') return 'egg';
+  if (state.asleep) return 'asleep';
+  // Every help counts towards healing one that is sick, so a full meter does not refuse it (AD-91).
+  if (state.wellbeing !== 'sick' && isFull(state, HELPED_STAT[kind], care)) return 'not_needed';
+  return null;
+}
+
+/** Every segment of its meter is filled, although the stat may be below its maximum. */
+const isFull = (state: CareState, stat: StatName, care: CareRules) =>
+  meterOf(state[stat], care) >= meterOf(care.statMax, care);
 
 function isCooling(state: CareState, now: number, species: SpeciesRules): boolean {
   const interval = species.egg.warmIntervalMinutes * MINUTE;
