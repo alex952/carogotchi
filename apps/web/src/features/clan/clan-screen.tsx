@@ -7,6 +7,7 @@ import { Button } from '../../app/button';
 import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
+import { holdTabs } from '../../app/tab-hold';
 import { TOAST_MS } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { useAlive } from '../../app/use-alive';
@@ -120,6 +121,8 @@ export function ClanScreen({
   // After the focus that `Screen` takes, and before anything is seen.
   useLayoutEffect(() => {
     if (arrived === 'top') return;
+    // From a visit: the second touch of a double one on «Atrás» would open «Yo» (D-E06-95).
+    holdTabs();
     const main = content.current?.closest('main');
     let card: HTMLElement | null | undefined;
     if (arrived === 'card' && known && spot?.memberId === me.id) {
@@ -141,6 +144,7 @@ export function ClanScreen({
       <Screen
         title={me.clanName}
         focusableTitle
+        holdsWithTabs
         before={
           <div class="row">
             <MeButton avatarId={me.avatarId} onClick={onMe} />

@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 
+import { dropHeld } from './tab-hold';
 import { FOCUS_HOME, useKeptFocus } from './use-kept-focus';
 
 interface ScreenProps {
@@ -14,6 +15,8 @@ interface ScreenProps {
   readonly focusableTitle?: boolean;
   /** Puts the title inside what is above the rest, in the place of `before`. */
   readonly frame?: (title: ComponentChildren) => ComponentChildren;
+  /** Takes no touch while the bar of the tabs takes none (`holdTabs`). */
+  readonly holdsWithTabs?: boolean;
 }
 
 /**
@@ -26,6 +29,7 @@ export function Screen({
   hideTitle = false,
   focusableTitle = false,
   frame,
+  holdsWithTabs = false,
   children,
 }: ScreenProps) {
   const main = useRef<HTMLElement>(null);
@@ -44,7 +48,13 @@ export function Screen({
     </h1>
   );
   return (
-    <main ref={main} class="screen" tabIndex={-1} aria-labelledby={titleId}>
+    <main
+      ref={main}
+      class="screen"
+      tabIndex={-1}
+      aria-labelledby={titleId}
+      onClickCapture={holdsWithTabs ? dropHeld : undefined}
+    >
       {frame ? (
         frame(heading)
       ) : (

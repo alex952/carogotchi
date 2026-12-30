@@ -2,8 +2,9 @@
  * Defects of the epic E06 found by its review and its QA in a real browser. Rules R128 to R132 of
  * `apps/api/test/CONTRACTS-6.3.md`; steps and Families in `support/social.ts`.
  */
+
 import { failure, retry, said } from '../support/adoption';
-import { ITEMS } from '../support/backpack';
+import { clanTab, homeTab, ITEMS, stopTheClock } from '../support/backpack';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import { touch } from '../support/collection';
@@ -16,14 +17,19 @@ import {
   type PetSeed,
   removeFamily,
 } from '../support/database';
+import { meButton } from '../support/families';
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp, expectInSight } from '../support/pin-session';
 import {
   askToGive,
   atClan,
+  back,
   boxOf,
+  card,
+  clanTitle,
   EMOTES,
   emoteOption,
+  expectOpen,
   expectUses,
   FAMILY,
   families,
@@ -207,4 +213,71 @@ test.describe('what is said of a gift or an Emote (R128)', () => {
       expect((await boxOf(sendOf(page, 'gift'))).y).toBe(y);
     });
   }
+});
+
+test.describe('two quick touches on «Atrás» (R129)', () => {
+  for (const [how, leave] of [
+    ['«Atrás»', (page: Page) => back(page).click()],
+    ['the back of the browser', (page: Page) => page.goBack()],
+  ] as const) {
+    test(`E06-REQ-21: by ${how}, Clan takes no touch for 400 ms, and the keyboard does not wait`, async ({
+      page,
+    }) => {
+      await page.clock.install();
+      await visiting(page);
+      await stopTheClock(page);
+      await leave(page);
+      await expect(clanTitle(page)).toBeVisible();
+
+      await touch(meButton(page));
+      await page.clock.runFor(50);
+      await expect(clanTitle(page), 'and not «Yo»').toBeVisible();
+      await homeTab(page).click();
+      await page.clock.runFor(150);
+      await touch(meButton(page));
+      await touch(listed(page, OTHER_FAMILY.name));
+      await page.clock.runFor(50);
+      await expect(clanTitle(page)).toBeVisible();
+      await expectOpen(listed(page, OTHER_FAMILY.name));
+
+      await listed(page, OTHER_FAMILY.name).press('Enter');
+      await page.clock.runFor(50);
+      await expectOpen(listed(page, OTHER_FAMILY.name), false);
+      await page.clock.runFor(HOLD_MS);
+      await meButton(page).click();
+      await page.clock.runFor(50);
+      await expect(clanTitle(page)).toHaveCount(0);
+    });
+  }
+
+  test('E06-REQ-21: a real double one stays in Clan', async ({ page }) => {
+    givePet(IRIS, { name: MUSGO, stats: { ...HUNGRY, food: 0 }, wellbeing: 'sick' });
+    await atClan(page);
+    await openVisit(page, card(page, MUSGO), MUSGO);
+    // Where «Yo» is once Clan has come.
+    const { x, y, height } = await boxOf(back(page));
+    const finger = [x + 16, y + height / 2] as const;
+
+    await page.mouse.click(...finger);
+    await page.waitForTimeout(150);
+    await page.mouse.click(...finger);
+
+    await letGo(page);
+    await expect(clanTitle(page)).toBeVisible();
+  });
+
+  test('E06-REQ-21: from its tab Clan does not wait', async ({ page }) => {
+    await page.clock.install();
+    await visiting(page);
+    await homeTab(page).click();
+    await expect(clanTitle(page)).toHaveCount(0);
+    await stopTheClock(page);
+    await clanTab(page).click();
+    await expect(clanTitle(page)).toBeVisible();
+
+    await meButton(page).click();
+    await page.clock.runFor(50);
+
+    await expect(clanTitle(page)).toHaveCount(0);
+  });
 });
