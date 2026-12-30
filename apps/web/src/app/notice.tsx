@@ -4,6 +4,7 @@ import { isApiError } from './api-client';
 import { Button } from './button';
 import { Icon } from './icon';
 import type { Message } from './toast-queue';
+import type { useAction } from './use-action';
 import { FOCUS_HOME } from './use-kept-focus';
 import { useOnline } from './use-online';
 
@@ -111,4 +112,28 @@ export const DailyLimitToast = () => <Toast message={{ text: DAILY_LIMIT }} />;
 export function FailureToast({ error }: { readonly error?: unknown }) {
   if (isApiError(error, 'rate_limited')) return <RateLimitedCard />;
   return <Toast message={{ text: 'No ha podido ser' }} />;
+}
+
+interface OpeningNoticeProps {
+  /** The first read of the screen. */
+  readonly opening: ReturnType<typeof useAction>;
+  /** Without anything to show, it says that it waits or that it has failed. */
+  readonly isEmpty: boolean;
+}
+
+/** What a screen that is filled with a read says until there is something to show. */
+export function OpeningNotice({ opening, isEmpty }: OpeningNoticeProps) {
+  const failed = isEmpty && opening.failed;
+  return (
+    <>
+      <Notice compact reveal={failed && 'failed'}>
+        {failed ? (
+          <FailureToast error={opening.error} />
+        ) : (
+          isEmpty && <p class="visually-hidden">Un momento…</p>
+        )}
+      </Notice>
+      {isEmpty && (opening.failed || opening.slow) && <RetryButton onRetry={opening.retry} />}
+    </>
+  );
 }

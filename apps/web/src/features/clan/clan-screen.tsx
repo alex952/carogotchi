@@ -3,7 +3,7 @@ import type { ClanFamily, ClanView, Mini, NeedHelp } from '@caromagotchi/contrac
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Avatar, MeButton } from '../../app/avatar';
 import { Button } from '../../app/button';
-import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
+import { Notice, OpeningNotice, Toast } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
@@ -120,8 +120,6 @@ export function ClanScreen({
     setFolds((count) => count + 1);
   };
 
-  const failed = !known && opening.failed;
-
   return (
     <Shell tabs={tabs}>
       <Screen
@@ -135,15 +133,8 @@ export function ClanScreen({
         }
       >
         <div ref={content} class="stack">
-          <Notice compact reveal={failed && 'failed'}>
-            {failed ? (
-              <FailureToast error={opening.error} />
-            ) : (
-              !known && <p class="visually-hidden">Un momento…</p>
-            )}
-          </Notice>
-          {!known && (opening.failed || opening.slow) && <RetryButton onRetry={opening.retry} />}
-          {!known && !failed && (
+          <OpeningNotice opening={opening} isEmpty={!known} />
+          {!known && !opening.failed && (
             <div class="stack" aria-hidden="true">
               <div class="skeleton need-box" />
               <div class="skeleton need-box" />

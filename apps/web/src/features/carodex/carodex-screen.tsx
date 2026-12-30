@@ -2,7 +2,7 @@ import type { Me } from '@caromagotchi/contracts/auth';
 import type { FamilyCarodex, MyCarodex } from '@caromagotchi/contracts/collection';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MeButton } from '../../app/avatar';
-import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
+import { Notice, OpeningNotice, Toast } from '../../app/notice';
 import { PixelArt } from '../../app/pixel-art';
 import { BADGE_EGG } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
@@ -158,7 +158,6 @@ export function CarodexScreen({
 
   const data = segment === 'mine' ? mine : family;
   const opening = segment === 'mine' ? openingMine : openingFamily;
-  const failed = !data && opening.failed;
 
   const holdersOf = (speciesId: string) =>
     family?.species.find((one) => one.speciesId === speciesId)?.members;
@@ -239,15 +238,8 @@ export function CarodexScreen({
           aria-labelledby={`${tabId}-${segment}`}
           onClickCapture={dropHeld}
         >
-          <Notice compact reveal={failed && 'failed'}>
-            {failed ? (
-              <FailureToast error={opening.error} />
-            ) : (
-              !data && <p class="visually-hidden">Un momento…</p>
-            )}
-          </Notice>
-          {!data && (opening.failed || opening.slow) && <RetryButton onRetry={opening.retry} />}
-          {!data && !failed && (
+          <OpeningNotice opening={opening} isEmpty={!data} />
+          {!data && !opening.failed && (
             <div class="stack" aria-hidden="true">
               <div class="skeleton carodex-count-box" />
               <div class="species-grid">
