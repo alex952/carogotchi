@@ -62,6 +62,7 @@ import {
   closeAllPets,
   comeHomeElsewhere,
   confirmRest,
+  cutHeadings,
   drawnBadge,
   egg,
   enter,
@@ -1642,14 +1643,7 @@ test.describe('layout', () => {
           await expectInSight(row);
           const { y: end } = await boxOf(message);
           expect((await boxOf(row)).y + (await boxOf(row)).height).toBeLessThanOrEqual(end);
-          for (const heading of await sheet.getByRole('heading', { level: 3 }).all()) {
-            const cut = await heading.evaluate((title) => {
-              const { top, bottom } = title.getBoundingClientRect();
-              const list = title.closest('.sheet-body')?.getBoundingClientRect();
-              return !!list && top < list.bottom && bottom > list.bottom;
-            });
-            expect(cut, 'no heading is half behind the message').toBe(false);
-          }
+          expect(await cutHeadings(sheet), 'no heading is half hidden').toEqual([]);
         };
 
         await failNext(page, path, null);

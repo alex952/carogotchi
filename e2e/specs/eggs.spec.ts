@@ -47,6 +47,7 @@ import {
   buttonsOf,
   choose,
   closeAllPets,
+  cutHeadings,
   egg,
   expectPressed,
   expectSaidInside,
@@ -2150,6 +2151,21 @@ test.describe('layout', () => {
       await expectInSight(retry(page));
       await expectInSight(prize(page).getByText(LABELS.actionFailed).first());
       expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
+    });
+
+    test(`E05-REQ-49: at ${width}×${height}, «Traer a casa» with the house full leaves no heading half hidden`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await withEggs(page, [adult(BROTE), egg(1), egg(2)]);
+      const sheet = await openWaiting(page);
+      await settled(claimButton(page, 1, 1));
+
+      await claimButton(page, 1, 1).click();
+
+      await expectSaidInside(page, LABELS.waitUntilGrown);
+      await expectInSight(waitingRows(page).first());
+      expect(await cutHeadings(sheet)).toEqual([]);
     });
 
     test(`E05-REQ-49: at ${width}×${height}, what is said of an egg that waits hides neither its row nor «Reintentar»`, {

@@ -38,9 +38,14 @@ type Target = `${Kind | 'claim'}:${string}` | 'close' | 'retry';
 /** The room between what is brought into view and the edge of the list. */
 const EDGE_PX = 6;
 
+/** The list has padding of its own, as wide as `EDGE_PX`. This adds to it, or takes away what was. */
+const addRoom = (list: HTMLElement, px: number) => {
+  list.style.paddingBottom = px > 0 ? `${EDGE_PX + px}px` : '';
+};
+
 /**
- * Leaves the whole of `row` in what the list shows over the message, and no heading half hidden
- * there.
+ * Leaves the whole of `row` in what the list shows over the message, and each heading whole or out
+ * of sight, with the shortest scroll that does. With the last row, that may need room under it.
  */
 function showOverMessage(list: HTMLElement, row: Element | null): void {
   const dialog = list.closest('dialog');
@@ -51,12 +56,32 @@ function showOverMessage(list: HTMLElement, row: Element | null): void {
   const top = Math.max(list.getBoundingClientRect().top, dialog.getBoundingClientRect().top);
   const { bottom } = list.getBoundingClientRect();
   const its = row.getBoundingClientRect();
-  if (its.bottom > bottom - EDGE_PX) list.scrollTop += its.bottom - bottom + EDGE_PX;
-  else if (its.top < top + EDGE_PX) list.scrollTop -= top + EDGE_PX - its.top;
-  for (const heading of list.querySelectorAll('h3')) {
-    const { top: from, bottom: to } = heading.getBoundingClientRect();
-    if (from < bottom && to > bottom) list.scrollTop += to - bottom + EDGE_PX;
-  }
+  const headings = [...list.querySelectorAll('h3')].map((one) => one.getBoundingClientRect());
+
+  // How far to scroll so that something touches an edge from inside, or has just gone past it.
+  const toTop = (one: DOMRect) => one.top - top - EDGE_PX;
+  const toBottom = (one: DOMRect) => one.bottom - bottom + EDGE_PX;
+  const pastTop = (one: DOMRect) => one.bottom - top;
+  const pastBottom = (one: DOMRect) => one.top - bottom;
+
+  const forTheRow = toBottom(its) > 0 ? toBottom(its) : Math.min(0, toTop(its));
+  const isGood = (by: number) =>
+    list.scrollTop + by >= 0 &&
+    by >= toBottom(its) &&
+    by <= toTop(its) &&
+    headings.every(
+      (one) =>
+        (by <= one.top - top || by >= pastTop(one)) &&
+        (by <= pastBottom(one) || by >= one.bottom - bottom),
+    );
+  const [shortest = forTheRow] = [
+    forTheRow,
+    ...headings.flatMap((one) => [toTop(one), pastTop(one), toBottom(one), pastBottom(one)]),
+  ]
+    .filter(isGood)
+    .sort((one, other) => Math.abs(one) - Math.abs(other));
+  addRoom(list, shortest - (list.scrollHeight - list.clientHeight - list.scrollTop));
+  list.scrollTop += shortest;
 }
 
 interface PetsSheetProps {
@@ -162,9 +187,10 @@ export function PetsSheet({
   // After the focus and the notice, which bring only themselves into view. Again if its row changes
   // of group.
   useLayoutEffect(() => {
-    if (!body.current || asked || !(told || action.failed)) return;
-    const row = body.current.querySelector(`[data-pet="${aboutId}"]`);
-    showOverMessage(body.current, row);
+    const list = body.current;
+    if (!list || asked || !(told || action.failed)) return;
+    showOverMessage(list, list.querySelector(`[data-pet="${aboutId}"]`));
+    return () => addRoom(list, 0);
   }, [told, action.failed, asked, settled, aboutId, isAboutResting, eggs.length]);
 
   const answered = (text: string, target: Target, done = false) => {
