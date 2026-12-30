@@ -197,6 +197,20 @@ export const saidOutside = (page: Page, text: string) =>
     return found;
   }, text);
 
+/** The headings of the groups that an edge of the list cuts: each is whole or out of sight. */
+export const cutHeadings = (sheet: Locator) =>
+  sheet.getByRole('heading', { level: 3 }).evaluateAll((titles) =>
+    titles
+      .filter((title) => {
+        const { top, bottom } = title.getBoundingClientRect();
+        const list = title.closest('.sheet-body')?.getBoundingClientRect();
+        if (!list) return false;
+        // Half a pixel is not seen.
+        return [list.top, list.bottom].some((edge) => top < edge - 0.5 && bottom > edge + 0.5);
+      })
+      .map(({ textContent }) => textContent),
+  );
+
 /* ---------- The question ---------- */
 
 export const question = (page: Page, name: string) =>
