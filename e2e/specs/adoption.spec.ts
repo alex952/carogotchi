@@ -7,10 +7,12 @@ import {
   ADOPT,
   adoptButton,
   announced,
+  answerNotNew,
   baby,
   back,
   birthTimes,
   CARE,
+  closeNewSpecies,
   commands,
   egg,
   enterAs,
@@ -31,6 +33,7 @@ import {
   meter,
   nameScreen,
   nest,
+  newSpeciesScreen,
   openNaming,
   PIN,
   petName,
@@ -47,7 +50,7 @@ import {
   watchBirth,
   writePinOf,
 } from '../support/adoption';
-import { backpackTab, expectBar, homeTab } from '../support/backpack';
+import { backpackTab, carodexTab, expectBar, homeTab } from '../support/backpack';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
@@ -136,6 +139,8 @@ test.describe('the journey', () => {
     await petName(page).fill('Brote');
     await readyButton(page).click();
 
+    // E05-REQ-71 (story 5.3): it is the first one of its Species.
+    await closeNewSpecies(page);
     await expect(said(page, LABELS.hello('Brote'))).toBeVisible();
     await expectBorn(page, 'Brote');
     // E02-REQ-107 (story 2.4): the name opens «Cambiar nombre».
@@ -243,9 +248,12 @@ test.describe('Casa', () => {
     await expect(drawing).toContainClass(`sheet-${SPECIES.id}-egg`);
     await expect(layer).toBeVisible();
 
+    const answered = page.waitForResponse((response) => response.url().endsWith(ADOPT));
     await adoptButton(page).click();
     await expectEgg(page, 0);
-    await expect(drawing).toContainClass(`sheet-${SPECIES.id}-egg`);
+    // The server draws one of several (E05-REQ-30).
+    const { carogotchi } = (await (await answered).json()) as { carogotchi: { speciesId: string } };
+    await expect(drawing).toContainClass(`sheet-${carogotchi.speciesId}-egg`);
     await expect(layer).toHaveCount(0);
   });
 
@@ -282,6 +290,7 @@ test.describe('Casa', () => {
 
     await petName(page).fill('  Brote  ');
     await readyButton(page).click();
+    await closeNewSpecies(page);
     await expectBorn(page, 'Brote');
   });
 
@@ -361,7 +370,10 @@ const COMMANDS = [
       await expect(nameScreen(page)).toBeVisible();
       await expect(petName(page)).toHaveValue('Brote');
     },
-    done: (page: Page) => expectBorn(page, 'Brote'),
+    async done(page: Page) {
+      await closeNewSpecies(page);
+      await expectBorn(page, 'Brote');
+    },
     stored: { stage: 'baby', name: 'Brote' },
   },
 ];
@@ -613,6 +625,7 @@ test.describe('a second device', () => {
     await expectEgg(other, 4);
     await warm(page, 5);
     await hatchAs(page, 'Brote');
+    await closeNewSpecies(page);
     await expectBorn(page, 'Brote');
 
     await warmKey(other).click();
@@ -627,6 +640,7 @@ test.describe('a second device', () => {
     await openNaming(other);
     await petName(other).fill('Otro');
     await hatchAs(page, 'Brote');
+    await closeNewSpecies(page);
     await expectBorn(page, 'Brote');
 
     await readyButton(other).click();
@@ -720,6 +734,10 @@ test.describe('less motion', () => {
     await readyButton(page).click();
     await expect(baby(page, 'Brote')).toBeVisible();
     await expectStill(page);
+    await expect(newSpeciesScreen(page)).toBeVisible();
+    await expectStill(page);
+    await closeNewSpecies(page);
+    await expectStill(page);
   }
 
   /** DESIGN.md, «Movimiento»: three images of the egg and the baby, 300 ms each, or two still ones. */
@@ -735,6 +753,7 @@ test.describe('less motion', () => {
       givePet(LEO, { warmth: 5 });
       await enterAs(page, LEO);
       await openNaming(page);
+      await answerNotNew(page);
       await watchBirth(page, LABELS.babyAlt('Brote'), LABELS.home);
 
       await petName(page).fill('Brote');
@@ -834,6 +853,10 @@ test.describe('keyboard and screen reader', () => {
     await page.keyboard.type('Brote');
     await tabTo(page, readyButton(page));
     await page.keyboard.press('Enter');
+    await expect(newSpeciesScreen(page)).toBeVisible();
+    await tabTo(page, button(page, LABELS.okay));
+    await page.waitForTimeout(500);
+    await page.keyboard.press('Enter');
 
     await expect(announced(page, LABELS.hello('Brote'))).toBeAttached();
     await expectBorn(page, 'Brote');
@@ -845,13 +868,14 @@ test.describe('keyboard and screen reader', () => {
     givePet(LEO, { warmth: 5 });
     await enterAs(page, LEO);
     await expect(hatchButton(page)).toBeVisible();
-    // The two tabs come last (E04-REQ-26).
+    // The three tabs come last (E04-REQ-26, E05-REQ-64).
     const controls = [
       meButton(page),
       hatchButton(page),
       warmKey(page),
       homeTab(page),
       backpackTab(page),
+      carodexTab(page),
     ];
 
     await tabTo(page, controls[0] as ReturnType<typeof meButton>);
@@ -931,6 +955,7 @@ test.describe('at 320 px with a default font size of 32 px', () => {
     await expectUncut(nameScreen(page));
     await expectFits(page);
     await petName(page).fill(WIDE_NAME);
+    await answerNotNew(page);
     await readyButton(page).click();
 
     await expect(baby(page, WIDE_NAME)).toBeVisible();

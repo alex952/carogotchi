@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 
-/** For what spends something: the second touch of a double one does not count (D-E04-34). */
+/** For this long, the second touch of a double one does not count where it could do harm (D-E04-34). */
 export const DOUBLE_TOUCH_MS = 400;
 
 /**

@@ -99,7 +99,10 @@ describe('dueItemGrants', () => {
 
     expect([one.seed, one.granted.length]).toEqual([1013904223, 1]);
     expect(two.seed).toBe(nextSeed(one.seed));
-    expect(two.granted.map(({ itemId }) => itemId)).toEqual([FIRST.careDay, FIRST.playDay]);
+    expect(two.granted).toEqual([
+      { kind: 'item', itemId: FIRST.careDay },
+      { kind: 'item', itemId: FIRST.playDay },
+    ]);
   });
 });
 

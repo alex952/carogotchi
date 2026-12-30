@@ -16,7 +16,7 @@ const CONTENT = path.resolve(import.meta.dirname, '../../packages/content/src');
 const content = <Shape>(file: string): Shape =>
   JSON.parse(readFileSync(path.join(CONTENT, file), 'utf8')) as Shape;
 
-const CLAN = content<{ timeZone: string; adoptionSpeciesIds: [string] }>('clan.json');
+const CLAN = content<{ timeZone: string; adoptionSpeciesIds: [string, ...string[]] }>('clan.json');
 const CARE = content<{ dailyCommandMax: number }>('care.json');
 
 /** The first Species that can be adopted. No test names it. */
@@ -172,7 +172,14 @@ const APPEND_ONLY = readFileSync(
  * `members` is a query for their ids.
  */
 function forgetGame(members: string): string {
-  const own = ['command_receipts', 'daily_usage', 'grants', 'item_stacks', 'carogotchis'];
+  const own = [
+    'command_receipts',
+    'daily_usage',
+    'grants',
+    'streaks',
+    'item_stacks',
+    'carogotchis',
+  ];
   return (
     'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
     `DELETE FROM activity WHERE owner_member_id IN (${members}) ` +
@@ -200,11 +207,20 @@ export interface PetSeed {
   readonly wellbeing?: 'well' | 'sad' | 'sick';
   /** Minutes since the last command: the server works out what has happened in them. */
   readonly minutesAlone?: number;
+  /** An adult that went to rest `minutesAlone` ago, frozen since then (story 5.1). */
+  readonly resting?: boolean;
   /**
    * Its Member can still win the items of today and those of its milestones (E04). Without it they
    * have been won, so that a test of anything else hears of none.
    */
   readonly canWin?: boolean;
+  /**
+   * It gives its egg when it grows (story 5.2). Without it that egg has been won and brought home, so
+   * that a test of growing finds no prize (D-E05-41).
+   */
+  readonly givesEgg?: boolean;
+  /** Without it, the first one that can be adopted. */
+  readonly speciesId?: string;
 }
 
 /**
@@ -212,50 +228,160 @@ export interface PetSeed {
  * can be in any state: no test waits for hours.
  */
 export function givePet(displayName: string, seed: PetSeed = {}): void {
-  const { name, warmth = name ? SPECIES.egg.warmthToHatch : 0, wellbeing = 'well' } = seed;
   const member = `SELECT id FROM members WHERE display_name = '${displayName}'`;
   const [id, now] = [crypto.randomUUID(), Date.now()];
+  localSql(
+    `${forgetGame(member)}${insertPet(id, member, seed, now)}; ` +
+      'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
+      'carogotchi_id, clan_day, created_at, delivered_at, version) ' +
+      `SELECT '${crypto.randomUUID()}', 'adoption:' || id, id, 'egg', '${speciesOf(seed)}', ` +
+      `'adoption', 'delivered', '${id}', '${clanDay(now)}', ${now}, ${now}, 1 ` +
+      `FROM members WHERE display_name = '${displayName}'` +
+      (seed.canWin ? '' : `; ${itemsWon(member, id, now)}`) +
+      (seed.givesEgg ? '' : `; ${evolveEggWon(member, id, now)}`),
+  );
+}
+
+/**
+ * Gives that Member several Carogotchis in place of those they had, in the order in which they
+ * arrived. The first one says whether the items of today can still be won.
+ */
+export function givePets(displayName: string, seeds: readonly [PetSeed, ...PetSeed[]]): void {
+  const [first, ...others] = seeds;
+  givePet(displayName, first);
+  const member = `SELECT id FROM members WHERE display_name = '${displayName}'`;
+  const now = Date.now();
+  // Long ago, so that none arrives after what it has lived.
+  const arrival = now - 365 * 86_400_000;
+  localSql(
+    [
+      `UPDATE carogotchis SET created_at = ${arrival} WHERE member_id = (${member})`,
+      ...others.flatMap((seed, index) => {
+        const id = crypto.randomUUID();
+        const inserted = insertPet(id, member, seed, now, arrival + (index + 1) * 1000);
+        return [
+          inserted,
+          ...(seed.canWin ? [] : [itemsWon(member, id, now, MILESTONES)]),
+          ...(seed.givesEgg ? [] : [evolveEggWon(member, id, now)]),
+        ];
+      }),
+    ].join('; '),
+  );
+}
+
+const speciesOf = ({ speciesId = SPECIES.id }: PetSeed): string => speciesId;
+
+/** `member` is a query for the id of one Member. Without `arrival`, it arrived at its last command. */
+function insertPet(
+  id: string,
+  member: string,
+  seed: PetSeed,
+  now: number,
+  arrival?: number,
+): string {
+  const { name, warmth = name ? SPECIES.egg.warmthToHatch : 0, wellbeing = 'well' } = seed;
   const { food, hygiene, happiness, energy } = { ...SPECIES.hatch, ...seed.stats };
   const { stage: grown = 'baby', minutesAlone = 0 } = seed;
   const [stage, named, hatched] = name ? [grown, `'${name}'`, now] : ['egg', 'NULL', 'NULL'];
   const evolved = stage === 'adult' ? now : 'NULL';
   const updated = now - minutesAlone * 60_000;
   const sadSince = wellbeing === 'sad' ? updated : 'NULL';
-  localSql(
-    `${forgetGame(member)}` +
-      'INSERT INTO carogotchis (id, member_id, species_id, name, stage, warmth, food, hygiene, ' +
-      'happiness, energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, ' +
-      'created_at, hatched_at, evolved_at, version) ' +
-      `VALUES ('${id}', (${member}), '${SPECIES.id}', ${named}, '${stage}', ${warmth}, ${food}, ` +
-      `${hygiene}, ${happiness}, ${energy}, ${seed.asleep ? 1 : 0}, '${wellbeing}', ${sadSince}, ` +
-      `${seed.growthMinutes ?? 0}, ${updated}, ${updated}, ${hatched}, ${evolved}, 1); ` +
-      'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
-      'carogotchi_id, clan_day, created_at, delivered_at, version) ' +
-      `SELECT '${crypto.randomUUID()}', 'adoption:' || id, id, 'egg', '${SPECIES.id}', ` +
-      `'adoption', 'delivered', '${id}', '${clanDay(now)}', ${now}, ${now}, 1 ` +
-      `FROM members WHERE display_name = '${displayName}'` +
-      (seed.canWin ? '' : `; ${itemsWon(member, id, now)}`),
+  const [resting, restedAt] = seed.resting ? [1, updated] : [0, 'NULL'];
+  return (
+    'INSERT INTO carogotchis (id, member_id, species_id, name, stage, warmth, food, hygiene, ' +
+    'happiness, energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, ' +
+    'created_at, hatched_at, evolved_at, resting, rested_at, version) ' +
+    `VALUES ('${id}', (${member}), '${speciesOf(seed)}', ${named}, '${stage}', ${warmth}, ${food}, ` +
+    `${hygiene}, ${happiness}, ${energy}, ${seed.asleep ? 1 : 0}, '${wellbeing}', ${sadSince}, ` +
+    `${seed.growthMinutes ?? 0}, ${updated}, ${arrival ?? updated}, ${hatched}, ${evolved}, ` +
+    `${resting}, ${restedAt}, 1)`
   );
 }
 
+/** What each Carogotchi wins once. The rest is once a day for the Member. */
+const MILESTONES = ['hatch', 'evolve'] as const;
+
 /** As `seedItemGrants` of the API tests. `member` is a query for the id of one Member. */
-function itemsWon(member: string, petId: string, now: number): string {
+function itemsWon(
+  member: string,
+  petId: string,
+  now: number,
+  reasons: readonly string[] = ['care_day', 'play_day', ...MILESTONES],
+): string {
   const day = clanDay(now);
-  const rows = [
+  const keys = [
     ['care_day', `'care-day:' || id || ':${day}'`],
     ['play_day', `'play-day:' || id || ':${day}'`],
     ['hatch', `'hatch-item:${petId}'`],
     ['evolve', `'evolve-item:${petId}'`],
-  ].map(
-    ([reason, key]) =>
-      `SELECT '${crypto.randomUUID()}', ${key}, id, 'item', 'invented', '${reason}', ` +
-      `'delivered', '${petId}', '${day}', ${now}, ${now}, 1 FROM members WHERE id = (${member})`,
-  );
+  ] as const;
+  const rows = keys
+    .filter(([reason]) => reasons.includes(reason))
+    .map(
+      ([reason, key]) =>
+        `SELECT '${crypto.randomUUID()}', ${key}, id, 'item', 'invented', '${reason}', ` +
+        `'delivered', '${petId}', '${day}', ${now}, ${now}, 1 FROM members WHERE id = (${member})`,
+    );
   return (
     'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
     `carogotchi_id, clan_day, created_at, delivered_at, version) ${rows.join(' UNION ALL ')}`
   );
 }
+
+/** As `seedEvolveEgg` of the API tests. `member` is a query for the id of one Member. */
+export const evolveEggWon = (member: string, petId: string, now: number): string =>
+  'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
+  'carogotchi_id, clan_day, created_at, delivered_at, version) ' +
+  `VALUES ('${crypto.randomUUID()}', 'evolve-egg:${petId}', (${member}), 'egg', 'invented', ` +
+  `'evolve', 'delivered', '${petId}', '${clanDay(now)}', ${now}, ${now}, 2)`;
+
+/** An egg that waits. */
+export interface EggSeed {
+  /** «Por tu racha» without it. The web writes no line for one that it does not know. */
+  readonly reason?: 'streak' | 'evolve' | (string & {});
+  /** Without it, the first one that can be adopted. */
+  readonly speciesId?: string;
+}
+
+/**
+ * The only Member of that name has won those eggs, in that order, and they wait. They are added to
+ * those that were waiting. Returns the ids of their grants. After `givePet`, which forgets them.
+ */
+export function giveEggs(displayName: string, seeds: readonly EggSeed[]): string[] {
+  const member = `(SELECT id FROM members WHERE display_name = '${displayName}')`;
+  const now = Date.now();
+  const eggs = seeds.map((seed) => ({ id: crypto.randomUUID(), ...seed }));
+  localSql(
+    eggs
+      .map(
+        ({ id, reason = 'streak', speciesId = SPECIES.id }, index) =>
+          'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
+          'carogotchi_id, clan_day, created_at, delivered_at, version) ' +
+          `VALUES ('${id}', 'invented-egg:${id}', ${member}, 'egg', '${speciesId}', '${reason}', ` +
+          `'pending', NULL, '${clanDay(now)}', ${now - 60_000 + index}, NULL, 1)`,
+      )
+      .join('; '),
+  );
+  return eggs.map(({ id }) => id);
+}
+
+/**
+ * The only Member of that name has cared `days` days in a row, up to yesterday: the next care counts
+ * one more. No browser test moves the clock of the server, so this is how it reaches a day that gives
+ * an egg. `best` is the longest streak ever. After `givePet`, which forgets it.
+ */
+export function giveStreak(displayName: string, days: number, best = days): void {
+  const member = `(SELECT id FROM members WHERE display_name = '${displayName}')`;
+  localSql(
+    `DELETE FROM streaks WHERE member_id = ${member}; ` +
+      'INSERT INTO streaks (member_id, current, best, last_day, version) ' +
+      `VALUES (${member}, ${days}, ${best}, '${dayBefore(clanDay(Date.now()))}', 1)`,
+  );
+}
+
+/** That of the calendar: a day of the Clan may last 23 or 25 hours. */
+const dayBefore = (day: string): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
 /** What the only Member of that name has in the backpack, in place of what they had. */
 export function giveItems(displayName: string, quantities: Readonly<Record<string, number>>): void {

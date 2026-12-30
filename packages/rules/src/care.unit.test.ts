@@ -7,12 +7,14 @@ import {
   type CareAction,
   type CareRules,
   type CareState,
+  comeHome,
   evolve,
   hatch,
   type ItemUse,
   metersOf,
   newEgg,
   rebase,
+  rest,
   type SpeciesRules,
   type StatName,
   transitionId,
@@ -49,6 +51,7 @@ function stateOf(
     sadSince: null,
     growthMinutes: 0,
     lastUpdatedAt: L,
+    restedAt: null,
     ...rest,
   };
 }
@@ -485,6 +488,133 @@ describe('a care with an item', () => {
   });
 });
 
+describe('resting', () => {
+  const DAY = 1440;
+  const adult = (values: Values, over: Partial<CareState> = {}) =>
+    stateOf(values, { stage: 'adult', ...over });
+  const start = adult([5000, 5000, 5000, 5000]);
+  const goRest = (state: CareState, now: number) => {
+    const result = rest(state, now, musguin, care);
+    if (!result.ok) throw new Error(result.reason);
+    return result;
+  };
+  const goHome = (state: CareState, now: number) => {
+    const result = comeHome(state, now);
+    if (!result.ok) throw new Error(result.reason);
+    return result.state;
+  };
+
+  it('examples A1 to A3: rests as it is then, and goes on from there', () => {
+    const { state: resting, transitions } = goRest(start, at(600));
+    expect(resting).toEqual(
+      adult([3800, 3800, 3800, 3800], { lastUpdatedAt: at(600), restedAt: at(600) }),
+    );
+    expect(transitions).toEqual([]);
+    const back = goHome(resting, at(15_000));
+    expect(back).toEqual(adult([3800, 3800, 3800, 3800], { lastUpdatedAt: at(15_000) }));
+    expect(run(back, at(15_060)).state).toMatchObject({ food: 3680, energy: 3680 });
+  });
+
+  it('examples B1 to B4 and C: retirements in between neither add time nor take it', () => {
+    const restedAt = at(600) + 30_000;
+    const { state: resting } = goRest(start, restedAt);
+    expect(resting).toMatchObject({ lastUpdatedAt: at(600), restedAt });
+    const back = restedAt + 10 * DAY * MINUTE;
+
+    const once = rebase(resting, 3 * DAY * MINUTE);
+    expect(once).toEqual({
+      ...resting,
+      lastUpdatedAt: at(4920),
+      restedAt: restedAt + 3 * DAY * MINUTE,
+    });
+    expect(goHome(once, back)).toEqual(goHome(resting, back));
+    expect(goHome(once, back).lastUpdatedAt).toBe(at(15_000));
+    expect(run(goHome(once, back), back + 60 * MINUTE).state.food).toBe(3680);
+
+    const twice = rebase(once, 5 * DAY * MINUTE);
+    const later = restedAt + 20 * DAY * MINUTE;
+    expect(goHome(twice, later)).toEqual(goHome(resting, later));
+  });
+
+  it('example D: the time to fall ill stops too', () => {
+    const { state: resting } = goRest(adult([1000, 7200, 7200, 7200], sad(at(-600))), L + 90_000);
+    expect(resting).toMatchObject({ food: 998, hygiene: 7198, lastUpdatedAt: at(1) });
+    const delta = 10 * DAY * MINUTE;
+    const back = goHome(resting, L + 90_000 + delta);
+    expect(back).toMatchObject({ lastUpdatedAt: at(1) + delta, sadSince: at(-600) + delta });
+    expect(run(back, at(2) + delta).state).toMatchObject({ food: 996, hygiene: 7196 });
+    expect(run(back, at(839) + delta).transitions).toEqual([]);
+    expect(run(back, at(840) + delta).transitions).toEqual([
+      { type: 'carogotchi.became_sick', occurredAt: at(840) + delta },
+    ]);
+  });
+
+  it('never goes past the instant in which it went to rest', () => {
+    const { state: resting } = goRest(start, L + 30_000);
+    expect(run(resting, at(1e9))).toMatchObject({ state: resting, transitions: [] });
+    // Also one whose state was saved before: up to that instant and no further.
+    const behind = { ...start, restedAt: at(600) };
+    expect(run(behind, at(1e9)).state).toEqual(goRest(start, at(600)).state);
+    expect(run(behind, at(10)).state.food).toBe(4980);
+  });
+
+  it('rests sick, sad or asleep and comes back the same, with what time had left', () => {
+    for (const over of [{ ...sick }, { ...sad(at(-5)) }, { ...sick, asleep: true }]) {
+      const before = adult([1000, 1000, 1000, 1000], over);
+      const { state: resting } = goRest(before, L);
+      expect(resting).toEqual({ ...before, restedAt: L });
+      expect(goHome(resting, L)).toEqual(before);
+    }
+    expect(goRest(adult([1442, 7200, 7200, 7200]), at(5)).transitions).toEqual([
+      becameSad(1, 'food'),
+    ]);
+  });
+
+  it('only for an adult, and then only for one at home', () => {
+    const refused = (state: CareState) => rest(state, L, musguin, care);
+    expect(refused(newEgg(L, musguin))).toEqual({ ok: false, reason: 'not_adult' });
+    // No rule leaves a baby like this one: it shows which reason goes first.
+    expect(refused(stateOf(FULL, { restedAt: L }))).toEqual({ ok: false, reason: 'not_adult' });
+    expect(refused({ ...start, restedAt: L })).toEqual({ ok: false, reason: 'resting' });
+    expect(comeHome(start, L)).toEqual({ ok: false, reason: 'not_resting' });
+  });
+
+  it('moves nothing when the clock went back', () => {
+    const { state: resting } = goRest(start, at(600));
+    expect(goHome(resting, at(1))).toEqual({ ...resting, restedAt: null });
+  });
+
+  it('is the first reason of everything, except of an item that does not fit', () => {
+    const states = [
+      newEgg(L, musguin),
+      stateOf(FULL, { growthMinutes: 9999 }),
+      adult(EMPTY, { ...sick, asleep: true }),
+    ].map((state) => ({ ...state, restedAt: L }));
+    for (const state of states) {
+      expect(new Set(Object.values(availableActions(state, L, musguin, care)))).toEqual(
+        new Set(['resting']),
+      );
+      expect(act(state, 'heal')).toEqual({ ok: false, reason: 'resting' });
+      expect(hatch(state, L, musguin, care)).toEqual({ ok: false, reason: 'resting' });
+      expect(evolve(state, L, musguin, care)).toEqual({ ok: false, reason: 'resting' });
+      const item: ItemUse = { kind: 'medicine', effect: { healFloor: 1 } };
+      const use = (action: CareAction) =>
+        applyCare(state, action, { by: 'owner', now: L, item }, musguin, care);
+      expect(use('heal')).toEqual({ ok: false, reason: 'resting' });
+      expect(use('feed')).toEqual({ ok: false, reason: 'wrong_item' });
+    }
+  });
+
+  it('does not change the state that it receives', () => {
+    const before = structuredClone(start);
+    const { state: resting } = goRest(start, at(600));
+    expect(start).toEqual(before);
+    const copy = structuredClone(resting);
+    goHome(resting, at(900));
+    expect(resting).toEqual(copy);
+  });
+});
+
 describe('newEgg', () => {
   it('starts cold, well and awake, with the stats that its Species hatches with', () => {
     expect(newEgg(L, musguin)).toEqual({
@@ -500,6 +630,7 @@ describe('newEgg', () => {
       sadSince: null,
       growthMinutes: 0,
       lastUpdatedAt: L,
+      restedAt: null,
     });
   });
 

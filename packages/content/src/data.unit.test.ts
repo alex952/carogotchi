@@ -2,7 +2,16 @@ import { expect, it } from 'vitest';
 import { care, clan, species, speciesById } from './data';
 
 // Only add to this list: an id that was published is never removed or reused (E02-REQ-23).
-const PUBLISHED_SPECIES_IDS = ['musguin'];
+const PUBLISHED_SPECIES_IDS = [
+  'musguin',
+  'nubelo',
+  'rocalin',
+  'chispin',
+  'caracola',
+  'lunilla',
+  'trenzo',
+  'farolete',
+];
 
 it('E02-REQ-22: every file matches its schema', () => {
   expect(care.dailyCommandMax).toBe(400);
@@ -17,6 +26,29 @@ it('E02-REQ-23: keeps every published Species, once', () => {
 it('offers for adoption only Species that exist and are not retired', () => {
   const adoptable = species.filter(({ retired }) => !retired).map(({ id }) => id);
   expect(adoptable).toEqual(expect.arrayContaining(clan.adoptionSpeciesIds));
+});
+
+it('E05-REQ-27, E05-REQ-30: the weights add up to 100, and only the common ones are adopted', () => {
+  const drawn = species.filter((one) => one.origin === 'normal');
+  expect(drawn.map(({ id, rarity, drawWeight }) => [id, rarity, drawWeight])).toEqual([
+    ['musguin', 'common', 24],
+    ['nubelo', 'common', 24],
+    ['rocalin', 'common', 24],
+    ['chispin', 'rare', 11],
+    ['caracola', 'rare', 11],
+    ['lunilla', 'very_rare', 6],
+  ]);
+  expect(clan.adoptionSpeciesIds).toEqual(['musguin', 'nubelo', 'rocalin']);
+});
+
+it('E05-REQ-31, E05-REQ-32: only the wait of the egg changes from one Species to another', () => {
+  expect(species.map(({ egg }) => egg.warmIntervalMinutes)).toEqual([
+    0, 0, 0, 240, 240, 480, 240, 240,
+  ]);
+  for (const { egg, hatch, stages } of species) {
+    expect(egg.warmthToHatch).toBe(5);
+    expect({ hatch, stages }).toEqual({ hatch: species[0]?.hatch, stages: species[0]?.stages });
+  }
 });
 
 it('finds each Species by its id, and says which id it does not know', () => {

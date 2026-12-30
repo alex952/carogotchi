@@ -216,7 +216,16 @@ describe('a read', () => {
       else expect(typeof leaf).toBe('boolean');
     }
     expect(Object.keys(body as object).sort()).toEqual(
-      ['counters', 'firstDay', 'lastDay', 'latestClosedWeek', 'okr1', 'okr2', 'week'].sort(),
+      [
+        'counters',
+        'firstDay',
+        'lastDay',
+        'latestClosedWeek',
+        'okr1',
+        'okr2',
+        'okr4',
+        'week',
+      ].sort(),
     );
   });
 });

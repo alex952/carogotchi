@@ -9,7 +9,7 @@ invariants: [INV-1, INV-7, INV-10]
 context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/carodex.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md", "_bmad-output/initiative-caromagotchi/tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/contract.yaml", "_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md"]
 after: [2, "2.6"]
 refined: true
-hitl: false
+hitl: true
 risk: medium
 ---
 
@@ -23,10 +23,10 @@ Cada Miembro abre la pestaña Carodex, ve las Especies que ha descubierto y las 
 
 - **E05-REQ-55 – Especie descubierta:** El Sistema deberá considerar descubierta una Especie por un Miembro solo si tiene algún Carogotchi de ella con `hatched_at` no nulo, con `discoveredAt` igual al menor `hatched_at`, derivándolo de `carogotchis` sin tabla propia.
 - **E05-REQ-56 – Aviso de Especie nueva:** WHEN el Sistema responde a `hatch`, el Sistema deberá incluir `newSpecies`, cierto si al leer no había otro Carogotchi ya nacido de esa Especie del mismo Miembro, admitiendo que sea `true` en dos eclosiones simultáneas.
-- **E05-REQ-57 – Consultas del Carodex:** El Sistema deberá resolver los dos Carodex con consultas de agregados explícitos sobre `carogotchis`, buscando por `member_id` con su índice, unidas en el de Familia a los Miembros activos de la Familia del actor.
+- **E05-REQ-57 – Consultas del Carodex:** El Sistema deberá resolver los dos Carodex con consultas de agregados explícitos sobre `carogotchis`, buscando por `member_id` con su índice, unidas en el de Familia a los Miembros activos de la Familia del actor, en las consultas públicas de `care` (AD-20 de la columna).
 - **E05-REQ-58 – Descanso y contramétrica:** WHEN se calcula la contramétrica de enfermedad de OKR-2, el Sistema deberá excluir del denominador a los Carogotchis que descansan durante toda la semana.
-- **E05-REQ-59 – Mi Carodex:** WHEN un Miembro llama a `GET /api/carodex`, el Sistema deberá responder `{ total: 8, discovered: [{ speciesId, discoveredAt, owned }], streak: { current, nextEggAt } }`, con `owned` contando los Carogotchis ya nacidos de la Especie, `current` 0 si `last_day` es anterior a ayer y `nextEggAt` 3 si `best` es menor que 3 o, si no, el siguiente múltiplo de 7 mayor que `current`.
-- **E05-REQ-60 – Carodex de mi Familia:** WHEN un Miembro llama a `GET /api/carodex/family`, el Sistema deberá responder `{ total: 8, species: [{ speciesId, members: [{ id, displayName, avatarId }] }] }` con solo los Miembros activos de su Familia, ordenados por nombre y sin las Especies que nadie tiene.
+- **E05-REQ-59 – Mi Carodex:** WHEN un Miembro llama a `GET /api/carodex`, el Sistema deberá responder `{ serverNow, memberId, total: 8, discovered: [{ speciesId, discoveredAt, owned }], streak: { current, nextEggAt } }`, con `owned` contando los Carogotchis ya nacidos de la Especie, `current` 0 si `last_day` es anterior a ayer y `nextEggAt` 3 si `best` es menor que 3 o, si no, el siguiente múltiplo de 7 mayor que `current`.
+- **E05-REQ-60 – Carodex de mi Familia:** WHEN un Miembro llama a `GET /api/carodex/family`, el Sistema deberá responder `{ serverNow, memberId, total: 8, species: [{ speciesId, members: [{ id, displayName, avatarId }] }] }` con solo los Miembros activos de su Familia, ordenados por nombre y sin las Especies que nadie tiene.
 - **E05-REQ-61 – Permisos del Carodex:** IF llega `carodex.readMine` o `carodex.readFamily` sin sesión o con PIN temporal, THEN el Sistema deberá responder `unauthenticated` o `forbidden` respectivamente, sin ofrecer ninguna ruta al Carodex de otra Familia.
 - **E05-REQ-62 (OKR-4) – Origen de la eclosión:** WHEN un Carogotchi eclosiona, el Sistema deberá registrar `carogotchi.hatched` con el `origin` de su Especie en el catálogo.
 - **E05-REQ-63 (OKR-4) – Huevos de amistad en métricas:** WHEN se llama a `GET /api/admin/metrics`, el Sistema deberá devolver `okr4.friendshipEggsHatched` con las eclosiones de `origin` `friendship` hasta el final de la semana pedida o de la semana 8, lo que ocurra antes.
@@ -34,12 +34,12 @@ Cada Miembro abre la pestaña Carodex, ve las Especies que ha descubierto y las 
 - **E05-REQ-65 – Cabecera de Mío:** WHILE se ve «Mío», la web deberá mostrar «{n} de 8», «Días seguidos: {n}» y «Huevo nuevo a los {n}», sin rojo ni cuenta atrás.
 - **E05-REQ-66 – Ficha descubierta:** WHILE una Especie está descubierta, la web deberá mostrar su ficha con el sprite ×3, el nombre y la rareza en estrellas o corazones con la palabra «Común», «Rara», «Muy rara» o «De amistad».
 - **E05-REQ-67 – Ficha por descubrir:** WHILE una Especie está por descubrir, la web deberá mostrar la silueta `ink`, «?» y la rareza, con «Nace de una amistad» en las de amistad.
-- **E05-REQ-68 – Vista de Familia:** WHILE se ve «Familia», la web deberá mostrar las 8 fichas con los avatares de quienes tienen cada Especie y el contador de la Familia.
+- **E05-REQ-68 – Vista de Familia:** WHILE se ve «Familia», la web deberá mostrar las 8 fichas con los avatares de quienes tienen cada Especie (4 como mucho y «+N», D-E05-64) y el contador de la Familia.
 - **E05-REQ-69 – Ficha de Especie:** WHEN el Miembro toca una ficha descubierta, la web deberá mostrar el sprite del huevo, la cría y el adulto, el nombre, la rareza, «Tienes {n}» (en «Familia», si el Miembro no la tiene, «Aún no la has descubierto» en su lugar) y, en «Familia», quién la tiene.
-- **E05-REQ-70 – Tocar una por descubrir:** WHEN el Miembro toca en «Mío» una ficha por descubrir, la web deberá mostrar «Aún no la has descubierto».
+- **E05-REQ-70 – Tocar una por descubrir:** WHEN el Miembro toca en «Mío» una ficha por descubrir, la web deberá mostrar «Aún no la has descubierto», y en «Familia», si nadie la tiene, «Aún no la tiene nadie» (D-E05-36).
 - **E05-REQ-71 – Nueva especie:** WHEN el Miembro pone nombre tras una eclosión con `newSpecies`, la web deberá mostrar «¡Nueva especie!» con «Ver en el Carodex» y «¡Vale!».
 - **E05-REQ-72 – Accesibilidad del Carodex:** La web deberá ofrecer cada ficha como un botón con nombre como «Musguín, común, descubierta» o «Por descubrir, rara», los segmentos como pestañas con flechas y los contadores en Atkinson Hyperlegible negrita.
-- **E05-REQ-73 – Arte mientras falta E03:** IF una Especie no tiene todavía su hoja de sprites, THEN la web deberá pintarla con la hoja de reserva o el arte provisional.
+- **E05-REQ-73 – Arte mientras falta E03:** IF una Especie no tiene su hoja de sprites o no se puede cargar, THEN la web deberá pintarla con la hoja de reserva `unknown`.
 - **E05-REQ-74 – Retirados fuera de la Familia:** WHILE un Miembro está retirado, el Sistema deberá excluirlo de `GET /api/carodex/family` sin borrar sus Carogotchis, de modo que al reactivarse vuelva a aparecer.
 - **E05-REQ-75 – Pruebas de API del Carodex:** WHEN se ejecutan las pruebas de API, las pruebas de API deberán cubrir la política de las dos rutas y su entrada en `all-routes.test.ts`, `discoveredAt` y `owned`, la exclusión de retirados, `okr4` y la contramétrica con descansos.
 - **E05-REQ-76 – Recorrido de la racha al Carodex:** La integración continua deberá ejecutar con la etiqueta `@ci` la prueba «una racha concede un Huevo, eclosiona y su Especie aparece en el Carodex y en la vista de Familia».
@@ -81,7 +81,9 @@ Verify: Al eclosionar el Huevo de una racha, la web muestra «¡Nueva especie!»
 ## Notes
 
 - Orden de construcción: tras la 5.2, que aporta el catálogo y la racha, y de la 2.6 de E02, que aporta las métricas.
-- Puede ir a la vez que E03 y E04. Sin E03, las Especies se pintan con la hoja de reserva o el arte provisional.
+- Las 8 Especies tienen su arte desde E03. Los signos de rareza son nuevos: paso de persona, aprobarlos en la hoja de contacto antes del primer push (D-E05-42); aprobados el 2026-12-29.
+- `carogotchi.hatched` lleva el `origin` del catálogo (E05-REQ-62), demostrado con una Especie de amistad en `apps/api/test/collection/new-species.test.ts`.
 - No añade migraciones ni tablas: el Carodex se deriva de `carogotchis`.
+- Lo fijado para las tres pistas está en `apps/api/test/CONTRACTS-5.3.md`. El texto al 200 % no es un requisito (D-E05-47).
 - El paso 0 añade las dos rutas a la lista `CALLS` de `apps/api/test/entry/all-routes.test.ts`.
-- Choca en el manejador de `hatch`, `contracts/src/carogotchi.ts`, `features/metrics`, `policy.ts`, la tabla de rutas, `shell.tsx`, `styles.css` y `e2e/support/labels.ts`.
+- Choca en el manejador de `hatch`, `contracts/src/carogotchi.ts`, `features/metrics`, `policy.ts`, la tabla de rutas, `entry.tsx`, `styles.css` y `e2e/support/labels.ts`.

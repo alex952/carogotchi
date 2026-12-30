@@ -46,6 +46,15 @@ const carogotchiOf = (memberId: string, familyId = 'own'): Resource => ({
   version: 1,
 });
 
+/** The same one, resting: only its owner may know that it exists. */
+const restingOf = (memberId: string, familyId = 'own'): Resource => ({
+  ...carogotchiOf(memberId, familyId),
+  resting: true,
+});
+
+/** An egg that somebody has won. Its Family is not looked at. */
+const eggOf = (memberId: string): Resource => ({ grantId: 'egg', memberId, version: 1 });
+
 type Answer = Denial | 'yes';
 /** The columns of the permission matrix: member, family admin and clan admin. */
 type Row = readonly [Answer, Answer, Answer];
@@ -154,10 +163,47 @@ const MATRIX: readonly (readonly [Action, string, Resource, Row])[] = [
   ['memberCarogotchis.list', 'nobody', NOTHING, NOBODY_FINDS],
 ];
 
+/** E05: what one that rests is for each role, in every route with a Carogotchi. */
+const OF_THE_OWNER: readonly Action[] = [
+  'carogotchi.care',
+  'carogotchi.hatch',
+  'carogotchi.evolve',
+  'carogotchi.rest',
+  'carogotchi.comeHome',
+];
+const RESTING_MATRIX: typeof MATRIX = [
+  ...(['carogotchi.rest', 'carogotchi.comeHome'] as const).flatMap(
+    (action): (typeof MATRIX)[number][] => [
+      [action, 'their own', carogotchiOf('me'), ANY_ROLE],
+      [action, 'that of another', carogotchiOf('somebody'), FORBIDDEN],
+      [action, 'nothing', NOTHING, NOBODY_FINDS],
+    ],
+  ),
+  ...[...OF_THE_OWNER, 'carogotchi.rename' as const].flatMap(
+    (action): (typeof MATRIX)[number][] => [
+      [action, 'their own, resting', restingOf('me'), ANY_ROLE],
+      [action, 'that of another, resting', restingOf('somebody'), NOBODY_FINDS],
+      [action, 'that of another Family, resting', restingOf('somebody', 'other'), NOBODY_FINDS],
+    ],
+  ),
+];
+
+/** E05: an egg is of its Member and, for anybody else, of nobody. Any session reads a Carodex. */
+const EGG_MATRIX: typeof MATRIX = [
+  ['egg.claim', 'their own', eggOf('me'), ANY_ROLE],
+  ['egg.claim', 'that of another', eggOf('somebody'), NOBODY_FINDS],
+  ['egg.claim', 'their own Carogotchi', carogotchiOf('me'), NOBODY_FINDS],
+  ['egg.claim', 'nothing', NOTHING, NOBODY_FINDS],
+  // The Carodex: no resource, because whose it is comes from the session.
+  ['carodex.readMine', 'their own', NOTHING, ANY_ROLE],
+  ['carodex.readFamily', 'that of their Family', NOTHING, ANY_ROLE],
+];
+
 const ROLES: readonly Role[] = ['member', 'family_admin', 'clan_admin'];
 
-const CELLS = MATRIX.flatMap(([action, scope, resource, row]) =>
-  ROLES.map((role, column) => ({ action, scope, resource, role, answer: row[column] as Answer })),
+const CELLS = [...MATRIX, ...RESTING_MATRIX, ...EGG_MATRIX].flatMap(
+  ([action, scope, resource, row]) =>
+    ROLES.map((role, column) => ({ action, scope, resource, role, answer: row[column] as Answer })),
 );
 
 /** The column «PIN reciente» of the matrix. */
@@ -203,16 +249,19 @@ describe('an action that needs a session', () => {
     }
   });
 
-  it.each(MATRIX)('%s on %s without a session: unauthenticated', (action, _scope, resource) => {
-    expect(callerOf(action)).toBe('session');
-    const nobody: Actor[] = [
-      { kind: 'anonymous' },
-      { kind: 'anonymous', pass },
-      { kind: 'anonymous', sessionExpired: true },
-      { kind: 'operator' },
-    ];
-    for (const actor of nobody) expectAnswer(actor, action, resource, 'unauthenticated');
-  });
+  it.each([...MATRIX, ...RESTING_MATRIX, ...EGG_MATRIX])(
+    '%s on %s without a session: unauthenticated',
+    (action, _scope, resource) => {
+      expect(callerOf(action)).toBe('session');
+      const nobody: Actor[] = [
+        { kind: 'anonymous' },
+        { kind: 'anonymous', pass },
+        { kind: 'anonymous', sessionExpired: true },
+        { kind: 'operator' },
+      ];
+      for (const actor of nobody) expectAnswer(actor, action, resource, 'unauthenticated');
+    },
+  );
 });
 
 /** Whatever the session is like, and without one. */

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { constancyFigures, familyFigures, isActiveAt, sicknessFigures } from './figures';
+import {
+  constancyFigures,
+  familyFigures,
+  isActiveAt,
+  isInWeek,
+  restedSince,
+  sicknessFigures,
+} from './figures';
 import {
   CARE,
   type Deed,
@@ -90,6 +97,46 @@ it('E02-REQ-127: constancy is care on 3 different days, by an active Member', ()
   });
 });
 
+describe('a Carogotchi in the week', () => {
+  it.each([
+    ['an egg', null, null, false],
+    ['hatched at the last instant', end - 1, null, true],
+    ['hatched when it ends', end, null, false],
+    ['at rest since before', start - 2, start - 1, false],
+    ['at rest since the first instant', start - 2, start, false],
+    ['at rest since 1 ms later', start - 2, start + 1, true],
+    ['at rest since after the week', start - 2, end + 1, true],
+  ])('E05-REQ-58: %s', (_name, hatchedAt, restedAt, expected) => {
+    expect(isInWeek({ hatchedAt, restedAt }, week)).toBe(expected);
+  });
+});
+
+describe('since when one rests, once its owner has been retired', () => {
+  const first = { retiredAt: 100, reactivatedAt: 130 };
+  const second = { retiredAt: 200, reactivatedAt: 250 };
+
+  it.each([
+    ['at home', null, [first], null],
+    ['never retired', 90, [], 90],
+    ['retired now: nothing has moved it yet', 90, [{ retiredAt: 100, reactivatedAt: null }], 90],
+    ['before the only one', 120, [first], 90],
+    ['at the instant of the retirement', 130, [first], 100],
+    ['after the only one', 131, [first], 131],
+    ['before both', 170, [first, second], 90],
+    ['between both', 210, [first, second], 160],
+    ['after both', 251, [first, second], 251],
+    ['before both, in another order', 170, [second, first], 90],
+    [
+      'before one that is over and one that is not',
+      120,
+      [first, { ...second, reactivatedAt: null }],
+      90,
+    ],
+  ])('E05-REQ-58: %s', (_name, savedAt, retirements, expected) => {
+    expect(restedSince(savedAt, retirements)).toBe(expected);
+  });
+});
+
 describe('a long sickness', () => {
   const change = (type: string, occurredAt: number, carogotchiId = 'pet'): HealthChange => ({
     id: `${type}:${carogotchiId}:${occurredAt}`,
@@ -101,10 +148,14 @@ describe('a long sickness', () => {
     change(FELL_SICK, from),
     ...(to === undefined ? [] : [change(RECOVERED, to)]),
   ];
-  const countOf = (changes: HealthChange[], retirements: MemberInWeek['retirements'] = []) =>
+  const countOf = (
+    changes: HealthChange[],
+    retirements: MemberInWeek['retirements'] = [],
+    restedAt: number | null = null,
+  ) =>
     sicknessFigures(
       [member('owner', 'family', retirements)],
-      [{ id: 'pet', ownerId: 'owner' }],
+      [{ id: 'pet', ownerId: 'owner', restedAt }],
       changes,
       week,
     ).count;
@@ -140,9 +191,26 @@ describe('a long sickness', () => {
     expect(countOf(sick(start, start + LIMIT + MINUTE + 1), [before, later])).toBe(1);
   });
 
+  it.each([
+    ['ends when it goes to rest', start, start + LIMIT, 0],
+    ['is long by then', start, start + LIMIT + 1, 1],
+    ['of one that rests since after the week ends with the week', end - LIMIT, end + LIMIT, 0],
+    ['long at the end of the week, before it rests', end - LIMIT - 1, end + LIMIT, 1],
+  ])('E05-REQ-58: one that is open %s', (_name, from, restedAt, expected) => {
+    expect(countOf(sick(from), [], restedAt)).toBe(expected);
+  });
+
+  it('E05-REQ-58: one that was healed before going to rest ends when it was healed', () => {
+    expect(countOf(sick(start, start + LIMIT), [], start + 2 * LIMIT)).toBe(0);
+  });
+
   it('E02-REQ-129: 20 % of the Carogotchis is no alarm, and more is', () => {
     const pets = (total: number) =>
-      Array.from({ length: total }, (_, index) => ({ id: `${index}`, ownerId: 'owner' }));
+      Array.from({ length: total }, (_, index) => ({
+        id: `${index}`,
+        ownerId: 'owner',
+        restedAt: null,
+      }));
     const figures = (total: number) =>
       sicknessFigures([member('owner')], pets(total), [change(FELL_SICK, start, '0')], week);
 

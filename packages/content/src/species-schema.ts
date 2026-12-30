@@ -17,11 +17,13 @@ const stageRates = z.strictObject({
 /** Stable for ever: a Species is retired with `retired: true`, never removed or reused (AD-10). */
 export const speciesIdSchema = z.string().regex(/^[a-z][a-z0-9-]*$/);
 
-/** `species/*.json`: one Species. */
-export const speciesSchema = z.strictObject({
+/** Of a Species that is drawn. It changes how often it comes, how it looks and how long its egg waits. */
+export const raritySchema = z.enum(['common', 'rare', 'very_rare']);
+export type Rarity = z.infer<typeof raritySchema>;
+
+const common = {
   id: speciesIdSchema,
   name: z.string().min(1),
-  origin: z.enum(['normal', 'friendship']),
   retired: z.boolean(),
   egg: z.strictObject({
     warmthToHatch: z.int().positive(),
@@ -32,5 +34,17 @@ export const speciesSchema = z.strictObject({
     baby: stageRates.extend({ minutesWellToEvolve: z.int().positive() }),
     adult: stageRates,
   }),
-});
+};
+
+/** `species/*.json`: one Species. That of a friendship is never drawn: it has no rarity or weight. */
+export const speciesSchema = z.discriminatedUnion('origin', [
+  z.strictObject({
+    ...common,
+    origin: z.literal('normal'),
+    rarity: raritySchema,
+    /** Its weight among those of the draw of an egg. */
+    drawWeight: z.int().positive(),
+  }),
+  z.strictObject({ ...common, origin: z.literal('friendship') }),
+]);
 export type Species = z.infer<typeof speciesSchema>;

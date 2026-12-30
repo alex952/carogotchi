@@ -8,12 +8,12 @@ export interface Statement {
 }
 
 /** Tables whose rows a command may guard by version. A story that adds one names it here. */
-export type VersionedTable = 'families' | 'members' | 'carogotchis';
+export type VersionedTable = 'families' | 'members' | 'carogotchis' | 'streaks';
 
 /** Tables whose rows a command may guard by status, because every request changes their version. */
-export type StatusTable = 'device_passes' | 'family_codes';
+export type StatusTable = 'device_passes' | 'family_codes' | 'grants';
 
-/** The row `id` of `table` still has this `version`. */
+/** The row of `table` whose key is `id` still has this `version`. That of `streaks` is the Member. */
 export interface VersionIs {
   readonly name: 'versionIs';
   readonly table: VersionedTable;
@@ -80,6 +80,26 @@ export interface ItemQuantityAtLeast {
   readonly min: number;
 }
 
+/**
+ * The Member has fewer than `max` Carogotchis at home, eggs included. Its batch must also increase
+ * the `version` of the Member: that write is what shows the collision (AD-75).
+ */
+export interface CarogotchisAtHomeBelow {
+  readonly name: 'carogotchisAtHomeBelow';
+  readonly memberId: string;
+  readonly max: number;
+}
+
+/**
+ * The Member has at least `min` Carogotchis at home that are not eggs. Its batch must also increase
+ * the `version` of the Member, as with `carogotchisAtHomeBelow`.
+ */
+export interface NonEggAtHomeAtLeast {
+  readonly name: 'nonEggAtHomeAtLeast';
+  readonly memberId: string;
+  readonly min: number;
+}
+
 export type Guard =
   | VersionIs
   | StatusIs
@@ -87,7 +107,9 @@ export type Guard =
   | MemberActive
   | ActiveMembersBelow
   | UsageBelow
-  | ItemQuantityAtLeast;
+  | ItemQuantityAtLeast
+  | CarogotchisAtHomeBelow
+  | NonEggAtHomeAtLeast;
 
 /**
  * Something that happened, for the Activity (AD-8). Only ids, never a name. Build it with `newFact`

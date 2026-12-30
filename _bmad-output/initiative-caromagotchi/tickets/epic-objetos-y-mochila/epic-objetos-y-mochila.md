@@ -74,8 +74,8 @@ Estas decisiones cierran el efecto de los Objetos, su frecuencia (decisión apla
 
 No son decisiones: quedan para el responsable de producto.
 
-- A 320×480 con el texto al 200 %, la línea del efecto en la ficha de un Objeto queda cortada sin señal de que se desplaza (UXQ-155).
-- A ese tamaño, los diálogos de administración pueden abrirse con «No» fuera de la vista (UXQ-156).
+- A 320×480 con el texto al 200 %, la línea del efecto en la ficha de un Objeto queda cortada sin señal de que se desplaza (UXQ-155). Cerrada el 2026-12-29: se queda así (D-E05-47).
+- A ese tamaño, los diálogos de administración pueden abrirse con «No» fuera de la vista (UXQ-156). Cerrada el 2026-12-29: se quedan así (D-E05-47).
 - La integración continua no instala WebKit: la prueba del foco en Safari solo corre donde WebKit está instalado.
 
 ## Description

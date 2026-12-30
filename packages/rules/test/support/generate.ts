@@ -46,7 +46,18 @@ export function randomState(random: Random, options: StateOptions = {}): CareSta
         : null,
     growthMinutes: stage === 'egg' ? 0 : random.int(0, 6000),
     lastUpdatedAt,
+    restedAt: null,
   };
+}
+
+/**
+ * An adult that rests. It is saved up to the minute in which it went to rest, except for some, which
+ * no rule leaves: with them `advance` still has minutes to apply.
+ */
+export function randomResting(random: Random, options: StateOptions = {}): CareState {
+  const state = randomState(random, { ...options, stages: ['adult'] });
+  const behind = random.chance(0.5) ? 0 : random.int(1, 6000) * MINUTE;
+  return { ...state, restedAt: state.lastUpdatedAt + behind + random.int(0, MINUTE - 1) };
 }
 
 function randomRates(random: Random): StageRates {

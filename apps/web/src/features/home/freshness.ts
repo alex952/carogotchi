@@ -3,6 +3,7 @@ import type {
   CarogotchiView,
   MyCarogotchis,
 } from '@caromagotchi/contracts/carogotchi';
+import type { PendingEgg } from '@caromagotchi/contracts/collection';
 
 /** A Carogotchi with the instant of the answer that brought it. */
 type SeenCarogotchi = CarogotchiView & { readonly serverNow: number };
@@ -12,6 +13,14 @@ export interface Known {
   readonly serverNow: number;
   readonly canAdopt: boolean;
   readonly carogotchis: readonly SeenCarogotchi[];
+  /** How many can be at home. Only a list says it. */
+  readonly homeMax?: number;
+  /** The eggs that wait, of the newest list, from the oldest. Only a list says them. */
+  readonly pendingEggs?: readonly PendingEgg[];
+  /** The `serverNow` of that list. */
+  readonly listedAt?: number;
+  /** Grants brought home from this page: a list read before does not bring them back. */
+  readonly claimed?: readonly string[];
 }
 
 /**
@@ -38,6 +47,7 @@ export function keepNewest(
     const next = newest(answer.carogotchi);
     const isKnown = before.some(({ id }) => id === next.id);
     return {
+      ...known,
       serverNow: latest,
       canAdopt: false,
       carogotchis: isKnown
@@ -50,9 +60,31 @@ export function keepNewest(
   const missing = before.filter(
     (seen) => seen.serverNow > serverNow && !answer.carogotchis.some(({ id }) => id === seen.id),
   );
+  const claimed = known?.claimed ?? [];
+  const isNewest = serverNow >= (known?.listedAt ?? serverNow);
   return {
     serverNow: latest,
+    pendingEggs: isNewest
+      ? answer.pendingEggs.filter(({ grantId }) => !claimed.includes(grantId))
+      : known?.pendingEggs,
+    listedAt: isNewest ? serverNow : known?.listedAt,
+    claimed: known?.claimed,
     canAdopt: known && serverNow < known.serverNow ? known.canAdopt : answer.canAdopt,
     carogotchis: [...answer.carogotchis.map(newest), ...missing],
+    homeMax: answer.homeMax,
+  };
+}
+
+/** After an accepted `claim`: that egg waits no more and the new one is at home. */
+export function keepClaimed(
+  known: Known | undefined,
+  grantId: string,
+  answer: CarogotchiResponse,
+): Known {
+  const next = keepNewest(known, answer);
+  return {
+    ...next,
+    pendingEggs: next.pendingEggs?.filter((egg) => egg.grantId !== grantId),
+    claimed: [...(next.claimed ?? []), grantId],
   };
 }

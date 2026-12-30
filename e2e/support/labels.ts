@@ -269,7 +269,8 @@ export const LABELS = {
   petAlt: (
     name: string,
     stage: 'cría' | 'adulto',
-    state: 'está bien' | 'está triste' | 'está malito' | 'está dormido',
+    // «está descansando» is PINNED by CONTRACTS-5.1.md.
+    state: 'está bien' | 'está triste' | 'está malito' | 'está dormido' | 'está descansando',
   ) => `${name}, ${stage}, ${state}`,
   /** Key Flows, UX-5: healing always says so. */
   healed: '¡Ya está bien!',
@@ -330,7 +331,7 @@ export const LABELS = {
   goHome: 'Ir a Casa',
   /** Accessibility Floor, «E04 – nombres»: an item in the backpack. */
   itemTile: (name: string, quantity: number) => `${name}, tienes ${quantity}`,
-  /** DESIGN.md, «Hoja de un Objeto». */
+  /** DESIGN.md, «Hoja de un Objeto», and EXPERIENCE.md, «Ficha de especie». */
   youHave: (quantity: number) => `Tienes ${quantity}`,
   /** Accessibility Floor, «E04 – nombres»: how an effect is heard. It is seen as «+3». */
   itemRaises: (meter: 'Comida' | 'Alegría', segments: number) => `${meter}, más ${segments}`,
@@ -356,4 +357,99 @@ export const LABELS = {
   cannotUseYet: 'Todavía no puede usarlo',
   /** State Patterns, «Objeto ya gastado en otro dispositivo». */
   noneLeft: 'Ya no te queda',
+
+  // Story 5.1. The section is of EXPERIENCE.md.
+
+  /** Accessibility Floor, «E05 – nombres»: the strip, and the title of the sheet «Todos». */
+  myPets: 'Mis Carogotchis',
+  /** The same: the button at the end of the strip. */
+  allPets: 'Todos',
+  /** Component Patterns, «Sheet "Todos"»: the headings of its groups. */
+  atHome: (count: number, max: number) => `En casa (${count} de ${max})`,
+  resting: 'Descansando',
+  /** Accessibility Floor, «E05 – sheet y segmentos»: each button says who it is about. */
+  sendToRest: (name: string) => `A descansar: ${name}`,
+  bringHome: (name: string) => `A casa: ${name}`,
+  /** Component Patterns, «Mandar a descansar»: the question and its two buttons (`no`). */
+  restQuestion: (name: string) => `¿${name} se va a descansar?`,
+  restWarning: 'No habrá que cuidarlo. Nadie podrá visitarlo.',
+  confirmRest: 'A descansar',
+  /** The same row: what is read in the sheet once the server confirms. */
+  nowResting: (name: string) => `${name} está descansando`,
+  nowAtHome: (name: string) => `${name} ya está en casa`,
+  /** State Patterns, «Descansar o volver rechazado». */
+  onlyAdultsRest: 'Solo descansan los adultos',
+  isResting: 'Está descansando',
+  oneHasToStay: 'Tiene que quedar uno en casa',
+  alreadyAtHome: 'Ya está en casa',
+  homeFull: 'No caben más en casa',
+
+  // Story 5.2. The section is of EXPERIENCE.md.
+
+  /** Component Patterns, «Premio "¡Huevo nuevo!"»: its title, its reasons and its buttons. */
+  newEgg: '¡Huevo nuevo!',
+  becauseStreak: 'Por tu racha',
+  becauseGrown: 'Por crecer',
+  seeEgg: 'Ver huevo',
+  later: 'Luego',
+  /** Component Patterns, «Traer un Huevo a casa»: with the house full, if one can rest and if not. */
+  sendOneToRest: 'No caben más en casa. Manda uno a descansar.',
+  waitUntilGrown: 'No caben más en casa. Espera a que crezcan.',
+  /** Component Patterns, «Sheet "Todos"»: the heading of the third group. */
+  waitingEggs: 'Huevos esperando',
+  /** Accessibility Floor, «E05 – sheet y segmentos». */
+  claimEgg: (number: number, total: number) => `Traer a casa: huevo ${number} de ${total}`,
+  /** Component Patterns, «Traer un Huevo a casa»: what is read in the sheet. */
+  eggAtHome: 'El huevo ya está en casa',
+  /** State Patterns, «Huevo ya traído desde otro dispositivo». */
+  alreadyClaimed: 'Ya lo has traído',
+  /** Component Patterns, «Mis Carogotchis»: the name of «Todos» while an egg waits. */
+  allPetsNews: 'Todos, hay huevos esperando',
+
+  // Story 5.3. The section is of EXPERIENCE.md.
+
+  /** Information Architecture: the third tab, and the title of its screen. */
+  carodex: 'Carodex',
+  /** Component Patterns, «Carodex»: the two segments and what is under them. */
+  mine: 'Mío',
+  ofFamily: 'Familia',
+  discovered: (count: number, total: number) => `${count} de ${total}`,
+  /** Component Patterns, «Línea de racha». */
+  daysInARow: (days: number) => `Días seguidos: ${days}`,
+  nextEggAt: (days: number) => `Huevo nuevo a los ${days}`,
+  /** Component Patterns, «Carodex»: the word of each rarity, as it is seen. */
+  rarities: {
+    common: 'Común',
+    rare: 'Rara',
+    very_rare: 'Muy rara',
+    friendship: 'De amistad',
+  },
+  /** Accessibility Floor, «E05 – nombres»: the name of a card. `rarity` is one of `rarities`. */
+  discoveredCard: (species: string, rarity: string) =>
+    `${species}, ${rarity.toLowerCase()}, descubierta`,
+  undiscoveredCard: (rarity: string) => `Por descubrir, ${rarity.toLowerCase()}`,
+  /** Component Patterns, «Carodex»: in the place of the name, and what those of friendship add. */
+  unknownSpecies: '?',
+  bornOfFriendship: 'Nace de una amistad',
+  /** Accessibility Floor, «E05 – nombres»: the description of a card of «Familia» (D-E05-57). */
+  whoHasIt: (...names: readonly string[]) =>
+    names.length === 1
+      ? `La tiene ${names[0]}`
+      : `La tienen ${names.slice(0, -1).join(', ')} y ${names.at(-1)}`,
+  /** Ruling 1 of CONTRACTS-5.3.md: those of a card that are not drawn, and how it is heard then. */
+  moreAvatars: (count: number) => `+${count}`,
+  howManyHaveIt: (...names: readonly string[]) =>
+    `La tienen ${names.length}: ${names.slice(0, -1).join(', ')} y ${names.at(-1)}`,
+  /** State Patterns, «Ficha por descubrir tocada». */
+  notDiscovered: 'Aún no la has descubierto',
+  nobodyHasIt: 'Aún no la tiene nadie',
+  /** State Patterns, «Familia sin descubrimientos». */
+  nobodyBorn: 'Aún no ha nacido ninguno',
+  /** Component Patterns, «Ficha de especie». Its egg is named `egg`, and how many, `youHave`. */
+  baby: 'Cría',
+  adult: 'Adulto',
+  membersWithIt: 'Quién la tiene',
+  /** Component Patterns, «"¡Nueva especie!"». Its other button is `okay`. */
+  newSpecies: '¡Nueva especie!',
+  seeInCarodex: 'Ver en el Carodex',
 } as const;

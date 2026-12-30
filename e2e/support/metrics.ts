@@ -71,6 +71,7 @@ export function inventedWeek(week: number, latestClosedWeek: number, figures: Fi
         alarm: figures.sickAlarm ?? false,
       },
     },
+    okr4: { friendshipEggsHatched: 0 },
   });
 }
 

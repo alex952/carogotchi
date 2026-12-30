@@ -5,6 +5,7 @@ export const TABLES = [
   'command_receipts',
   'daily_usage',
   'grants',
+  'streaks',
   'item_stacks',
   'activity',
   'carogotchis',

@@ -5,6 +5,7 @@
 
 import {
   adoptButton,
+  answerNotNew,
   baby,
   egg,
   expectBorn,
@@ -17,7 +18,7 @@ import {
   readyButton,
   warmKey,
 } from '../support/adoption';
-import { backpackTab, homeTab } from '../support/backpack';
+import { backpackTab, carodexTab, homeTab } from '../support/backpack';
 import {
   careKey,
   countOf,
@@ -342,6 +343,7 @@ test.describe('hatching and growing', () => {
       await expectSprite(sprite(screen(page)), ID, 'egg', 'wobble');
       await expect(sprite(screen(page))).toContainClass('sprite-still');
       const seen = await watchImages(page);
+      await answerNotNew(page);
 
       await petName(page).fill(PET);
       await readyButton(page).click();
@@ -493,6 +495,7 @@ test.describe('focus', () => {
       ...(['feed', 'clean', 'play', 'sleep', 'heal'] as const).map((key) => careKey(page, key)),
       homeTab(page),
       backpackTab(page),
+      carodexTab(page),
     ];
 
     await tabTo(page, meButton(page));

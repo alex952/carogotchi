@@ -1,5 +1,8 @@
-/** The draw of the items (story 4.1, AD-63): the tables of «Sorteo» of the design are the examples. */
-import { drops } from '@caromagotchi/content/data';
+/**
+ * The draw of the items (story 4.1, AD-63) and of the eggs (story 5.2, AD-73): the tables of «Sorteo»
+ * of each design are the examples.
+ */
+import { drops, species } from '@caromagotchi/content/data';
 import { describe, expect, it } from 'vitest';
 import { dropEntries } from '../src/drops';
 import { nextSeed, pick, type Weighted } from '../src/pick';
@@ -154,4 +157,71 @@ describe('`dropEntries`', () => {
       );
     },
   );
+});
+
+/** The eggs that can come out, in the order of the catalogue. */
+const eggEntries = (catalogue: typeof species) =>
+  catalogue.flatMap((one) =>
+    one.origin === 'normal' && !one.retired ? [{ value: one.id, weight: one.drawWeight }] : [],
+  );
+
+describe('the Species of an egg (E05-REQ-28, E05-REQ-29)', () => {
+  const [catalogue, MANY] = [eggEntries(species), 20_000];
+
+  it.each([
+    [0, 'musguin'],
+    [23, 'musguin'],
+    [24, 'nubelo'],
+    [71, 'rocalin'],
+    [72, 'chispin'],
+    [82, 'chispin'],
+    [83, 'caracola'],
+    [93, 'caracola'],
+    [94, 'lunilla'],
+    [99, 'lunilla'],
+  ])('E05-REQ-28, E05-REQ-50: the seed %i gives `%s`', (seed, speciesId) => {
+    expect(pick(catalogue, seed)).toBe(speciesId);
+  });
+
+  it.each([
+    [0, ['musguin', 'musguin', 'rocalin']],
+    [23, ['musguin', 'lunilla', 'caracola']],
+    [72, ['chispin', 'musguin', 'nubelo']],
+    [99, ['lunilla', 'lunilla', 'caracola']],
+  ])('E05-REQ-80: the seed %i, with 0, 1 and 2 items drawn before', (seed, speciesIds) => {
+    const seeds = [seed, nextSeed(seed), nextSeed(nextSeed(seed))];
+
+    expect(seeds.map((one) => pick(catalogue, one))).toEqual(speciesIds);
+  });
+
+  it('E05-REQ-29: a retired Species does not come out, and the others share its place', () => {
+    const left = eggEntries(
+      species.map((one) => (one.id === 'nubelo' ? { ...one, retired: true } : one)),
+    );
+    const found = Array.from({ length: 76 }, (_, seed) => pick(left, seed));
+
+    expect(new Set(found)).toEqual(
+      new Set(['musguin', 'rocalin', 'chispin', 'caracola', 'lunilla']),
+    );
+    expect(pick(left, 24)).toBe('rocalin');
+    expect(pick(left, 76)).toBe('musguin');
+  });
+
+  it('E05-REQ-29 (D-E05-04): over many requests each comes out as its weight says, items before it or not', () => {
+    const random = seeded(SEEDS[0]);
+    for (const advances of [0, 1, 2]) {
+      const found = new Map<string, number>();
+      for (let i = 0; i < MANY; i += 1) {
+        let seed = random.int(0, MOST);
+        for (let step = 0; step < advances; step += 1) seed = nextSeed(seed);
+        const speciesId = pick(catalogue, seed);
+        found.set(speciesId, (found.get(speciesId) ?? 0) + 1);
+      }
+
+      for (const { value, weight } of catalogue) {
+        const share = (100 * (found.get(value) ?? 0)) / MANY;
+        expect(Math.abs(share - weight), `${value}: ${share} %`).toBeLessThan(2);
+      }
+    }
+  });
 });

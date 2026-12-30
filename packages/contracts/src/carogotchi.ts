@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { displayNameSchema, idSchema } from './clan';
+import { pendingEggSchema, speciesIdSchema } from './collection';
 import { grantedSchema, itemIdSchema } from './items';
 
 /**
@@ -9,9 +10,6 @@ import { grantedSchema, itemIdSchema } from './items';
 
 /** One per intention of the person, and the same one in every retry (AD-6, AD-41). */
 export const commandIdSchema = idSchema;
-
-/** Of the content of the game. Which ones exist is not part of the contract (AD-10). */
-export const speciesIdSchema = z.string().min(1);
 
 export const stageSchema = z.enum(['egg', 'baby', 'adult']);
 
@@ -25,6 +23,7 @@ export type CareAction = z.infer<typeof careActionSchema>;
 
 /** Why an action is not available, in the order in which the reasons are checked. */
 export const careRefusalSchema = z.enum([
+  'resting',
   'egg',
   'not_egg',
   'asleep',
@@ -47,6 +46,14 @@ export const stateChangedDetailsSchema = z.object({
     'already_adopted',
     /** The Member has none left of the item of the care (AD-61). */
     'no_item',
+    /** Only adults rest. */
+    'not_adult',
+    /** Somebody who is not an egg has to stay at home. */
+    'last_at_home',
+    'not_resting',
+    'home_full',
+    /** The egg has been brought home already. */
+    'already_claimed',
   ]),
 });
 
@@ -86,6 +93,8 @@ export const carogotchiViewSchema = z.object({
   egg: z.object({ warmth: z.int().min(0), warmthToHatch: z.int().min(1) }).nullable(),
   hatchReady: z.boolean(),
   evolveReady: z.boolean(),
+  /** It is frozen as it was when it went to rest. Always sent; absent in a receipt older than E05. */
+  resting: z.boolean().default(false),
   /** Only for its owner. */
   actions: actionsSchema.optional(),
   version: z.int().min(1),
@@ -117,8 +126,12 @@ export const myCarogotchisSchema = z.object({
   memberId: idSchema,
   /** The Member has never adopted. */
   canAdopt: z.boolean(),
-  /** From the oldest to the newest. */
-  carogotchis: z.array(carogotchiViewSchema).max(50),
+  /** Those at home and then those that rest, each group from the oldest to the newest. */
+  carogotchis: z.array(carogotchiViewSchema).max(200),
+  /** How many can be at home, eggs included. */
+  homeMax: z.int().min(1),
+  /** The eggs that wait, from the oldest to the newest. */
+  pendingEggs: z.array(pendingEggSchema).max(50),
 });
 
 export type MyCarogotchis = z.infer<typeof myCarogotchisSchema>;
@@ -132,7 +145,7 @@ export const adoptRequestSchema = z.strictObject({
 
 export type AdoptRequest = z.infer<typeof adoptRequestSchema>;
 
-/** Answer of adopting and renaming. */
+/** Answer of adopting, renaming, resting, coming home and claiming an egg. */
 export const carogotchiResponseSchema = z.object({
   serverNow: instantSchema,
   carogotchi: carogotchiViewSchema,
@@ -165,7 +178,7 @@ export const careResponseSchema = grantingCarogotchiResponseSchema.extend({
 
 export type CareResponse = z.infer<typeof careResponseSchema>;
 
-/** `POST /api/carogotchis/{id}/hatch` */
+/** `POST /api/carogotchis/{id}/hatch`. Its answer is `hatchResponseSchema`. */
 export const hatchRequestSchema = z.strictObject({
   commandId: commandIdSchema,
   name: displayNameSchema,
@@ -173,10 +186,27 @@ export const hatchRequestSchema = z.strictObject({
 
 export type HatchRequest = z.infer<typeof hatchRequestSchema>;
 
+export const hatchResponseSchema = grantingCarogotchiResponseSchema.extend({
+  /** The first of its Species for its owner. Always sent; absent only in a receipt older than E05. */
+  newSpecies: z.boolean().optional(),
+});
+
+export type HatchResponse = z.infer<typeof hatchResponseSchema>;
+
 /** `POST /api/carogotchis/{id}/evolve` */
 export const evolveRequestSchema = z.strictObject({ commandId: commandIdSchema });
 
 export type EvolveRequest = z.infer<typeof evolveRequestSchema>;
+
+/** `POST /api/carogotchis/{id}/rest` */
+export const restRequestSchema = z.strictObject({ commandId: commandIdSchema });
+
+export type RestRequest = z.infer<typeof restRequestSchema>;
+
+/** `POST /api/carogotchis/{id}/come-home` */
+export const comeHomeRequestSchema = z.strictObject({ commandId: commandIdSchema });
+
+export type ComeHomeRequest = z.infer<typeof comeHomeRequestSchema>;
 
 /** `POST /api/carogotchis/{id}/rename`. No `commandId`: repeating it changes nothing. */
 export const renameCarogotchiRequestSchema = z.strictObject({
@@ -190,8 +220,8 @@ export type RenameCarogotchiRequest = z.infer<typeof renameCarogotchiRequestSche
 /** `GET /api/members/{id}/carogotchis` */
 export const memberCarogotchisSchema = z.object({
   serverNow: instantSchema,
-  /** From the oldest to the newest. Without `actions`, whoever asks. */
-  carogotchis: z.array(carogotchiViewSchema).max(50),
+  /** In the order of `myCarogotchisSchema`. Without `actions`, whoever asks. */
+  carogotchis: z.array(carogotchiViewSchema).max(200),
 });
 
 export type MemberCarogotchis = z.infer<typeof memberCarogotchisSchema>;

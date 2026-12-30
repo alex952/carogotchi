@@ -1,0 +1,19 @@
+{
+  "id": "farolete",
+  "name": "Farolete",
+  "origin": "friendship",
+  "retired": false,
+  "egg": { "warmthToHatch": 5, "warmIntervalMinutes": 240 },
+  "hatch": { "food": 4320, "hygiene": 5760, "happiness": 5760, "energy": 7200 },
+  "stages": {
+    "baby": {
+      "awake": { "food": 3, "hygiene": 2, "happiness": 3, "energy": 2 },
+      "asleep": { "food": 1, "hygiene": 1, "happiness": 0, "energyGain": 10 },
+      "minutesWellToEvolve": 4320
+    },
+    "adult": {
+      "awake": { "food": 2, "hygiene": 2, "happiness": 2, "energy": 2 },
+      "asleep": { "food": 1, "hygiene": 1, "happiness": 0, "energyGain": 10 }
+    }
+  }
+}

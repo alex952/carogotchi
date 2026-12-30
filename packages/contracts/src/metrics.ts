@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 /**
- * How the Clan is doing, for the clan admin (OKR-1 and OKR-2). Only whole numbers: no percentages,
- * names or ids. E05 to E07 add fields, which an older web ignores (AD-44).
+ * How the Clan is doing, for the clan admin (OKR-1, OKR-2 and OKR-4). Only whole numbers: no
+ * percentages, names or ids. E06 and E07 add fields, which an older web ignores (AD-44).
  */
 
 const countSchema = z.int().min(0);
@@ -41,6 +41,8 @@ export const metricsWeekSchema = z.object({
     /** Carogotchis sick for more than 3 days in a row; an alarm if they are more than 20 %. */
     okr2LongSick: z.object({ count: countSchema, carogotchis: countSchema, alarm: z.boolean() }),
   }),
+  /** Eggs of friendship hatched up to the end of the week, or of week 8 if it is earlier. */
+  okr4: z.object({ friendshipEggsHatched: countSchema }),
 });
 
 export type MetricsWeek = z.infer<typeof metricsWeekSchema>;
