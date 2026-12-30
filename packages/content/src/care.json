@@ -9,5 +9,11 @@
     "clean": { "hygiene": 4320 },
     "play": { "happiness": 2880, "energyCost": 720 },
     "heal": { "floor": 2880 }
+  },
+  "help": {
+    "feed": { "food": 2880 },
+    "clean": { "hygiene": 4320 },
+    "cheer": { "happiness": 2880 },
+    "sickHelpsToRecover": 3
   }
 }

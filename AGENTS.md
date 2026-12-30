@@ -30,7 +30,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 - Writing API tests: `apps/api/test/README.md`.
 - Care rules or game content (E02): `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/`.
 - Several Carogotchis, resting, streaks, eggs, rarity or the Carodex (E05): `_bmad-output/initiative-caromagotchi/tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/`; what was pinned and ruled during the build is in `apps/api/test/CONTRACTS-5.1.md` to `CONTRACTS-5.3.md`.
-- The Clan, visits, helps, gifts, Emotes or the limits of the day (E06): `_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/`; what was pinned for story 6.1 is in `apps/api/test/CONTRACTS-6.1.md`.
+- The Clan, visits, helps, gifts, Emotes or the limits of the day (E06): `_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/`; what was pinned for each story is in `apps/api/test/CONTRACTS-6.1.md` and `CONTRACTS-6.2.md`.
 - Acceptance tests of the rules and the content: `packages/rules/test/` (notes and pinned behaviour in `CONTRACTS-2.1.md`); those of the Clan day: `apps/api/test/clan-day/`. Unit tests sit beside the code (`*.unit.test.ts`).
 - Tickets: the tree is `_bmad-output/initiative-caromagotchi/tickets/`. Query it from the repo root with `uv run _bmad/method/scripts/tickets.py --project-root . status` (also `next` and `trace`).
 

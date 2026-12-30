@@ -1,11 +1,15 @@
-import { visitRequestSchema } from '@caromagotchi/contracts/interactions';
+import { helpRequestSchema, visitRequestSchema } from '@caromagotchi/contracts/interactions';
 import { loadClanCarogotchi } from '../features/care/resources';
 import { readClan } from '../features/social/clan';
+import { help } from '../features/social/help';
 import { readPage } from '../features/social/page';
 import { visit } from '../features/social/visit';
 import { ApiError } from './errors';
 import type { Route } from './pipeline';
 import type { Actor, Resource } from './policy';
+
+/** Infers the input of the handler from the schema beside it; the table forgets both. */
+const route = <Input, Reserved>(definition: Route<Input, Reserved>): Route => definition;
 
 /** What a Member sees of the others and does with their Carogotchis (E06). */
 export const socialRoutes: readonly Route[] = [
@@ -35,6 +39,18 @@ export const socialRoutes: readonly Route[] = [
       return { body: await visit(call, { actor: memberOf(call.actor), owner }, judged) };
     },
   },
+  route({
+    method: 'POST',
+    path: '/api/carogotchis/:id/help',
+    action: 'carogotchi.help',
+    schema: helpRequestSchema,
+    loadResource: loadClanCarogotchi,
+    idempotent: true,
+    handler: async (call) => {
+      const { owner, judged } = targetOf(call.resource);
+      return { body: await help(call, { actor: memberOf(call.actor), owner }, judged, call.input) };
+    },
+  }),
 ];
 
 // The policy has already refused whoever lacks these; the checks give the compiler its proof.

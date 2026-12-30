@@ -70,7 +70,9 @@ export function inventedWeek(week: number, latestClosedWeek: number, figures: Fi
         carogotchis: 10,
         alarm: figures.sickAlarm ?? false,
       },
+      okr3TopMember: { topCount: 0, total: 0, alarm: false },
     },
+    okr3: { crossFamilyInteractions: 0, members: members[1] },
     okr4: { friendshipEggsHatched: 0 },
   });
 }

@@ -199,14 +199,16 @@ const EGG_MATRIX: typeof MATRIX = [
   ['carodex.readFamily', 'that of their Family', NOTHING, ANY_ROLE],
 ];
 
-/** E06: anybody looks at what there is for them, and nobody visits their own, whatever the role. */
+/** E06: anybody looks at what there is for them, and nobody visits or helps their own, whatever the role. */
 const SOCIAL_MATRIX: typeof MATRIX = [
   ['clan.read', 'the Clan', NOTHING, ANY_ROLE],
   ['carogotchi.read', 'their own', carogotchiOf('me'), ANY_ROLE],
   ['carogotchi.read', 'their own, resting', restingOf('me'), ANY_ROLE],
   ['carogotchi.visit', 'their own', carogotchiOf('me'), FORBIDDEN],
   ['carogotchi.visit', 'their own, resting', restingOf('me'), FORBIDDEN],
-  ...(['carogotchi.read', 'carogotchi.visit'] as const).flatMap(
+  ['carogotchi.help', 'their own', carogotchiOf('me'), FORBIDDEN],
+  ['carogotchi.help', 'their own, resting', restingOf('me'), FORBIDDEN],
+  ...(['carogotchi.read', 'carogotchi.visit', 'carogotchi.help'] as const).flatMap(
     (action): (typeof MATRIX)[number][] => [
       [action, 'that of another of their Family', carogotchiOf('somebody'), ANY_ROLE],
       [action, 'that of another Family', carogotchiOf('somebody', 'other'), ANY_ROLE],

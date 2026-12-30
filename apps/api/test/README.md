@@ -114,6 +114,9 @@ Written from the requirements, without reading the implementation.
   `node/art/visit-icons.test.ts` compares the icons with DESIGN.md. Its browser tests are in
   `e2e/specs/clan.spec.ts`, with `e2e/support/social.ts` and the Families «Olivo Veinticinco» and
   «Olivo Veintiséis»; `giveUses` of `e2e/support/database.ts` stands for the uses already spent.
+  Those of story 6.2 are in [CONTRACTS-6.2.md](./CONTRACTS-6.2.md), whose rules are numbered, and its
+  browser tests in `e2e/specs/visit.spec.ts`, with the same Families. `sickHelps` of a `PetSeed` stands
+  for the helps that one that is sick has had.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body in `support/examples.ts` and, for its `:id`, a target in the test.
 - `support/seams.ts` is the only file that names implementation modules.

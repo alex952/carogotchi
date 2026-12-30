@@ -13,7 +13,8 @@ import { registeredRoutes } from '../support/seams';
 
 beforeEach(resetDatabase);
 
-const PENDING: string[] = [];
+/** That of story 6.2. */
+const PENDING: string[] = ['POST /api/carogotchis/:id/help'];
 
 type World = Awaited<ReturnType<typeof seedRoles>>;
 

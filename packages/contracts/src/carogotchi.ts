@@ -102,6 +102,9 @@ export const carogotchiViewSchema = z.object({
 
 export type CarogotchiView = z.infer<typeof carogotchiViewSchema>;
 
+/** What has healed it: its owner, or the helps of others. */
+export const recoveredBySchema = z.enum(['owner', 'help']);
+
 /** A change of wellbeing that a command has saved. */
 export const transitionSchema = z.discriminatedUnion('type', [
   z.object({
@@ -113,7 +116,7 @@ export const transitionSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('carogotchi.recovered'),
     occurredAt: instantSchema,
-    by: z.literal('owner'),
+    by: recoveredBySchema,
   }),
 ]);
 

@@ -5,7 +5,7 @@ import type { StateChangedDetails, StateChangedReason } from '@caromagotchi/cont
 import { type ReceiptKey, receiptStatement } from '../../store/receipts';
 import { type Batch, RetryableStoreError, type Store } from '../../store/store';
 import { ApiError } from '../api-error';
-import { useCommand } from '../usage/daily-usage';
+import { type Use, useCommand } from '../usage/daily-usage';
 import { advanceTo, type Carogotchi, findCarogotchi } from './carogotchis';
 import type { Owner } from './transition-facts';
 
@@ -41,20 +41,36 @@ export async function advanceJudged({ store, now }: Services, judged: JudgedCaro
   return { before, species: speciesById(before.speciesId), state, pending: transitions };
 }
 
-/** Adds what every command of the game saves: who acts, the use of the day and the receipt. */
-export async function commit(
+/**
+ * Adds what every command of the game saves: who acts, the use that it is given and the receipt. Of
+ * the Members it only guards who acts: on the Carogotchi of another, the batch brings the
+ * `memberActive` of its owner, because retiring them may not touch the Carogotchi (D-E02-27).
+ */
+export async function save(
   { store, now, receipt }: Services,
   { memberId }: Owner,
+  use: Use,
   status: 200 | 201,
   body: object,
   { guards, statements, facts }: Batch,
 ): Promise<void> {
-  const use = await useCommand(store, memberId, now);
   await store.commitBatch({
     guards: [{ name: 'memberActive', memberId }, ...guards, use.guard],
     statements: [...statements, use.statement, receiptStatement({ receipt, now }, status, body)],
     facts,
   });
+}
+
+/** `save` for somebody with their own, with one of their game commands of the day. */
+export async function commit(
+  services: Services,
+  owner: Owner,
+  status: 200 | 201,
+  body: object,
+  batch: Batch,
+): Promise<void> {
+  const use = await useCommand(services.store, owner.memberId, services.now);
+  await save(services, owner, use, status, body, batch);
 }
 
 /** Who does it and whose Carogotchi it is. */

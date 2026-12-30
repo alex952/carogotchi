@@ -16,5 +16,12 @@ export const careSchema = z.strictObject({
     play: z.strictObject({ happiness: points, energyCost: points }),
     heal: z.strictObject({ floor: points }),
   }),
+  /** What each help of another Member adds (D-E06-03), and how many heal one that is sick. */
+  help: z.strictObject({
+    feed: z.strictObject({ food: points }),
+    clean: z.strictObject({ hygiene: points }),
+    cheer: z.strictObject({ happiness: points }),
+    sickHelpsToRecover: z.int().positive(),
+  }),
 });
 export type Care = z.infer<typeof careSchema>;
