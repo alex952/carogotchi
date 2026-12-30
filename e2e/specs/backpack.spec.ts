@@ -35,6 +35,7 @@ import {
   backpack,
   backpackTab,
   carodexTab,
+  clanTab,
   closeSheet,
   countMessages,
   DROPS,
@@ -816,7 +817,7 @@ test.describe('where the bar is', () => {
     });
   }
 
-  test('E04-REQ-21, E05-REQ-64: three tabs, icon over word, the same width, and not a `tablist`', {
+  test('E04-REQ-21, E06-REQ-18: four tabs, icon over word, the same width, and not a `tablist`', {
     tag: '@desktop',
   }, async ({ page }) => {
     await atHome(page);
@@ -827,6 +828,7 @@ test.describe('where the bar is', () => {
     for (const [one, word] of [
       [homeTab(page), LABELS.home],
       [backpackTab(page), LABELS.backpack],
+      [clanTab(page), LABELS.clanTab],
       [carodexTab(page), LABELS.carodex],
     ] as const) {
       const icon = one.locator('svg');
@@ -1785,7 +1787,7 @@ test.describe('layout', () => {
 });
 
 test.describe('keyboard', () => {
-  test('E04-REQ-26: in Mochila the focus goes «Yo», the items by rows and the three tabs', {
+  test('E04-REQ-26: in Mochila the focus goes «Yo», the items by rows and the four tabs', {
     tag: '@desktop',
   }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 480 });
@@ -1795,6 +1797,7 @@ test.describe('keyboard', () => {
       ...(await tiles(page).all()),
       homeTab(page),
       backpackTab(page),
+      clanTab(page),
       carodexTab(page),
     ];
 
