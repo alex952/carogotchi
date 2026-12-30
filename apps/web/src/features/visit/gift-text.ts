@@ -2,16 +2,11 @@
 import type { Item } from '@caromagotchi/content/items-schema';
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import type { HelpState } from '@caromagotchi/contracts/interactions';
-import { HAS_CHANGED } from '../home/changed-text';
-import { ALREADY_CURED } from './help-text';
+import { ALREADY_CURED, helpRefusal, IS_ASLEEP, NOT_HUNGRY } from './help-text';
 
 export const GIFT_SENT = 'Regalo enviado';
-export const NONE_LEFT = 'Ya no te queda';
 
-const IS_ASLEEP = 'Está dormido';
-const NOT_HUNGRY = 'No tiene hambre';
 const IS_HEALTHY = 'Está sano';
-const IS_EGG = 'Es un huevo';
 
 /** The segments of a full meter. */
 const FULL = 5;
@@ -35,13 +30,10 @@ export function giftReason(
 
 /**
  * Why the server refused a gift. `wasSick` is what the screen showed when it was sent: then somebody
- * else has healed it first (D-E06-77).
+ * else has healed it first (D-E06-77). Food is refused as a help that feeds.
  */
 export function giftRefusal(reason: string | undefined, wasSick: boolean): string {
-  if (reason === 'no_item') return NONE_LEFT;
-  if (reason === 'not_needed') return NOT_HUNGRY;
-  if (reason === 'asleep') return IS_ASLEEP;
-  if (reason === 'egg') return IS_EGG;
+  if (reason === 'no_item') return 'Ya no te queda';
   if (reason === 'not_sick') return wasSick ? ALREADY_CURED : IS_HEALTHY;
-  return HAS_CHANGED;
+  return helpRefusal('feed', reason);
 }
