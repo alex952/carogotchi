@@ -864,7 +864,7 @@ test.describe('ruled when the tracks met', () => {
     ['that does not fit', { stats: { ...WELL, food: 7000 } }, false, LABELS.notHungry],
     ['that is spent', { stats: WELL }, true, LABELS.comeBackTomorrow],
   ] as const) {
-    test(`E06-REQ-56 (R54): touching one ${what} with «Reintentar» on offer says why, and leaves it`, async ({
+    test(`E06-REQ-56 (R54): touching one ${what} with «Reintentar» on offer says why, and takes it away`, async ({
       page,
     }) => {
       await visiting(page, seed);
@@ -884,16 +884,12 @@ test.describe('ruled when the tracks met', () => {
       await give(page, 'feed', left, text);
 
       await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
-      await expect(retry(page)).toBeVisible();
-      await expectInSight(retry(page));
-      expect(sent).toHaveLength(1);
-      await retry(page).click();
-
-      await expect(said(page, HELPED.clean)).toBeVisible();
-      await expect(retry(page)).toHaveCount(0);
-      await expect(helpOf(page, 'clean')).toBeFocused();
-      expect(sent).toHaveLength(2);
-      expect(sent[1]).toEqual(sent[0]);
+      await expect(retry(page), 'as in Casa').toHaveCount(0);
+      await expect(helpOf(page, 'feed')).toBeFocused();
+      await Promise.all([pageTaken(page), comeBackToTheApp(page)]);
+      await expect(said(page, text)).toBeVisible();
+      await expect(retry(page), 'nor does a refresh bring it back').toHaveCount(0);
+      expect(sent, 'saying why sends nothing').toHaveLength(1);
       expect(helpsWritten(NOA).facts, 'one help').toBe(1);
     });
   }
@@ -985,15 +981,18 @@ test.describe('ruled when the tracks met', () => {
     page,
   }) => {
     await visiting(page, { stats: { ...WELL, food: 7000 } });
+    const pet = button(page, drawing('está bien'));
+    await give(page, 'feed', 3, LABELS.notHungry);
+
+    await pet.click();
+
+    await expect(page.getByText(LABELS.notHungry)).toHaveCount(0);
     await refuseHelp(page, failure(409, 'conflict'));
     await helpKey(page, 'clean').click();
     await expect(retry(page)).toBeVisible();
-    await helpsReady(page);
-    await give(page, 'feed', 3, LABELS.notHungry);
 
-    await button(page, drawing('está bien')).click();
+    await pet.click();
 
-    await expect(page.getByText(LABELS.notHungry)).toHaveCount(0);
     await expect(said(page, LABELS.actionFailed)).toBeVisible();
     await expect(retry(page)).toBeVisible();
   });
