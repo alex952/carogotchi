@@ -3,8 +3,9 @@
  * `apps/api/test/CONTRACTS-6.3.md`; steps and Families in `support/social.ts`.
  */
 
-import { failure, retry, said } from '../support/adoption';
+import { commands, failure, retry, said } from '../support/adoption';
 import { clanTab, homeTab, ITEMS, stopTheClock } from '../support/backpack';
+import { careKey } from '../support/care';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import { touch } from '../support/collection';
@@ -29,6 +30,8 @@ import {
   clanTitle,
   EMOTES,
   emoteOption,
+  emoteSheet,
+  enter,
   expectOpen,
   expectUses,
   FAMILY,
@@ -36,6 +39,8 @@ import {
   GIL,
   giveKey,
   HOLD_MS,
+  helpOf,
+  helpsSent,
   IRIS,
   listed,
   NOA,
@@ -50,6 +55,7 @@ import {
   SIZES,
   sendKey,
   sendOf,
+  sendsOf,
   unfold,
 } from '../support/social';
 import { expect, type Page, test } from '../support/test';
@@ -280,4 +286,64 @@ test.describe('two quick touches on «Atrás» (R129)', () => {
 
     await expect(clanTitle(page)).toHaveCount(0);
   });
+});
+
+test.describe('a key that is held (R130)', () => {
+  /** As the system repeats it: every press after the first one says that it is a repeat. */
+  async function holdKey(page: Page, key: 'Enter' | 'Space') {
+    for (let times = 0; times < 20; times += 1) {
+      await page.keyboard.down(key);
+      await page.waitForTimeout(60);
+    }
+    await page.keyboard.up(key);
+    await page.waitForTimeout(300);
+  }
+
+  for (const key of ['Enter', 'Space'] as const) {
+    test(`E06-REQ-52: ${key} on a help sends one, and a new press does not wait`, async ({
+      page,
+    }) => {
+      await visiting(page, { stats: { ...HUNGRY, food: 0 }, wellbeing: 'sick' });
+      const sent = helpsSent(page);
+      await helpOf(page, 'feed').focus();
+
+      await holdKey(page, key);
+
+      expect(sent).toHaveLength(1);
+      await expect(said(page, LABELS.helped.feed(MUSGO))).toBeVisible();
+      await page.keyboard.press(key);
+      await expect.poll(() => sent.length).toBe(2);
+    });
+
+    test(`E06-REQ-83: ${key} on «Emote» opens its sheet and sends nothing, and on one of the six sends one`, async ({
+      page,
+    }) => {
+      await visiting(page);
+      const sent = sendsOf(page, 'emote');
+      await sendOf(page, 'emote').focus();
+
+      await holdKey(page, key);
+
+      await expect(emoteOption(page, HOLA.name)).toBeFocused();
+      expect(sent).toHaveLength(0);
+      await holdKey(page, key);
+      await expect(said(page, LABELS.emoteSent)).toBeVisible();
+      await expect(emoteSheet(page)).toHaveCount(0);
+      expect(sent).toHaveLength(1);
+      await expectUses(page, 'emote', 4, 5);
+    });
+
+    test(`E02-REQ-83: ${key} on a key of Casa cares once`, async ({ page }) => {
+      givePet(IRIS, { name: MUSGO, stats: { ...HUNGRY, food: 0, energy: 7000 } });
+      await enter(page, IRIS, OTHER_FAMILY.code);
+      const sent = commands(page);
+      await careKey(page, 'feed').focus();
+
+      await holdKey(page, key);
+
+      expect(sent).toHaveLength(1);
+      await page.keyboard.press(key);
+      await expect.poll(() => sent.length).toBe(2);
+    });
+  }
 });
