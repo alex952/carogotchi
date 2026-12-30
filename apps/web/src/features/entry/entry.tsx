@@ -719,6 +719,7 @@ export function Entry() {
           onHold={hold}
           onMe={() => toMe(step.me)}
           onHome={() => toHome(step.me)}
+          onClan={() => toTab('clan', step.me)}
           onCover={cover}
           onSomebodyElse={startAgain}
           onClosed={closed}
@@ -804,7 +805,11 @@ export function Entry() {
           memberId={me.id}
           id={id}
           tabs={tabsFor(me)}
+          items={backpack}
+          onItems={keepBackpack}
           onBack={back}
+          onHold={hold}
+          onCover={cover}
           onGone={() => {
             leavingVisit.current = 'gone';
             rewind({ name: 'clan', me });

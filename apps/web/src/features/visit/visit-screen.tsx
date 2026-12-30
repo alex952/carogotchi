@@ -1,31 +1,86 @@
+import type { Item } from '@caromagotchi/content/items-schema';
 import type { CarogotchiPage } from '@caromagotchi/contracts/clan-view';
-import type { HelpKind, HelpRequest, HelpResponse } from '@caromagotchi/contracts/interactions';
+import type {
+  EmoteId,
+  EmoteResponse,
+  GiftResponse,
+  HelpKind,
+  HelpResponse,
+} from '@caromagotchi/contracts/interactions';
+import type { ItemsResponse } from '@caromagotchi/contracts/items';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
+import { ConfirmDialog } from '../../app/confirm-dialog';
 import { Icon } from '../../app/icon';
 import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
-import type { Message } from '../../app/toast-queue';
+import { type Message, TOAST_MS } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { useAlive } from '../../app/use-alive';
+import { type OnCover, useCover } from '../../app/use-cover';
+import { useExpiry } from '../../app/use-expiry';
+import { useHold } from '../../app/use-hold';
 import { useRefresh } from '../../app/use-refresh';
 import type { Playing } from '../../scene/look';
 import { PetScene } from '../../scene/pet-scene';
 import { sceneOf } from '../../scene/state';
 import { type Played, stepsOf } from '../../scene/use-playing';
-import { refusalReason } from '../home/changed-text';
+import { rereadItems } from '../backpack/backpack-api';
+import { giftQuestionOf } from '../backpack/items';
+import { HAS_CHANGED, refusalReason } from '../home/changed-text';
 import { EggBadge } from '../home/egg-icons';
 import { SceneBadge } from '../home/pet-thumb';
+import { EmoteSheet } from './emote-sheet';
+import { GiftSheet } from './gift-sheet';
+import { GIFT_SENT, giftRefusal } from './gift-text';
 import { HelpButtons } from './help-buttons';
 import { ALREADY_CURED, COME_BACK_TOMORROW, cured, HELPED, helpRefusal } from './help-text';
 import { LimitRow } from './limit-row';
-import { readPage, refreshPage, sendHelp, sendVisit } from './visit-api';
+import { SendButtons, type SendKind } from './send-buttons';
+import { readPage, refreshPage, sendEmote, sendGift, sendHelp, sendVisit } from './visit-api';
 
 const PLAYED: Record<HelpKind, Playing> = { feed: 'feed', clean: 'clean', cheer: 'play' };
+/** A toy does nothing to the one that is visited: only its box is seen. */
+const GIFT_PLAYED: Record<Item['kind'], Playing> = { food: 'feed', medicine: 'heal', toy: 'gift' };
+
+/** Which of the five sent what waits for its answer. */
+type Sender = HelpKind | SendKind;
+
+/** A gift that is being asked about, as it was chosen: a refresh does not change it. */
+interface Asked {
+  readonly item: Item;
+  readonly name: string;
+}
+
+type Open = { readonly sheet: 'gift'; readonly asked?: Asked } | { readonly sheet: 'emote' };
+
+/** What is said, and what takes its place a moment later. */
+interface Told {
+  readonly message: Message;
+  readonly then?: Message;
+}
+
+/** How a refusal of the server is said, and whether the visit is read again before. */
+interface Refusal {
+  readonly reread: boolean;
+  /** `fresh` is what has been read again, if it could be. */
+  readonly text: (fresh?: CarogotchiPage) => string;
+}
+
+interface Delivery<Answer> {
+  readonly from: Sender;
+  readonly post: () => Promise<Answer>;
+  readonly accepted: (answer: Answer) => void;
+  /** Nothing if the same request is worth another try. */
+  readonly refused: (error: unknown) => Refusal | undefined;
+}
+
+/** A retired item or Emote: the same request would get the same answer (D-E06-79). */
+const NO_LONGER: Refusal = { reread: false, text: () => HAS_CHANGED };
 
 interface VisitScreenProps {
   /** Who is here. */
@@ -33,6 +88,13 @@ interface VisitScreenProps {
   /** The Carogotchi that is visited. */
   readonly id: string;
   readonly tabs: readonly Tab[];
+  /** The backpack of who visits, as last known. */
+  readonly items: ItemsResponse | undefined;
+  readonly onItems: (answer: ItemsResponse) => void;
+  /** Whether a gift waits for its answer over the screen: leaving has to wait too. */
+  readonly onHold: (held: boolean) => void;
+  /** What back closes before it leaves the visit: a sheet or its question. */
+  readonly onCover: OnCover;
   /** «Atrás». */
   readonly onBack: () => void;
   /** It is not there any more. */
@@ -55,11 +117,15 @@ const isOlder = (
 const givenUp = (signal: AbortSignal): Promise<undefined> =>
   new Promise((resolve) => signal.addEventListener('abort', () => resolve(undefined)));
 
-/** «Visita»: the Carogotchi of another, to look at and to help. */
+/** «Visita»: the Carogotchi of another, to look at, to help and to send it something. */
 export function VisitScreen({
   memberId,
   id,
   tabs,
+  items,
+  onItems,
+  onHold,
+  onCover,
   onBack,
   onGone,
   onSomebodyElse,
@@ -69,14 +135,22 @@ export function VisitScreen({
   const [page, setPage] = useState<CarogotchiPage>();
   /** The same page before it is rendered, for the answers to be compared with. */
   const latest = useRef<CarogotchiPage | undefined>(undefined);
-  /** What the drawing is playing: a help that the server has accepted, or the jump of a touch. */
+  /** What the drawing is playing: what the server has accepted, or the jump of a touch. */
   const [playing, setPlaying] = useState<Played>();
-  const helping = useAction({ givesUp: true });
-  /** The kind of the help last sent, and its button. */
-  const [sent, setSent] = useState<HelpKind>();
+  /** The five send one at a time, and share «Reintentar» (D-E06-72). */
+  const acting = useAction({ givesUp: true });
+  /** Who sent last, and its button. */
+  const [sent, setSent] = useState<Sender>();
   const sentFrom = useRef<HTMLButtonElement | undefined>(undefined);
-  /** What was said of the last help, sent or not. It stays until the next action, as in Casa. */
-  const [told, setTold] = useState<Message>();
+  /** What was said of the last one, sent or not. It stays until the next action, as in Casa. */
+  const [told, setTold] = useState<Told>();
+  const [open, setOpen] = useState<Open>();
+  /** The button whose sheet was opened last. */
+  const opener = useRef<HTMLButtonElement | null>(null);
+  /** The gift that has no answer yet and has not been given up. */
+  const giftWaiting = useRef<object | undefined>(undefined);
+  /** A refresh has said that it is not there, while a gift waits (D-E06-25). */
+  const goneMeanwhile = useRef(false);
   const back = useRef<HTMLButtonElement>(null);
   /** An answer can come when the visit is no longer on the screen. */
   const alive = useAlive();
@@ -115,8 +189,10 @@ export function VisitScreen({
       if (!alive.current) return;
       if (isApiError(error, 'unauthenticated')) onClosed(error);
       else if (isApiError(error, 'forbidden')) onSomebodyElse();
-      else if (isApiError(error, 'not_found')) gone();
-      else throw error;
+      else if (isApiError(error, 'not_found')) {
+        if (giftWaiting.current) goneMeanwhile.current = true;
+        else gone();
+      } else throw error;
     }
   };
 
@@ -131,10 +207,29 @@ export function VisitScreen({
     sendVisit(id).catch(() => {});
   }, []);
 
+  /** It may have been done, whatever has come of it (D-E06-78). */
+  const readItemsAgain = () => rereadItems(memberId, onItems);
+
   // As soon as the buttons take a touch again, also after 10 s without an answer (D-E06-61).
   useLayoutEffect(() => {
-    if (helping.failed) holdTabs();
-  }, [helping.failed]);
+    if (!acting.failed) return;
+    holdTabs();
+    // A gift that fails closes its question and its sheet (D-E06-75).
+    setOpen(undefined);
+    // Still waited for: it has been given up, and no answer has had it read.
+    if (giftWaiting.current) {
+      giftWaiting.current = undefined;
+      readItemsAgain();
+    }
+    if (goneMeanwhile.current) gone();
+  }, [acting.failed]);
+
+  // «Regalo enviado» and then, to stay, that it is healed (D-E06-76).
+  useExpiry(
+    told?.then ? told : undefined,
+    () => setTold((now) => (now?.then ? { message: now.then } : now)),
+    TOAST_MS,
+  );
 
   // A read that fails here changes nothing.
   useRefresh(() => {
@@ -150,13 +245,56 @@ export function VisitScreen({
     setPlaying(stepsOf(action).length ? next : undefined);
   };
 
+  /** In the place of what was said, also of what was to come after it. */
+  const say = (message?: Message, then?: Message) => setTold(message && { message, then });
+
   /** Calls nobody, so a «Reintentar» on offer stays. */
   const touch = () => {
-    setTold(undefined);
+    say();
     play('touch');
   };
 
-  const accepted = (kind: HelpKind, name: string, answer: HelpResponse) => {
+  /** One per touch: «Reintentar» runs the same closure, so it sends the same request. */
+  const deliver = <Answer,>({ from, post, accepted, refused }: Delivery<Answer>) =>
+    acting.run(async (signal) => {
+      setSent(from);
+      say();
+      /** The sheet and the question close first, and then it is said on the page. */
+      const answered = () => {
+        holdTabs();
+        setOpen(undefined);
+      };
+      let answer: Answer;
+      try {
+        answer = await post();
+      } catch (error) {
+        if (!alive.current || signal.aborted) return;
+        answered();
+        if (isApiError(error, 'unauthenticated')) return onClosed(error);
+        if (isApiError(error, 'forbidden')) return onSomebodyElse();
+        if (isApiError(error, 'not_found') || goneMeanwhile.current) return gone();
+        const refusal = isApiError(error, 'daily_limit_reached')
+          ? { reread: true, text: () => COME_BACK_TOMORROW }
+          : refused(error);
+        if (!refusal) throw error;
+        if (!refusal.reread) return say({ text: refusal.text() });
+        // What has been refused is read again and then said, also if the read fails or never ends.
+        const fresh = await Promise.race([read(readPage).catch(() => undefined), givenUp(signal)]);
+        if (!alive.current) return;
+        holdTabs();
+        // The server has refused: there is nothing to try again.
+        if (signal.aborted) acting.dismiss();
+        say({ text: refusal.text(fresh) });
+        return;
+      }
+      // It can come when the visit is closed, or after it has been given up.
+      if (!alive.current || signal.aborted) return;
+      answered();
+      if (goneMeanwhile.current) return gone();
+      accepted(answer);
+    });
+
+  const helped = (kind: HelpKind, name: string, answer: HelpResponse) => {
     const { serverNow, carogotchi, interactions, transitions } = answer;
     const now = latest.current;
     const isShown = !!now && show({ ...now, serverNow, carogotchi, interactions });
@@ -166,53 +304,36 @@ export function VisitScreen({
     );
     // One that is older than the screen is only told (D-E06-62).
     if (isShown) play(heals ? 'heal' : PLAYED[kind]);
-    setTold({ text: heals ? cured(name) : HELPED[kind](name), done: true });
+    say({ text: heals ? cured(name) : HELPED[kind](name), done: true });
   };
 
-  /** One per touch: «Reintentar» runs the same closure, so it sends the same request. */
-  const send = (request: HelpRequest, name: string, wasSick: boolean) =>
-    helping.run(async (signal) => {
-      const { kind } = request;
-      setSent(kind);
-      setTold(undefined);
-      let answer: HelpResponse;
-      try {
-        answer = await sendHelp(id, request);
-      } catch (error) {
-        if (!alive.current || signal.aborted) return;
-        holdTabs();
-        if (isApiError(error, 'unauthenticated')) return onClosed(error);
-        if (isApiError(error, 'forbidden')) return onSomebodyElse();
-        if (isApiError(error, 'not_found')) return gone();
-        if (!isApiError(error, 'state_changed', 'daily_limit_reached')) throw error;
-        // What has been refused is read again and then said, also if the read fails or never ends.
-        const fresh = await Promise.race([read(readPage).catch(() => undefined), givenUp(signal)]);
-        if (!alive.current) return;
-        holdTabs();
-        // The server has refused: there is nothing to try again.
-        if (signal.aborted) helping.dismiss();
-        if (isApiError(error, 'daily_limit_reached')) {
-          return setTold({ text: COME_BACK_TOMORROW });
-        }
-        const healed = wasSick && !!fresh && fresh.carogotchi.wellbeing !== 'sick';
-        setTold({ text: healed ? ALREADY_CURED : helpRefusal(kind, refusalReason(error)) });
-        return;
-      }
-      // It can come when the visit is closed, or after it has been given up.
-      if (!alive.current || signal.aborted) return;
-      holdTabs();
-      accepted(kind, name, answer);
-    });
+  const given = ({ item, name }: Asked, answer: GiftResponse) => {
+    const { serverNow, carogotchi, interactions, transitions } = answer;
+    const now = latest.current;
+    const isShown = !!now && show({ ...now, serverNow, carogotchi, interactions });
+    if (isShown) play(GIFT_PLAYED[item.kind]);
+    const heals = transitions.some(
+      (one) => one.type === 'carogotchi.recovered' && one.by === 'gift',
+    );
+    say({ text: GIFT_SENT, done: true }, heals ? { text: cured(name), done: true } : undefined);
+  };
+
+  /** An Emote brings no Carogotchi: only the uses. */
+  const emoted = ({ serverNow, interactions }: EmoteResponse) => {
+    const now = latest.current;
+    if (now) show({ ...now, serverNow, interactions });
+    say({ text: 'Emote enviado', done: true });
+  };
 
   /** Why nothing is sent. As in Casa, a «Reintentar» on offer goes away with it (D-E06-59). */
   const refuse = (text: string) => {
-    helping.dismiss();
-    setTold({ text });
+    acting.dismiss();
+    say({ text });
   };
 
   const help = (kind: HelpKind, button: HTMLButtonElement) => {
-    // While a help is on its way no button does anything, not even say its reason.
-    if (helping.busy || !page) return;
+    // While something is on its way no button does anything, not even say its reason.
+    if (acting.busy || !page) return;
     const uses = page.interactions?.help;
     if (!uses) return;
     // With nothing left, that is what is said, whatever else stands in the way.
@@ -221,21 +342,102 @@ export function VisitScreen({
     if (reason !== 'ok') return refuse(helpRefusal(kind, reason));
     sentFrom.current = button;
     const request = { commandId: crypto.randomUUID(), memberId, kind };
-    const { name, wellbeing } = page.carogotchi;
-    send(request, name ?? '', wellbeing === 'sick');
+    const name = page.carogotchi.name ?? '';
+    const wasSick = page.carogotchi.wellbeing === 'sick';
+    deliver({
+      from: kind,
+      post: () => sendHelp(id, request),
+      accepted: (answer) => helped(kind, name, answer),
+      refused: (error) =>
+        isApiError(error, 'state_changed')
+          ? {
+              reread: true,
+              text: (fresh) =>
+                wasSick && fresh && fresh.carogotchi.wellbeing !== 'sick'
+                  ? ALREADY_CURED
+                  : helpRefusal(kind, refusalReason(error)),
+            }
+          : undefined,
+    });
+  };
+
+  /** «Regalo» and «Emote» open their sheet, which sends nothing yet. */
+  const openSheet = (kind: SendKind, button: HTMLButtonElement) => {
+    if (acting.busy) return;
+    const uses = page?.interactions?.[kind];
+    if (!uses) return;
+    if (uses.used >= uses.max) return refuse(COME_BACK_TOMORROW);
+    opener.current = button;
+    // What was said goes away, and a «Reintentar» on offer stays.
+    say();
+    setOpen({ sheet: kind });
+  };
+
+  const give = (asked: Asked) => {
+    sentFrom.current = opener.current ?? undefined;
+    const request = { commandId: crypto.randomUUID(), memberId, itemId: asked.item.id };
+    const wasSick = latest.current?.carogotchi.wellbeing === 'sick';
+    deliver({
+      from: 'gift',
+      post: async () => {
+        const waiting = {};
+        giftWaiting.current = waiting;
+        try {
+          return await sendGift(id, request);
+        } finally {
+          if (giftWaiting.current === waiting) giftWaiting.current = undefined;
+          // Also when nobody waits for it, and with the visit closed.
+          readItemsAgain();
+        }
+      },
+      accepted: (answer) => given(asked, answer),
+      refused: (error) => {
+        if (isApiError(error, 'validation_failed')) return NO_LONGER;
+        if (!isApiError(error, 'state_changed')) return undefined;
+        const reason = refusalReason(error);
+        // Nothing has changed of the one that is visited.
+        return { reread: reason !== 'no_item', text: () => giftRefusal(reason, wasSick) };
+      },
+    });
+  };
+
+  const emote = (emoteId: EmoteId) => {
+    sentFrom.current = opener.current ?? undefined;
+    const request = { commandId: crypto.randomUUID(), memberId, emoteId };
+    // The sheet closes with the touch (D-E06-74), and its second one could fall on the bar.
+    holdTabs();
+    setOpen(undefined);
+    deliver({
+      from: 'emote',
+      post: () => sendEmote(id, request),
+      accepted: emoted,
+      refused: (error) => {
+        if (isApiError(error, 'validation_failed')) return NO_LONGER;
+        return isApiError(error, 'state_changed')
+          ? { reread: true, text: () => HAS_CHANGED }
+          : undefined;
+      },
+    });
   };
 
   const retry = () => {
     // «Reintentar» goes away: the focus stays with what it sends.
     sentFrom.current?.focus();
-    helping.retry();
+    acting.retry();
   };
+
+  const asked = open?.sheet === 'gift' ? open.asked : undefined;
+  const close = () => setOpen(undefined);
+  const stopAsking = () => setOpen({ sheet: 'gift' });
+  useCover(!!open, asked ? stopAsking : close, onCover);
+  useHold(!!asked && acting.busy, onHold);
 
   const failed = !page && opening.failed;
   const pet = page?.carogotchi;
   const isEgg = pet?.stage === 'egg';
   const badge = pet && !isEgg ? sceneOf(pet).badge : undefined;
   const uses = page?.interactions;
+  const sending = acting.busy ? sent : undefined;
 
   return (
     <Shell tabs={tabs}>
@@ -291,28 +493,66 @@ export function VisitScreen({
             {!isEgg && (
               <>
                 <h2 class="title">Ayudar</h2>
-                <LimitRow kind="help" word="Ayudas de hoy" {...uses.help} />
+                <LimitRow word="Ayudas de hoy" {...uses.help} />
                 <HelpButtons
                   uses={uses.help}
-                  sending={helping.busy ? sent : undefined}
+                  sending={sending === 'gift' || sending === 'emote' ? undefined : sending}
                   onHelp={help}
                 />
               </>
             )}
             {/* Under the buttons, so that nothing that it says moves them. It stays for an egg. */}
-            <Notice compact reveal={helping.failed ? 'failed' : (told?.text ?? false)} withButton>
-              {helping.failed ? (
-                <FailureToast error={helping.error} />
+            <Notice
+              compact
+              reveal={acting.failed ? 'failed' : (told?.message.text ?? false)}
+              withButton
+            >
+              {acting.failed ? (
+                <FailureToast error={acting.error} />
               ) : (
-                told && <Toast message={told} />
+                told && <Toast message={told.message} />
               )}
             </Notice>
-            {helping.failed && <RetryButton onRetry={retry} />}
-            {!isEgg && <LimitRow kind="gift" word="Regalo" {...uses.gift} />}
-            <LimitRow kind="emote" word="Emote" {...uses.emote} />
+            {acting.failed && <RetryButton onRetry={retry} />}
+            <SendButtons
+              uses={uses}
+              isEgg={isEgg}
+              sending={sending === 'gift' || sending === 'emote' ? sending : undefined}
+              onSend={openSheet}
+            />
           </>
         )}
       </Screen>
+      {/* Before the sheet, so that on leaving both the page is free when the sheet gives the focus
+          back to «Regalo». */}
+      {asked && (
+        <ConfirmDialog
+          question={giftQuestionOf(asked.item, asked.name)}
+          yes="Regalar"
+          main="yes"
+          holdsOnClose={false}
+          busy={acting.busy}
+          onYes={() => give(asked)}
+          onNo={stopAsking}
+        />
+      )}
+      {open?.sheet === 'gift' && pet && (
+        <GiftSheet
+          opener={opener.current}
+          memberId={memberId}
+          pet={pet}
+          items={items}
+          onItems={onItems}
+          asking={!!asked}
+          onAsk={(item) => setOpen({ sheet: 'gift', asked: { item, name: pet.name ?? '' } })}
+          onClose={close}
+          onSomebodyElse={onSomebodyElse}
+          onClosed={onClosed}
+        />
+      )}
+      {open?.sheet === 'emote' && (
+        <EmoteSheet opener={opener.current} onSend={emote} onClose={close} />
+      )}
     </Shell>
   );
 }
