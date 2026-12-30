@@ -10,7 +10,7 @@ import type { Role } from '@caromagotchi/contracts/clan';
 import { builtInRoutes } from '../../src/http/app';
 import { type Action, type Actor, authorise, callerOf, type Resource } from '../../src/http/policy';
 import { createD1Store } from '../../src/platform/cloudflare/d1-store';
-import type { Guard, StatusTable, VersionedTable } from '../../src/store/store';
+import type { Guard, StatusTable, UsageType, VersionedTable } from '../../src/store/store';
 
 export { isWeakPin } from '@caromagotchi/contracts/pin';
 export { transitionId } from '@caromagotchi/rules/care';
@@ -19,8 +19,10 @@ export { type FactInput, newFact } from '../../src/features/activity/facts';
 export {
   type CarogotchiForMetrics,
   type CarogotchiReading,
+  type ClanCarogotchi,
   listCarogotchisForMetrics,
   listCarogotchisOf,
+  listClanCarogotchis,
   readCarogotchi,
 } from '../../src/features/care/queries';
 export { loadVisibleCarogotchi } from '../../src/features/care/resources';
@@ -30,8 +32,11 @@ export {
   newPinSalt,
   newToken,
 } from '../../src/features/clan/crypto';
+export { listRoster, readRosterMember } from '../../src/features/clan/roster';
 export { loadEggGrant } from '../../src/features/grants/grants';
 export { dueItemGrants, grantStatements, quantityOf, spend } from '../../src/features/items/items';
+export { needHelp } from '../../src/features/social/clan';
+export { consumeDaily, dailyUsage } from '../../src/features/usage/daily-usage';
 export { type AppDependencies, createApp } from '../../src/http/app';
 export { ApiError } from '../../src/http/errors';
 export type { Route } from '../../src/http/pipeline';
@@ -78,10 +83,15 @@ export const guards = {
     familyId,
     max,
   }),
-  usageBelow: (memberId: string, clanDay: string, max: number): Guard => ({
+  usageBelow: (
+    memberId: string,
+    clanDay: string,
+    max: number,
+    usageType: UsageType = 'command',
+  ): Guard => ({
     name: 'usageBelow',
     memberId,
-    usageType: 'command',
+    usageType,
     clanDay,
     max,
   }),

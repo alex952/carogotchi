@@ -412,9 +412,9 @@ dailyUsage(store, memberId, clanDay): Promise<{ help: number; gift: number; emot
 consumeDaily(memberId, usageType, clanDay, max): { guard: Guard; statement: Statement }
 // clan (6.1)
 listRoster(store): Promise<RosterFamily[]>     // Familias, con su nameKey, y sus Miembros activos
-readRosterMember(store, memberId): Promise<OwnerRef | null>
+readRosterMember(store, memberId): Promise<RosterMember | null>
 // social (6.1), exportada para el Muro de E08
-needHelp(now, actor): Promise<NeedHelp[]>
+needHelp({ store, now }, reader): Promise<NeedHelp[]>
 ```
 
 `planRelativeCare` recibe lo que juzgó la política, con su `version`, y avanza con `advanceJudged` (D-E06-17). `listClanCarogotchis` (D-E06-18) es **una sola consulta** (sin una por Miembro, que no cabría en el límite de consultas por invocación), con el filtro dentro de `care` (AD-46):
@@ -449,7 +449,7 @@ Enmienda del 2026-12-30 (D-E06-19). Hasta E05 solo actúa el dueño, y `care/com
 
 ```ts
 // care/command-parts.ts
-interface People { actor: Person; owner: Person }            // en los comandos del dueño, la misma persona
+interface People { actor: Owner; owner: Owner }              // en los comandos del dueño, alone(owner): la misma persona
 interface Use { guard: Guard; statement: Statement }         // una fila de daily_usage
 save(services, actor, use: Use, status, body, batch)         // memberActive del actor, el uso que se le da y el recibo
 commit(services, owner, status, body, batch)                 // save con el uso de los 400 (useCommand): el de hoy

@@ -235,6 +235,7 @@ describe('adopting', () => {
         evolved_at: null,
         resting: 0,
         rested_at: null,
+        sick_help_count: 0,
         version: 1,
       },
     ]);

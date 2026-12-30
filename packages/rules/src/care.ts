@@ -8,6 +8,8 @@ export type Stats = Record<StatName, number>;
 export type Stage = 'egg' | 'baby' | 'adult';
 export type Wellbeing = 'well' | 'sad' | 'sick';
 export type CareAction = 'warm' | 'feed' | 'clean' | 'play' | 'sleep' | 'wake' | 'heal';
+/** What a Member does for the Carogotchi of another. */
+export type HelpKind = 'feed' | 'clean' | 'cheer';
 
 export interface CareState extends Stats {
   stage: Stage;
@@ -77,6 +79,9 @@ export type CareRefusal =
   | 'not_needed'
   | 'too_tired'
   | 'cooling';
+
+/** Why a help is refused, in the order in which the reasons are checked. */
+export type HelpRefusal = Extract<CareRefusal, 'resting' | 'egg' | 'asleep' | 'not_needed'>;
 
 export interface AdvanceResult {
   state: CareState;
@@ -264,6 +269,19 @@ export function availableActions(
     wake: answer('wake'),
     heal: answer('heal'),
   };
+}
+
+/**
+ * What a help of each kind would get, for a state already advanced to `now`. The full meter refuses it
+ * only in one that is not sick (AD-91). It says nothing of the limit of the day.
+ */
+export function availableHelps(
+  _state: CareState,
+  _now: number,
+  _species: SpeciesRules,
+  _care: CareRules,
+): Record<HelpKind, 'ok' | HelpRefusal> {
+  throw new Error('not implemented');
 }
 
 /** Turns an egg that is ready into a baby. `lastUpdatedAt` does not move. */

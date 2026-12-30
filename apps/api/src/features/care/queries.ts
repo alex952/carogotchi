@@ -1,6 +1,7 @@
 /** What other modules read of the Carogotchis (AD-46). It never writes. */
 import type { Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView, MemberCarogotchis } from '@caromagotchi/contracts/carogotchi';
+import type { Mini } from '@caromagotchi/contracts/clan-view';
 import type { Transition } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
 import {
@@ -59,6 +60,27 @@ export async function listForAnyone(
     serverNow: now,
     carogotchis: found.map((carogotchi) => viewOf(carogotchi, advanceTo(carogotchi, now))),
   };
+}
+
+/** One of those that the whole Clan sees. */
+export interface ClanCarogotchi {
+  readonly ownerId: string;
+  /** As it is at `now`, with the `version` of its row. */
+  readonly mini: Mini;
+  /** As those of `CarogotchiReading`. */
+  readonly pendingTransitions: readonly Transition[];
+}
+
+/**
+ * Those at home of every active Member, by owner and then from the oldest to the newest. One query for
+ * all of them, which starts at the active Members and never reads one that rests, with a `LIMIT` of
+ * 500 (AD-95). Nothing is saved.
+ */
+export async function listClanCarogotchis(
+  _store: Store,
+  _now: number,
+): Promise<readonly ClanCarogotchi[]> {
+  throw new Error('not implemented');
 }
 
 /** `null` if there is no such one, it rests or its owner is retired. */

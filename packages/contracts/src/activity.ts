@@ -31,6 +31,8 @@ export const activityPayloadSchemas = {
   'carogotchi.recovered': z.strictObject({ by: z.literal('owner') }),
   'item.granted': z.strictObject({ itemId: itemIdSchema, reason: itemGrantReasonSchema }),
   'item.used': z.strictObject({ itemId: itemIdSchema, action: itemActionSchema }),
+  /** Once for each visitor, Carogotchi and Clan day (AD-99). */
+  'visit.made': nothing,
 } as const;
 
 export type ActivityType = keyof typeof activityPayloadSchemas;

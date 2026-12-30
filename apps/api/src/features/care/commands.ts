@@ -42,6 +42,7 @@ import {
 } from './carogotchis';
 import {
   advanceJudged,
+  alone,
   commit,
   factsOf,
   type JudgedCarogotchi,
@@ -87,7 +88,7 @@ export async function adopt(
   const species = speciesById(adoptionSpeciesIds[seed % adoptionSpeciesIds.length] as string);
   const egg = arrivingEgg(owner.memberId, species.id, now);
   const body = { serverNow: now, carogotchi: viewForOwner(egg, now) };
-  const fact = factsOf(egg, owner, now);
+  const fact = factsOf(egg, alone(owner), now);
   await commit(services, owner, 201, body, {
     guards: [],
     // The grant and the facts refer to the egg, so it goes first.
@@ -139,7 +140,7 @@ export async function takeCare(
     transitions: [...pending, ...result.transitions],
     granted: [...won.granted, ...egg.granted],
   };
-  const fact = factsOf(after, owner, now);
+  const fact = factsOf(after, alone(owner), now);
   await commit(services, owner, 200, body, {
     // The unit that is spent goes before what is won: it had to be there already.
     ...saved(before, after, spent(owner, itemId), won, streak, egg),
@@ -204,7 +205,7 @@ export async function hatch(
     facts: [
       ...transitionFacts(pending, after, owner, now),
       newFact({
-        ...factsOf(after, owner, now),
+        ...factsOf(after, alone(owner), now),
         type: 'carogotchi.hatched',
         origin: species.origin,
         payload: { speciesId: species.id },
@@ -238,7 +239,7 @@ export async function evolve(
     ...saved(before, after, won, egg),
     facts: [
       ...transitionFacts(pending, after, owner, now),
-      newFact({ ...factsOf(after, owner, now), type: 'carogotchi.evolved', payload: {} }),
+      newFact({ ...factsOf(after, alone(owner), now), type: 'carogotchi.evolved', payload: {} }),
       ...won.facts,
       ...egg.facts,
     ],
@@ -341,7 +342,7 @@ const winItems = (
     reasons,
     seed,
     now,
-    occurredAt: factsOf(after, owner, now).occurredAt,
+    occurredAt: factsOf(after, alone(owner), now).occurredAt,
   });
 
 /** Its Species is drawn after the items, with the seed that they leave (E05-REQ-80). */
@@ -359,7 +360,7 @@ const winEgg = (
     reason,
     seed,
     now,
-    occurredAt: factsOf(after, owner, now).occurredAt,
+    occurredAt: factsOf(after, alone(owner), now).occurredAt,
   });
 
 function spent({ memberId }: Owner, itemId: string | undefined): Partial<Batch> {

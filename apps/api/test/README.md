@@ -104,6 +104,11 @@ Written from the requirements, without reading the implementation.
   `node/art/rarity-icons.test.ts` compares the signs of rarity with DESIGN.md. A browser test that
   hatches a first Carogotchi closes «¡Nueva especie!» with `closeNewSpecies` of
   `e2e/support/adoption.ts`; one that times the birth in Casa asks for `answerNotNew` before it.
+- `social/` is for the tests of E06. The contracts of story 6.1 are in
+  [CONTRACTS-6.1.md](./CONTRACTS-6.1.md), with the map from requirement to test. Its browser tests are
+  in `e2e/specs/clan.spec.ts`, with `e2e/support/social.ts` and the Families «Olivo Veinticinco» and
+  «Olivo Veintiséis». `seedUsage` takes the type of use, and `giveUses` of `e2e/support/database.ts`
+  does the same in the browser. `node/art/visit-icons.test.ts` compares the icons with DESIGN.md.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.

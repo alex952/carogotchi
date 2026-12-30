@@ -1,5 +1,5 @@
 import { care } from '@caromagotchi/content/data';
-import type { Guard, Statement, Store } from '../../store/store';
+import type { Guard, SocialUse, Statement, Store } from '../../store/store';
 import { clanDay } from '../activity/clan-day';
 import { ApiError } from '../api-error';
 
@@ -31,4 +31,26 @@ export async function useCommand(
       params: [memberId, day],
     },
   };
+}
+
+/** What the Member has used of each limit of `social` on that Clan day; without a row, 0. One query. */
+export async function dailyUsage(
+  _store: Store,
+  _memberId: string,
+  _clanDay: string,
+): Promise<Readonly<Record<SocialUse, number>>> {
+  throw new Error('not implemented');
+}
+
+/**
+ * One more use of that type, for the batch that saves it. It neither reads nor counts the commands of
+ * `useCommand`, and does not look at how many there are: whoever calls it has read them (AD-94).
+ */
+export function consumeDaily(
+  _memberId: string,
+  _usageType: SocialUse,
+  _clanDay: string,
+  _max: number,
+): { readonly guard: Guard; readonly statement: Statement } {
+  throw new Error('not implemented');
 }

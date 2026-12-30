@@ -57,10 +57,19 @@ export async function commit(
   });
 }
 
+/** Who does it and whose Carogotchi it is. */
+export interface People {
+  readonly actor: Owner;
+  readonly owner: Owner;
+}
+
+/** Somebody with their own. */
+export const alone = (owner: Owner): People => ({ actor: owner, owner });
+
 /** What the facts of one command share. They are never dated before what it has already lived. */
-export const factsOf = ({ id, state }: Carogotchi, owner: Owner, now: number) => ({
+export const factsOf = ({ id, state }: Carogotchi, { actor, owner }: People, now: number) => ({
   carogotchiId: id,
-  actor: owner,
+  actor,
   owner,
   occurredAt: Math.max(now, state.lastUpdatedAt),
   recordedAt: now,

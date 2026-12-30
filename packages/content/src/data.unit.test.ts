@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { care, clan, species, speciesById } from './data';
+import { care, clan, limits, species, speciesById } from './data';
+import { limitsSchema } from './limits-schema';
 
 // Only add to this list: an id that was published is never removed or reused (E02-REQ-23).
 const PUBLISHED_SPECIES_IDS = [
@@ -17,6 +18,13 @@ it('E02-REQ-22: every file matches its schema', () => {
   expect(care.dailyCommandMax).toBe(400);
   expect(clan.timeZone).toBe('Europe/Madrid');
   expect(species.length).toBeGreaterThan(0);
+});
+
+it('E06-REQ-09: the limits of the day are whole numbers from 1, and no other key is accepted', () => {
+  expect(limits).toEqual({ help: 3, gift: 1, emote: 5, visit: 20 });
+  expect(limitsSchema.safeParse({ ...limits, date: 1 }).success).toBe(false);
+  expect(limitsSchema.safeParse({ ...limits, gift: 0 }).success).toBe(false);
+  expect(limitsSchema.safeParse({ ...limits, emote: 1.5 }).success).toBe(false);
 });
 
 it('E02-REQ-23: keeps every published Species, once', () => {

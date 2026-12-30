@@ -93,7 +93,7 @@ Verify: En local, un Miembro abre Clan, ve en «Necesitan ayuda» un enfermo de 
 - Orden de construcción: primera historia; bloquea a la 6.2. Espera a la 2.5 de E02 y a la 4.1.
 - Dentro de la épica no va en paralelo con nada.
 - El paso 0 añade la carpeta `social` a `apps/api/vitest.config.ts`, fija la migración, `clan-view.ts`, `interactions.ts` y las rutas con su `action`.
-- Para E08: `listClanCarogotchis` (D-E06-18) devuelve `{ ownerId, mini, pendingTransitions }` y `social` exporta `needHelp(now, actor)`.
+- Para E08: `listClanCarogotchis` (D-E06-18) devuelve `{ ownerId, mini, pendingTransitions }` y `social` exporta `needHelp({ store, now }, reader)`.
 - La migración `0012_social.sql` lleva `visits` (con `visited_at`) y `sick_help_count` (que usa la 6.2) y `availableHelps` nace aquí en `packages/rules/src/care.ts`. Una prueba exige numeración sin huecos y quien fusiona segundo renumera (AD-19).
 - Choca con otras épicas en `apps/api/src/http/policy.ts`, la tabla de rutas, `apps/web/src/features/entry/entry.tsx`, `styles.css` y `e2e/support/labels.ts`.
 - Pasos de persona: ninguno.

@@ -48,6 +48,8 @@ export interface CarogotchiSeed {
   /** 1 needs `rested_at`, and 0 its absence: see `seedResting`. */
   resting?: 0 | 1;
   rested_at?: number | null;
+  /** The helps since it is sick. */
+  sick_help_count?: number;
   version?: number;
 }
 
@@ -78,6 +80,7 @@ export async function seedCarogotchi(memberId: string, seed: CarogotchiSeed = {}
     evolved_at: stage === 'adult' ? TEST_NOW : null,
     resting: 0,
     rested_at: null,
+    sick_help_count: 0,
     version: 1,
     ...seed,
   });
@@ -291,11 +294,11 @@ export const seedAdoptionGrant = (memberId: string, carogotchiId: string) =>
     version: 1,
   });
 
-/** As if the Member had already saved `count` game commands on the Clan day of `at`. */
-export const seedUsage = (memberId: string, count: number, at = TEST_NOW) =>
+/** As if the Member had already saved `count` game commands, or uses of `type`, on the Clan day of `at`. */
+export const seedUsage = (memberId: string, count: number, at = TEST_NOW, type = 'command') =>
   insert('daily_usage', {
     member_id: memberId,
-    usage_type: 'command',
+    usage_type: type,
     clan_day: clanDay(at),
     count,
   });
