@@ -1,13 +1,9 @@
 /** What the web says of the eggs that are granted, and of the house that they go to (story 5.2). */
-import {
-  type CarogotchiView,
-  type StateChangedReason,
-  stateChangedDetailsSchema,
-} from '@caromagotchi/contracts/carogotchi';
+import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import type { Granted } from '@caromagotchi/contracts/items';
-import { ApiError, isApiError } from '../../app/api-client';
+import { isApiError } from '../../app/api-client';
 import { DAILY_LIMIT } from '../../app/notice';
-import { HAS_CHANGED } from './changed-text';
+import { HAS_CHANGED, refusalReason } from './changed-text';
 import type { Known } from './freshness';
 
 export type GrantedEgg = Extract<Granted, { kind: 'egg' }>;
@@ -41,12 +37,6 @@ export function fullHomeText(known: Home | undefined): string {
     ? 'No caben más en casa. Manda uno a descansar.'
     : 'No caben más en casa. Espera a que crezcan.';
 }
-
-/** Why a `claim` was refused, when the answer says it. */
-export const refusalReason = (error: unknown): StateChangedReason | undefined =>
-  error instanceof ApiError && isApiError(error, 'state_changed')
-    ? stateChangedDetailsSchema.safeParse(error.details).data?.reason
-    : undefined;
 
 /** What to say of a refused `claim`, or nothing if the same request is worth another try. */
 export function claimRefusal(error: unknown, known: Home | undefined): string | undefined {

@@ -46,10 +46,15 @@ export const refusalText = (
   reason: StateChangedReason | 'ok' | undefined,
 ): string | undefined => (reason && reason !== 'ok' ? REFUSALS[action][reason] : undefined);
 
+/** Why the server refused a command with `state_changed`, when the answer says it. */
+export const refusalReason = (error: unknown): StateChangedReason | undefined =>
+  error instanceof ApiError && isApiError(error, 'state_changed')
+    ? stateChangedDetailsSchema.safeParse(error.details).data?.reason
+    : undefined;
+
 /** What to say when the server refused a command because things are no longer as they were seen. */
 export function changedText(error: unknown, action?: CareAction): string {
-  if (!(error instanceof ApiError) || !isApiError(error, 'state_changed')) return HAS_CHANGED;
-  const reason = stateChangedDetailsSchema.safeParse(error.details).data?.reason;
+  const reason = refusalReason(error);
   const ofKey = action && refusalText(action, reason);
   if (ofKey) return ofKey;
   switch (reason) {

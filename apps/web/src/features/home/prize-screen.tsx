@@ -9,15 +9,8 @@ import { useHold } from '../../app/use-hold';
 import { useLeaveOnce } from '../../app/use-leave-once';
 import { DOUBLE_TOUCH_MS } from '../../app/use-settled';
 import { PetScene } from '../../scene/pet-scene';
-import { HAS_CHANGED } from './changed-text';
-import {
-  ALREADY_CLAIMED,
-  becauseOf,
-  fullHomeText,
-  type GrantedEgg,
-  isHomeFull,
-  refusalReason,
-} from './eggs';
+import { HAS_CHANGED, refusalReason } from './changed-text';
+import { ALREADY_CLAIMED, becauseOf, fullHomeText, type GrantedEgg, isHomeFull } from './eggs';
 import type { Known } from './freshness';
 import { claimEgg } from './home-api';
 
