@@ -105,10 +105,17 @@ Written from the requirements, without reading the implementation.
   hatches a first Carogotchi closes «¡Nueva especie!» with `closeNewSpecies` of
   `e2e/support/adoption.ts`; one that times the birth in Casa asks for `answerNotNew` before it.
 - `social/` is for the tests of E06. The contracts of story 6.1 are in
-  [CONTRACTS-6.1.md](./CONTRACTS-6.1.md), with the map from requirement to test. Its browser tests are
-  in `e2e/specs/clan.spec.ts`, with `e2e/support/social.ts` and the Families «Olivo Veinticinco» and
-  «Olivo Veintiséis». `seedUsage` takes the type of use, and `giveUses` of `e2e/support/database.ts`
-  does the same in the browser. `node/art/visit-icons.test.ts` compares the icons with DESIGN.md.
+  [CONTRACTS-6.1.md](./CONTRACTS-6.1.md), with the map from requirement to test, and its steps and
+  checks in `support/social.ts`. `access.test.ts` has who may see and visit whom, with every role in
+  two Families; the answers are compared as they are sent, because a schema would hide a key too many.
+  Which help would be accepted, as a rule, is in `packages/rules/test/helps.test.ts`. The clean-up of
+  visits is written once, in `support/visit-clean-up.ts`: `node/visit-clean-up.test.ts` looks for it in
+  the documents and `social/schema.test.ts` runs it. `seedUsage` takes the type of use.
+  `node/art/visit-icons.test.ts` compares the icons with DESIGN.md. Its browser tests are in
+  `e2e/specs/clan.spec.ts`, with `e2e/support/social.ts` and the Families «Olivo Veinticinco» and
+  «Olivo Veintiséis»; `giveUses` of `e2e/support/database.ts` stands for the uses already spent.
+- `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
+  needs its body in `support/examples.ts` and, for its `:id`, a target in the test.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.
@@ -392,3 +399,15 @@ on `mobile` cannot. In doubt, tag it:
 | E05-REQ-72  | A screen reader says the segments, a card with its description and the news | Only roles, names, descriptions and the focus are checked                                           |
 | E05-REQ-56  | Two hatchings at the same instant on a deployed D1                          | Local D1 is one process                                                                             |
 | E05-REQ-71  | In a browser, a Species that the content has retired hatches                | None is retired: the page is served one that is, with the real answer of the API                    |
+
+## Not automatable locally – story 6.1
+
+| Requirement    | What a person or a deployed environment must check                       | Reason                                                       |
+| -------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| E06-REQ-17     | The first deploy to `preview` applies the `CHECK` of the added column    | A remote D1 needs a real deploy                              |
+| E06-REQ-15, 89 | Two visits at the same instant on a deployed D1                          | Local D1 is one process                                      |
+| E06-REQ-06     | The CPU of `GET /api/clan` with 120 Carogotchis (AD-97)                  | Only the panel of Cloudflare says it                         |
+| E06-REQ-20     | The back of a real phone from a visit, and that the list is where it was | Only the back of Chromium and «Atrás» are tested             |
+| E06-REQ-24     | A screen reader says the strip, an unfolded Family and the squares       | Only roles, names, `aria-expanded` and the focus are checked |
+| E06-REQ-23     | The squares and the arrow with the system colours of a real device       | The tests emulate forced colours and compare computed styles |
+| E06-REQ-23     | A child understands that the squares are uses that are left              | People tell, in the first weeks                              |
