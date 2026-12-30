@@ -17,7 +17,7 @@ import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import type { ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
-import { useCover } from '../../app/use-cover';
+import { type OnCover, useCover } from '../../app/use-cover';
 import { useHold } from '../../app/use-hold';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
@@ -63,7 +63,7 @@ interface BackpackScreenProps {
   /** «Ir a Casa». */
   readonly onHome: () => void;
   /** What back closes before it leaves the backpack: the sheet of an item. */
-  readonly onCover: (close: (() => void) | undefined) => void;
+  readonly onCover: OnCover;
   /** The session in this browser is now of another profile. */
   readonly onSomebodyElse: () => void;
   /** The session is over. */
