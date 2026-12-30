@@ -40,7 +40,7 @@ export function HelpButtons({ uses, sending, onHelp }: HelpButtonsProps) {
             unavailable={spent || uses.kinds[kind] !== 'ok'}
             onClick={(button) => onHelp(kind, button)}
           >
-            <PixelArt rows={ART[kind]} scale={2} />
+            <PixelArt rows={ART[kind]} scale={2} inTextColour />
             <span>{word}</span>
             {spent && (
               <span class="help-tomorrow">

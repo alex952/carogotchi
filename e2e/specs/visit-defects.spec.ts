@@ -8,7 +8,7 @@ import { clanTab, homeTab, ITEMS, stopTheClock } from '../support/backpack';
 import { careKey } from '../support/care';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
-import { touch } from '../support/collection';
+import { drawnInDesign, touch } from '../support/collection';
 import {
   addFamily,
   addMembers,
@@ -39,6 +39,7 @@ import {
   families,
   GIL,
   giveKey,
+  HELPS,
   HOLD_MS,
   helpOf,
   helpsSent,
@@ -50,6 +51,7 @@ import {
   openVisit,
   PIN,
   pageTaken,
+  refuseHelp,
   refuseSend,
   SENDS,
   type Send,
@@ -59,7 +61,7 @@ import {
   sendsOf,
   unfold,
 } from '../support/social';
-import { expect, type Page, test } from '../support/test';
+import { expect, type Locator, type Page, test } from '../support/test';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -392,4 +394,59 @@ test.describe('the band without a connection (R131)', () => {
 
     await expectNothingOverTheBand(page);
   });
+});
+
+test.describe('forced colours (R132)', () => {
+  const INK = 'rgb(43, 34, 51)';
+
+  /** The colours of the line of an icon, which is drawn in `ink`, and that of the text beside it. */
+  const lineOf = (control: Locator, map: readonly string[] | undefined) =>
+    control.evaluate((element, rows) => {
+      const icon = element.querySelector('svg');
+      const line = [...(icon?.querySelectorAll('rect') ?? [])].filter((pixel) => {
+        const [x, y] = [Number(pixel.getAttribute('x')), Number(pixel.getAttribute('y'))];
+        return !rows || rows[y]?.[x] === 'K';
+      });
+      return {
+        line: [...new Set(line.map((pixel) => getComputedStyle(pixel).fill))],
+        text: getComputedStyle(element).color,
+      };
+    }, map);
+
+  /** «Atrás», the three helps and «Reintentar». */
+  async function linesOf(page: Page) {
+    await visiting(page);
+    await refuseHelp(page, failure(409, 'conflict'));
+    await helpOf(page, 'feed').click();
+    await expect(retry(page)).toBeVisible();
+    return [
+      await lineOf(back(page), undefined),
+      await lineOf(retry(page), undefined),
+      ...(await Promise.all(
+        HELPS.map((help) => lineOf(helpOf(page, help), drawnInDesign(`help-${help}`))),
+      )),
+    ];
+  }
+
+  test('E06-REQ-52: dark: the line of «Atrás», «Reintentar» and the helps is of the colour of the text', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+
+    for (const { line, text } of await linesOf(page)) {
+      expect(text).toBe('rgb(255, 255, 255)');
+      expect(line).toEqual([text]);
+    }
+  });
+
+  for (const [what, media] of [
+    ['light', { forcedColors: 'active', colorScheme: 'light' }],
+    ['none, on a dark system', { forcedColors: 'none', colorScheme: 'dark' }],
+  ] as const) {
+    test(`E06-REQ-52: ${what}: it is ink, as always`, async ({ page }) => {
+      await page.emulateMedia(media);
+
+      for (const { line } of await linesOf(page)) expect(line).toEqual([INK]);
+    });
+  }
 });
