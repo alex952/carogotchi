@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   constancyFigures,
+  crossFamilyFigures,
   familyFigures,
   isActiveAt,
   isInWeek,
@@ -217,5 +218,35 @@ describe('a long sickness', () => {
     expect(figures(5)).toEqual({ count: 1, carogotchis: 5, alarm: false });
     expect(figures(4)).toEqual({ count: 1, carogotchis: 4, alarm: true });
     expect(figures(0)).toEqual({ count: 0, carogotchis: 0, alarm: false });
+  });
+});
+
+describe('what is done for other Families', () => {
+  const figures = (...counts: number[]) =>
+    crossFamilyFigures(
+      [member('a'), member('b')],
+      counts.map((interactions, index) => ({ memberId: `${index}`, interactions })),
+    );
+
+  it('E06-REQ-50: adds up that of everybody, active or not, over the active ones', () => {
+    expect(figures(1, 4, 2)).toEqual({
+      okr3: { crossFamilyInteractions: 7, members: 2 },
+      okr3TopMember: { topCount: 4, total: 7, alarm: true },
+    });
+    expect(figures()).toEqual({
+      okr3: { crossFamilyInteractions: 0, members: 2 },
+      okr3TopMember: { topCount: 0, total: 0, alarm: false },
+    });
+  });
+
+  it.each([
+    ['2 of 4', [2, 1, 1], false],
+    ['4 of 4', [4], false],
+    ['2 of 5', [2, 2, 1], false],
+    ['3 of 5', [1, 3, 1], true],
+    ['3 of 6', [1, 1, 1, 3], true],
+    ['4 of 10', [4, 3, 3], false],
+  ])('E06-REQ-51: %s', (_name, counts, alarm) => {
+    expect(figures(...counts).okr3TopMember.alarm).toBe(alarm);
   });
 });

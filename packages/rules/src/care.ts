@@ -235,7 +235,10 @@ export function applyCare(
   species: SpeciesRules,
   care: CareRules,
 ): CareResult {
-  if (ctx.by === 'relative') throw new Error('not implemented');
+  if (ctx.by === 'relative') {
+    if (action !== ctx.help) throw new Error('The help is not that of the action');
+    return helpOfRelative(state, ctx, care);
+  }
   // Of an owner the first signature takes no `cheer`.
   return careOfOwner(state, action as CareAction, ctx, species, care);
 }
@@ -263,14 +266,7 @@ function careOfOwner(
       };
     case 'heal': {
       const floor = item?.kind === 'medicine' ? item.effect.healFloor : heal.floor;
-      const healed: CareState = { ...state, wellbeing: 'well', sadSince: null };
-      for (const stat of STAT_NAMES) healed[stat] = clip(Math.max(state[stat], floor), care);
-      const occurredAt = Math.max(ctx.now, state.lastUpdatedAt);
-      return {
-        ok: true,
-        state: healed,
-        transitions: [{ type: 'carogotchi.recovered', occurredAt, by: ctx.by }],
-      };
+      return healed(state, floor, ctx, care);
     }
     case 'feed': {
       const effect: { food: number; happiness?: number } =
@@ -302,6 +298,22 @@ function careOfOwner(
     case 'wake':
       return settled({ ...state, asleep: false }, care);
   }
+}
+
+/** It costs no energy. The last of the helps that one that is sick needs also heals it (AD-92). */
+function helpOfRelative(state: CareState, { help, now }: RelativeCtx, care: CareRules): CareResult {
+  const reason = helpRefusalOf(state, help, care);
+  if (reason) return { ok: false, reason };
+
+  const effect: Partial<Stats> = care.help[help];
+  const helped = { ...state };
+  for (const stat of STAT_NAMES) helped[stat] = clip(state[stat] + (effect[stat] ?? 0), care);
+  if (state.wellbeing !== 'sick') return settled(helped, care);
+
+  helped.sickHelpCount += 1;
+  return helped.sickHelpCount < care.help.sickHelpsToRecover
+    ? { ok: true, state: helped, transitions: [] }
+    : healed(helped, care.actions.heal.floor, { by: 'help', now }, care);
 }
 
 /** What `applyCare` would answer to each action, for a state already advanced to `now`. */
@@ -542,7 +554,24 @@ function applyMinute(
   return next;
 }
 
-/** The wellbeing after an accepted action. Only `heal` takes a Carogotchi out of `sick`. */
+/** Out of `sick`, with every stat at `floor` or more and no help counted. */
+function healed(
+  state: CareState,
+  floor: number,
+  { by, now }: { readonly by: 'owner' | 'help'; readonly now: number },
+  care: CareRules,
+): CareResult {
+  const next: CareState = { ...state, wellbeing: 'well', sadSince: null, sickHelpCount: 0 };
+  for (const stat of STAT_NAMES) next[stat] = clip(Math.max(state[stat], floor), care);
+  const occurredAt = Math.max(now, state.lastUpdatedAt);
+  return {
+    ok: true,
+    state: next,
+    transitions: [{ type: 'carogotchi.recovered', occurredAt, by }],
+  };
+}
+
+/** The wellbeing after an accepted action. Only `healed` takes a Carogotchi out of `sick`. */
 function settled(state: CareState, care: CareRules): CareResult {
   if (state.wellbeing === 'sick') return { ok: true, state, transitions: [] };
   const stats = lowStats(state, care);

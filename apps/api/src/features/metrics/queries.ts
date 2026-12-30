@@ -75,6 +75,9 @@ export const listDeeds = (store: Store, { days }: Week): Promise<Deed[]> =>
     [...days, ...ACTIVE_TYPES],
   );
 
+/** What OKR-3 counts. */
+const CROSS_FAMILY_TYPES = ['interaction.help', 'interaction.gift'];
+
 /** How many times a Member did something for the Carogotchi of another Family. */
 export interface CrossFamily {
   readonly memberId: string;
@@ -85,9 +88,16 @@ export interface CrossFamily {
  * The helps and gifts of the week whose author and owner were of different Families when they were
  * saved, by author, whatever became of them (OKR-3). Neither Emotes nor visits.
  */
-export async function okr3CrossFamily(_store: Store, _week: Week): Promise<CrossFamily[]> {
-  throw new Error('not implemented');
-}
+export const okr3CrossFamily = (store: Store, { days }: Week): Promise<CrossFamily[]> =>
+  readWhole<CrossFamily>(
+    store,
+    `SELECT actor_member_id AS "memberId", COUNT(*) AS interactions
+     FROM activity
+     WHERE clan_day IN (${marksFor(days)}) AND type IN (${marksFor(CROSS_FAMILY_TYPES)})
+       AND actor_family_id <> owner_family_id
+     GROUP BY actor_member_id`,
+    [...days, ...CROSS_FAMILY_TYPES],
+  );
 
 export const FELL_SICK = 'carogotchi.became_sick';
 export const RECOVERED = 'carogotchi.recovered';

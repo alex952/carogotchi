@@ -1,8 +1,23 @@
 /** What somebody does to the Carogotchi of another, for `social`, which saves it (AD-90, AD-91). */
+import { care } from '@caromagotchi/content/data';
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
-import type { availableHelps, CareRefusal, HelpKind, Transition } from '@caromagotchi/rules/care';
+import {
+  applyCare,
+  availableHelps,
+  type CareRefusal,
+  type HelpKind,
+  type Transition,
+} from '@caromagotchi/rules/care';
 import type { Guard, NewFact, Statement } from '../../store/store';
-import type { factsOf, JudgedCarogotchi, People, Services } from './command-parts';
+import { advanceTo, updateCarogotchi, versionOf, viewOf } from './carogotchis';
+import {
+  advanceJudged,
+  factsOf,
+  type JudgedCarogotchi,
+  type People,
+  type Services,
+} from './command-parts';
+import { transitionFacts } from './transition-facts';
 
 export type RelativeCare =
   | { readonly ok: false; readonly reason: CareRefusal }
@@ -31,10 +46,29 @@ export type RelativeCare =
  * nothing and looks at no limit of the day.
  */
 export async function planRelativeCare(
-  _services: Services,
-  _judged: JudgedCarogotchi,
-  _people: People,
-  _use: { readonly help: HelpKind },
+  services: Services,
+  judged: JudgedCarogotchi,
+  people: People,
+  { help }: { readonly help: HelpKind },
 ): Promise<RelativeCare> {
-  throw new Error('not implemented');
+  const { now } = services;
+  const { before, species, state, pending } = await advanceJudged(services, judged);
+  const result = applyCare(state, help, { by: 'relative', now, help }, species, care);
+  if (!result.ok) {
+    if (result.reason === 'wrong_item') throw new Error('A help has no item');
+    return { ok: false, reason: result.reason };
+  }
+
+  const after = { ...before, state: result.state, version: before.version + 1 };
+  return {
+    ok: true,
+    guard: versionOf(before),
+    statements: [updateCarogotchi(after)],
+    fact: factsOf(after, people, now),
+    pendingFacts: transitionFacts(pending, after, people, now),
+    ownFacts: transitionFacts(result.transitions, after, people, now),
+    carogotchi: viewOf(after, advanceTo(after, now)),
+    helps: availableHelps(after.state, now, species, care),
+    transitions: [...pending, ...result.transitions],
+  };
 }
