@@ -34,7 +34,7 @@ Cada Miembro abre la pestaña Carodex, ve las Especies que ha descubierto y las 
 - **E05-REQ-65 – Cabecera de Mío:** WHILE se ve «Mío», la web deberá mostrar «{n} de 8», «Días seguidos: {n}» y «Huevo nuevo a los {n}», sin rojo ni cuenta atrás.
 - **E05-REQ-66 – Ficha descubierta:** WHILE una Especie está descubierta, la web deberá mostrar su ficha con el sprite ×3, el nombre y la rareza en estrellas o corazones con la palabra «Común», «Rara», «Muy rara» o «De amistad».
 - **E05-REQ-67 – Ficha por descubrir:** WHILE una Especie está por descubrir, la web deberá mostrar la silueta `ink`, «?» y la rareza, con «Nace de una amistad» en las de amistad.
-- **E05-REQ-68 – Vista de Familia:** WHILE se ve «Familia», la web deberá mostrar las 8 fichas con los avatares de quienes tienen cada Especie y el contador de la Familia.
+- **E05-REQ-68 – Vista de Familia:** WHILE se ve «Familia», la web deberá mostrar las 8 fichas con los avatares de quienes tienen cada Especie (4 como mucho y «+N», D-E05-64) y el contador de la Familia.
 - **E05-REQ-69 – Ficha de Especie:** WHEN el Miembro toca una ficha descubierta, la web deberá mostrar el sprite del huevo, la cría y el adulto, el nombre, la rareza, «Tienes {n}» (en «Familia», si el Miembro no la tiene, «Aún no la has descubierto» en su lugar) y, en «Familia», quién la tiene.
 - **E05-REQ-70 – Tocar una por descubrir:** WHEN el Miembro toca en «Mío» una ficha por descubrir, la web deberá mostrar «Aún no la has descubierto», y en «Familia», si nadie la tiene, «Aún no la tiene nadie» (D-E05-36).
 - **E05-REQ-71 – Nueva especie:** WHEN el Miembro pone nombre tras una eclosión con `newSpecies`, la web deberá mostrar «¡Nueva especie!» con «Ver en el Carodex» y «¡Vale!».
@@ -81,8 +81,8 @@ Verify: Al eclosionar el Huevo de una racha, la web muestra «¡Nueva especie!»
 ## Notes
 
 - Orden de construcción: tras la 5.2, que aporta el catálogo y la racha, y de la 2.6 de E02, que aporta las métricas.
-- Las 8 Especies tienen su arte desde E03. Los signos de rareza son nuevos: paso de persona, aprobarlos en la hoja de contacto antes del primer push (D-E05-42).
-- `carogotchi.hatched` ya lleva el `origin` del catálogo (E05-REQ-62): falta demostrarlo con una Especie de amistad.
+- Las 8 Especies tienen su arte desde E03. Los signos de rareza son nuevos: paso de persona, aprobarlos en la hoja de contacto antes del primer push (D-E05-42); aprobados el 2026-12-29.
+- `carogotchi.hatched` lleva el `origin` del catálogo (E05-REQ-62), demostrado con una Especie de amistad en `apps/api/test/collection/new-species.test.ts`.
 - No añade migraciones ni tablas: el Carodex se deriva de `carogotchis`.
 - Lo fijado para las tres pistas está en `apps/api/test/CONTRACTS-5.3.md`. El texto al 200 % no es un requisito (D-E05-47).
 - El paso 0 añade las dos rutas a la lista `CALLS` de `apps/api/test/entry/all-routes.test.ts`.

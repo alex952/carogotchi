@@ -283,7 +283,7 @@ There is no «Atrás» on the screen: `later` is it. Esc and the back of the bro
 
 **What waits behind it** (D-E05-30, D-E05-49). The messages of the command that gave the egg are not said before the prize nor over it, and neither are the items of an earlier care that were still to be told, which go before those of this one (ruling 2). They are said where it goes back to, in Casa or in Mochila: the result, if it had one («¡Ya está bien!», or any with less motion; in Mochila, always), and then each item, 3 s each. When it goes on to the new egg or to «Todos», the result is dropped, because it was about another one, and the items are kept; behind «Todos» they wait as any other message. The mark of Mochila turns on with the answer, as in E04, and so not for what is won with Mochila open (ruling 3).
 
-**Focus.** It opens on the main button. On closing, it goes where Casa and Mochila put it when they open (PINNED: an egg on the screen is not a control, so the pet of `EXPERIENCE.md` cannot take it), except with `myPets`.
+**Focus.** It opens on the main button. On closing, it goes to the pet of Casa, since ruling 5 of [CONTRACTS-5.3.md](./CONTRACTS-5.3.md); to the screen after `seeEgg`, because an egg is not a control, and in Mochila; and to «Cerrar» of the sheet with `myPets`.
 
 ### Layout
 
