@@ -39,6 +39,7 @@ import {
   families,
   GIL,
   giveKey,
+  HELP,
   HELPS,
   HOLD_MS,
   helpOf,
@@ -394,6 +395,27 @@ test.describe('the band without a connection (R131)', () => {
 
     await expectNothingOverTheBand(page);
   });
+});
+
+test('E06-REQ-56: too many requests, and then a «Reintentar» without an answer: only what has just failed is said', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await visiting(page);
+  await refuseHelp(page, failure(429, 'rate_limited', { retryAfterSeconds: 60 }));
+  await helpOf(page, 'feed').click();
+  await expect(page.getByText(LABELS.rateLimited)).toBeVisible();
+  const sent = helpsSent(page);
+  // It never answers.
+  await page.route(`**${HELP}`, () => {});
+
+  await retry(page).click();
+  await expect.poll(() => sent.length).toBe(1);
+  await page.clock.runFor(10_500);
+
+  await expect(said(page, LABELS.actionFailed)).toBeVisible();
+  await expect(page.getByText(LABELS.rateLimited)).toHaveCount(0);
+  await expect(retry(page)).toBeVisible();
 });
 
 test.describe('forced colours (R132)', () => {
