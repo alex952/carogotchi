@@ -6,11 +6,12 @@ info:
     allí. Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es otro, forbidden. Toda respuesta de /api lleva Cache-Control:
     no-store. Una sesión con PIN temporal recibe forbidden en todas estas rutas. Id, Instant, DisplayName, CommandId, ClanDay,
     SpeciesId, Stage, Wellbeing, Stats, Meters, Actions, ActionState, EggProgress, CarogotchiView, ErrorCode, Error, ValidationFailedDetails
-    y NoClosedWeek son los mismos componentes de E02; los que llevan x-extends describen el de E02 con su cambio. Con E05,
-    CarogotchiView lleva además resting. ItemId es el de E04. Las peticiones rechazan claves desconocidas; las respuestas
+    y NoClosedWeek son los mismos componentes de E02; los que llevan x-extends describen el de E02 con su cambio. CarogotchiView
+    lleva además resting, de E05. ItemId es el de E04. memberId en una respuesta es el Miembro de la sesión; en una petición,
+    el perfil que la pantalla enseña: si no es el de la sesión, forbidden. Nunca es el actor. Las peticiones rechazan claves desconocidas; las respuestas
     las toleran (AD-44).'
 x-status: final
-x-updated: '2026-12-27'
+x-updated: '2026-12-30'
 servers:
 - url: /
 paths:
@@ -54,6 +55,7 @@ paths:
                 $ref: '#/components/schemas/ClanView'
               example:
                 serverNow: 1799064000000
+                memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
                 needHelp:
                 - carogotchi:
                     id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
@@ -144,6 +146,7 @@ paths:
                 $ref: '#/components/schemas/CarogotchiPage'
               example:
                 serverNow: 1799064000000
+                memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
                 carogotchi:
                   id: 7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17
                   ownerId: 9a4e1c7b-2d58-4f03-86bd-71c0e5a2f9d4
@@ -165,6 +168,7 @@ paths:
                   egg: null
                   hatchReady: false
                   evolveReady: false
+                  resting: false
                   version: 12
                 owner:
                   id: 9a4e1c7b-2d58-4f03-86bd-71c0e5a2f9d4
@@ -324,14 +328,19 @@ paths:
               additionalProperties: false
               required:
               - commandId
+              - memberId
               - kind
               properties:
                 commandId:
                   $ref: '#/components/schemas/CommandId'
+                memberId:
+                  $ref: '#/components/schemas/Id'
+                  description: El perfil que la pantalla enseña (D-E06-12).
                 kind:
                   $ref: '#/components/schemas/HelpKind'
             example:
               commandId: 5e2a9c41-7b06-4d83-a1f5-9c3e6b0d2a47
+              memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
               kind: feed
       responses:
         '401':
@@ -379,6 +388,7 @@ paths:
                   egg: null
                   hatchReady: false
                   evolveReady: false
+                  resting: false
                   version: 13
                 transitions: []
                 interactions:
@@ -461,14 +471,19 @@ paths:
               additionalProperties: false
               required:
               - commandId
+              - memberId
               - itemId
               properties:
                 commandId:
                   $ref: '#/components/schemas/CommandId'
+                memberId:
+                  $ref: '#/components/schemas/Id'
+                  description: El perfil que la pantalla enseña (D-E06-12).
                 itemId:
                   $ref: '#/components/schemas/ItemId'
             example:
               commandId: b17d4e92-0c5a-4f68-9b23-e8a1c6d40f35
+              memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
               itemId: tirita
       responses:
         '401':
@@ -516,6 +531,7 @@ paths:
                   egg: null
                   hatchReady: false
                   evolveReady: false
+                  resting: false
                   version: 13
                 transitions:
                 - type: carogotchi.recovered
@@ -600,14 +616,19 @@ paths:
               additionalProperties: false
               required:
               - commandId
+              - memberId
               - emoteId
               properties:
                 commandId:
                   $ref: '#/components/schemas/CommandId'
+                memberId:
+                  $ref: '#/components/schemas/Id'
+                  description: El perfil que la pantalla enseña (D-E06-12).
                 emoteId:
                   $ref: '#/components/schemas/EmoteId'
             example:
               commandId: 2c8f6a13-94d7-4b0e-8d52-a7b3e1f09c64
+              memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
               emoteId: animo
       responses:
         '401':
@@ -1070,6 +1091,7 @@ components:
       - egg
       - hatchReady
       - evolveReady
+      - resting
       - version
       properties:
         id:
@@ -1102,6 +1124,9 @@ components:
           type: boolean
         evolveReady:
           type: boolean
+        resting:
+          type: boolean
+          description: De E05. Cierto solo en uno propio.
         actions:
           $ref: '#/components/schemas/Actions'
           description: Solo en las respuestas al dueño.
@@ -1203,10 +1228,11 @@ components:
       type: string
       enum:
       - ok
+      - resting
       - egg
       - asleep
       - not_needed
-      description: Disponibilidad de la regla; no refleja el Límite.
+      description: Disponibilidad de la regla; no refleja el Límite. Ninguna ruta sirve resting (D-E06-16).
     Mini:
       type: object
       required:
@@ -1325,11 +1351,15 @@ components:
       type: object
       required:
       - serverNow
+      - memberId
       - needHelp
       - families
       properties:
         serverNow:
           $ref: '#/components/schemas/Instant'
+        memberId:
+          $ref: '#/components/schemas/Id'
+          description: El Miembro de la sesión (D-E06-13).
         needHelp:
           type: array
           maxItems: 20
@@ -1366,7 +1396,7 @@ components:
               minimum: 0
             max:
               type: integer
-              const: 3
+              minimum: 1
             kinds:
               type: object
               required:
@@ -1391,7 +1421,7 @@ components:
               minimum: 0
             max:
               type: integer
-              const: 1
+              minimum: 1
         emote:
           type: object
           required:
@@ -1403,18 +1433,22 @@ components:
               minimum: 0
             max:
               type: integer
-              const: 5
-      description: Usos de quien pide en el Día del Clan. Los max salen de limits.json.
+              minimum: 1
+      description: Usos de quien pide en el Día del Clan. Los max salen de limits.json y la web pinta tantos cuadritos como digan.
     CarogotchiPage:
       type: object
       required:
       - serverNow
+      - memberId
       - carogotchi
       - owner
       - interactions
       properties:
         serverNow:
           $ref: '#/components/schemas/Instant'
+        memberId:
+          $ref: '#/components/schemas/Id'
+          description: El Miembro de la sesión (D-E06-13).
         carogotchi:
           $ref: '#/components/schemas/CarogotchiView'
         owner:
