@@ -29,6 +29,9 @@ else if (mode === '--check') {
   const { TAB_ICONS } = await import('../src/app/tab-icon-maps.ts');
   const { GIFT_DOT, ITEM_ICONS, UNKNOWN_ITEM } = await import('../src/app/item-icon-maps.ts');
   const { FRIENDSHIP_HEARTS, RARITY_STARS } = await import('../src/app/rarity-icon-maps.ts');
+  const { EMOTE_ICON, EMOTE_ICONS, GIFT_ICON, HELP_ICONS, MOON } = await import(
+    '../src/app/visit-icon-maps.ts'
+  );
   const { BADGE_EGG, BADGE_REST, BADGE_SAD, BADGE_SICK, BADGE_SLEEP } = await import(
     '../src/app/provisional-art.ts'
   );
@@ -40,5 +43,12 @@ else if (mode === '--check') {
     ...Object.values(RARITY_STARS),
     FRIENDSHIP_HEARTS,
   ];
-  write(() => writeContactSheet(WEB, [...Object.values(TAB_ICONS), ...badges], items));
+  const visit = [
+    ...Object.values(HELP_ICONS),
+    GIFT_ICON,
+    EMOTE_ICON,
+    MOON,
+    ...Object.values(EMOTE_ICONS),
+  ];
+  write(() => writeContactSheet(WEB, [...Object.values(TAB_ICONS), ...badges], items, visit));
 } else fail([`Unknown option: ${mode}`]);

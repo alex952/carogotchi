@@ -1,6 +1,6 @@
 /**
  * Story 3.4: «The contact sheet» of CONTRACTS-3.4.md, and the line of the items that story 4.1 adds
- * (CONTRACTS-4.1.md, «Icons»). `expected` is a second, independent reading of
+ * (CONTRACTS-4.1.md, «Icons»), and that of the visit, of story 6.1 (D-E06-44). `expected` is a second, independent reading of
  * «What it shows, and where», to compare the generator with, on invented sources and on those of the
  * repository. The committed sheet is only checked to exist and, since story 5.2, to have the badges:
  * that the rest of it is up to date is not asserted.
@@ -42,6 +42,13 @@ import {
 } from '../../../../web/src/app/provisional-art.ts';
 import { FRIENDSHIP_HEARTS, RARITY_STARS } from '../../../../web/src/app/rarity-icon-maps.ts';
 import { TAB_ICONS } from '../../../../web/src/app/tab-icon-maps.ts';
+import {
+  EMOTE_ICON,
+  EMOTE_ICONS,
+  GIFT_ICON,
+  HELP_ICONS,
+  MOON,
+} from '../../../../web/src/app/visit-icon-maps.ts';
 import { exists, ROOT, read, walk } from '../../support/repo';
 import {
   type ArtFiles,
@@ -140,6 +147,7 @@ function expected(
   sources: ArtSources,
   icons: readonly Grid[],
   items: readonly Grid[] = [],
+  visit: readonly Grid[] = [],
 ): string[] {
   const lines = [
     ...[...sources.species.keys()].sort().flatMap((id) => speciesLines(sources, id)),
@@ -151,6 +159,7 @@ function expected(
       ...icons.map((icon) => over(blank(), icon, 8, 8)),
     ],
     ...(items.length > 0 ? [items.map(centred)] : []),
+    ...(visit.length > 0 ? [visit.map(centred)] : []),
   ];
   let sheet: string[] = Array(2 + 34 * lines.length).fill('P'.repeat(546));
   lines.forEach((cells, line) => {
@@ -198,6 +207,14 @@ const REAL_ITEMS: Grid[] = [
   GIFT_DOT,
   ...Object.values(RARITY_STARS),
   FRIENDSHIP_HEARTS,
+];
+/** Those of a visit, in the order of DESIGN.md. */
+const REAL_VISIT: Grid[] = [
+  ...Object.values(HELP_ICONS),
+  GIFT_ICON,
+  EMOTE_ICON,
+  MOON,
+  ...Object.values(EMOTE_ICONS),
 ];
 
 /** Items of the two sizes that there are, told apart by their marks. */
@@ -346,6 +363,17 @@ describe('the layout, at ×1', () => {
     expectGrid(sheet.slice(0, before.length), before);
   });
 
+  it('E06-REQ-86, D-E06-44: the icons of a visit have the last line, after that of the items', () => {
+    const sources = invented();
+
+    const sheet = contactSheet(sources, ICONS, ITEMS, ITEMS.slice(1));
+
+    expectGrid(sheet, expected(sources, ICONS, ITEMS, ITEMS.slice(1)));
+    const before = contactSheet(sources, ICONS, ITEMS);
+    expect(sheet.length).toBe(before.length + 34);
+    expect(sheet.slice(0, before.length)).toEqual(before);
+  });
+
   it('E04-REQ-27: without items there is no line for them', () => {
     const sources = invented();
 
@@ -356,8 +384,8 @@ describe('the layout, at ×1', () => {
     const sources = loadSources(path.join(WEB, 'art'));
 
     expectGrid(
-      contactSheet(sources, REAL_ICONS, REAL_ITEMS),
-      expected(sources, REAL_ICONS, REAL_ITEMS),
+      contactSheet(sources, REAL_ICONS, REAL_ITEMS, REAL_VISIT),
+      expected(sources, REAL_ICONS, REAL_ITEMS, REAL_VISIT),
     );
   });
 });
@@ -493,6 +521,7 @@ describe('the command', () => {
     'src/app/tab-icon-maps.ts',
     'src/app/item-icon-maps.ts',
     'src/app/rarity-icon-maps.ts',
+    'src/app/visit-icon-maps.ts',
     'src/app/provisional-art.ts',
   ];
 
@@ -529,7 +558,7 @@ describe('the command', () => {
       const sources = loadSources(path.join(web, 'art'));
       expectGrid(
         decodePng(readFileSync(sheetOf(web))).grid,
-        enlarged(expected(sources, REAL_ICONS, REAL_ITEMS)),
+        enlarged(expected(sources, REAL_ICONS, REAL_ITEMS, REAL_VISIT)),
       );
       expect(snapshot(root)).toEqual(before);
 
@@ -610,18 +639,27 @@ describe('the sheet of the repository', () => {
     const badges = REAL_ICONS.slice(Object.keys(TAB_ICONS).length);
     expect(new Set(badges.map((badge) => badge.join('\n'))).size).toBe(5);
     const { grid } = decodePng(readFileSync(path.join(ROOT, SHEET)));
-    const wanted = expected(loadSources(path.join(WEB, 'art')), REAL_ICONS, REAL_ITEMS);
+    const wanted = expected(loadSources(path.join(WEB, 'art')), REAL_ICONS, REAL_ITEMS, REAL_VISIT);
 
-    // The line of the icons is the last but one.
-    const from = wanted.length - 2 * 34 - 2;
+    // The line of the icons is the third from the end.
+    const from = wanted.length - 3 * 34 - 2;
     expectGrid(grid.slice(4 * from, 4 * (from + 34)), enlarged(wanted.slice(from, from + 34)));
   });
 
-  it('E03-REQ-72, E04-REQ-27: is committed, a PNG of 2184×4360', () => {
+  it('D-E06-44: is up to date with the twelve icons of a visit, which are all different', () => {
+    expect(new Set(REAL_VISIT.map((icon) => icon.join('\n'))).size).toBe(12);
+    const { grid } = decodePng(readFileSync(path.join(ROOT, SHEET)));
+    const wanted = expected(loadSources(path.join(WEB, 'art')), REAL_ICONS, REAL_ITEMS, REAL_VISIT);
+
+    const from = wanted.length - 34 - 2;
+    expectGrid(grid.slice(4 * from, 4 * (from + 34)), enlarged(wanted.slice(from, from + 34)));
+  });
+
+  it('E03-REQ-72, E04-REQ-27: is committed, a PNG of 2184×4496', () => {
     expect(exists(SHEET), SHEET).toBe(true);
     const bytes = readFileSync(path.join(ROOT, SHEET));
 
     expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([2184, 4360]);
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([2184, 4496]);
   });
 });
