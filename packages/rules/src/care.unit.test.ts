@@ -10,6 +10,7 @@ import {
   type CareState,
   comeHome,
   evolve,
+  type HelpKind,
   hatch,
   type ItemUse,
   metersOf,
@@ -693,5 +694,152 @@ describe('availableHelps', () => {
     ['one that rests, asleep', stateOf(FULL, { asleep: true, ...rested }), same('resting')],
   ])('E06-REQ-08: %s', (_name, state, expected) => {
     expect(helps(state)).toEqual(expected);
+  });
+});
+
+describe('a help', () => {
+  const try_ = (state: CareState, help: HelpKind, now = L, figures: CareRules = care) =>
+    applyCare(state, help, { by: 'relative', now, help }, musguin, figures);
+  function helped(state: CareState, help: HelpKind, now = L) {
+    const result = try_(state, help, now);
+    if (!result.ok) throw new Error(`${help} refused: ${result.reason}`);
+    return result;
+  }
+  const recovered = (occurredAt: number) => ({
+    type: 'carogotchi.recovered',
+    occurredAt,
+    by: 'help',
+  });
+  const ill = (values: Values, sickHelpCount = 0, more: Partial<CareState> = {}) =>
+    stateOf(values, { ...sick, sickHelpCount, ...more });
+
+  it('example A: the third to one that is sick heals it', () => {
+    const one = helped(ill(EMPTY), 'feed');
+    expect(one).toEqual({ ok: true, state: ill([2880, 0, 0, 0], 1), transitions: [] });
+    const two = helped(one.state, 'clean');
+    expect(two).toEqual({ ok: true, state: ill([2880, 4320, 0, 0], 2), transitions: [] });
+    expect(helped(two.state, 'cheer', L + 7)).toEqual({
+      ok: true,
+      state: stateOf([2880, 4320, 2880, 2880]),
+      transitions: [recovered(L + 7)],
+    });
+  });
+
+  it.each<[string, CareState, HelpKind, CareState]>([
+    ['1', ill([7000, 5000, 5000, 5000]), 'feed', ill([7200, 5000, 5000, 5000], 1)],
+    ['3', stateOf([1000, 5000, 6000, 5000], sad(L)), 'feed', stateOf([3880, 5000, 6000, 5000])],
+    ['4', ill([100, 100, 100, 500]), 'cheer', ill([100, 100, 2980, 500], 1)],
+  ])('example B%s', (_name, before, help, state) => {
+    const copy = structuredClone(before);
+    expect(try_(before, help)).toEqual({ ok: true, state, transitions: [] });
+    expect(before).toEqual(copy);
+  });
+
+  it('example C: counts on different days, and heals up to the floor what time has taken', () => {
+    const first = helped(ill(EMPTY), 'feed').state;
+    const nextDay = run(first, at(1440)).state;
+    expect(nextDay).toEqual(ill(EMPTY, 1, { lastUpdatedAt: at(1440) }));
+    const second = helped(nextDay, 'clean', at(1440)).state;
+    const lastDay = run(second, at(2880)).state;
+    expect(lastDay).toEqual(ill([0, 1440, 0, 0], 2, { lastUpdatedAt: at(2880) }));
+    expect(helped(lastDay, 'cheer', at(2880))).toEqual({
+      ok: true,
+      state: stateOf([2880, 2880, 2880, 2880], { lastUpdatedAt: at(2880) }),
+      transitions: [recovered(at(2880))],
+    });
+  });
+
+  it('example D: its owner heals it, with an item or without it, and the count starts again', () => {
+    const before = ill(EMPTY, 2);
+    const healed = accepted(before, 'heal');
+    expect(healed).toEqual(stateOf([2880, 2880, 2880, 2880]));
+    const item: ItemUse = { kind: 'medicine', effect: { healFloor: 4320 } };
+    expect(applyCare(before, 'heal', { by: 'owner', now: L, item }, musguin, care)).toMatchObject({
+      state: stateOf([4320, 4320, 4320, 4320]),
+    });
+    expect(accepted(before, 'feed').sickHelpCount).toBe(2);
+
+    const { state: again, transitions } = run(healed, at(1920));
+    expect(transitions).toMatchObject([becameSad(480, 'food', 'happiness'), becameSick(1920)]);
+    expect(helped(again, 'feed', at(1920)).state).toEqual(
+      ill([2880, 0, 0, 0], 1, { lastUpdatedAt: at(1920), growthMinutes: 479 }),
+    );
+  });
+
+  it('example E: the one after the third is a normal help', () => {
+    const won = helped(ill(EMPTY, 2), 'feed').state;
+    expect(won).toEqual(stateOf([2880, 2880, 2880, 2880]));
+    expect(helped(won, 'feed')).toEqual({
+      ok: true,
+      state: stateOf([5760, 2880, 2880, 2880]),
+      transitions: [],
+    });
+  });
+
+  it('example H: one minute before it falls sick it does not count', () => {
+    const almost = helped(run(stateOf(FULL), at(3359)).state, 'clean', at(3359)).state;
+    expect(almost).toMatchObject({ hygiene: 4802, ...sad(at(1920)), sickHelpCount: 0 });
+    expect(run(almost, at(3360)).state).toMatchObject({ hygiene: 4800, ...sick, sickHelpCount: 0 });
+    expect(helped(run(stateOf(FULL), at(3360)).state, 'feed', at(3360)).state).toMatchObject({
+      food: 2880,
+      hygiene: 480,
+      ...sick,
+      sickHelpCount: 1,
+    });
+  });
+
+  it('E06-REQ-35: one that is still low stays sad since when it was', () => {
+    expect(helped(stateOf([1000, 1000, 5000, 5000], sad(L - 9)), 'clean')).toEqual({
+      ok: true,
+      state: stateOf([1000, 5320, 5000, 5000], sad(L - 9)),
+      transitions: [],
+    });
+  });
+
+  it('leaves what is over the floor, and is never dated before the last minute applied', () => {
+    expect(helped(ill([7000, 2879, 2881, 0], 2), 'feed', L - 5)).toEqual({
+      ok: true,
+      state: stateOf([7200, 2880, 2881, 2880]),
+      transitions: [recovered(L)],
+    });
+  });
+
+  it('heals with as many as the content says', () => {
+    const once: CareRules = { ...care, help: { ...care.help, sickHelpsToRecover: 1 } };
+    expect(try_(ill(EMPTY), 'cheer', L, once)).toMatchObject({ state: { wellbeing: 'well' } });
+  });
+
+  it('E06-REQ-28 to 30: is refused exactly when `availableHelps` says it, with its reason', () => {
+    const states = [
+      stateOf(FULL),
+      stateOf([5760, 5761, 0, 0], sad(L)),
+      stateOf([5761, 5760, 5761, 0], sad(L)),
+      stateOf([5000, 5000, 5000, 5000], { asleep: true }),
+      ill(FULL, 1),
+      ill(FULL, 1, { asleep: true }),
+      newEgg(L, musguin),
+      ill(EMPTY, 2, { stage: 'adult', restedAt: L }),
+    ];
+    for (const state of states) {
+      for (const [help, answer] of Object.entries(availableHelps(state, L, musguin, care))) {
+        const result = try_(state, help as HelpKind);
+        expect(result.ok ? 'ok' : result.reason).toBe(answer);
+      }
+    }
+  });
+
+  it('R1: an action that is not its help is a fault of the program', () => {
+    expect(() =>
+      applyCare(ill(EMPTY), 'clean', { by: 'relative', now: L, help: 'feed' }, musguin, care),
+    ).toThrow('The help is not that of the action');
+  });
+
+  it('D-E06-21: the count survives resting, coming home and a retirement', () => {
+    const before = ill(EMPTY, 2, { stage: 'adult' });
+    const resting = rest(before, at(5), musguin, care);
+    if (!resting.ok) throw new Error(resting.reason);
+    expect(resting.state.sickHelpCount).toBe(2);
+    expect(comeHome(resting.state, at(9))).toMatchObject({ state: { sickHelpCount: 2 } });
+    expect(rebase(before, 99).sickHelpCount).toBe(2);
   });
 });

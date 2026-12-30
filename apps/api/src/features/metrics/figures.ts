@@ -2,6 +2,7 @@
 import type { MetricsWeek } from '@caromagotchi/contracts/metrics';
 import {
   CARE,
+  type CrossFamily,
   type Deed,
   FELL_SICK,
   type HealthChange,
@@ -56,6 +57,23 @@ export function constancyFigures(
   );
   const constant = active.filter(({ id }) => (daysOfCare.get(id)?.size ?? 0) >= DAYS_OF_CONSTANCY);
   return { constantMembers: constant.length, members: active.length };
+}
+
+type CrossFamilyFigures = Pick<MetricsWeek, 'okr3'> &
+  Pick<MetricsWeek['counters'], 'okr3TopMember'>;
+
+/** `found` may be of anybody: what somebody did before they were retired still counts. */
+export function crossFamilyFigures(
+  active: readonly MemberInWeek[],
+  found: readonly CrossFamily[],
+): CrossFamilyFigures {
+  const counts = found.map(({ interactions }) => interactions);
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  const topCount = Math.max(0, ...counts);
+  return {
+    okr3: { crossFamilyInteractions: total, members: active.length },
+    okr3TopMember: { topCount, total, alarm: total >= 5 && topCount * 5 > total * 2 },
+  };
 }
 
 /** What the counter of sickness needs of a Carogotchi. */

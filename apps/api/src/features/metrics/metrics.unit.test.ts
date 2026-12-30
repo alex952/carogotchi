@@ -17,6 +17,8 @@ import { createD1Store } from '../../platform/cloudflare/d1-store';
 import type { SqlValue, Store } from '../../store/store';
 import { listCarogotchisForMetrics } from '../care/queries';
 import { readMetrics } from './metrics';
+import { okr3CrossFamily } from './queries';
+import { weekOf } from './weeks';
 
 beforeEach(resetDatabase);
 
@@ -36,7 +38,7 @@ function watched(before: (sql: string) => Promise<unknown> = async () => {}) {
   return { store, asked };
 }
 
-it('E02-REQ-131: reads a week with 5 queries, each with its index', async () => {
+it('E02-REQ-131: reads a week with 6 queries, each with its index', async () => {
   const { other } = await seedRoles();
   await seedBaby(other.id, { hatched_at: startOf(1), last_updated_at: startOf(1) });
   await seedCareOn(other, 1, [0, 1, 2]);
@@ -49,7 +51,7 @@ it('E02-REQ-131: reads a week with 5 queries, each with its index', async () => 
     okr2: { constantMembers: 1 },
   });
 
-  expect(asked).toHaveLength(5);
+  expect(asked).toHaveLength(6);
   const plans = await Promise.all(
     asked.map(async ({ sql, params }) => {
       const { results } = await env.DB.prepare(`EXPLAIN QUERY PLAN ${sql}`)
@@ -60,8 +62,8 @@ it('E02-REQ-131: reads a week with 5 queries, each with its index', async () => 
   );
   for (const [index, times] of [
     ['member_retirements_member', 1],
-    // The deeds of the week, and the eggs of friendship.
-    ['activity_day_type', 2],
+    // The deeds of the week, what was done for other Families and the eggs of friendship.
+    ['activity_day_type', 3],
     ['carogotchis_member_home', 1],
     ['activity_carogotchi_type', 1],
   ] as const) {
@@ -149,4 +151,40 @@ it('E05-REQ-58: the sickness of one that rests ends there, and one at rest all w
     .bind(end, first.id)
     .run();
   expect(await counter()).toEqual({ count: 2, carogotchis: 2, alarm: true });
+});
+
+it('E06-REQ-50, 51: counts the helps and gifts between Families of the week, by author', async () => {
+  const { kid, tutor, other, retired } = await seedRoles();
+  const done = (type: string, at: number, actor: typeof kid, owner: typeof kid) =>
+    seedFact({ type, at, actor, owner });
+  const monday = startOf(2);
+  await done('interaction.help', monday, kid, other);
+  await done('interaction.gift', during(2, 3), kid, other);
+  await done('interaction.help', endOf(2) - 1, kid, other);
+  await done('interaction.help', during(2, 1), other, kid);
+  // Whoever is retired by now also did it.
+  await done('interaction.help', during(2, 1), retired, kid);
+  for (const type of ['interaction.emote', 'visit.made', 'care.performed']) {
+    await done(type, during(2, 2), kid, other);
+  }
+  await done('interaction.help', during(2, 2), kid, tutor);
+  await done('interaction.help', monday - 1, kid, other);
+  await done('interaction.help', endOf(2), kid, other);
+
+  const found = await okr3CrossFamily(real, weekOf(2));
+  const answer = await readMetrics({ store: real, now: endOf(2) }, 2);
+
+  expect(new Map(found.map(({ memberId, interactions }) => [memberId, interactions]))).toEqual(
+    new Map([
+      [kid.id, 3],
+      [other.id, 1],
+      [retired.id, 1],
+    ]),
+  );
+  expect(answer).toMatchObject({
+    okr3: { crossFamilyInteractions: 5 },
+    counters: { okr3TopMember: { topCount: 3, total: 5, alarm: true } },
+  });
+  if (answer.week === null) throw new Error('no closed week');
+  expect(answer.okr3.members).toBe(answer.okr2.members);
 });
