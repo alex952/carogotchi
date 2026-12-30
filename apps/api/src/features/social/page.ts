@@ -1,8 +1,8 @@
 /** A visit, as it is read. Opening it is another request: see `visit.ts`. It never writes. */
 import type { CarogotchiPage } from '@caromagotchi/contracts/clan-view';
-import type { Store } from '../../store/store';
 import { clanDay } from '../activity/clan-day';
 import { ApiError } from '../api-error';
+import type { Services } from '../care/command-parts';
 import { readForVisit } from '../care/queries';
 import { readRosterMember } from '../clan/roster';
 import { dailyUsage } from '../usage/daily-usage';
@@ -14,7 +14,7 @@ import { interactionsOf } from './interactions';
  * its owner, one that rests can.
  */
 export async function readPage(
-  { store, now }: { readonly store: Store; readonly now: number },
+  { store, now }: Services,
   { memberId }: Reader,
   carogotchiId: string,
 ): Promise<CarogotchiPage> {
