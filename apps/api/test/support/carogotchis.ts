@@ -314,7 +314,7 @@ export const newCommandId = (): string => crypto.randomUUID();
 export const listMine = (browser: Browser, headers: Record<string, string> = {}) =>
   browser.get('/api/carogotchis', headers);
 /** The Member whose session the browser holds, read from D1 so that no request is added. */
-async function memberIn(browser: Browser): Promise<string> {
+export async function memberIn(browser: Browser): Promise<string> {
   const token = browser.jar.get(SESSION);
   const found =
     token &&

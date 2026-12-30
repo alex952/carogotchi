@@ -117,6 +117,10 @@ Written from the requirements, without reading the implementation.
   Those of story 6.2 are in [CONTRACTS-6.2.md](./CONTRACTS-6.2.md), whose rules are numbered, and its
   browser tests in `e2e/specs/visit.spec.ts`, with the same Families. `sickHelps` of a `PetSeed` stands
   for the helps that one that is sick has had.
+  `help-access.test.ts` has who may help whom, `help.test.ts` the answer and the batch, `help-limit.test.ts`
+  the three of the day, `help-races.test.ts` what happens at once and `inv7.test.ts` every `POST` against
+  the Carogotchi of another: a new route needs its row there. OKR-3 is in `metrics/cross-family.test.ts`,
+  and the help as a rule in `packages/rules/test/relative.test.ts`.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body in `support/examples.ts` and, for its `:id`, a target in the test.
 - `support/seams.ts` is the only file that names implementation modules.
@@ -414,3 +418,13 @@ on `mobile` cannot. In doubt, tag it:
 | E06-REQ-24     | A screen reader says the strip, an unfolded Family and the squares       | Only roles, names, `aria-expanded` and the focus are checked |
 | E06-REQ-23     | The squares and the arrow with the system colours of a real device       | The tests emulate forced colours and compare computed styles |
 | E06-REQ-23     | A child understands that the squares are uses that are left              | People tell, in the first weeks                              |
+
+## Not automatable locally – story 6.2
+
+| Requirement    | What a person or a deployed environment must check                            | Reason                                                          |
+| -------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| E06-REQ-61     | Two phones of different Families: one helps, and the owner sees it in Casa    | `__Host-` cookies do not work over plain http in WebKit         |
+| E06-REQ-59     | Ten helps at the same instant on a deployed D1                                | Local D1 is one process                                         |
+| E06-REQ-44     | The CPU of a help and the rows that it writes (AD-97)                         | Only the panel of Cloudflare says it                            |
+| E06-REQ-53, 54 | A screen reader says a button that is spent, and what comes of a help         | Only roles, names, `aria-disabled` and the live region are read |
+| E06-REQ-55     | Whether a family misses knowing how many helps are left to heal it (D-E06-36) | People tell, in the test with two phones                        |

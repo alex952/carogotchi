@@ -1,7 +1,7 @@
 /**
  * Steps of the browser tests of E06. Screens: `apps/api/test/CONTRACTS-6.1.md` and `CONTRACTS-6.2.md`.
  */
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { back, home, LIST } from './adoption';
 import { clanTab, ITEMS_PATH } from './backpack';
 import { MIDDLE } from './care';
@@ -269,3 +269,152 @@ export const scrollTo = (target: Locator) =>
     element.scrollIntoView({ block: 'center', behavior: 'instant' });
     return window.scrollY;
   });
+
+/** The sizes that count (D-E06-26). */
+export const SIZES = [
+  [360, 740],
+  [320, 480],
+  [1280, 800],
+] as const;
+
+export const boxOf = async (target: Locator) => {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('it is not on screen');
+  return box;
+};
+
+/** What forced colours leave of a control and what is in it: lines and underlines, not shadows. */
+export const linesLeft = (control: Locator) =>
+  control.evaluate((element) =>
+    [element, ...element.querySelectorAll('*:not(svg, svg *)')]
+      .map((part) => {
+        const style = getComputedStyle(part);
+        return [
+          style.borderTopWidth,
+          style.borderBottomWidth,
+          style.borderTopStyle,
+          style.textDecorationLine,
+        ].join(' ');
+      })
+      .join('|'),
+  );
+
+/* ---------- A help (story 6.2) ---------- */
+
+export type Help = keyof typeof LABELS.helps;
+/** In the order of the screen. */
+export const HELPS = Object.keys(LABELS.helps) as Help[];
+const HEARD = { feed: 'dar comida', clean: 'limpiar', cheer: 'animar' } as const;
+export const helpName = (help: Help, left: number) => LABELS.helpButton(HEARD[help], left);
+/** Found by its name, which says how many are left today. */
+export const helpKey = (page: Page, help: Help, left = 3) => button(page, helpName(help, left));
+/** The same one whatever its name is by now, for what is on its way. */
+export const helpOf = (page: Page, help: Help) => page.locator(`button[data-help="${help}"]`);
+
+/** The three buttons and the squares, with `left` uses. */
+export async function expectHelps(page: Page, left: number, max = 3) {
+  await expectUses(page, 'help', left, max);
+  for (const help of HELPS) await expect(helpKey(page, help, left)).toBeVisible();
+}
+
+/** The buttons that say «Mañana»: those that are spent. */
+export const spentKeys = (page: Page) =>
+  page.getByRole('button').filter({ hasText: LABELS.tomorrow });
+
+/** Where each line of that text is, whichever element of the button has it; none if it is not there. */
+export const linesOfText = (scope: Locator, text: string) =>
+  scope.evaluate((element, wanted) => {
+    const words = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    while (words.nextNode()) {
+      if (words.currentNode.nodeValue?.trim() !== wanted) continue;
+      const range = document.createRange();
+      range.selectNodeContents(words.currentNode);
+      return [...range.getClientRects()].map(({ top, bottom, width }) => ({ top, bottom, width }));
+    }
+    return [];
+  }, text);
+
+/** That text is seen in it: it has a size, and nobody has clipped it for a screen reader only. */
+export async function expectWritten(scope: Locator, text: string) {
+  const lines = await linesOfText(scope, text);
+  expect(lines.length, `«${text}» is written`).toBeGreaterThan(0);
+  for (const { width } of lines) expect(width).toBeGreaterThan(10);
+  return lines;
+}
+
+/** How long the three buttons, and the bar, take no touch after an answer. */
+export const HOLD_MS = 400;
+/** After an answer, until they take one again. Nothing on the page shows it. */
+export const helpsReady = (page: Page) => page.waitForTimeout(HOLD_MS + 100);
+
+export interface SentHelp {
+  readonly commandId: string;
+  readonly memberId: string;
+  readonly kind: string;
+}
+
+/** The body of each help that the page sends from now on, and the id in its path. */
+export function helpsSent(page: Page) {
+  const sent: (SentHelp & { id: string })[] = [];
+  page.on('request', (request) => {
+    const id = /^\/api\/carogotchis\/([^/]+)\/help$/.exec(new URL(request.url()).pathname)?.[1];
+    if (request.method() !== 'POST' || !id) return;
+    sent.push({ id, ...(JSON.parse(request.postData() ?? '{}') as SentHelp) });
+  });
+  return sent;
+}
+
+/** The next answer to a help, once the page has it. */
+export async function helpAnswered(page: Page) {
+  const response = await page.waitForResponse((answer) => /\/help$/.test(answer.url()));
+  await response.finished();
+}
+
+/** Changes the next answer to a help before the page reads it: the server does what it is asked. */
+export const alterHelp = (page: Page, change: (body: HelpAnswer) => object) =>
+  page.route(
+    `**${HELP}`,
+    async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: change((await response.json()) as HelpAnswer) });
+    },
+    { times: 1 },
+  );
+export interface HelpAnswer {
+  readonly serverNow: number;
+  readonly carogotchi: Readonly<Record<string, unknown>>;
+  readonly transitions: readonly object[];
+  readonly interactions: { readonly help: object };
+}
+
+/** The next help gets that answer, and the server is not asked. */
+export const refuseHelp = (page: Page, answer: Parameters<Route['fulfill']>[0] | null) =>
+  page.route(`**${HELP}`, (route) => (answer ? route.fulfill(answer) : route.abort()), {
+    times: 1,
+  });
+
+export const storedNamed = (name: string) =>
+  localRow(
+    'SELECT food, hygiene, happiness, energy, wellbeing, sick_help_count, version ' +
+      `FROM carogotchis WHERE name = '${name}'`,
+  );
+
+/** What the server has of the helps that Member gave: the uses of today and the facts. */
+export function helpsWritten(member: string) {
+  const count = (query: string) => Number(localRow(query)?.n ?? 0);
+  return {
+    uses: count(
+      `SELECT SUM(count) AS n FROM daily_usage WHERE usage_type = 'help' AND member_id = ${idOf(member)}`,
+    ),
+    facts: count(
+      `SELECT COUNT(*) AS n FROM activity WHERE type = 'interaction.help' AND actor_member_id = ${idOf(member)}`,
+    ),
+  };
+}
+
+/** As if a new Clan day had begun for them: nothing used yet. */
+export const forgetUses = (member: string) =>
+  localSql(`DELETE FROM daily_usage WHERE member_id = ${idOf(member)}`);
+
+export const sessionsOf = (member: string) =>
+  Number(localRow(`SELECT COUNT(*) AS n FROM sessions WHERE member_id = ${idOf(member)}`)?.n);

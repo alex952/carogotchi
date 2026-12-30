@@ -266,15 +266,18 @@ export type Badge = 'badge-sad' | 'badge-sick' | 'badge-sleep' | 'badge-egg';
 const OF_ONE_LEGEND: Readonly<Record<string, string>> = { Y: 'S', R: 'B' };
 
 /** The text art of a badge, as DESIGN.md draws it, in the letters of `drawingOf`. */
-export function drawnBadge(name: Badge): string[] {
+export const drawnBadge = (name: Badge): string[] =>
+  drawnInDesign(name).map((row) =>
+    row.replace(/[A-Z]/g, (letter) => OF_ONE_LEGEND[letter] ?? letter),
+  );
+
+/** That of any other drawing, whose letters are already those of `drawingOf`. */
+export function drawnInDesign(name: string): string[] {
   const art = new RegExp(`\\*\\*\`${name}\`\\*\\*[^\\n]*\\n+\`\`\`text\\n([^\`]+)\`\`\``).exec(
     DESIGN,
   );
   if (!art?.[1]) throw new Error(`DESIGN.md has no «${name}»`);
-  return art[1]
-    .trim()
-    .replace(/[A-Z]/g, (letter) => OF_ONE_LEGEND[letter] ?? letter)
-    .split('\n');
+  return art[1].trim().split('\n');
 }
 
 /**

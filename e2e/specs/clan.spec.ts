@@ -80,6 +80,7 @@ import {
   asleep,
   atClan,
   back,
+  boxOf,
   CLAN,
   card,
   cards,
@@ -93,8 +94,11 @@ import {
   FAMILY,
   families,
   GIL,
+  HELPS,
+  helpName,
   IRIS,
   insideFamily,
+  linesLeft,
   listed,
   NOA,
   OTHER_FAMILY,
@@ -107,10 +111,12 @@ import {
   petNamed,
   requestsOf,
   row,
+  SIZES,
   sad,
   scrollTo,
   sendAway,
   sick,
+  spentKeys,
   squares,
   strip,
   unfold,
@@ -141,21 +147,9 @@ test.afterEach(() => {
   for (const { name } of [FAMILY, OTHER_FAMILY, WIDE_FAMILY, NOBODY]) removeFamily(name);
 });
 
-const SIZES = [
-  [360, 740],
-  [320, 480],
-  [1280, 800],
-] as const;
-
 const [MUSGO, BROTE, NUBE, ZARZA, CARDO] = ['Musgo', 'Brote', 'Nube', 'Zarza', 'Cardo'] as const;
 /** Members of the other Family who make its list long. */
 const COUSINS = Array.from({ length: 9 }, (_, at) => `Prima ${at}`);
-
-const boxOf = async (target: Locator) => {
-  const box = await target.boundingBox();
-  if (!box) throw new Error('it is not on screen');
-  return box;
-};
 
 /** A Clan that scrolls: Iris and nine cousins, some of them with somebody at home. */
 function longClan() {
@@ -452,7 +446,10 @@ test.describe('touching a Carogotchi', () => {
 /** The one over the drawing, as in Casa. Its class is not pinned: that of a thumbnail is. */
 const sceneBadge = (page: Page) => page.locator('.pet-screen .badge svg');
 
-/** Nothing on the page cares for it, changes it or gives a figure of it (E06-REQ-22, INV-7). */
+/**
+ * Nothing on the page cares for it, changes it or gives a figure of it, except for the three helps of
+ * one that is not an egg (E06-REQ-22, E06-REQ-52, INV-7).
+ */
 async function expectOnlyToLookAt(page: Page, name: string, itsDrawing: string) {
   await expect(page.getByRole('meter')).toHaveCount(0);
   for (const label of [
@@ -466,7 +463,8 @@ async function expectOnlyToLookAt(page: Page, name: string, itsDrawing: string) 
   await expect(page.getByRole('textbox')).toHaveCount(0);
   const screen = visitMain(page, name);
   const buttons = await buttonsOf(screen);
-  expect(buttons.filter((one) => one !== LABELS.back && one !== itsDrawing)).toEqual([]);
+  const helps = name === LABELS.egg ? [] : HELPS.map((help) => helpName(help, 3));
+  expect(buttons.filter((one) => one !== LABELS.back && one !== itsDrawing)).toEqual(helps);
   await expect(screen.locator('a, input, [role="link"]')).toHaveCount(0);
 }
 
@@ -600,7 +598,7 @@ test.describe('the visit', () => {
     await expectUses(page, 'emote', 4, 5);
   });
 
-  test('E06-REQ-23: with all of them spent, and with more than there are, they are empty and nothing is said', async ({
+  test('E06-REQ-23: with all of them spent, and with more than there are, they are empty and nothing is said until a button is touched', async ({
     page,
   }) => {
     givePet(IRIS, sick(MUSGO));
@@ -608,7 +606,7 @@ test.describe('the visit', () => {
     giveUses(NOA, 'gift', 1);
     giveUses(NOA, 'emote', 7);
     await atClan(page);
-    const ever = await watchFor(page, [LABELS.dailyLimit, 'Vuelve mañana', 'Mañana']);
+    const ever = await watchFor(page, [LABELS.dailyLimit, LABELS.comeBackTomorrow]);
     await openVisit(page, card(page, MUSGO), MUSGO);
 
     await expectUses(page, 'help', 0, 3);
@@ -616,7 +614,9 @@ test.describe('the visit', () => {
     await expectUses(page, 'emote', 0, 5);
     await row(page, 'help').click();
     await page.waitForTimeout(200);
-    expect(await ever(), 'that is of 6.2, with its buttons').toEqual([]);
+    expect(await ever()).toEqual([]);
+    // On the three helps, and on neither of the other two rows, which are of 6.3.
+    await expect(spentKeys(page)).toHaveCount(3);
   });
 
   test('E06-REQ-23 (D-E06-15): as many squares as the server says', async ({ page }) => {
@@ -1952,22 +1952,6 @@ test.describe('layout', () => {
   });
 });
 
-/** What forced colours leave of a control and what is in it: lines and underlines, not shadows. */
-const linesLeft = (control: Locator) =>
-  control.evaluate((element) =>
-    [element, ...element.querySelectorAll('*:not(svg, svg *)')]
-      .map((part) => {
-        const style = getComputedStyle(part);
-        return [
-          style.borderTopWidth,
-          style.borderBottomWidth,
-          style.borderTopStyle,
-          style.textDecorationLine,
-        ].join(' ');
-      })
-      .join('|'),
-  );
-
 test.describe('keyboard and colours', () => {
   test('E06-REQ-20, E06-REQ-21: the whole journey with the keyboard', { tag: '@desktop' }, async ({
     page,
@@ -2017,9 +2001,10 @@ test.describe('keyboard and colours', () => {
     await expect(back(page)).toBeFocused();
     await expect(back(page)).toHaveCSS('outline-style', 'solid');
     await expectUses(page, 'help', 3, 3);
-    // The pet, which jumps, and the bar: no row of squares takes the focus.
+    // The pet, which jumps, the three helps and the bar: no row of squares takes the focus.
     for (const next of [
       button(page, LABELS.visitedPet(BROTE, 'cría', IRIS, 'está bien')),
+      ...HELPS.map((help) => button(page, helpName(help, 3))),
       homeTab(page),
       backpackTab(page),
       clanTab(page),
