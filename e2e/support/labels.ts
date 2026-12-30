@@ -452,4 +452,101 @@ export const LABELS = {
   /** Component Patterns, «"¡Nueva especie!"». Its other button is `okay`. */
   newSpecies: '¡Nueva especie!',
   seeInCarodex: 'Ver en el Carodex',
+
+  // Story 6.1. The section is of EXPERIENCE.md.
+
+  /**
+   * Information Architecture: the third tab. Look for it with `exact`: «Administrar el clan» has the
+   * same word. The title of its screen is the name of the Clan.
+   */
+  clanTab: 'Clan',
+  /** Component Patterns, «Franja "Necesitan ayuda"». */
+  needHelp: 'Necesitan ayuda',
+  allWell: '¡Todos están bien!',
+  /** Accessibility Floor, «E06 – nombres y listas»: a card of that strip. */
+  needHelpCard: (name: string, owner: string, state: 'está malito' | 'está triste') =>
+    `${name}, de ${owner}, ${state}`,
+  /** Component Patterns, «Franja "Necesitan ayuda"»: what is read under the name. */
+  ofOwner: (owner: string) => `de ${owner}`,
+  /** Component Patterns, «Listas de Familias». Without any pet, `noPetYet`; an egg, `egg`. */
+  families: 'Familias',
+  /** Component Patterns, «Cabecera y escena de la Visita». */
+  ofOwnerAndFamily: (owner: string, family: string) => `de ${owner} – ${family}`,
+  /** Accessibility Floor, «E06 – Visita»: the drawing. */
+  visitedPet: (
+    name: string,
+    stage: 'cría' | 'adulto',
+    owner: string,
+    state: 'está bien' | 'está triste' | 'está malito' | 'está dormido',
+  ) => `${name}, ${stage} de ${owner}, ${state}`,
+  visitedEgg: (owner: string) => `Huevo de ${owner}`,
+  /** Component Patterns, «Sección "Ayudar"» and «Fila "Regalo" y "Emote"». */
+  /** Its screen while nothing of the pet is known: still being read, or a read that failed. */
+  visit: 'Visita',
+  helpSection: 'Ayudar',
+  helpsToday: 'Ayudas de hoy',
+  giftRow: 'Regalo',
+  emoteRow: 'Emote',
+  /**
+   * Accessibility Floor, «E06 – Visita»: how the squares of a row are heard. The document says it of
+   * `helpsToday`; until 6.3 the other two rows are heard in the same way (CONTRACTS-6.1.md).
+   */
+  usesLeft: (row: string, left: number, max: number) =>
+    `${row}: ${left === 1 ? 'queda' : 'quedan'} ${left} de ${max}`,
+  /** State Patterns, «Ya no se ve». */
+  gone: 'Ya no está',
+
+  // Story 6.2. The section is of EXPERIENCE.md.
+
+  /** Component Patterns, «Sección "Ayudar"»: the three buttons, as they are seen. */
+  helps: { feed: 'Dar comida', clean: 'Limpiar', cheer: 'Animar' },
+  /** Accessibility Floor, «E06 – Visita»: how each one is heard, with `left` uses today. */
+  helpButton: (help: 'dar comida' | 'limpiar' | 'animar', left: number) =>
+    left === 0
+      ? `Ayudar: ${help}, vuelve mañana`
+      : `Ayudar: ${help}, ${left === 1 ? 'queda' : 'quedan'} ${left} hoy`,
+  /** Component Patterns, «Interacciones (Visita)»: what a spent button adds, and what it says. */
+  tomorrow: 'Mañana',
+  comeBackTomorrow: 'Vuelve mañana',
+  /** Component Patterns, «Resultado de una Ayuda»: of each kind, and of the one that heals. */
+  helped: {
+    feed: (name: string) => `${name} ha comido`,
+    clean: (name: string) => `${name} está más limpio`,
+    cheer: (name: string) => `${name} se anima`,
+  },
+  cured: (name: string) => `¡${name} ya está bien!`,
+  /** State Patterns, «Ayuda rechazada». The others are `notHungry`, `alreadyClean` and `isAsleep`. */
+  alreadyHappy: 'Ya está contento',
+  isEgg: 'Es un huevo',
+  /** State Patterns, «El estado cambió»: somebody else healed it first. */
+  alreadyCured: '¡Ya está curado!',
+
+  // Story 6.3. The section is of EXPERIENCE.md. The two buttons are seen as `giftRow` and `emoteRow`.
+
+  /** Accessibility Floor, «E06 – Visita»: how each one is heard, with `left` uses today. */
+  sendButton: (word: 'Regalo' | 'Emote', left: number) =>
+    left === 0
+      ? `${word}: vuelve mañana`
+      : `${word}, ${left === 1 ? 'queda' : 'quedan'} ${left} hoy`,
+  /** Component Patterns, «Hoja "Elige un regalo"». An item is named by `itemTile`. */
+  giftSheet: 'Elige un regalo',
+  /** Accessibility Floor, «E06 – hojas y diálogo»: one that cannot be given now, with
+   * `isAsleep`, `notHungry` or `isHealthy`. */
+  giftOff: (tile: string, reason: string) => `${tile}. ${reason}`,
+  /** State Patterns, «Sin Objetos para regalar». */
+  nothingToGive: 'No tienes nada que regalar',
+  /** Component Patterns, «Regalar un Objeto»: the item with its article, as in `useQuestion`. */
+  giftQuestion: (itemWithArticle: string, pet: string) =>
+    `¿Regalar ${itemWithArticle.replace(/^una /, 'la ').replace(/^un /, 'el ')} a ${pet}?`,
+  /** In that question, and in the sheet of an item of Mochila. */
+  give: 'Regalar',
+  /** Component Patterns, «Confirmar el Regalo» and «Emotes». */
+  giftSent: 'Regalo enviado',
+  emoteSent: 'Emote enviado',
+  /** Component Patterns, «Emotes»: the sheet and its six, in order. */
+  emoteSheet: 'Envía un emote',
+  emotes: ['Hola', 'Corazón', '¡Ánimo!', 'Risa', '¡Bien!', 'Te echo de menos'],
+  /** Component Patterns, «Regalar un Objeto desde la Mochila». */
+  visitToGive: 'Visita a alguien para regalar',
+  goToClan: 'Ir al Clan',
 } as const;

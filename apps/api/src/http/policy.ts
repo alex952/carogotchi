@@ -101,6 +101,26 @@ const ownerOnly: Rule = {
   },
 };
 
+/** Anybody of the Clan looks at any that there is for them, their own included. */
+const visible: Rule = {
+  caller: 'session',
+  denial: (actor, resource) => {
+    const denial = withSession.denial(actor, resource);
+    if (denial || actor.kind !== 'member') return denial;
+    return isFound(actor, resource) ? null : 'not_found';
+  },
+};
+
+/** What is done with the Carogotchi of another, and never with one's own, whatever the role (AD-98). */
+const ofAnother: Rule = {
+  caller: 'session',
+  denial: (actor, resource) => {
+    const denial = visible.denial(actor, resource);
+    if (denial || actor.kind !== 'member') return denial;
+    return actor.memberId === resource.memberId ? 'forbidden' : null;
+  },
+};
+
 /** An egg that waits is of nobody else's business: for the others there is no such one (E05-REQ-44). */
 const eggOwnerOnly: Rule = {
   caller: 'session',
@@ -242,6 +262,12 @@ const rules = {
   // Neither takes an id: whose it is comes from the session.
   'carodex.readMine': withSession,
   'carodex.readFamily': withSession,
+  'clan.read': withSession,
+  'carogotchi.read': visible,
+  'carogotchi.visit': ofAnother,
+  'carogotchi.help': ofAnother,
+  'carogotchi.gift': ofAnother,
+  'carogotchi.emote': ofAnother,
   'metrics.read': administration(CLAN_ADMIN),
 } satisfies Record<string, Rule>;
 

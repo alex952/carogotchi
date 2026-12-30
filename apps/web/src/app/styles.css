@@ -750,6 +750,8 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   border: 4px solid var(--ink);
   background: var(--sky);
   container: pet / inline-size;
+  /* Its scene and its badge stay under the band without a connection. */
+  isolation: isolate;
   /* It is a picture: with forced colours it keeps its own. */
   forced-color-adjust: none;
 }
@@ -1136,6 +1138,13 @@ button.pet-scene {
   }
 }
 
+/* On the black of a dark theme the line of an icon would not be seen. On a light one it is `ink`. */
+@media (forced-colors: active) and (prefers-color-scheme: dark) {
+  .art-line {
+    fill: currentcolor;
+  }
+}
+
 /* The button beside a meter covers its card. */
 .stat-raise {
   position: absolute;
@@ -1272,8 +1281,9 @@ button.pet-scene {
   background: none;
   color: var(--ink);
   font: 700 0.875rem / 1rem var(--font-text);
-  /* With large text the word grows only as far as «Carodex» fits in a third of 320 px. */
-  font-size: min(0.875rem, 6vw);
+  /* With large text the word grows only as far as «Carodex» fits in a fifth of 320 px, the tabs
+     that there will be (D-E06-29). */
+  font-size: min(0.875rem, 4.5vw);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -1594,7 +1604,7 @@ button.pet-scene {
 
 /* At the bottom of the window over the bar, wherever the cards are scrolled to. Saying nothing, it
    takes no touch from the card under it. */
-.carodex-said {
+.said {
   position: sticky;
   bottom: var(--tab-bar);
   z-index: 2;
@@ -1604,5 +1614,261 @@ button.pet-scene {
 
 /* «¡Nueva especie!»: the name and the rarity under its drawing. */
 .new-species-name {
+  text-align: center;
+}
+
+/* A `card` of «Necesitan ayuda» that is a button, with its thumbnail beside its words. */
+.need-card {
+  justify-content: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 80px;
+  padding: 6px 8px;
+  text-align: start;
+}
+
+.need-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.need-owner {
+  font: 400 1rem / 1.5rem var(--font-text);
+}
+
+.family-fold {
+  overflow-wrap: anywhere;
+}
+
+/* What is under a Family or a Member goes in from the edge. */
+.clan-under {
+  margin-inline-start: 0.75rem;
+}
+
+.member-fold {
+  justify-content: flex-start;
+}
+
+.member-fold > .avatar {
+  padding: 2px;
+}
+
+.member-fold svg {
+  width: 32px;
+  height: 32px;
+}
+
+.member-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+}
+
+/* A chevron that looks down once it is open. A border, so that forced colours keep it. */
+.fold-arrow {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-inline: 4px;
+  border: solid currentcolor;
+  border-width: 3px 3px 0 0;
+  rotate: 45deg;
+}
+
+[aria-expanded="true"] > .fold-arrow {
+  rotate: 135deg;
+}
+
+.clan-avatars,
+.clan-pets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.clan-pets > li {
+  display: flex;
+}
+
+/* As tall as a card of the strip and as a Family. */
+.need-box {
+  height: 80px;
+}
+
+.fold-box {
+  height: var(--touch-min);
+}
+
+/* «Visita»: the name of the pet and, under it, whose it is. */
+.visit-words {
+  flex: 1 1 min-content;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.visit-pet-box {
+  height: auto;
+  aspect-ratio: 1;
+}
+
+/* The sky gives the room for «Regalo» and «Emote» to be whole over the bar as the visit opens:
+   26.75rem is all the rest, with a header of two lines. The scene keeps its size. In a lower window
+   they do not fit anyway. */
+@media (min-height: 560px) {
+  .screen:has(> .helps) .pet-screen,
+  .visit-pet-box {
+    --scene: 200px;
+    max-height: max(var(--scene), 100dvh - var(--tab-bar) - 26.75rem);
+  }
+}
+
+@media (min-height: 560px) and (min-width: 600px) {
+  .screen:has(> .helps) .pet-screen,
+  .visit-pet-box {
+    --scene: 264px;
+  }
+}
+
+.limit-box {
+  height: var(--touch-min);
+}
+
+/* A row of uses: the squares go to their own line before the words break. */
+.limit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--touch-min);
+  font-weight: 700;
+}
+
+.limit-counter {
+  display: flex;
+  gap: 4px;
+}
+
+.limit-square {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+}
+
+.limit-square[data-full="true"] {
+  background: var(--ink);
+}
+
+/* After the squares themselves, which a full one needs with forced colours too. */
+@media (forced-colors: active) {
+  .limit-square[data-full="true"] {
+    border-color: CanvasText;
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+/* The three helps in three columns, or in one where their words do not fit in two lines. */
+.helps {
+  container: helps / inline-size;
+}
+
+.helps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@container helps (max-width: 15rem) {
+  .helps-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.help-button,
+.send-button {
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 4px;
+  /* Brought into view with its shadow and its focus ring. */
+  scroll-margin-block: 8px;
+}
+
+.help-tomorrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 4px;
+}
+
+/* «Regalo» and «Emote», side by side, or one under the other where they do not fit. In an egg,
+   «Emote» alone and as wide as the screen. */
+.sends {
+  container: sends / inline-size;
+}
+
+.sends-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sends-grid > :only-child {
+  grid-column: 1 / -1;
+}
+
+@container sends (max-width: 12rem) {
+  .sends-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* «Elige un regalo»: why one cannot be given, under its name. */
+.gift-reason {
+  display: block;
+  font-weight: 400;
+}
+
+.gift-empty {
+  text-align: center;
+}
+
+/* As tall as a row. */
+.gift-box {
+  flex: none;
+  height: 64px;
+}
+
+/* «Envía un emote». */
+.emote-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: start;
+  gap: 8px;
+  list-style: none;
+}
+
+.emote-option {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 4px;
+}
+
+/* «Regalar» of the sheet of an item, once touched. */
+.sheet-give {
+  flex: none;
+  margin-top: 12px;
   text-align: center;
 }

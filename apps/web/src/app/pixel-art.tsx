@@ -35,6 +35,11 @@ interface PixelArtProps {
   /** Whole number of CSS pixels per pixel of the drawing. */
   readonly scale: number;
   readonly class?: string;
+  /**
+   * It stands on the background of the page or of a button: with forced colours on a dark one, where
+   * `ink` is not seen, its line is of the colour of the text. For a drawing whose `ink` is its line.
+   */
+  readonly inTextColour?: boolean;
   /** Makes the drawing an image with this name. Without it, it is decorative. */
   readonly label?: string;
 }
@@ -43,7 +48,13 @@ interface PixelArtProps {
 export const mirror = (half: string): string => half + [...half].reverse().join('');
 
 /** Decorative unless it has a `label`: whatever it illustrates also says it with text. */
-export function PixelArt({ rows, scale, class: className, label }: PixelArtProps) {
+export function PixelArt({
+  rows,
+  scale,
+  class: className,
+  inTextColour = false,
+  label,
+}: PixelArtProps) {
   const width = rows[0]?.length ?? 0;
   return (
     <svg
@@ -59,7 +70,20 @@ export function PixelArt({ rows, scale, class: className, label }: PixelArtProps
       {rows.flatMap((row, y) =>
         Array.from(row, (letter, x) => {
           const fill = PALETTE[letter];
-          return fill && <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={fill} />;
+          const isLine = inTextColour && letter.toLowerCase() === 'k';
+          return (
+            fill && (
+              <rect
+                key={`${x}-${y}`}
+                class={isLine ? 'art-line' : undefined}
+                x={x}
+                y={y}
+                width="1"
+                height="1"
+                fill={fill}
+              />
+            )
+          );
         }),
       )}
     </svg>

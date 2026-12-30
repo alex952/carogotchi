@@ -101,4 +101,4 @@ Verify: Con una racha de 2 sembrada, el primer cuidado del día siguiente muestr
 - El paso 0 añade `claim` a la lista `CALLS` de `apps/api/test/entry/all-routes.test.ts`.
 - Las pruebas de API calculan la Especie esperada con `pick` y `nextSeed`, no con valores fijos: los sorteos de Objetos de la misma petición van antes.
 - Choca en los manejadores de `care` y `evolve`, `contracts/src/carogotchi.ts`, el lote de reactivación, las guardas del `store`, `features/home`, `clan.json` y `species/`.
-- Paso de persona: cuidar tres días seguidos en `preview` y ver llegar el Huevo, tras la fusión y sin ningún push en esos días (D-E05-43).
+- Paso de persona: cuidar tres días seguidos en `preview` y ver llegar el Huevo, tras la fusión y sin ningún push en esos días (D-E05-43). **Revisada el 2026-12-30:** se siembran dos días pasados y se comprueba al verificar la pull request de E06 (`docs/process/pasos-humanos.md`, «Épica E05», paso 2).

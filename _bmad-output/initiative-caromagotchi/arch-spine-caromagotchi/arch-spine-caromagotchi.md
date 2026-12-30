@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.11
+version: 1.5.12
 category: delivery
 status: final
 created: "2026-12-26"
@@ -176,6 +176,8 @@ rebase(state, deltaMs): state                               // solo al reactivar
 
 **Enmienda de E05** ([AD-71 y AD-72 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): el estado de un Carogotchi gana `restedAt` y `advance` no pasa de `min(now, restedAt)`; `rebase` lo desplaza como a los demás instantes. `rules` exporta también `rest` y `comeHome`, que usa `rebase` al volver a casa, y en `packages/rules/src/streak.ts` la aritmética de días y la racha, con enteros y cadenas `YYYY-MM-DD`, sin `Date`.
 
+**Enmienda de E06** ([AD-91 y AD-92 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): `applyCare` admite además `ctx.by = 'relative'` con `ctx.help` (dar comida, limpiar o animar) o `ctx.item` (comida o medicina), y el estado gana `sickHelpCount`, que a las 3 Ayudas cura y que toda cura pone a 0. `rules` exporta también `availableHelps`. Lo que hace un familiar nunca llena un medidor: una Ayuda y una comida regalada suben cada estadística como mucho hasta el último valor que no lo llena, que se deduce de la regla del medidor lleno. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E06-03 y D-E06-93).**
+
 ### AD-3 – Decaimiento perezoso sin escrituras de lectura
 
 - **Binds:** E02, E05, E06, E07, E08
@@ -252,6 +254,8 @@ sequenceDiagram
 
 **Enmienda de E06** ([AD-94 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): Límites diarios por Miembro y Día del Clan: Ayuda 3 (compartidas entre dar comida, limpiar y animar), Regalo 1 y Emote 5; E07 añade Cita 1. Una Interacción rechazada no gasta el Límite ni el Objeto. El orden de las respuestas es el mismo en todos los comandos de juego: contenido no válido, sin unidades, motivo de juego y, al final, el límite. Las visitas se anotan una vez por visitante, Carogotchi y día, con un tope de 20 al día que no devuelve error. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E06-01 a D-E06-11).**
 
+**Enmienda de E06** ([AD-90 y AD-94 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): en `daily_usage`, `usage_type` admite `help`, `gift`, `emote` y `visit`, que no cuentan para el tope de 400. Lo que todo comando de juego guarda se parte en `save`, que recibe el uso del día que le den, y `commit`, que es `save` con uno de los 400. `help`, `gift` y `emote` llevan `memberId`, el perfil que la pantalla enseña, que se comprueba y nunca sustituye al actor de la sesión (D-E06-12 y D-E06-19).
+
 ### AD-7 – Concesiones y Amistad con clave única
 
 - **Binds:** E02, E04, E05, E07
@@ -266,6 +270,8 @@ sequenceDiagram
 **Enmienda de E05** ([AD-70 a AD-75 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): un Miembro tiene como mucho 3 Carogotchis «en casa», Huevos incluidos; los demás descansan congelados. Todo Huevo posterior a la adopción se concede como fila `pending` en `grants` y su dueño lo trae a casa cuando tiene sitio. Solo descansan los adultos y siempre queda en casa al menos uno que no sea Huevo. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E05-01, D-E05-07 y D-E05-11).**
 
 **Enmienda de E07** ([AD-100 a AD-104 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#invariants-and-decisions)): la Amistad solo crece con Citas (1 por Miembro y Día del Clan): 2 puntos si el visitado está bien y 1 si no; 4 puntos por corazón; con 20 puntos, y después cada 30 más, cada dueño de una pareja de Familias distintas recibe un huevo de amistad `pending`. Cada Cita concede como mucho un hito, el siguiente al último concedido, para que ninguno se pierda si cambian los umbrales. La Especie se sortea entre las de amistad que ese dueño no tiene en ninguna forma. Los valores viven en `packages/content`. **Decidido por el orquestador; pendiente de revisión del responsable de producto; es la apuesta menos segura del producto (R-E07-01).**
+
+**Enmienda de E06** ([AD-93 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): un Regalo no concede nada, transfiere: no crea fila en `grants`. Un juguete suma a la pila del dueño y comida y medicina se aplican al momento.
 
 ### AD-8 – Actividad como registro que solo crece
 
@@ -295,6 +301,8 @@ sequenceDiagram
 | `interaction.date`, `friendship.level_up` | E07 | OKR-3 |
 
 **Enmienda de E08** ([AD-110 a AD-116 de `arch-epic-vida-del-clan`](../tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md#invariants-and-decisions)): el Muro y «Mientras no estabas» envían a la web solo el Día del Clan de cada hecho, nunca su hora, y el cursor del Muro es el id de la última entrada. La marca de «visto» es una fila por Miembro que nunca retrocede. El ranking semanal es el porcentaje de días jugados por Miembro activo (D-E08-06), se lee con un índice propio por autor y día, no se sondea y su puntuación viaja redondeada a múltiplos de 5. No se construye archivo de Actividad en el MVP. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E08-01 a D-E08-08).**
+
+**Enmienda de E06** ([AD-96 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): `visit.made` lleva `{}`, `interaction.help` `{ kind }`, `interaction.gift` `{ itemId, applied }` e `interaction.emote` `{ emoteId }`. `carogotchi.recovered` distingue `by` `owner`, `help` y `gift`, y su autor es quien ha curado. `okr3CrossFamily` cuenta las Ayudas y los Regalos entre Familias; E07 le sumará las Citas.
 
 | Consulta en `metrics` | Regla de cálculo |
 |---|---|
@@ -473,6 +481,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 
 **Enmienda de E10, en borrador** ([AD-120 a AD-129 de `arch-epic-juntos-en-directo`](../tickets/epic-juntos-en-directo/arch-epic-juntos-en-directo/arch-epic-juntos-en-directo.md#invariants-and-decisions)): el diseño de E10 está decidido solo a nivel de decisión y lo confirma o corrige su spike 10.1. Lo que ya fija: una sala por clan que solo difunde, conexión por una ruta con política, avisos con ids y sin nombres ni estadísticas publicados después de confirmar el lote, cierre de la conexión al revocar una sesión y renovación cada 30 minutos, y presencia que nunca se guarda ni se registra. La presencia de una Familia está apagada hasta que su Administrador la enciende, y quien no se ve como conectado no provoca avisos a los demás. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E10-01 a D-E10-07; riesgo R-E10-01, datos de menores).**
 
+**Enmienda de E06** ([AD-95 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): el resumen de un Carogotchi ajeno en las listas (`Mini`) lleva `version` y ni estadísticas, ni medidores, ni acciones.
+
 ### AD-19 – Migraciones que solo añaden
 
 - **Binds:** all
@@ -524,6 +534,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 **Enmienda de E05** ([AD-70 y AD-71 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): el descanso de un Carogotchi reutiliza esta congelación. Mientras descansa, su instante efectivo es `rested_at`; al volver a casa se le aplica `rebase` con el tiempo descansado. La reactivación de un Miembro desplaza también `rested_at`, para que el desplazamiento total sea exactamente el tiempo congelado. La retirada no avanza ni escribe a quien descansa. Las consultas públicas de `care` excluyen a quien descansa igual que a los de un retirado: para todo Miembro que no sea su dueño, administradores incluidos, responde `not_found`; la única señal de él es que su Especie cuenta en el Carodex de Familia (D-E05-61).
 
 **Enmienda de E01** ([«Open questions» de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#open-questions), resuelta por el product owner): «ya retirado» responde `state_changed` solo a quien puede gestionar al Miembro; los demás reciben `not_found`.
+
+**Enmienda de E06** ([AD-95 y AD-98 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): `care` expone `listClanCarogotchis`, con los filtros de retirados y de quien descansa, y todo comando que actúa sobre el Carogotchi de otro exige en su lote `memberActive` del dueño.
 
 ### AD-21 – AWS como alojamiento de reserva
 
@@ -830,7 +842,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Formato de hoja de sprites y de sus fuentes en texto | Definido en [DESIGN.md](../ux-system-caromagotchi/DESIGN.md#sprites-de-carogotchi) y en el diseño de E03 | E03 | `apps/web/src/scene/sprite.tsx`, `apps/web/src/scene/manifest.ts` (generado) y `apps/web/art/` |
 | Objetos, su efecto, sorteos y rutas de la Mochila | Definido en E04 | E04 | `packages/content/src/items-schema.ts`, `packages/contracts/src/items.ts` y `_bmad-output/initiative-caromagotchi/tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/contract.yaml` |
 | Concesiones (`grant_key`) | Definido aquí | E02; usan E04, E05 y E07 | `apps/api/src/features/grants/` |
-| Interacciones, Límites diarios, Clan y Visita | Reglas aquí; valores y rutas en E06 | E06 | `packages/contracts/src/interactions.ts`, `packages/content/src/limits.json` y `_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml` |
+| Interacciones, Límites diarios, Clan y Visita | Reglas aquí; valores y rutas en E06 | E06 | `packages/contracts/src/interactions.ts` y `clan-view.ts`, `packages/content/src/limits.json` y `emotes.json` y `_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml` |
 | Progresión de Amistad, Cita y huevos de amistad | Reglas aquí; valores y ruta en E07 | E07 | `packages/rules/src/friendship.ts`, `packages/content/src/friendship.json` y `_bmad-output/initiative-caromagotchi/tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/contract.yaml` |
 | Muro, «Mientras no estabas» y ranking | Orden y cursor aquí; esquema y rutas en E08 | E08 | `packages/contracts/src/wall.ts` y `_bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/contract.yaml` |
 

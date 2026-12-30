@@ -7,6 +7,7 @@ import { ApiError } from '../api-error';
 import { listCarogotchisForMetrics } from '../care/queries';
 import {
   constancyFigures,
+  crossFamilyFigures,
   familyFigures,
   isActiveAt,
   isInWeek,
@@ -19,6 +20,7 @@ import {
   listHealthChanges,
   listMembersUntil,
   type MemberInWeek,
+  okr3CrossFamily,
 } from './queries';
 import { latestClosedWeek, type Week, weekOf } from './weeks';
 
@@ -45,13 +47,15 @@ export async function readMetrics(
 }
 
 async function figuresOf(store: Store, week: Week, latest: number): Promise<MetricsWeek> {
-  const [members, deeds, friendshipEggsHatched] = await Promise.all([
+  const [members, deeds, crossFamily, friendshipEggsHatched] = await Promise.all([
     listMembersUntil(store, week.end),
     listDeeds(store, week),
+    okr3CrossFamily(store, week),
     countFriendshipEggsHatched(store, lastDayOf(weekOf(Math.min(week.number, LAST_WEEK_OF_OKR4)))),
   ]);
   const active = members.filter((member) => isActiveAt(member, week.end));
   const { okr1, okr1SingleMemberFamilies } = familyFigures(active, deeds);
+  const { okr3, okr3TopMember } = crossFamilyFigures(active, crossFamily);
   return {
     week: week.number,
     latestClosedWeek: latest,
@@ -59,7 +63,12 @@ async function figuresOf(store: Store, week: Week, latest: number): Promise<Metr
     lastDay: lastDayOf(week),
     okr1,
     okr2: constancyFigures(active, deeds),
-    counters: { okr1SingleMemberFamilies, okr2LongSick: await longSick(store, active, week) },
+    counters: {
+      okr1SingleMemberFamilies,
+      okr2LongSick: await longSick(store, active, week),
+      okr3TopMember,
+    },
+    okr3,
     okr4: { friendshipEggsHatched },
   };
 }

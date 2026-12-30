@@ -8,9 +8,14 @@ export const NEST_TEXT = 'Huevo en un nido';
 export const eggText = (egg: CarogotchiView['egg']): string =>
   egg ? `Huevo, calor ${egg.warmth} de ${egg.warmthToHatch}` : 'Huevo';
 
-/** What the drawing of a baby or an adult says to a screen reader. */
+/**
+ * What the drawing of a baby or an adult says to a screen reader. `owner` is said of one that is
+ * visited (D-E06-30).
+ */
 export const petText = (
   name: CarogotchiView['name'],
   stage: CarogotchiView['stage'],
   state: StatePhrase,
-): string => `${name}, ${stage === 'adult' ? 'adulto' : 'cría'}, ${state}`;
+  owner?: string,
+): string =>
+  `${name}, ${stage === 'adult' ? 'adulto' : 'cría'}${owner ? ` de ${owner}` : ''}, ${state}`;

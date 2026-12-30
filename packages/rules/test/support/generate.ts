@@ -47,6 +47,8 @@ export function randomState(random: Random, options: StateOptions = {}): CareSta
     growthMinutes: stage === 'egg' ? 0 : random.int(0, 6000),
     lastUpdatedAt,
     restedAt: null,
+    // Only one that is sick has had any (AD-92).
+    sickHelpCount: wellbeing === 'sick' ? random.int(0, rules.help.sickHelpsToRecover - 1) : 0,
   };
 }
 
@@ -101,6 +103,12 @@ export function randomCare(random: Random): CareRules {
       clean: { hygiene: random.int(1, statMax) },
       play: { happiness: random.int(1, statMax), energyCost: random.int(1, statMax) },
       heal: { floor: random.int(low + 1, statMax) },
+    },
+    help: {
+      feed: { food: random.int(1, statMax) },
+      clean: { hygiene: random.int(1, statMax) },
+      cheer: { happiness: random.int(1, statMax) },
+      sickHelpsToRecover: random.int(1, 5),
     },
   };
 }

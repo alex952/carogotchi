@@ -243,7 +243,7 @@ No hay limpieza: las filas no caducan.
   "firstEggAt": 20, "eggEvery": 30, "dateHappiness": 1440 }
 ```
 
-`limits.json` queda `{ "help": 3, "gift": 1, "emote": 5, "date": 1 }`. El esquema exige enteros positivos, `eggEvery` y `firstEggAt` mayores o iguales que `pointsWell` y que `pointsUnwell` (así, con un contenido estable, una Cita nunca cruza dos hitos), `pointsPerLevel >= pointsWell` y `maxLevel <= 5` (el `CHECK` de `level`: subirlo exige migración).
+`limits.json` queda `{ "help": 3, "gift": 1, "emote": 5, "visit": 20, "date": 1 }` (`visit` es el tope de visitas de E06, D-E06-24). El esquema exige enteros positivos, `eggEvery` y `firstEggAt` mayores o iguales que `pointsWell` y que `pointsUnwell` (así, con un contenido estable, una Cita nunca cruza dos hitos), `pointsPerLevel >= pointsWell` y `maxLevel <= 5` (el `CHECK` de `level`: subirlo exige migración).
 
 **Qué se protege si cambia el contenido:** los puntos y los Huevos concedidos. Los corazones se calculan al leer (`levelOf`), así que subir `pointsPerLevel` con el juego abierto quitaría corazones a la vista: no se sube.
 

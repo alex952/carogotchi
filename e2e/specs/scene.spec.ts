@@ -18,7 +18,7 @@ import {
   readyButton,
   warmKey,
 } from '../support/adoption';
-import { backpackTab, carodexTab, homeTab } from '../support/backpack';
+import { backpackTab, carodexTab, clanTab, homeTab } from '../support/backpack';
 import {
   careKey,
   countOf,
@@ -495,6 +495,7 @@ test.describe('focus', () => {
       ...(['feed', 'clean', 'play', 'sleep', 'heal'] as const).map((key) => careKey(page, key)),
       homeTab(page),
       backpackTab(page),
+      clanTab(page),
       carodexTab(page),
     ];
 

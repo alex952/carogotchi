@@ -19,6 +19,11 @@ interface SheetProps {
   readonly hidden?: boolean;
   /** An answer is on its way: neither «Cerrar» nor Esc closes it. */
   readonly busy?: boolean;
+  /**
+   * What waits is a question over it, which stays on top: if the browser closes this one all the same,
+   * it is not opened again, because it would come over the question.
+   */
+  readonly covered?: boolean;
   /** «Cerrar» or Esc. The back of the browser is for whoever opens the sheet (`useCover`). */
   readonly onClose: () => void;
 }
@@ -34,12 +39,13 @@ export function Sheet({
   initialFocus,
   hidden = false,
   busy = false,
+  covered = false,
   onClose,
 }: SheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const open = !hidden;
-  const exits = dialogExits(dialog, busy, onClose);
+  const exits = dialogExits(dialog, busy || covered, onClose);
   useKeptFocus(dialog);
 
   useLayoutEffect(() => {
@@ -63,7 +69,7 @@ export function Sheet({
       aria-labelledby={titleId}
       onCancel={exits.onCancel}
       // Hidden, it is this component that has closed it.
-      onClose={open ? exits.onClose : undefined}
+      onClose={open && !covered ? exits.onClose : undefined}
     >
       <div class="row">
         <h2 id={titleId} class="title">

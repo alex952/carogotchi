@@ -53,8 +53,13 @@ export interface ActiveMembersBelow {
   readonly max: number;
 }
 
-/** What is counted per Member and Clan day in `daily_usage`. */
-export type UsageType = 'command';
+/**
+ * What is counted per Member and Clan day in `daily_usage`: the commands on their own Carogotchis, and
+ * the four of `social` (AD-94).
+ */
+export type UsageType = 'command' | SocialUse;
+
+export type SocialUse = 'help' | 'gift' | 'emote' | 'visit';
 
 /**
  * The Member has fewer than `max` uses of that type on that Clan day; without a row, none. Its

@@ -1,9 +1,8 @@
 import type { Me } from '@caromagotchi/contracts/auth';
 import type { FamilyCarodex, MyCarodex } from '@caromagotchi/contracts/collection';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { isApiError } from '../../app/api-client';
 import { MeButton } from '../../app/avatar';
-import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
+import { Notice, OpeningNotice, Toast } from '../../app/notice';
 import { PixelArt } from '../../app/pixel-art';
 import { BADGE_EGG } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
@@ -13,6 +12,7 @@ import { NOTHING_TO_SAY, TOAST_MS, type ToastQueue } from '../../app/toast-queue
 import { useAction } from '../../app/use-action';
 import { type OnCover, useCover } from '../../app/use-cover';
 import { useExpiry } from '../../app/use-expiry';
+import { useOwnRead } from '../../app/use-own-read';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
@@ -96,34 +96,11 @@ export function CarodexScreen({
   const settled = useSettled(undefined, !!openId);
   const { told, toldKey, tell } = useToasts(!settled, passing(arrival));
   useExpiry(told, () => tell(), TOAST_MS);
-  /** An answer can come when the Carodex is no longer on the screen. */
-  const alive = useRef(true);
-
-  /** Throws what says nothing about the session. */
-  const read = async <Answer extends { readonly memberId: string }>(
-    get: () => Promise<Answer>,
-    keep: (answer: Answer) => void,
-  ): Promise<void> => {
-    try {
-      const answer = await get();
-      if (!alive.current) return;
-      if (answer.memberId !== me.id) return onSomebodyElse();
-      keep(answer);
-    } catch (error) {
-      if (!alive.current) return;
-      if (isApiError(error, 'unauthenticated')) onClosed(error);
-      else if (isApiError(error, 'forbidden')) onSomebodyElse();
-      else throw error;
-    }
-  };
+  const read = useOwnRead({ memberId: me.id, onSomebodyElse, onClosed });
 
   useEffect(() => {
-    alive.current = true;
     onArrived();
     openingMine.run(() => read(readMyCarodex, onMine));
-    return () => {
-      alive.current = false;
-    };
   }, []);
 
   // That of the segment on the screen. A read that fails here changes nothing.
@@ -181,7 +158,6 @@ export function CarodexScreen({
 
   const data = segment === 'mine' ? mine : family;
   const opening = segment === 'mine' ? openingMine : openingFamily;
-  const failed = !data && opening.failed;
 
   const holdersOf = (speciesId: string) =>
     family?.species.find((one) => one.speciesId === speciesId)?.members;
@@ -262,15 +238,8 @@ export function CarodexScreen({
           aria-labelledby={`${tabId}-${segment}`}
           onClickCapture={dropHeld}
         >
-          <Notice compact reveal={failed && 'failed'}>
-            {failed ? (
-              <FailureToast error={opening.error} />
-            ) : (
-              !data && <p class="visually-hidden">Un momento…</p>
-            )}
-          </Notice>
-          {!data && (opening.failed || opening.slow) && <RetryButton onRetry={opening.retry} />}
-          {!data && !failed && (
+          <OpeningNotice opening={opening} isEmpty={!data} />
+          {!data && !opening.failed && (
             <div class="stack" aria-hidden="true">
               <div class="skeleton carodex-count-box" />
               <div class="species-grid">
@@ -316,7 +285,7 @@ export function CarodexScreen({
           )}
         </div>
         {/* Over the bar and under no card: showing it must not scroll the cards. */}
-        <div class="carodex-said">
+        <div class="said">
           <Notice>{told && <Toast key={toldKey} message={told} />}</Notice>
         </div>
       </Screen>

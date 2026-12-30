@@ -41,7 +41,19 @@ interface ButtonProps {
   readonly class?: string;
   /** Only for what changes nothing outside the screen. */
   readonly worksOffline?: boolean;
+  /** The kind of help that it sends, written as `data-help`. */
+  readonly help?: string;
+  /** «Regalo» or «Emote», written as `data-interaction`. */
+  readonly interaction?: string;
 }
+
+/**
+ * A key that is held presses a button again and again, and each time could spend something: only its
+ * first press counts, also if the focus comes here with the key already down (D-E06-96).
+ */
+const dropRepeat = (event: KeyboardEvent): void => {
+  if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+};
 
 /**
  * Uses `aria-disabled` so that a button that stops working for a moment keeps the focus. A submit
@@ -64,6 +76,8 @@ export function Button({
   control,
   class: extra,
   worksOffline = false,
+  help,
+  interaction,
 }: ButtonProps) {
   const online = useOnline();
   const blocked = disabled || pressed || !(online || worksOffline);
@@ -85,7 +99,10 @@ export function Button({
       aria-label={label}
       aria-expanded={expanded}
       aria-describedby={describedBy}
+      data-help={help}
+      data-interaction={interaction}
       {...(focusHome && FOCUS_HOME)}
+      onKeyDown={dropRepeat}
       onClick={({ currentTarget }) => {
         if (!blocked && !settling) onClick?.(currentTarget);
       }}

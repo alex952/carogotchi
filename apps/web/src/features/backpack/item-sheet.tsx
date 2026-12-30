@@ -9,6 +9,7 @@ import { KEY_HEAL } from '../../app/provisional-art';
 import { Sheet } from '../../app/sheet';
 import type { Message } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
+import { DOUBLE_TOUCH_MS, useSettled } from '../../app/use-settled';
 import { HAS_CHANGED, refusalText } from '../home/changed-text';
 import type { Known } from '../home/freshness';
 import { METERS } from '../home/pet-care';
@@ -33,10 +34,15 @@ interface ItemSheetProps {
   readonly onUse: () => void;
   /** It can be used with that one, as far as this page knows: the question comes next. */
   readonly onAsk: (pet: CarogotchiView) => void;
+  /** «Ir al Clan», to visit whoever it is given to. */
+  readonly onClan: () => void;
   readonly onClose: () => void;
 }
 
-/** What an item is for, and «Usar», which has the focus. Why it cannot be used is said here. */
+/**
+ * What an item is for, «Usar», which has the focus, and «Regalar». Why it cannot be used is said
+ * here. Nothing is given from here: «Regalar» says where it is done (D-E06-83).
+ */
 export function ItemSheet({
   opener,
   item,
@@ -48,12 +54,23 @@ export function ItemSheet({
   shownOf,
   onUse,
   onAsk,
+  onClan,
   onClose,
 }: ItemSheetProps) {
   const useButton = useRef<HTMLButtonElement>(null);
   const looking = useAction({ givesUp: true });
   /** A new object each time, so that the same one is announced again. */
   const [reason, setReason] = useState<Message>();
+  /** «Regalar» has been touched: it stays so until the sheet closes. */
+  const [giving, setGiving] = useState(false);
+  const toClan = useRef<HTMLButtonElement>(null);
+
+  /** «Ir al Clan» comes where «Regalar» was: the second touch of a double one falls on it. */
+  const ready = useSettled(DOUBLE_TOUCH_MS, !giving);
+
+  useLayoutEffect(() => {
+    if (giving) toClan.current?.focus();
+  }, [giving]);
 
   // After the sheet has opened, also when it comes back from the question.
   useLayoutEffect(() => {
@@ -108,7 +125,8 @@ export function ItemSheet({
         )}
       </Notice>
       <Button
-        variant="primary"
+        // One main action: after «Regalar» it is «Ir al Clan».
+        variant={giving ? undefined : 'primary'}
         class="sheet-end"
         control={useButton}
         pressed={busy || looking.busy}
@@ -116,6 +134,26 @@ export function ItemSheet({
       >
         Usar
       </Button>
+      {giving ? (
+        <>
+          <p class="sheet-give">Visita a alguien para regalar</p>
+          <Button
+            key="clan"
+            variant="primary"
+            class="sheet-end"
+            control={toClan}
+            worksOffline
+            settling={!ready}
+            onClick={onClan}
+          >
+            Ir al Clan
+          </Button>
+        </>
+      ) : (
+        <Button key="give" class="sheet-end" worksOffline onClick={() => setGiving(true)}>
+          Regalar
+        </Button>
+      )}
     </Sheet>
   );
 }

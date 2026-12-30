@@ -12,13 +12,15 @@ import { MeButton } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { ConfirmDialog } from '../../app/confirm-dialog';
 import { ItemIcon } from '../../app/item-icon';
-import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
+import { FailureToast, Notice, OpeningNotice, RetryButton, Toast } from '../../app/notice';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import type { ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
+import { useAlive } from '../../app/use-alive';
 import { type OnCover, useCover } from '../../app/use-cover';
 import { useHold } from '../../app/use-hold';
+import { useOwnRead } from '../../app/use-own-read';
 import { useReturn } from '../../app/use-return';
 import { useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
@@ -62,6 +64,8 @@ interface BackpackScreenProps {
   readonly onMe: () => void;
   /** «Ir a Casa». */
   readonly onHome: () => void;
+  /** «Ir al Clan», from the sheet of an item. */
+  readonly onClan: () => void;
   /** What back closes before it leaves the backpack: the sheet of an item. */
   readonly onCover: OnCover;
   /** The session in this browser is now of another profile. */
@@ -98,6 +102,7 @@ export function BackpackScreen({
   onHold,
   onMe,
   onHome,
+  onClan,
   onCover,
   onSomebodyElse,
   onClosed,
@@ -117,27 +122,9 @@ export function BackpackScreen({
     arrival,
   );
   /** An answer can come when Mochila is no longer on the screen. */
-  const alive = useRef(true);
+  const alive = useAlive();
 
-  /** Whether `error` is about the session, and so another screen takes the place of this one. */
-  const hasEnded = (error: unknown): boolean => {
-    if (isApiError(error, 'unauthenticated')) onClosed(error);
-    else if (isApiError(error, 'forbidden')) onSomebodyElse();
-    else return false;
-    return true;
-  };
-
-  /** Throws what says nothing about the session. */
-  const read = async (get: () => Promise<ItemsResponse>): Promise<void> => {
-    try {
-      const answer = await get();
-      if (!alive.current) return;
-      if (answer.memberId !== me.id) return onSomebodyElse();
-      onKnown(answer);
-    } catch (error) {
-      if (alive.current && !hasEnded(error)) throw error;
-    }
-  };
+  const read = useOwnRead({ memberId: me.id, onSomebodyElse, onClosed });
 
   const takePets = (answer: MyCarogotchis | CarogotchiResponse): Known => {
     pets.current = keepNewest(pets.current, answer);
@@ -157,28 +144,21 @@ export function BackpackScreen({
 
   /** For «Usar», when nothing is known yet. */
   const findPets = async (): Promise<Known | undefined> => {
-    try {
-      const answer = await refreshMyCarogotchis();
-      if (!alive.current) return;
-      if (answer.memberId === me.id) return takePets(answer);
-      onSomebodyElse();
-    } catch (error) {
-      if (alive.current && !hasEnded(error)) throw error;
-    }
+    let found: Known | undefined;
+    await read(refreshMyCarogotchis, (answer) => {
+      found = takePets(answer);
+    });
+    return found;
   };
 
   useEffect(() => {
-    alive.current = true;
     onArrived();
-    opening.run(() => read(listMyItems));
+    opening.run(() => read(listMyItems, onKnown));
     refreshPets();
-    return () => {
-      alive.current = false;
-    };
   }, []);
   // A read that fails here changes nothing.
   const refresh = () => {
-    read(refreshMyItems).catch(() => {});
+    read(refreshMyItems, onKnown).catch(() => {});
   };
   useReturn(() => {
     refresh();
@@ -225,7 +205,9 @@ export function BackpackScreen({
       try {
         answer = await takeCare(id, request);
       } catch (error) {
-        if (signal.aborted || hasEnded(error)) return;
+        if (signal.aborted) return;
+        if (isApiError(error, 'unauthenticated')) return onClosed(error);
+        if (isApiError(error, 'forbidden')) return onSomebodyElse();
         const text = refusedText(error, action, true);
         if (!text) throw error;
         stopUsing();
@@ -270,7 +252,6 @@ export function BackpackScreen({
     setOpen({ itemId });
   };
 
-  const failed = !stacks && opening.failed;
   /** Neither seen nor heard behind a sheet, as any other message. */
   const hasFailedToUse = using.failed && settled;
 
@@ -284,15 +265,8 @@ export function BackpackScreen({
           </div>
         }
       >
-        <Notice compact reveal={failed && 'failed'}>
-          {failed ? (
-            <FailureToast error={opening.error} />
-          ) : (
-            !stacks && <p class="visually-hidden">Un momento…</p>
-          )}
-        </Notice>
-        {!stacks && (opening.failed || opening.slow) && <RetryButton onRetry={opening.retry} />}
-        {!stacks && !failed && (
+        <OpeningNotice opening={opening} isEmpty={!stacks} />
+        {!stacks && !opening.failed && (
           <div class="item-grid" aria-hidden="true">
             {Array.from({ length: BOXES }, (_, index) => (
               <div key={index} class="skeleton item-box" />
@@ -366,6 +340,7 @@ export function BackpackScreen({
           shownOf={(list) => choice.shown(list)}
           onUse={() => tell()}
           onAsk={(pet) => setOpen({ itemId: opened.item.id, asked: { held: opened, pet } })}
+          onClan={onClan}
           onClose={close}
         />
       )}
