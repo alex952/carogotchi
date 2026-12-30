@@ -860,6 +860,14 @@ button.pet-scene {
   margin-top: auto;
 }
 
+/* With the house full it says one thing more. In a low window the sky gives the room for it, so that
+   both buttons are in sight at 320×480; 19rem is all the rest. The egg keeps its size. */
+@media (max-height: 559px) {
+  .screen:has(> .prize-end > .card) > .pet-screen {
+    max-width: max(10rem, min(45dvh, 100dvh - 19rem));
+  }
+}
+
 .screen:has(> .pet-screen) > h1 {
   font-size: 1.625rem;
   line-height: 2rem;

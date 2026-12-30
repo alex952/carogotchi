@@ -288,7 +288,7 @@ There is no «Atrás» on the screen: `later` is it. Esc and the back of the bro
 ### Layout
 
 - **At 360×740** everything of the prize is in view without scrolling, with the house full too. The buttons take the whole width and are 48 px high at least.
-- **At 320×480** it may scroll down, never sideways, and nothing is cut. It opens with its title in view, although the focus is on a button further down.
+- **At 320×480** nothing scrolls until something is said, also with the house full (ruling 14), and nothing is cut. It opens with its title in view, although the focus is on a button further down.
 - **At 1280×800** it has the width of the other screens, centred.
 - **Forced colours**: the buttons, the card and the gift mark can be told apart.
 - «Todos» keeps its rules of 5.1 with the third group: the message and `retry` whole, and the row that they are about in view.
@@ -389,6 +389,7 @@ The orchestrator ruled on what the tracks had left open or had read in two ways.
 11. The map from each requirement to its tests is below, as in earlier contracts.
 12. In the batch that reactivates a Member, the guard and the statement of the streak go after those of the Carogotchis. A row of `streaks` whose `last_day` is null is left untouched: neither its guard nor its statement is in the batch.
 13. Nothing of the egg that a care has won shows in Casa before its prize opens: neither the gift mark, nor the name `allPetsNews`, nor the strip that comes with it, although the list has been read. They come when the prize closes with `later`; with `seeEgg`, whatever its answer gives. What was already on the screen stays: the mark of an earlier egg, or the one that the list brought after 10 s without an answer (D-E05-54). With less motion the prize opens with the answer, and from Mochila too, so nothing changes there (D-E05-56). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+14. At 320×480 the prize with the house full shows both of its buttons whole and scrolls nothing: in a window lower than 560 px its `pet-screen` gives the room, 176 px there, and the egg keeps its scale (D-E05-71). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 Of 0 days in a row: it is no day of an egg, although 0 is a multiple of 7. No care leaves a streak of 0, so nothing in the game changes.
 

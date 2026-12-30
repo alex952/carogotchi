@@ -2105,11 +2105,9 @@ test.describe('layout', () => {
           expect(y, 'from top to bottom').toBeGreaterThanOrEqual(end - 1);
           end = y + tall;
         }
-        if (height !== 480) {
-          expect(await pageHeight(page), 'nothing scrolls').toBe(height);
-          for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 });
-          for (const one of [main(page), later(page)]) await expectInSight(one);
-        }
+        expect(await pageHeight(page), 'nothing scrolls').toBe(height);
+        for (const part of parts) await expect(part).toBeInViewport({ ratio: 1 });
+        for (const one of [main(page), later(page)]) await expectInSight(one);
         for (const part of parts.filter((_, at) => at !== 1)) {
           await bringIntoView(part);
           await expectUncut(part);
