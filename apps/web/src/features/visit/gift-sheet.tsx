@@ -3,14 +3,13 @@ import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import type { HelpState } from '@caromagotchi/contracts/interactions';
 import type { ItemsResponse } from '@caromagotchi/contracts/items';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { isApiError } from '../../app/api-client';
 import { Button } from '../../app/button';
 import { ItemIcon } from '../../app/item-icon';
 import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { Sheet } from '../../app/sheet';
 import type { Message } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
-import { useAlive } from '../../app/use-alive';
+import { useOwnRead } from '../../app/use-own-read';
 import { listMyItems } from '../backpack/backpack-api';
 import { heldOf, labelOf } from '../backpack/items';
 import { giftReason } from './gift-text';
@@ -57,7 +56,7 @@ export function GiftSheet({
   onClosed,
 }: GiftSheetProps) {
   const reading = useAction({ givesUp: true });
-  const alive = useAlive();
+  const read = useOwnRead({ memberId, onSomebodyElse, onClosed });
   /** A new object each time, so that the same one is announced again. */
   const [reason, setReason] = useState<Message>();
   const rows = (items && heldOf(items))?.map((held) => ({
@@ -70,20 +69,7 @@ export function GiftSheet({
   const askedRow = useRef<HTMLButtonElement | undefined>(undefined);
 
   useEffect(() => {
-    reading.run(async () => {
-      let answer: ItemsResponse;
-      try {
-        answer = await listMyItems();
-      } catch (error) {
-        if (!alive.current) return;
-        if (isApiError(error, 'unauthenticated')) return onClosed(error);
-        if (isApiError(error, 'forbidden')) return onSomebodyElse();
-        throw error;
-      }
-      if (!alive.current) return;
-      if (answer.memberId !== memberId) return onSomebodyElse();
-      onItems(answer);
-    });
+    reading.run(() => read(listMyItems, onItems));
   }, []);
 
   useLayoutEffect(() => {
