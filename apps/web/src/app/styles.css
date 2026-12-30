@@ -1272,8 +1272,9 @@ button.pet-scene {
   background: none;
   color: var(--ink);
   font: 700 0.875rem / 1rem var(--font-text);
-  /* With large text the word grows only as far as «Carodex» fits in a third of 320 px. */
-  font-size: min(0.875rem, 6vw);
+  /* With large text the word grows only as far as «Carodex» fits in a fifth of 320 px, the tabs
+     that there will be (D-E06-29). */
+  font-size: min(0.875rem, 4.5vw);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -1594,7 +1595,8 @@ button.pet-scene {
 
 /* At the bottom of the window over the bar, wherever the cards are scrolled to. Saying nothing, it
    takes no touch from the card under it. */
-.carodex-said {
+.carodex-said,
+.said {
   position: sticky;
   bottom: var(--tab-bar);
   z-index: 2;
@@ -1605,4 +1607,141 @@ button.pet-scene {
 /* «¡Nueva especie!»: the name and the rarity under its drawing. */
 .new-species-name {
   text-align: center;
+}
+
+/* A `card` of «Necesitan ayuda» that is a button, with its thumbnail beside its words. */
+.need-card {
+  justify-content: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 80px;
+  padding: 6px 8px;
+  text-align: start;
+}
+
+.need-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.need-owner {
+  font: 400 1rem / 1.5rem var(--font-text);
+}
+
+.family-fold {
+  overflow-wrap: anywhere;
+}
+
+/* What is under a Family or a Member goes in from the edge. */
+.clan-under {
+  margin-inline-start: 0.75rem;
+}
+
+.member-fold {
+  justify-content: flex-start;
+}
+
+.member-fold > .avatar {
+  padding: 2px;
+}
+
+.member-fold svg {
+  width: 32px;
+  height: 32px;
+}
+
+.member-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+}
+
+/* A chevron that looks down once it is open. A border, so that forced colours keep it. */
+.fold-arrow {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-inline: 4px;
+  border: solid currentcolor;
+  border-width: 3px 3px 0 0;
+  rotate: 45deg;
+}
+
+[aria-expanded="true"] > .fold-arrow {
+  rotate: 135deg;
+}
+
+.clan-avatars,
+.clan-pets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.clan-pets > li {
+  display: flex;
+}
+
+/* As tall as a card of the strip and as a Family. */
+.need-box {
+  height: 80px;
+}
+
+.fold-box {
+  height: var(--touch-min);
+}
+
+/* «Visita»: the name of the pet and, under it, whose it is. */
+.visit-words {
+  flex: 1 1 min-content;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.visit-pet-box {
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.limit-box {
+  height: var(--touch-min);
+}
+
+/* A row of uses: the squares go to their own line before the words break. */
+.limit-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: var(--touch-min);
+  font-weight: 700;
+}
+
+.limit-counter {
+  display: flex;
+  gap: 4px;
+}
+
+.limit-square {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+}
+
+.limit-square[data-full="true"] {
+  background: var(--ink);
+}
+
+/* After the squares themselves, which a full one needs with forced colours too. */
+@media (forced-colors: active) {
+  .limit-square[data-full="true"] {
+    border-color: CanvasText;
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
 }

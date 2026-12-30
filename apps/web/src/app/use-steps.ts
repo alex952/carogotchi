@@ -13,6 +13,8 @@ interface StepRules<Step> {
   readonly mayMove: (from: Step, to: Step) => boolean;
   /** The step holds something that must not outlive it: going back past it forgets it. */
   readonly isSecret: (step: Step) => boolean;
+  /** Before `next` takes the place of what is on the screen, which is still scrolled as it was. */
+  readonly onShow?: (next: Step) => void;
 }
 
 /**
@@ -55,8 +57,10 @@ export function useSteps<Step extends { readonly name: string }>(
   }, []);
 
   // Like any page that opens, a step starts at its top and not where the one before was scrolled to.
-  // This comes before the step renders, so that its message can still bring itself into view.
+  // This comes before the step renders, so that its message can still bring itself into view. Only
+  // Clan, after a visit, goes back to where it was (D-E06-27): it does so once it has rendered.
   const show = useCallback((next: Step) => {
+    latest.current.onShow?.(next);
     window.scrollTo(0, 0);
     setStep(next);
   }, []);
