@@ -1,7 +1,7 @@
 ---
 title: "Cada Miembro ve el Clan y visita a los Carogotchis de otros"
 ticket: 1
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "a242202"
