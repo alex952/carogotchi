@@ -26,7 +26,7 @@ export interface PetSceneProps {
   readonly owner?: string;
   /** Makes a baby or an adult a button. Called only when it is well and nothing is played. */
   readonly onTouch?: () => void;
-  /** What Casa puts over the scene, such as the badge. */
+  /** What goes over the scene, such as the badge. */
   readonly children?: ComponentChildren;
 }
 
