@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
-import { care, clan, species, speciesById } from './data';
+import { careSchema } from './care-schema';
+import { care, clan, emotes, findEmote, limits, species, speciesById } from './data';
+import { emotesSchema } from './emotes-schema';
+import { limitsSchema } from './limits-schema';
 
 // Only add to this list: an id that was published is never removed or reused (E02-REQ-23).
 const PUBLISHED_SPECIES_IDS = [
@@ -17,6 +20,46 @@ it('E02-REQ-22: every file matches its schema', () => {
   expect(care.dailyCommandMax).toBe(400);
   expect(clan.timeZone).toBe('Europe/Madrid');
   expect(species.length).toBeGreaterThan(0);
+});
+
+it('E06-REQ-09: the limits of the day are whole numbers from 1, and no other key is accepted', () => {
+  expect(limits).toEqual({ help: 3, gift: 1, emote: 5, visit: 20 });
+  expect(limitsSchema.safeParse({ ...limits, date: 1 }).success).toBe(false);
+  expect(limitsSchema.safeParse({ ...limits, gift: 0 }).success).toBe(false);
+  expect(limitsSchema.safeParse({ ...limits, emote: 1.5 }).success).toBe(false);
+});
+
+it('E06-REQ-27, E06-REQ-33: a help adds what the basic care does, and three heal', () => {
+  const { feed, clean, play } = care.actions;
+  expect(care.help).toEqual({
+    feed: { food: 2880 },
+    clean: { hygiene: 4320 },
+    cheer: { happiness: 2880 },
+    sickHelpsToRecover: 3,
+  });
+  // D-E06-03: a change of one that forgets the other has to be on purpose.
+  expect(care.help).toMatchObject({ feed, clean, cheer: { happiness: play.happiness } });
+  for (const changes of [{ sickHelpsToRecover: 0 }, { feed: { food: 0 } }, { heal: {} }]) {
+    const help = { ...care.help, ...changes };
+    expect(careSchema.safeParse({ ...care, help }).success).toBe(false);
+  }
+});
+
+it('E06-REQ-74: there are six Emotes, in the order of the sheet', () => {
+  expect(emotes).toEqual([
+    { id: 'hola', name: 'Hola', retired: false },
+    { id: 'corazon', name: 'Corazón', retired: false },
+    { id: 'animo', name: '¡Ánimo!', retired: false },
+    { id: 'risa', name: 'Risa', retired: false },
+    { id: 'bien', name: '¡Bien!', retired: false },
+    { id: 'te-echo-de-menos', name: 'Te echo de menos', retired: false },
+  ]);
+  expect(findEmote('animo')?.name).toBe('¡Ánimo!');
+  expect(findEmote('invented')).toBeUndefined();
+  const [first] = emotes;
+  for (const wrong of [[], [first, first], [{ ...first, text: 'x' }], [{ ...first, name: '' }]]) {
+    expect(emotesSchema.safeParse(wrong).success).toBe(false);
+  }
 });
 
 it('E02-REQ-23: keeps every published Species, once', () => {

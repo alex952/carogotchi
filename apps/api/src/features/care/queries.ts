@@ -1,16 +1,22 @@
 /** What other modules read of the Carogotchis (AD-46). It never writes. */
+import { care, speciesById } from '@caromagotchi/content/data';
+import { findSpecies } from '@caromagotchi/content/species';
 import type { Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView, MemberCarogotchis } from '@caromagotchi/contracts/carogotchi';
-import type { Transition } from '@caromagotchi/rules/care';
+import type { Mini } from '@caromagotchi/contracts/clan-view';
+import { availableHelps, type Transition } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
 import {
   advanceTo,
   type Carogotchi,
+  findCarogotchiFor,
   findVisibleCarogotchi,
+  listAllVisibleCarogotchis,
   listCarogotchisOfAll,
   listOwnCarogotchis,
   listVisibleCarogotchis,
   MAX_LISTED,
+  miniOf,
   viewOf,
 } from './carogotchis';
 
@@ -58,6 +64,60 @@ export async function listForAnyone(
   return {
     serverNow: now,
     carogotchis: found.map((carogotchi) => viewOf(carogotchi, advanceTo(carogotchi, now))),
+  };
+}
+
+/** One of those that the whole Clan sees. */
+export interface ClanCarogotchi {
+  readonly ownerId: string;
+  /** As it is at `now`, with the `version` of its row. */
+  readonly mini: Mini;
+  /** As those of `CarogotchiReading`. */
+  readonly pendingTransitions: readonly Transition[];
+}
+
+/**
+ * Those at home of every active Member, by owner and then from the oldest to the newest. One query for
+ * all of them, which starts at the active Members and never reads one that rests, with a `LIMIT` of
+ * 500 (AD-95). Nothing is saved. One whose Species the content does not know is left out, as in the
+ * Carodex, or nobody would read the Clan (D-E06-46).
+ */
+export async function listClanCarogotchis(
+  store: Store,
+  now: number,
+): Promise<readonly ClanCarogotchi[]> {
+  const found = await listAllVisibleCarogotchis(store);
+  const known = found.filter(({ speciesId }) => findSpecies(speciesId));
+  return known.map((carogotchi) => {
+    const advanced = advanceTo(carogotchi, now);
+    return {
+      ownerId: carogotchi.ownerId,
+      mini: miniOf(carogotchi, advanced),
+      pendingTransitions: advanced.transitions,
+    };
+  });
+}
+
+/** One Carogotchi for whoever looks at it, and what a help of each kind would get. */
+export interface CarogotchiForVisit {
+  /** As it is at `now`. Never with `actions`, not even for its owner. */
+  readonly carogotchi: CarogotchiView;
+  readonly helps: ReturnType<typeof availableHelps>;
+}
+
+/** `null` if there is no such one, its owner is retired or it rests and is not of `askerId`. */
+export async function readForVisit(
+  store: Store,
+  id: string,
+  askerId: string,
+  now: number,
+): Promise<CarogotchiForVisit | null> {
+  const found = await findCarogotchiFor(store, id, askerId);
+  if (!found) return null;
+  const advanced = advanceTo(found, now);
+  return {
+    carogotchi: viewOf(found, advanced),
+    helps: availableHelps(advanced.state, now, speciesById(found.speciesId), care),
   };
 }
 

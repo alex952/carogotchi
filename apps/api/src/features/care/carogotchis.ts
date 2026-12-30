@@ -2,6 +2,7 @@
 
 import { care, speciesById } from '@caromagotchi/content/data';
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
+import type { Mini } from '@caromagotchi/contracts/clan-view';
 import {
   type AdvanceResult,
   advance,
@@ -45,6 +46,7 @@ interface Row {
   hatched_at: number | null;
   evolved_at: number | null;
   rested_at: number | null;
+  sick_help_count: number;
   version: number;
 }
 
@@ -60,10 +62,15 @@ export const arrivingEgg = (ownerId: string, speciesId: string, now: number): Ca
   version: 1,
 });
 
-const SELECT = `SELECT id, member_id, species_id, name, stage, warmth, last_warmed_at, food, hygiene,
-    happiness, energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, hatched_at,
-    evolved_at, rested_at, version
-  FROM carogotchis`;
+/** With their table, because `members` has some of the same names. */
+const COLUMNS = `carogotchis.id, carogotchis.member_id, carogotchis.species_id, carogotchis.name,
+    carogotchis.stage, carogotchis.warmth, carogotchis.last_warmed_at, carogotchis.food,
+    carogotchis.hygiene, carogotchis.happiness, carogotchis.energy, carogotchis.asleep,
+    carogotchis.wellbeing, carogotchis.sad_since, carogotchis.growth_minutes,
+    carogotchis.last_updated_at, carogotchis.hatched_at, carogotchis.evolved_at,
+    carogotchis.rested_at, carogotchis.sick_help_count, carogotchis.version`;
+
+const SELECT = `SELECT ${COLUMNS} FROM carogotchis`;
 
 /**
  * Every one of them, from the oldest to the newest, also if their owner is retired. Only for
@@ -146,6 +153,35 @@ export async function listVisibleCarogotchis(
   return rows.map(fromRow);
 }
 
+/** Of the list of the whole Clan: several times what it has at home. */
+const MAX_IN_CLAN = 500;
+
+/** What `listVisibleCarogotchis` gives of each active Member, for all of them and by owner (AD-95). */
+export async function listAllVisibleCarogotchis(store: Store): Promise<Carogotchi[]> {
+  const rows = await store.query<Row>(
+    `SELECT ${COLUMNS}
+     FROM members JOIN carogotchis ON carogotchis.member_id = members.id
+     WHERE members.status = 'active' AND carogotchis.resting = 0
+     ORDER BY members.id, carogotchis.created_at, carogotchis.id
+     LIMIT ?`,
+    [MAX_IN_CLAN],
+  );
+  return rows.map(fromRow);
+}
+
+/** What `askerId` is told of it: one that rests exists only for its owner. */
+export async function findCarogotchiFor(
+  store: Store,
+  id: string,
+  askerId: string,
+): Promise<Carogotchi | undefined> {
+  const [row] = await store.query<Row>(
+    `${SELECT} WHERE id = ? AND (resting = 0 OR member_id = ?) AND ${OWNER_IS_ACTIVE}`,
+    [id, askerId],
+  );
+  return row && fromRow(row);
+}
+
 /** For the others: one that rests is as one that does not exist. */
 export async function findVisibleCarogotchi(
   store: Store,
@@ -177,6 +213,7 @@ const fromRow = (row: Row): Carogotchi => ({
     growthMinutes: row.growth_minutes,
     lastUpdatedAt: row.last_updated_at,
     restedAt: row.rested_at,
+    sickHelpCount: row.sick_help_count,
   },
   hatchedAt: row.hatched_at,
   evolvedAt: row.evolved_at,
@@ -202,13 +239,15 @@ const changing = ({ name, state, hatchedAt, evolvedAt }: Carogotchi): SqlValue[]
   evolvedAt,
   state.restedAt === null ? 0 : 1,
   state.restedAt,
+  state.sickHelpCount,
 ];
 
 export const insertCarogotchi = (carogotchi: Carogotchi, now: number): Statement => ({
   sql: `INSERT INTO carogotchis (name, stage, warmth, last_warmed_at, food, hygiene, happiness,
           energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, hatched_at,
-          evolved_at, resting, rested_at, version, id, member_id, species_id, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          evolved_at, resting, rested_at, sick_help_count, version, id, member_id, species_id,
+          created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   params: [
     ...changing(carogotchi),
     carogotchi.version,
@@ -233,7 +272,7 @@ export const updateCarogotchi = (carogotchi: Carogotchi): Statement => ({
         SET name = ?, stage = ?, warmth = ?, last_warmed_at = ?, food = ?, hygiene = ?,
           happiness = ?, energy = ?, asleep = ?, wellbeing = ?, sad_since = ?, growth_minutes = ?,
           last_updated_at = ?, hatched_at = ?, evolved_at = ?, resting = ?, rested_at = ?,
-          version = ?
+          sick_help_count = ?, version = ?
         WHERE id = ?`,
   params: [...changing(carogotchi), carogotchi.version, carogotchi.id],
 });
@@ -283,3 +322,9 @@ export function viewOf(
     version,
   };
 }
+
+/** The little that a list of the Clan says of it, once advanced. */
+export const miniOf = (
+  { id, speciesId, name, version }: Carogotchi,
+  { state: { stage, wellbeing, asleep } }: AdvanceResult,
+): Mini => ({ id, speciesId, stage, name, wellbeing, asleep, version });

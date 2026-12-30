@@ -17,20 +17,19 @@ import { MeButton } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
 import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
-import { PixelArt } from '../../app/pixel-art';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
 import type { Message, ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
+import { useAlive } from '../../app/use-alive';
 import { type OnCover, useCover } from '../../app/use-cover';
-import { useReturn } from '../../app/use-return';
+import { useRefresh } from '../../app/use-refresh';
 import { useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
-import type { Playing } from '../../scene/look';
 import { PetScene } from '../../scene/pet-scene';
 import { sceneOf } from '../../scene/state';
-import { type Played, stepsOf } from '../../scene/use-playing';
+import { usePlayed } from '../../scene/use-playing';
 import { rereadItems } from '../backpack/backpack-api';
 import { heldOf, winsOf } from '../backpack/items';
 import { LoadingScreen } from '../entry/loading-screen';
@@ -43,11 +42,9 @@ import { adopt, evolve, listMyCarogotchis, refreshMyCarogotchis, takeCare } from
 import { METERS, PetCare } from './pet-care';
 import type { PetChoice } from './pet-choice';
 import { PetStrip } from './pet-strip';
-import { BADGES } from './pet-thumb';
+import { SceneBadge } from './pet-thumb';
 import { PetsSheet } from './pets-sheet';
 import { type RenameRefusal, RenameSheet } from './rename-sheet';
-
-const REFRESH_MS = 60_000;
 
 type Command = 'adopt' | 'evolve' | CareAction;
 
@@ -134,16 +131,7 @@ export function HomeScreen({
     error?: unknown;
   }>({ attempt: 0, failed: false });
   const [pending, setPending] = useState<Command>();
-  /** What the drawing is playing. A new object each time, so that it starts again. */
-  const [playing, setPlaying] = useState<Played>();
-  /** Takes the place of what is played, also when there is nothing to play. */
-  const play = (action: Playing) => {
-    const next: Played = {
-      action,
-      onEnd: () => setPlaying((now) => (now === next ? undefined : now)),
-    };
-    setPlaying(stepsOf(action).length ? next : undefined);
-  };
+  const { playing, play, stopPlaying } = usePlayed();
   /** One line for each meter that has just changed. */
   const [announced, setAnnounced] = useState<readonly string[]>([]);
   /** The one whose name is being changed, as it was when the sheet opened, and from where. */
@@ -175,7 +163,7 @@ export function HomeScreen({
   const isAway = !known || !settled || isSending('adopt') || action.failed;
   const { told, toldKey, tell, tellWins, untold } = useToasts(isAway, arrival);
   /** An answer can come when Casa is no longer on the screen. */
-  const alive = useRef(true);
+  const alive = useAlive();
   const attempts = useRef(0);
 
   /** False if the answer is of another profile. */
@@ -221,24 +209,14 @@ export function HomeScreen({
   /** Says which keys open a sheet. The read of the Carogotchis is what keeps the session alive. */
   const readItems = () => rereadItems(me.id, onItems);
 
-  const latest = useRef(refresh);
-  latest.current = refresh;
-  useReturn(() => {
+  useRefresh(refresh, () => {
     refresh();
     readItems();
   });
   useEffect(() => {
-    alive.current = true;
     onArrived();
     open();
     readItems();
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') latest.current();
-    }, REFRESH_MS);
-    return () => {
-      alive.current = false;
-      clearInterval(timer);
-    };
   }, []);
 
   useEffect(() => {
@@ -329,7 +307,7 @@ export function HomeScreen({
       if (!take(answer) || name === 'adopt') return;
       if (name === 'evolve') return onGrown(answer, untold());
       // «Dormir» and «Arriba» only change the scene (E03-REQ-44).
-      if (name === 'sleep' || name === 'wake') setPlaying(undefined);
+      if (name === 'sleep' || name === 'wake') stopPlaying();
       else play(name);
       const said =
         name === 'heal' || asksLessMotion() ? { text: RESULTS[name], done: true } : undefined;
@@ -422,7 +400,7 @@ export function HomeScreen({
     action.dismiss();
     tell();
     setAnnounced([]);
-    setPlaying(undefined);
+    stopPlaying();
   };
 
   const choosePet = (id: string) => {
@@ -508,11 +486,7 @@ export function HomeScreen({
             onTouch={pet?.resting ? undefined : touchDrawing}
           >
             {egg && <EggBadge />}
-            {scene?.badge && (
-              <span class={scene.badge === 'sick' ? 'badge badge-sick' : 'badge'}>
-                <PixelArt rows={BADGES[scene.badge]} scale={2} />
-              </span>
-            )}
+            {scene?.badge && <SceneBadge badge={scene.badge} />}
           </PetScene>
           {pet && scene && (
             <PetCare

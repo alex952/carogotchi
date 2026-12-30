@@ -7,7 +7,8 @@ import { type Animation, type LayerName, manifest, type SceneName, type Stage } 
 import { type PetState, stateOf } from './state';
 
 /** What can be played: a confirmed command, or a touch. «Dormir» and «Arriba» play nothing. */
-export type Playing = 'feed' | 'clean' | 'play' | 'heal' | 'warm' | 'touch' | 'hatch' | 'evolve';
+export type Playing =
+  'feed' | 'clean' | 'play' | 'heal' | 'gift' | 'warm' | 'touch' | 'hatch' | 'evolve';
 
 /** One image of what is played. What it does not say is that of the state of the Carogotchi. */
 export interface Step {
@@ -72,6 +73,11 @@ export const TIMELINES: Readonly<
   heal: {
     motion: [{ ms: HAPPY_MS, animation: 'happy', layer: 'bandage' }],
     less: [{ ms: LESS_ACTION_MS, layer: 'bandage' }],
+  },
+  // A toy that is given: its box, over the state as it is, which also with motion does not change.
+  gift: {
+    motion: [{ ms: LESS_ACTION_MS, layer: 'gift' }],
+    less: [{ ms: LESS_ACTION_MS, layer: 'gift' }],
   },
   warm: {
     motion: [{ ms: lasting('egg', 'wobble', 1), animation: 'wobble', once: true }],

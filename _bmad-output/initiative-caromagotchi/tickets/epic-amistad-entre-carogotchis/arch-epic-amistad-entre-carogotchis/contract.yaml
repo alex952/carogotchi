@@ -811,7 +811,7 @@ components:
               minimum: 0
             max:
               type: integer
-              const: 3
+              minimum: 1
             kinds:
               type: object
               required:
@@ -836,7 +836,7 @@ components:
               minimum: 0
             max:
               type: integer
-              const: 1
+              minimum: 1
         emote:
           type: object
           required:
@@ -848,7 +848,7 @@ components:
               minimum: 0
             max:
               type: integer
-              const: 5
+              minimum: 1
         date:
           type: object
           required:
@@ -861,7 +861,7 @@ components:
             max:
               type: integer
               const: 1
-      description: Usos de quien pide en el Día del Clan. Los max salen de limits.json.
+      description: Usos de quien pide en el Día del Clan. Los max salen de limits.json y los de E06 no son constantes (D-E06-15).
       x-extends: E06 Interactions
       x-change: date.
     FriendshipResult:

@@ -1,6 +1,6 @@
 /** What a Member does with a Carogotchi. The rules decide; this reads and saves. */
 
-import { care, clan, findItem, speciesById } from '@caromagotchi/content/data';
+import { care, clan, speciesById } from '@caromagotchi/content/data';
 import type {
   AdoptRequest,
   CareAction,
@@ -14,19 +14,17 @@ import type {
   RenameCarogotchiRequest,
 } from '@caromagotchi/contracts/carogotchi';
 import type { Role } from '@caromagotchi/contracts/clan';
-import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import { type ItemGrantReason, itemActionSchema } from '@caromagotchi/contracts/items';
 import { applyCare, evolve as evolveBaby, hatch as hatchEgg } from '@caromagotchi/rules/care';
 import type { Batch, Store } from '../../store/store';
 import { newFact } from '../activity/facts';
-import { ApiError } from '../api-error';
 import type { AccessTokens } from '../clan/access';
 import { bumpMember } from '../clan/member-version';
 import { passOfSession, recordSecurityEvent } from '../clan/security-log';
 import { dueEggGrant, type EggGrants, NO_EGG } from '../collection/eggs';
 import { NO_STREAK, streakOfCare } from '../collection/streaks';
 import { type EggWinReason, grantAdoption, hasAdopted, listPendingEggs } from '../grants/grants';
-import { dueItemGrants, type ItemGrants, quantityOf, spend } from '../items/items';
+import { dueItemGrants, type ItemGrants, spend } from '../items/items';
 import { useCommand } from '../usage/daily-usage';
 import {
   advanceTo,
@@ -42,11 +40,16 @@ import {
 } from './carogotchis';
 import {
   advanceJudged,
+  alone,
   commit,
   factsOf,
+  invalidItem,
+  itemInUse,
   type JudgedCarogotchi,
   readJudged,
   refused,
+  requireProfile,
+  requireUnit,
   type Services,
 } from './command-parts';
 import { hasDiscovered } from './queries';
@@ -79,15 +82,14 @@ export async function adopt(
   { memberId }: AdoptRequest,
 ): Promise<CarogotchiResponse> {
   const { store, now, seed } = services;
-  // Another tab entered with another profile: the person believes they adopt for the first one.
-  if (memberId !== owner.memberId) throw new ApiError('forbidden');
+  requireProfile(owner, memberId);
   if (await hasAdopted(store, owner.memberId)) throw refused('already_adopted');
 
   const { adoptionSpeciesIds } = clan;
   const species = speciesById(adoptionSpeciesIds[seed % adoptionSpeciesIds.length] as string);
   const egg = arrivingEgg(owner.memberId, species.id, now);
   const body = { serverNow: now, carogotchi: viewForOwner(egg, now) };
-  const fact = factsOf(egg, owner, now);
+  const fact = factsOf(egg, alone(owner), now);
   await commit(services, owner, 201, body, {
     guards: [],
     // The grant and the facts refer to the egg, so it goes first.
@@ -139,12 +141,12 @@ export async function takeCare(
     transitions: [...pending, ...result.transitions],
     granted: [...won.granted, ...egg.granted],
   };
-  const fact = factsOf(after, owner, now);
+  const fact = factsOf(after, alone(owner), now);
   await commit(services, owner, 200, body, {
     // The unit that is spent goes before what is won: it had to be there already.
     ...saved(before, after, spent(owner, itemId), won, streak, egg),
     facts: [
-      ...transitionFacts(pending, after, owner, now),
+      ...transitionFacts(pending, after, alone(owner), now),
       ...(isCare
         ? [
             newFact({
@@ -154,7 +156,7 @@ export async function takeCare(
             }),
           ]
         : []),
-      ...transitionFacts(result.transitions, after, owner, now),
+      ...transitionFacts(result.transitions, after, alone(owner), now),
       ...(itemId === undefined
         ? []
         : [
@@ -202,9 +204,9 @@ export async function hatch(
   await commit(services, owner, 200, body, {
     ...saved(before, after, won),
     facts: [
-      ...transitionFacts(pending, after, owner, now),
+      ...transitionFacts(pending, after, alone(owner), now),
       newFact({
-        ...factsOf(after, owner, now),
+        ...factsOf(after, alone(owner), now),
         type: 'carogotchi.hatched',
         origin: species.origin,
         payload: { speciesId: species.id },
@@ -237,8 +239,8 @@ export async function evolve(
   await commit(services, owner, 200, body, {
     ...saved(before, after, won, egg),
     facts: [
-      ...transitionFacts(pending, after, owner, now),
-      newFact({ ...factsOf(after, owner, now), type: 'carogotchi.evolved', payload: {} }),
+      ...transitionFacts(pending, after, alone(owner), now),
+      newFact({ ...factsOf(after, alone(owner), now), type: 'carogotchi.evolved', payload: {} }),
       ...won.facts,
       ...egg.facts,
     ],
@@ -257,8 +259,7 @@ export async function rename(
   judged: JudgedCarogotchi,
   { memberId, name }: RenameCarogotchiRequest,
 ): Promise<CarogotchiResponse> {
-  // As in `adopt`: another tab entered with another profile.
-  if (memberId !== actor.memberId) throw new ApiError('forbidden');
+  requireProfile(actor, memberId);
   const isOwner = actor.memberId === owner.memberId;
   const before = await readJudged(store, judged);
   if (before.state.stage === 'egg') throw refused('egg');
@@ -301,27 +302,6 @@ async function administered(
   };
 }
 
-/** An item that is not for that action, that is retired or that does not exist (D-E04-30). */
-const invalidItem = () =>
-  new ApiError('validation_failed', { fields: ['itemId'] } satisfies ValidationFailedDetails);
-
-function itemInUse(itemId: string) {
-  const item = findItem(itemId);
-  if (!item || item.retired) throw invalidItem();
-  return item;
-}
-
-/** The guard of `spend` repeats it inside the batch. */
-async function requireUnit(
-  { store }: Services,
-  { memberId }: Owner,
-  itemId: string | undefined,
-): Promise<void> {
-  if (itemId !== undefined && (await quantityOf(store, memberId, itemId)) === 0) {
-    throw refused('no_item');
-  }
-}
-
 function occasionsOf(action: CareAction): readonly ItemGrantReason[] {
   if (action === 'wake') return [];
   return action === 'play' ? ['care_day', 'play_day'] : ['care_day'];
@@ -341,7 +321,7 @@ const winItems = (
     reasons,
     seed,
     now,
-    occurredAt: factsOf(after, owner, now).occurredAt,
+    occurredAt: factsOf(after, alone(owner), now).occurredAt,
   });
 
 /** Its Species is drawn after the items, with the seed that they leave (E05-REQ-80). */
@@ -359,7 +339,7 @@ const winEgg = (
     reason,
     seed,
     now,
-    occurredAt: factsOf(after, owner, now).occurredAt,
+    occurredAt: factsOf(after, alone(owner), now).occurredAt,
   });
 
 function spent({ memberId }: Owner, itemId: string | undefined): Partial<Batch> {

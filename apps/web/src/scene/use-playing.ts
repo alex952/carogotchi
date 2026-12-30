@@ -16,6 +16,20 @@ const SHEET_MS = 2000;
 export const stepsOf = (action: Playing): readonly Step[] =>
   TIMELINES[action][asksLessMotion() ? 'less' : 'motion'];
 
+/** What a screen gives its `PetScene` to play. */
+export function usePlayed() {
+  const [playing, setPlaying] = useState<Played>();
+  /** Takes the place of what is played, also when there is nothing to play. */
+  const play = (action: Playing) => {
+    const next: Played = {
+      action,
+      onEnd: () => setPlaying((now) => (now === next ? undefined : now)),
+    };
+    setPlaying(stepsOf(action).length ? next : undefined);
+  };
+  return { playing, play, stopPlaying: () => setPlaying(undefined) };
+}
+
 /**
  * The step to paint. Whether it moves is chosen when it starts, and each step has its own timer.
  * `sheet` is that of the stage that a birth or a growth ends in: the step before the first one that

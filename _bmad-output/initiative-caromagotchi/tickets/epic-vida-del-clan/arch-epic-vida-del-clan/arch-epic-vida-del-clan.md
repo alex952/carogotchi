@@ -80,7 +80,7 @@ Leído en este worktree el 2026-12-27. E02 a E06 no están construidas: de ellas
 | `apps/web/src/features/entry/entry.tsx` | Máquina de pasos; llega a `home` tras el PIN o con sesión abierta | «Mientras no estabas» antes de Casa |
 | `apps/web/src/app/api-client.ts`, `use-return.ts` | `apiGet`, `apiRefresh`, `apiPost`; aviso al volver a la página | Se reutilizan |
 | Diseño de E02: `care`, `activity` y `grants` | `advance`, `transitionId`, `clanDay`, `startOfClanDay`, índices `activity_occurred`, `activity_owner_seq` y `grants_member` | Lecturas nuevas y tres índices sobre `activity` |
-| Diseño de E06: `care`, `clan`, `usage` y `social` | `listVisibleCarogotchis(store, now)` devuelve `{ ownerId, mini, pendingTransitions }`; `Mini` lleva `version`; `social` exporta `needHelp`; `listRoster` devuelve las Familias con sus Miembros activos; `dailyUsage`; ruta `emote` | `listPendingSick` (misma consulta y filtro, 8.1) y `readWallCarogotchis` (8.1); reutilización de `listVisibleCarogotchis`, `listRoster`, `dailyUsage` y la hoja de Emotes |
+| Diseño de E06: `care`, `clan`, `usage` y `social` | `listClanCarogotchis(store, now)` devuelve `{ ownerId, mini, pendingTransitions }`; `Mini` lleva `version`; `social` exporta `needHelp`; `listRoster` devuelve las Familias con sus Miembros activos; `dailyUsage`; ruta `emote` | `listPendingSick` (misma consulta y filtro, 8.1) y `readWallCarogotchis` (8.1); reutilización de `listClanCarogotchis`, `listRoster`, `dailyUsage` y la hoja de Emotes |
 | Diseño de E05 | `resting` en `carogotchis`; quien descansa no se ve | Lo aplica `care`; E08 no filtra por su cuenta |
 
 ## Story seam contracts
@@ -347,9 +347,9 @@ dayLabel(clanDay: string, today: string): string
 
 Los ids se comparan por unidades de código (`<`), igual que la ordenación binaria de SQLite; nunca con `localeCompare`.
 
-«Mientras no estabas» toma sus `Mini` (mis Carogotchis, los de las Citas y el primero de cada persona) de `listVisibleCarogotchis(store, now)` de E06, una sola consulta ordenada por Miembro, `created_at` e `id`.
+«Mientras no estabas» toma sus `Mini` (mis Carogotchis, los de las Citas y el primero de cada persona) de `listClanCarogotchis(store, now)` de E06, una sola consulta ordenada por Miembro, `created_at` e `id`.
 
-Para el Muro, `care` añade `listPendingSick(store, now, familyId | null)`, que comparte la consulta y el filtro de `listVisibleCarogotchis` (`LIMIT 500`) y devuelve `{ id, ownerId, ownerFamilyId, pendingSick: number | null }`, sin construir `Mini`. `pendingSick` es el instante de la transición `became_sick` de sus `pendingTransitions`, con id `transitionId(carogotchiId, transición)` y `clanDay(occurredAt)`. Solo ejecuta `advance` sobre los del ámbito (`familyId`) para los que `mayFallSick` es cierto. Los ids visibles sirven para `visitable`.
+Para el Muro, `care` añade `listPendingSick(store, now, familyId | null)`, que comparte la consulta y el filtro de `listClanCarogotchis` (`LIMIT 500`) y devuelve `{ id, ownerId, ownerFamilyId, pendingSick: number | null }`, sin construir `Mini`. `pendingSick` es el instante de la transición `became_sick` de sus `pendingTransitions`, con id `transitionId(carogotchiId, transición)` y `clanDay(occurredAt)`. Solo ejecuta `advance` sobre los del ámbito (`familyId`) para los que `mayFallSick` es cierto. Los ids visibles sirven para `visitable`.
 
 `mayFallSick` ahorra cálculo sin cambiar el resultado: falso para un Huevo y para quien ya está `sick`; en `sad`, cierto si `now - sad_since >= 1440 min`; en `well`, si `now - last_updated_at >= 1441 min` (como pronto se entristece en el primer minuto y enferma 1440 después).
 
@@ -703,7 +703,7 @@ No hay comparación de tuplas, `MAX` de dos valores, funciones de fecha o JSON n
 
 | De | Qué necesita E08 | Si falta |
 |---|---|---|
-| E06 | `payload` `{ kind }`, `{ itemId, applied }`, `{ emoteId }` y `{}` en `visit.made`; columnas de autor, dueño, Familias y Carogotchi; `listVisibleCarogotchis` con `pendingTransitions`, `Mini` con `version`, `needHelp`, `listRoster` (que devuelve además `name_key`), `dailyUsage`, la ruta `emote` y la hoja «Envía un emote» como componente reutilizable | La hoja se extrae de `features/visit` en 8.2 |
+| E06 | `payload` `{ kind }`, `{ itemId, applied }`, `{ emoteId }` y `{}` en `visit.made`; columnas de autor, dueño, Familias y Carogotchi; `listClanCarogotchis` con `pendingTransitions`, `Mini` con `version`, `needHelp`, `listRoster` (que devuelve además `name_key`), `dailyUsage`, la ruta `emote` y la hoja «Envía un emote» como componente reutilizable | La hoja se extrae de `features/visit` en 8.2 |
 | E05 | `origin` en la columna de `egg.granted`; filtro de descanso dentro de `care`; `carogotchi_id` vacío en un Huevo pendiente | Sin E05 nadie descansa |
 | E07 | `interaction.date` con `carogotchi_id` del visitado, `other_carogotchi_id` del que propone y `payload.level`; `egg.granted` de amistad con `origin` `friendship` y `payload` `speciesId`, `friendshipId`, `milestone`, `ownCarogotchiId` y `otherCarogotchiId`; `friendship.level_up` (no sale en el Muro); la escena de Cita como componente reutilizable | Sin E07 no hay filas. Antes de E07 la Cita es una imagen fija; quien se construya segundo conecta la escena (E07-REQ-57) |
 | E02, 2.6 | Validación de la consulta de un `GET` en la tubería | Ya precede a E06 |

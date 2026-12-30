@@ -59,9 +59,7 @@ import { loadActiveMember, loadFamily, loadMember } from '../features/clan/resou
 import { ApiError } from './errors';
 import type { Route } from './pipeline';
 import type { Actor, Resource } from './policy';
-
-/** Infers the input of the handler from the schema beside it; the table forgets both. */
-const route = <Input, Reserved>(definition: Route<Input, Reserved>): Route => definition;
+import { memberOf, route } from './route-parts';
 
 export const clanRoutes: readonly Route[] = [
   route({
@@ -330,11 +328,6 @@ export const clanRoutes: readonly Route[] = [
 function passOf(actor: Actor) {
   if (actor.kind === 'operator' || !actor.pass) throw new ApiError('unauthenticated');
   return actor.pass;
-}
-
-function memberOf(actor: Actor) {
-  if (actor.kind !== 'member') throw new ApiError('unauthenticated');
-  return actor;
 }
 
 function familyOf({ familyId, version }: Resource): Judged {

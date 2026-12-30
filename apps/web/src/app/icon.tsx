@@ -8,7 +8,7 @@ const ICONS = {
 };
 
 export function Icon({ name }: { readonly name: keyof typeof ICONS }) {
-  return <PixelArt rows={ICONS[name]} scale={3} />;
+  return <PixelArt rows={ICONS[name]} scale={3} inTextColour />;
 }
 
 /** Provisional: bars of signal and a cross. For a dark background, unlike the rest. */

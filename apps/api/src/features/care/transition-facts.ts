@@ -3,25 +3,30 @@ import { type Transition, transitionId } from '@caromagotchi/rules/care';
 import type { NewFact } from '../../store/store';
 import { newFact } from '../activity/facts';
 import type { Carogotchi } from './carogotchis';
+import type { People } from './command-parts';
 
-/** The Member whose Carogotchi it is: except for `rename`, always the one who acts. */
+/** A Member with their Family: whose Carogotchi it is, or who acts. */
 export interface Owner {
   readonly memberId: string;
   readonly familyId: string;
 }
 
-/** One for each of them, in their order. */
+/**
+ * One for each of them, in their order. Whoever heals it is the author of that; what time has done
+ * is of nobody (AD-8).
+ */
 export const transitionFacts = (
   transitions: readonly Transition[],
   carogotchi: Carogotchi,
-  owner: Owner,
+  people: People,
   now: number,
-): NewFact[] => transitions.map((transition) => transitionFact(transition, carogotchi, owner, now));
+): NewFact[] =>
+  transitions.map((transition) => transitionFact(transition, carogotchi, people, now));
 
 function transitionFact(
   transition: Transition,
   { id: carogotchiId }: Carogotchi,
-  owner: Owner,
+  { actor, owner }: People,
   now: number,
 ): NewFact {
   const common = {
@@ -40,7 +45,7 @@ function transitionFact(
       return newFact({
         ...common,
         type: transition.type,
-        actor: owner,
+        actor,
         payload: { by: transition.by },
       });
   }

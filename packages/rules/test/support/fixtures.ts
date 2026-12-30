@@ -33,6 +33,7 @@ export const baby = (changes: Partial<CareState> = {}): CareState => ({
   growthMinutes: 0,
   lastUpdatedAt: L,
   restedAt: null,
+  sickHelpCount: 0,
   ...changes,
 });
 

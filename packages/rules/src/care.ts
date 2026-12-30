@@ -8,6 +8,8 @@ export type Stats = Record<StatName, number>;
 export type Stage = 'egg' | 'baby' | 'adult';
 export type Wellbeing = 'well' | 'sad' | 'sick';
 export type CareAction = 'warm' | 'feed' | 'clean' | 'play' | 'sleep' | 'wake' | 'heal';
+/** What a Member does for the Carogotchi of another. */
+export type HelpKind = 'feed' | 'clean' | 'cheer';
 
 export interface CareState extends Stats {
   stage: Stage;
@@ -23,6 +25,8 @@ export interface CareState extends Stats {
   lastUpdatedAt: number;
   /** Since when it rests, frozen; null while it is at home. Only an adult rests. */
   restedAt: number | null;
+  /** The helps accepted since it is `sick`, and 0 whenever it is not (AD-92). */
+  sickHelpCount: number;
 }
 
 export interface StageRates {
@@ -58,12 +62,20 @@ export interface CareRules {
     /** Healing raises to `floor` every stat below it. */
     heal: { floor: number };
   };
+  /** What each help adds. It costs no energy. */
+  help: {
+    feed: { food: number };
+    clean: { hygiene: number };
+    cheer: { happiness: number };
+    /** With this many, one that is sick heals as with `heal` and without an item. */
+    sickHelpsToRecover: number;
+  };
 }
 
 export type Transition =
   | { type: 'carogotchi.became_sad'; occurredAt: number; stats: StatName[] }
   | { type: 'carogotchi.became_sick'; occurredAt: number }
-  | { type: 'carogotchi.recovered'; occurredAt: number; by: 'owner' };
+  | { type: 'carogotchi.recovered'; occurredAt: number; by: 'owner' | 'help' | 'gift' };
 
 /** Why an action is refused, in the order in which the reasons are checked. */
 export type CareRefusal =
@@ -78,6 +90,9 @@ export type CareRefusal =
   | 'too_tired'
   | 'cooling';
 
+/** Why a help is refused, in the order in which the reasons are checked. */
+export type HelpRefusal = Extract<CareRefusal, 'resting' | 'egg' | 'asleep' | 'not_needed'>;
+
 export interface AdvanceResult {
   state: CareState;
   /** In order of `occurredAt`. */
@@ -91,6 +106,29 @@ export type ItemUse =
   | { kind: 'food'; effect: { food: number; happiness?: number } }
   | { kind: 'toy'; effect: { happiness: number; energyCost: number } }
   | { kind: 'medicine'; effect: { healFloor: number } };
+
+/** An owner with their own. */
+export interface OwnerCtx {
+  by: 'owner';
+  now: number;
+  item?: ItemUse;
+}
+
+/** Somebody who helps the Carogotchi of another. */
+export interface HelpCtx {
+  by: 'relative';
+  now: number;
+  /** The same as the action. */
+  help: HelpKind;
+}
+
+/** Somebody who gives something to the Carogotchi of another. */
+export interface GiftCtx {
+  by: 'relative';
+  now: number;
+  /** Food with `feed` and medicine with `heal`. A toy goes to its owner and never comes here. */
+  item: ItemUse;
+}
 
 export type CareResult =
   | { ok: true; state: CareState; transitions: Transition[] }
@@ -135,6 +173,7 @@ export function newEgg(now: number, species: SpeciesRules): CareState {
     growthMinutes: 0,
     lastUpdatedAt: now,
     restedAt: null,
+    sickHelpCount: 0,
   };
 }
 
@@ -181,22 +220,75 @@ export function advance(
 
 /**
  * Applies one action to a state already advanced to `ctx.now`. An item changes what the action does,
- * never when it is accepted (D-E04-09).
+ * never when it is accepted (D-E04-09). A relative helps or gives, and does nothing else (AD-91).
  */
 export function applyCare(
   state: CareState,
   action: CareAction,
-  ctx: { by: 'owner'; now: number; item?: ItemUse },
+  ctx: OwnerCtx,
+  species: SpeciesRules,
+  care: CareRules,
+): CareResult;
+export function applyCare(
+  state: CareState,
+  action: HelpKind,
+  ctx: HelpCtx,
+  species: SpeciesRules,
+  care: CareRules,
+): CareResult;
+export function applyCare(
+  state: CareState,
+  action: 'feed' | 'heal',
+  ctx: GiftCtx,
+  species: SpeciesRules,
+  care: CareRules,
+): CareResult;
+export function applyCare(
+  state: CareState,
+  action: CareAction | HelpKind,
+  ctx: OwnerCtx | HelpCtx | GiftCtx,
+  species: SpeciesRules,
+  care: CareRules,
+): CareResult {
+  if (ctx.by === 'relative') {
+    if ('item' in ctx) return giftOfRelative(state, action as CareAction, ctx, species, care);
+    if (action !== ctx.help) throw new Error('The help is not that of the action');
+    return helpOfRelative(state, ctx, care);
+  }
+  // Of an owner the first signature takes no `cheer`.
+  return careWith(state, action as CareAction, ctx, species, care);
+}
+
+/** What an owner does with the same item, but food never fills a meter. A toy never acts on it. */
+function giftOfRelative(
+  state: CareState,
+  action: CareAction,
+  { now, item }: GiftCtx,
+  species: SpeciesRules,
+  care: CareRules,
+): CareResult {
+  if (item.kind === 'toy') return { ok: false, reason: 'wrong_item' };
+  return careWith(state, action, { by: 'gift', now, item }, species, care);
+}
+
+function careWith(
+  state: CareState,
+  action: CareAction,
+  ctx: { readonly by: 'owner' | 'gift'; readonly now: number; readonly item?: ItemUse },
   species: SpeciesRules,
   care: CareRules,
 ): CareResult {
   const { item } = ctx;
   if (item && ACTION_OF_ITEM[item.kind] !== action) return { ok: false, reason: 'wrong_item' };
-  const reason = refusalOf(state, action, ctx.now, species, care);
+  const isGift = ctx.by === 'gift';
+  const reason =
+    refusalOf(state, action, ctx.now, species, care) ??
+    (isGift && action === 'feed' && !hasRoomForRelative(state, 'food', care) ? 'not_needed' : null);
   if (reason) return { ok: false, reason };
 
   const { feed, clean, play, heal } = care.actions;
-  const raised = (stat: StatName, points: number) => clip(state[stat] + points, care);
+  const raised = (stat: StatName, points: number) =>
+    isGift ? raisedByRelative(state[stat], points, care) : clip(state[stat] + points, care);
   switch (action) {
     case 'warm':
       return {
@@ -206,14 +298,7 @@ export function applyCare(
       };
     case 'heal': {
       const floor = item?.kind === 'medicine' ? item.effect.healFloor : heal.floor;
-      const healed: CareState = { ...state, wellbeing: 'well', sadSince: null };
-      for (const stat of STAT_NAMES) healed[stat] = clip(Math.max(state[stat], floor), care);
-      const occurredAt = Math.max(ctx.now, state.lastUpdatedAt);
-      return {
-        ok: true,
-        state: healed,
-        transitions: [{ type: 'carogotchi.recovered', occurredAt, by: ctx.by }],
-      };
+      return healed(state, floor, ctx, care);
     }
     case 'feed': {
       const effect: { food: number; happiness?: number } =
@@ -247,6 +332,24 @@ export function applyCare(
   }
 }
 
+/** It costs no energy. The last of the helps that one that is sick needs also heals it (AD-92). */
+function helpOfRelative(state: CareState, { help, now }: HelpCtx, care: CareRules): CareResult {
+  const reason = helpRefusalOf(state, help, care);
+  if (reason) return { ok: false, reason };
+
+  const effect: Partial<Stats> = care.help[help];
+  const helped = { ...state };
+  for (const stat of STAT_NAMES) {
+    helped[stat] = raisedByRelative(state[stat], effect[stat] ?? 0, care);
+  }
+  if (state.wellbeing !== 'sick') return settled(helped, care);
+
+  helped.sickHelpCount += 1;
+  return helped.sickHelpCount < care.help.sickHelpsToRecover
+    ? { ok: true, state: helped, transitions: [] }
+    : healed(helped, care.actions.heal.floor, { by: 'help', now }, care);
+}
+
 /** What `applyCare` would answer to each action, for a state already advanced to `now`. */
 export function availableActions(
   state: CareState,
@@ -264,6 +367,21 @@ export function availableActions(
     wake: answer('wake'),
     heal: answer('heal'),
   };
+}
+
+/**
+ * What a help of each kind would get, for a state already advanced to `now`. The meter refuses it
+ * only in one that is not sick (AD-91), and one point before it refuses its owner (D-E06-93). It says
+ * nothing of the limit of the day.
+ */
+export function availableHelps(
+  state: CareState,
+  _now: number,
+  _species: SpeciesRules,
+  care: CareRules,
+): Record<HelpKind, 'ok' | HelpRefusal> {
+  const answer = (kind: HelpKind) => helpRefusalOf(state, kind, care) ?? 'ok';
+  return { feed: answer('feed'), clean: answer('clean'), cheer: answer('cheer') };
 }
 
 /** Turns an egg that is ready into a baby. `lastUpdatedAt` does not move. */
@@ -471,7 +589,24 @@ function applyMinute(
   return next;
 }
 
-/** The wellbeing after an accepted action. Only `heal` takes a Carogotchi out of `sick`. */
+/** Out of `sick`, with every stat at `floor` or more and no help counted. */
+function healed(
+  state: CareState,
+  floor: number,
+  { by, now }: { readonly by: 'owner' | 'help' | 'gift'; readonly now: number },
+  care: CareRules,
+): CareResult {
+  const next: CareState = { ...state, wellbeing: 'well', sadSince: null, sickHelpCount: 0 };
+  for (const stat of STAT_NAMES) next[stat] = clip(Math.max(state[stat], floor), care);
+  const occurredAt = Math.max(now, state.lastUpdatedAt);
+  return {
+    ok: true,
+    state: next,
+    transitions: [{ type: 'carogotchi.recovered', occurredAt, by }],
+  };
+}
+
+/** The wellbeing after an accepted action. Only `healed` takes a Carogotchi out of `sick`. */
 function settled(state: CareState, care: CareRules): CareResult {
   if (state.wellbeing === 'sick') return { ok: true, state, transitions: [] };
   const stats = lowStats(state, care);
@@ -513,12 +648,47 @@ function refusalOf(
   if (action === 'wake') return state.asleep ? null : 'awake';
   if (state.asleep) return 'asleep';
   if (action === 'play' && state.wellbeing === 'sick') return 'sick';
-  if (meterOf(state[RAISED_STAT[action]], care) >= meterOf(care.statMax, care)) return 'not_needed';
+  if (isFull(state, RAISED_STAT[action], care)) return 'not_needed';
   if (action === 'play' && state.energy - care.actions.play.energyCost <= care.low) {
     return 'too_tired';
   }
   return null;
 }
+
+const HELPED_STAT = {
+  feed: 'food',
+  clean: 'hygiene',
+  cheer: 'happiness',
+} as const satisfies Record<HelpKind, StatName>;
+
+/** The first reason to refuse a help, in the order of `HelpRefusal`, or null if it is accepted. */
+function helpRefusalOf(state: CareState, kind: HelpKind, care: CareRules): HelpRefusal | null {
+  if (state.restedAt !== null) return 'resting';
+  if (state.stage === 'egg') return 'egg';
+  if (state.asleep) return 'asleep';
+  // Every help counts towards healing one that is sick, so its meter does not refuse it (AD-91).
+  if (state.wellbeing !== 'sick' && !hasRoomForRelative(state, HELPED_STAT[kind], care)) {
+    return 'not_needed';
+  }
+  return null;
+}
+
+/** Every segment of its meter is filled, although the stat may be below its maximum. */
+const isFull = (state: CareState, stat: StatName, care: CareRules) =>
+  meterOf(state[stat], care) >= meterOf(care.statMax, care);
+
+/**
+ * The highest value that is not full. A help and gifted food stop there, so that they never leave the
+ * owner without a care that is accepted, which is what keeps the streak (D-E06-93).
+ */
+const relativeCap = (care: CareRules) => (meterOf(care.statMax, care) - 1) * care.segment;
+
+const hasRoomForRelative = (state: CareState, stat: StatName, care: CareRules) =>
+  state[stat] < relativeCap(care);
+
+/** One that is already over the cap stays as it is. */
+const raisedByRelative = (value: number, points: number, care: CareRules) =>
+  Math.max(value, Math.min(value + points, relativeCap(care)));
 
 function isCooling(state: CareState, now: number, species: SpeciesRules): boolean {
   const interval = species.egg.warmIntervalMinutes * MINUTE;

@@ -223,6 +223,7 @@ describe('a read', () => {
         'latestClosedWeek',
         'okr1',
         'okr2',
+        'okr3',
         'okr4',
         'week',
       ].sort(),

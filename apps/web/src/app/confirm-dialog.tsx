@@ -25,6 +25,11 @@ interface ConfirmDialogProps {
    * (D-E05-69).
    */
   readonly underFinger?: boolean;
+  /**
+   * The bar of the tabs waits a moment once it closes. Not over a sheet that stays, where «No» starts
+   * no wait (D-E06-80): whoever closes it holds the tabs when it has to.
+   */
+  readonly holdsOnClose?: boolean;
   /** The answer is on its way: what goes ahead stays sunken and nothing closes it. */
   readonly busy?: boolean;
   readonly onYes: () => void;
@@ -41,6 +46,7 @@ export function ConfirmDialog({
   danger = false,
   main = 'no',
   underFinger = false,
+  holdsOnClose = true,
   busy = false,
   onYes,
   onNo,
@@ -63,7 +69,7 @@ export function ConfirmDialog({
     if (main === 'yes') button?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     return () => {
       element?.close();
-      holdTabs();
+      if (holdsOnClose) holdTabs();
     };
   }, []);
   return (

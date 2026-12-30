@@ -184,6 +184,8 @@ function forgetGame(members: string): string {
     'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
     `DELETE FROM activity WHERE owner_member_id IN (${members}) ` +
     `OR actor_member_id IN (${members}); ` +
+    `DELETE FROM visits WHERE visitor_member_id IN (${members}) ` +
+    `OR carogotchi_id IN (SELECT id FROM carogotchis WHERE member_id IN (${members})); ` +
     own.map((table) => `DELETE FROM ${table} WHERE member_id IN (${members}); `).join('') +
     `${APPEND_ONLY}\n`
   );
@@ -205,6 +207,8 @@ export interface PetSeed {
   readonly growthMinutes?: number;
   /** It has to agree with the stats: with one at 1440 or less it is `sad` or `sick`. */
   readonly wellbeing?: 'well' | 'sad' | 'sick';
+  /** Only of one that is `sick`: the helps that it has had since then, 0 to 2 (story 6.2). */
+  readonly sickHelps?: number;
   /** Minutes since the last command: the server works out what has happened in them. */
   readonly minutesAlone?: number;
   /** An adult that went to rest `minutesAlone` ago, frozen since then (story 5.1). */
@@ -290,11 +294,11 @@ function insertPet(
   return (
     'INSERT INTO carogotchis (id, member_id, species_id, name, stage, warmth, food, hygiene, ' +
     'happiness, energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, ' +
-    'created_at, hatched_at, evolved_at, resting, rested_at, version) ' +
+    'created_at, hatched_at, evolved_at, resting, rested_at, sick_help_count, version) ' +
     `VALUES ('${id}', (${member}), '${speciesOf(seed)}', ${named}, '${stage}', ${warmth}, ${food}, ` +
     `${hygiene}, ${happiness}, ${energy}, ${seed.asleep ? 1 : 0}, '${wellbeing}', ${sadSince}, ` +
     `${seed.growthMinutes ?? 0}, ${updated}, ${arrival ?? updated}, ${hatched}, ${evolved}, ` +
-    `${resting}, ${restedAt}, 1)`
+    `${resting}, ${restedAt}, ${seed.sickHelps ?? 0}, 1)`
   );
 }
 
@@ -409,6 +413,20 @@ export function reachDailyLimit(displayName: string): void {
     'INSERT INTO daily_usage (member_id, usage_type, clan_day, count) ' +
       `VALUES (${member}, 'command', '${day}', ${max}) ` +
       `ON CONFLICT (member_id, usage_type, clan_day) DO UPDATE SET count = ${max}`,
+  );
+}
+
+/** The Member has already done that `count` times today, for the squares of a visit and its limit. */
+export function giveUses(
+  displayName: string,
+  type: 'help' | 'gift' | 'emote' | 'visit',
+  count: number,
+): void {
+  const member = `(SELECT id FROM members WHERE display_name = '${displayName}')`;
+  localSql(
+    'INSERT INTO daily_usage (member_id, usage_type, clan_day, count) ' +
+      `VALUES (${member}, '${type}', '${clanDay(Date.now())}', ${count}) ` +
+      `ON CONFLICT (member_id, usage_type, clan_day) DO UPDATE SET count = ${count}`,
   );
 }
 

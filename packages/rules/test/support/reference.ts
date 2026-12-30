@@ -9,6 +9,8 @@ import type {
   CareResult,
   CareRules,
   CareState,
+  HelpKind,
+  ItemUse,
   SpeciesRules,
   StatName,
   Transition,
@@ -203,6 +205,7 @@ export function referenceApply(
     }
     state.wellbeing = 'well';
     state.sadSince = null;
+    state.sickHelpCount = 0;
     const occurredAt = Math.max(now, state.lastUpdatedAt);
     transitions.push({ type: 'carogotchi.recovered', occurredAt, by: 'owner' });
   } else if (state.wellbeing !== 'sick') {
@@ -221,4 +224,101 @@ export function referenceApply(
     }
   }
   return { ok: true, state, transitions };
+}
+
+export const HELPS: readonly HelpKind[] = ['feed', 'clean', 'cheer'];
+
+/** Where the help and the food of somebody else stop: the last value that is not full (R127). */
+export const relativeCap = (care: CareRules): number => care.statMax - care.segment;
+
+/** Up to there, and never down to there. */
+const raisedByRelative = (value: number, points: number, care: CareRules): number =>
+  value >= relativeCap(care) ? value : Math.min(value + points, relativeCap(care));
+
+/** What the help of somebody else does: R1 to R6 of `CONTRACTS-6.2.md`, with R127 of `CONTRACTS-6.3.md`. */
+export function referenceHelp(
+  initial: CareState,
+  help: HelpKind,
+  now: number,
+  care: CareRules,
+): CareResult {
+  const stat = ({ feed: 'food', clean: 'hygiene', cheer: 'happiness' } as const)[help];
+  const isSick = initial.wellbeing === 'sick';
+  if (initial.restedAt !== null) return { ok: false, reason: 'resting' };
+  if (initial.stage === 'egg') return { ok: false, reason: 'egg' };
+  if (initial.asleep) return { ok: false, reason: 'asleep' };
+  if (!isSick && initial[stat] >= relativeCap(care)) {
+    return { ok: false, reason: 'not_needed' };
+  }
+
+  const state = { ...initial };
+  const { feed, clean, cheer } = care.help;
+  if (help === 'feed') state.food = raisedByRelative(state.food, feed.food, care);
+  if (help === 'clean') state.hygiene = raisedByRelative(state.hygiene, clean.hygiene, care);
+  if (help === 'cheer') state.happiness = raisedByRelative(state.happiness, cheer.happiness, care);
+  if (!isSick) {
+    const isLow = lowStats(state, care).length > 0;
+    state.wellbeing = isLow ? 'sad' : 'well';
+    if (!isLow) state.sadSince = null;
+    return { ok: true, state, transitions: [] };
+  }
+  state.sickHelpCount += 1;
+  if (state.sickHelpCount < care.help.sickHelpsToRecover) {
+    return { ok: true, state, transitions: [] };
+  }
+  for (const name of STAT_NAMES) state[name] = Math.max(state[name], care.actions.heal.floor);
+  state.wellbeing = 'well';
+  state.sadSince = null;
+  state.sickHelpCount = 0;
+  const occurredAt = Math.max(now, state.lastUpdatedAt);
+  return {
+    ok: true,
+    state,
+    transitions: [{ type: 'carogotchi.recovered', occurredAt, by: 'help' }],
+  };
+}
+
+/** What an item from somebody else does: R65 to R69 and R127 of `apps/api/test/CONTRACTS-6.3.md`. */
+export function referenceGift(
+  initial: CareState,
+  action: 'feed' | 'heal',
+  item: ItemUse,
+  now: number,
+  care: CareRules,
+): CareResult {
+  const fits =
+    (item.kind === 'food' && action === 'feed') || (item.kind === 'medicine' && action === 'heal');
+  if (!fits) return { ok: false, reason: 'wrong_item' };
+  if (initial.restedAt !== null) return { ok: false, reason: 'resting' };
+  if (initial.stage === 'egg') return { ok: false, reason: 'egg' };
+
+  const state = { ...initial };
+  if (item.kind === 'medicine') {
+    if (state.wellbeing !== 'sick') return { ok: false, reason: 'not_sick' };
+    for (const name of STAT_NAMES) {
+      state[name] = clip(Math.max(state[name], item.effect.healFloor), care);
+    }
+    state.wellbeing = 'well';
+    state.sadSince = null;
+    state.sickHelpCount = 0;
+    const occurredAt = Math.max(now, state.lastUpdatedAt);
+    return {
+      ok: true,
+      state,
+      transitions: [{ type: 'carogotchi.recovered', occurredAt, by: 'gift' }],
+    };
+  }
+
+  if (state.asleep) return { ok: false, reason: 'asleep' };
+  // Of one that is sick too, unlike a help.
+  if (state.food >= relativeCap(care)) return { ok: false, reason: 'not_needed' };
+  const { food, happiness = 0 } = item.effect as { food: number; happiness?: number };
+  state.food = raisedByRelative(state.food, food, care);
+  state.happiness = raisedByRelative(state.happiness, happiness, care);
+  if (state.wellbeing !== 'sick') {
+    const isLow = lowStats(state, care).length > 0;
+    state.wellbeing = isLow ? 'sad' : 'well';
+    if (!isLow) state.sadSince = null;
+  }
+  return { ok: true, state, transitions: [] };
 }

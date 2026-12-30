@@ -22,9 +22,11 @@ export interface PetSceneProps {
   readonly playing?: Played;
   /** The first frame, without moving. */
   readonly still?: boolean;
+  /** Whose it is, for one that is visited: its drawing says it (D-E06-30). */
+  readonly owner?: string;
   /** Makes a baby or an adult a button. Called only when it is well and nothing is played. */
   readonly onTouch?: () => void;
-  /** What Casa puts over the scene, such as the badge. */
+  /** What goes over the scene, such as the badge. */
   readonly children?: ComponentChildren;
 }
 
@@ -36,14 +38,18 @@ const SKIES: Readonly<Record<SceneName, string>> = {
 };
 
 /** The name follows the stage that is painted, which in a birth or a growth is not yet the new one. */
-const textOf = (pet: PetSceneProps['carogotchi'], stage: Look['stage']): string => {
+const textOf = (
+  pet: PetSceneProps['carogotchi'],
+  stage: Look['stage'],
+  owner: string | undefined,
+): string => {
   if (!pet) return NEST_TEXT;
-  if (stage === 'egg' || !('name' in pet)) return eggText(pet.egg);
-  return petText(pet.name, stage, sceneOf(pet).phrase);
+  if (stage === 'egg' || !('name' in pet)) return owner ? `Huevo de ${owner}` : eggText(pet.egg);
+  return petText(pet.name, stage, sceneOf(pet).phrase, owner);
 };
 
 /** The square with the background, the shadow and the pet, from back to front (AD-54). */
-export function PetScene({ carogotchi, playing, still, onTouch, children }: PetSceneProps) {
+export function PetScene({ carogotchi, playing, still, owner, onTouch, children }: PetSceneProps) {
   const sheet = carogotchi ? sheetOf(carogotchi.speciesId, carogotchi.stage) : undefined;
   const step = usePlaying(playing, sheet);
 
@@ -71,7 +77,7 @@ export function PetScene({ carogotchi, playing, still, onTouch, children }: PetS
 
   const look = lookOf(carogotchi, step);
   const image = (
-    <span class="pet-image" role="img" aria-label={textOf(carogotchi, look.stage)}>
+    <span class="pet-image" role="img" aria-label={textOf(carogotchi, look.stage, owner)}>
       <span class={`scene scene-${look.scene}`} data-scene={look.scene} aria-hidden="true" />
       <span class="pet-shadow" aria-hidden="true" />
       <Sprite

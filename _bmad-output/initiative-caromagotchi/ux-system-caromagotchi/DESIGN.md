@@ -178,14 +178,14 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | Componente | Anatomía y estados |
 |---|---|
 | `device-frame` | Marco coral con borde `ink` de 4 px. Envuelve cabecera, pantalla y teclas en Casa y Visita. **E06:** la Visita no tiene teclas de cuidado: el marco envuelve cabecera y pantalla, y las Interacciones van debajo, sobre `paper` |
-| `pet-screen` | Cuadrada; en Casa con la tira de Mis Carogotchis, su alto es el de la escena más el borde (200 px en 360×740, con la escena a ×6), para que medidores y teclas sigan a la vista (D-E05-27). Cielo `sky`, suelo `leaf`, sprite centrado a escala entera. Variante `pet-screen-night` al dormir. Lluvia (triste) y manta con termómetro (enfermo) son capas de sprite. Desde E03, ver [Escena de la mascota](#escena-de-la-mascota-e03) |
+| `pet-screen` | Cuadrada; en Casa con la tira de Mis Carogotchis, su alto es el de la escena más el borde (200 px en 360×740, con la escena a ×6), para que medidores y teclas sigan a la vista (D-E05-27). Cielo `sky`, suelo `leaf`, sprite centrado a escala entera. Variante `pet-screen-night` al dormir. Lluvia (triste) y manta con termómetro (enfermo) son capas de sprite. Desde E03, ver [Escena de la mascota](#escena-de-la-mascota-e03). **E06:** sus capas y su insignia se pintan entre ellas y nunca sobre la banda «No hay conexión» (CONTRACTS-6.3, R131). En la Visita de una cría o un adulto, en ventanas de 560 px de alto o más, deja de ser cuadrada cuando hace falta sitio para «Regalo» y «Emote»: el cielo cede alto sin bajar del de la escena (200 px, o 264 px desde 600 px de ancho); en 360×740 mide 244 px de alto en lugar de 312. En ventanas más bajas y en un Huevo no cambia (D-E06-94) |
 | `button-primary`, `button-secondary`, `button-danger` | Icono 16×16 a ×2 más etiqueta. Una sola acción primaria por vista |
 | `action-key` | Icono 16×16 a ×2 sobre etiqueta `label`. Rejilla de 5 columnas. Variante `action-key-disabled`. Estados: **reposo** (`cream`, `shadow-md`); **pulsada o en curso** (baja 4 px, sin sombra, hasta la respuesta); **no disponible pero tocable** (`action-key-disabled`: `mist`, borde discontinuo, sin sombra); **necesaria** (fondo `sun`, borde `ink` de 4 px y 2 parpadeos de 500 ms entre `sun` y `cream`; después queda marcada); **«Curar» resaltada** (enfermo: el mismo estilo que necesaria). Con un Huevo, la única tecla, «Calor», ocupa una columna, centrada, y mide 48 px de ancho como mínimo (D-E03-37) |
 | `stat-meter` | Icono más 5 segmentos con borde `ink`. Lleno `forest`; con 1 segmento o ninguno, `brick` más un signo «!». Segmentos encendidos: valor (0 a 7200) entre 1440, redondeado hacia arriba. Con colores forzados, los encendidos (también los de «Calor») usan el color del texto del sistema y la escena conserva los suyos (D-E03-36). Tarjeta `cream` con icono 16×16 a ×1, nombre `label` y segmentos de 12 px de alto; 2×2 en Casa. Iconos: Comida `icon-food`, Limpieza `icon-hygiene`, Alegría `icon-happiness`, Energía `icon-energy` |
 | `heat-meter` | Como `stat-meter`, a todo el ancho: icono `icon-warmth`, nombre «Calor» y 5 segmentos. Lleno `tangerine` con un cuadro `ink` de 4×4 px en el centro, porque `tangerine` sobre `cream` no llega a 3:1. Sin estado bajo ni «!» |
 | Eclosión y evolución | Pantalla completa sobre `paper`, sin carcasa: título `title` arriba, `pet-screen` en el centro y abajo, al alcance del pulgar, el campo «Nombre» con «Listo» (eclosión) o «¡Vale!» (evolución). En «Cambiar nombre» y eclosión el campo mide 48 px de alto. Una sola acción primaria |
 | `badge`, `badge-sick` | Cuadro de 24 px en la esquina de una miniatura: gota o lágrima (triste), termómetro (enfermo), «Z» (dormido), huevo (huevo), regalo (novedad). En la pantalla de la mascota de E02 el cuadro mide 40 px, arriba a la izquierda, con el icono a ×2. E05: quien descansa lleva la suya, [`badge-rest`](#insignias-de-estado-1616), una tumbona con sombrilla, y nunca la «Z», que solo dice que duerme (D-E05-48). Un Huevo que aún espera no lleva insignia |
-| `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px. Solo se pinta con 2 o más pestañas (en E02 no hay barra). Desde E04 hay dos, «Casa» y «Mochila», a partes iguales, sin huecos para las que faltan: fondo `paper`, borde superior `ink` de 4 px, 64 px de alto como mínimo e iconos 16×16 a ×2 (`tab-home` y `tab-backpack`, los de [E03](#iconos-de-pestaña-1616), que pinta `TabIcon`). `gift-dot` va en la esquina superior derecha del icono de «Mochila». E05 añade «Carodex» (`tab-carodex`): se pintan las pestañas que existan, en el orden Casa, Mochila, Clan, Muro y Carodex. Con el texto ampliado, la palabra crece solo hasta que «Carodex» cabe en un tercio de 320 px (D-E05-68). E06 añade «Clan» (`tab-clan`), tercera E08 añade «Muro» (`tab-wall`), cuarta, sin punto ni contador Fija abajo, salvo en ventanas de menos de 480 px de alto (D-E04-17). Con la barra, el mensaje de un fallo deja debajo sitio para «Reintentar», que queda entero por encima de ella, con su sombra y su anillo de foco (D-E04-40). |
+| `tab-bar` | 5 pestañas, icono sobre palabra. Activa: fondo `sun`, borde `ink` y subrayado de 4 px. Solo se pinta con 2 o más pestañas (en E02 no hay barra). Desde E04 hay dos, «Casa» y «Mochila», a partes iguales, sin huecos para las que faltan: fondo `paper`, borde superior `ink` de 4 px, 64 px de alto como mínimo e iconos 16×16 a ×2 (`tab-home` y `tab-backpack`, los de [E03](#iconos-de-pestaña-1616), que pinta `TabIcon`). `gift-dot` va en la esquina superior derecha del icono de «Mochila». E05 añade «Carodex» (`tab-carodex`): se pintan las pestañas que existan, en el orden Casa, Mochila, Clan, Muro y Carodex. Con el texto ampliado, la palabra crece solo hasta que «Carodex» cabe en un tercio de 320 px (D-E05-68). E06 añade «Clan» (`tab-clan`), tercera, y ajusta la palabra para cinco pestañas a 320 px de una vez (D-E06-29) E08 añade «Muro» (`tab-wall`), cuarta, sin punto ni contador Fija abajo, salvo en ventanas de menos de 480 px de alto (D-E04-17). Con la barra, el mensaje de un fallo deja debajo sitio para «Reintentar», que queda entero por encima de ella, con su sombra y su anillo de foco (D-E04-40). |
 | `card` | Fila o ficha de Miembro, Carogotchi, entrada del Muro o especie **E08:** la entrada del Muro y la tarjeta del ranking están en [Muro, regreso y ranking](#muro-regreso-y-ranking-e08) |
 | `item-card` | Casilla de la Mochila: botón `cream` con borde `ink` de 2 px, `rounded.sm` y `shadow-sm`, relleno de 8 px. De arriba abajo: `quantity-badge` a la derecha, icono del Objeto 16×16 a ×3 (48 px) centrado y nombre `label` centrado, que pasa a dos líneas si no cabe. Pulsada o en curso: baja y pierde la sombra. Rejilla con separación `spacing.2` y margen `spacing.3`: 3 columnas por debajo de 420 px de ancho y 4 desde 420; con el texto al 200 %, 2 |
 | `quantity-badge` | Cuadro `sun` con borde `ink` de 2 px, 24×24 px como mínimo, que crece con la cifra y con el texto. La cantidad, sin «×», en Atkinson Hyperlegible negrita. También a la derecha de cada Objeto en la hoja de cuidado |
@@ -214,7 +214,7 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | `limit-counter` (E06) | Fila de cuadrados de 12×12 px con borde `ink` de 2 px, separados `spacing.1`: tantos como el Límite (3, 1 o 5). Lleno `ink` = uso que queda; vacío `cream` = gastado. Quedan llenos los de la izquierda. Agotado, en lugar de los cuadrados dentro de un botón, `moon` a ×1 y «Mañana» en `label`. En «Ayudas de hoy», texto `body` y los tres cuadrados vacíos. Se distingue por el relleno, no por el tono |
 | Tarjeta «Necesitan ayuda» (E06) | `card` que es un botón, a todo el ancho y 80 px de alto como mínimo: miniatura ×2 (64 px) con `badge-sick` o `badge-sad` en la esquina, nombre en Jersey 20 (`title`) y «de {dueño}» en `body`. Sin nada en rojo fuera de la insignia. Vacía, «¡Todos están bien!» en `body`, centrado |
 | Familia y Miembro en Clan (E06) | Encabezado de sección en `title`. Familia: `card` botón de 48 px como mínimo, con el nombre en Jersey 20, hasta dos líneas, y una flecha que mira abajo al desplegarse. Miembro: fila de 48 px como mínimo con avatar y nombre, sangrada `spacing.3`. Sus Carogotchis: botones como los de la tira de Mis Carogotchis, que pasan de línea. Sin mascotas: avatares en fila y «Aún sin Carogotchi» en `body` |
-| Visita (E06) | De arriba abajo: `device-frame` con la cabecera («Atrás», avatar del dueño, nombre en `title` y «de {dueño} – {Familia}» en `body`, `ink` sobre `coral`) y `pet-screen` con su escena; sobre `paper`, encabezado «Ayudar» en `title`, fila «Ayudas de hoy», tres botones de Ayuda y la fila «Regalo» y «Emote»; abajo, la `tab-bar` **E07:** la `card` «Amistad» va sobre `paper` entre la carcasa y «Ayudar», y «Cita» entre «Regalo» y «Emote» |
+| Visita (E06) | De arriba abajo: `device-frame` con la cabecera («Atrás», avatar del dueño, nombre en `title` y «de {dueño} – {Familia}» en `body`, `ink` sobre `coral`) y `pet-screen` con su escena; sobre `paper`, encabezado «Ayudar» en `title`, fila «Ayudas de hoy», tres botones de Ayuda y la fila «Regalo» y «Emote»; abajo, la `tab-bar` **E07:** la `card` «Amistad» va sobre `paper` entre la carcasa y «Ayudar», y «Cita» entre «Regalo» y «Emote». Lo que se dice de una Ayuda, un Regalo o un Emote, y «Reintentar», van encima de la fila «Regalo» y «Emote» (en un Huevo, encima de «Emote»), y la página se desplaza hasta que el botón usado queda entero sobre la barra (D-E06-69, D-E06-73 y D-E06-94) |
 | Botón de Ayuda (E06) | `button-secondary` de 64 px de alto como mínimo, icono a ×2 (`help-feed`, `help-clean` o `help-cheer`) sobre su etiqueta. Tres columnas con separación `spacing.2`; 1 si la etiqueta no cabe. No disponible o agotado: estilo de `action-key-disabled` (`mist`, borde discontinuo, sin sombra) y tocable; agotado añade `moon` y «Mañana» |
 | Botones «Regalo» y «Emote» (E06) | `button-secondary` de 64 px como mínimo, icono a ×2 (`gift` o `emote`), palabra y su `limit-counter` debajo. Dos columnas, o 1 si no caben. En un Huevo, «Emote» solo, a todo el ancho **E07:** «Cita» es otro igual, con `date` a ×2 y un cuadrito; son 3 columnas, o 1 si no caben |
 | Hoja «Elige un regalo» (E06) | `sheet`: título y «Cerrar»; una columna de `button-secondary` de 64 px como mínimo con icono del Objeto a ×2, nombre y `quantity-badge` a la derecha. No disponible: estilo desactivado, tocable, con el motivo en `body` debajo del nombre. Sin Objetos, el texto centrado. El diálogo lleva «Regalar» (`button-primary`) y «No» (`button-secondary`) |
@@ -846,7 +846,7 @@ KKKKKKKKKKKKKKKK
 
 #### Hoja de contacto
 
-`docs/art/hoja-de-contacto.png` (`pnpm art:sheet`): todas las Especies, etapas, filas y siluetas, cada capa sobre los tres fondos, la reserva `unknown`, los cinco iconos de pestaña, seguidos en su línea desde la 5.2 de las cinco insignias de estado (triste, enfermo, dormido, descansa y huevo) y, desde E04, en una línea más, los nueve iconos de Objeto, `UNKNOWN_ITEM` y el punto de regalo (D-E04-19) y, desde la 5.3, los signos de rareza (D-E05-42), a ×4 sobre fondo `paper` y sin texto (D-E03-25). No se despliega. Una persona la mira y aprueba el aspecto y la originalidad antes de abrir el juego.
+`docs/art/hoja-de-contacto.png` (`pnpm art:sheet`): todas las Especies, etapas, filas y siluetas, cada capa sobre los tres fondos, la reserva `unknown`, los cinco iconos de pestaña, seguidos en su línea desde la 5.2 de las cinco insignias de estado (triste, enfermo, dormido, descansa y huevo) y, desde E04, en una línea más, los nueve iconos de Objeto, `UNKNOWN_ITEM` y el punto de regalo (D-E04-19) y, desde la 5.3, los signos de rareza (D-E05-42) y, desde la 6.1, en otra línea más, los doce iconos de la Visita (D-E06-44), a ×4 sobre fondo `paper` y sin texto (D-E03-25). No se despliega. Una persona la mira y aprueba el aspecto y la originalidad antes de abrir el juego.
 
 ### Arte provisional de E02
 
@@ -1928,7 +1928,7 @@ Pictogramas propios, a ×2 junto a su paso y ocultos al lector de pantalla. Repr
 
 ### Visitar y ayudar (E06)
 
-Doce dibujos originales de 16×16 con la [leyenda única](#fuente-en-texto-y-leyenda), contorno `K` y 4 colores como máximo cada uno, contorno incluido. Un carácter es un píxel. Son decorativos para el lector de pantalla. Los de Ayuda, «Regalo» y «Emote» se ven a ×2 en sus botones, los Emotes a ×3 en su hoja y `moon` a ×1. No sustituyen a `key-sleep`, que sigue siendo «Dormir».
+Doce dibujos originales de 16×16 con la [leyenda única](#fuente-en-texto-y-leyenda), contorno `K` y 4 colores como máximo cada uno, contorno incluido. Un carácter es un píxel. Son decorativos para el lector de pantalla. Los de Ayuda, «Regalo» y «Emote» se ven a ×2 en sus botones, los Emotes a ×3 en su hoja y `moon` a ×1. No sustituyen a `key-sleep`, que sigue siendo «Dormir». En el código están, letra por letra, en `apps/web/src/app/visit-icon-maps.ts`. Una persona los aprueba en la [hoja de contacto](#hoja-de-contacto) antes del primer push (D-E06-44). Con los colores forzados sobre una página oscura, el contorno `K` de los iconos de las tres Ayudas, igual que el de los de «Atrás» y «Reintentar», toma el color del texto de su botón. Sobre una clara, y sin colores forzados, es `ink` (CONTRACTS-6.3, R132).
 
 **`help-feed`** – «Dar comida»: un cuenco con comida.
 
@@ -2098,25 +2098,25 @@ KRRRRRRRRRRRRRRK
 ................
 ```
 
-**`emote-animo`** – «¡Ánimo!»: un brazo flexionado.
+**`emote-animo`** – «¡Ánimo!»: un brazo flexionado, con manga y tres rayas de fuerza junto al puño.
 
 ```text
+.R....KKKKKK....
+..R..KYYYYYYK...
+.....KKKKYYYYK..
+RR...KYYYYYYYK..
+.....KKKKYYYYK..
+..R..KYYYYYYYK..
+.R....KKKKYYK...
+...KKKK..KYYK...
+.KKYYYYK.KYYYK..
+KRKYYYYYKKYYYYK.
+KRKYYYYYYKYYYYYK
+KRKYYYYYYYYYYYYK
+KRKYYYYYYYYYYYYK
+KRKYYYYYYYYYYYK.
+KKKKKKKKKKKKKK..
 ................
-..KKKKK.........
-.KYYYYYK........
-.KYKYKYK........
-.KYYYYYK........
-..KYYYK.........
-..KYYYK.........
-..KYYYK..KKKK...
-..KYYYK.KYYYYK..
-..KYYYKKYYYYYYK.
-..KYYYYKYYYYYYKK
-..KYYYYYKKKYYKEK
-..KYYYYYYYYYYKEK
-..KYYYYYYYYYYKEK
-...KKYYYYYYYYKEK
-.....KKKKKKKKKKK
 ```
 
 **`emote-risa`** – «Risa»: una cara que ríe.
