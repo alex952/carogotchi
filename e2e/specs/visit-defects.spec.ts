@@ -145,6 +145,8 @@ test.describe('what is said of a gift or an Emote (R128)', () => {
     for (const one of SENDS) await expectInSight(sendOf(page, one));
     await expectInSight(said(page, text));
     await expect(sendOf(page, kind)).toBeFocused();
+    // What is said goes over the three buttons (R175).
+    await expectInSight(sendOf(page, 'date'));
   }
 
   for (const [width, height] of SIZES) {
@@ -210,7 +212,7 @@ test.describe('what is said of a gift or an Emote (R128)', () => {
     [360, 740],
     [1280, 800],
   ] as const) {
-    test(`E06-REQ-79: at ${width}×${height} the two buttons are whole as the visit opens, and stay where they are`, {
+    test(`E06-REQ-79, E07-REQ-26: at ${width}×${height} the three buttons are whole as the visit opens, and stay where they are`, {
       tag: tag(width),
     }, async ({ page }) => {
       await page.setViewportSize({ width, height });
@@ -221,6 +223,8 @@ test.describe('what is said of a gift or an Emote (R128)', () => {
       const { y } = await boxOf(sendOf(page, 'gift'));
       await Promise.all([pageTaken(page), comeBackToTheApp(page)]);
       expect((await boxOf(sendOf(page, 'gift'))).y).toBe(y);
+      // R173: and «Cita» with them.
+      await expectInSight(sendOf(page, 'date'));
     });
   }
 });
