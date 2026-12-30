@@ -1,9 +1,11 @@
 /**
  * Steps of the browser tests of E06. Screens: `apps/api/test/CONTRACTS-6.1.md` to `CONTRACTS-6.3.md`.
  */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { back, home, LIST } from './adoption';
-import { clanTab, ITEMS_PATH } from './backpack';
+import { clanTab, ITEMS_PATH, type Item } from './backpack';
 import { MIDDLE } from './care';
 import { reading, taken } from './carodex';
 import { localRow, localSql, type PetSeed } from './database';
@@ -188,7 +190,7 @@ export async function openVisit(page: Page, target: Locator, name: string) {
   await target.click();
   await expect(visitMain(page, name)).toBeVisible();
   await answers;
-  await expect(row(page, 'emote')).toBeVisible();
+  await expect(sendOf(page, 'emote')).toBeVisible();
 }
 
 export const drawn = (page: Page, name: string) =>
@@ -198,14 +200,22 @@ export const drawn = (page: Page, name: string) =>
     .or(page.locator('.pet-screen').getByRole('button', { name, exact: true }));
 
 export type Limit = 'help' | 'gift' | 'emote';
-const ROWS = { help: LABELS.helpsToday, gift: LABELS.giftRow, emote: LABELS.emoteRow } as const;
 export const row = (page: Page, limit: Limit) => page.locator(`[data-limit="${limit}"]`);
 export const squares = (page: Page, limit: Limit) => row(page, limit).locator('[data-full]');
 
-/** That row, seen and heard: `left` full squares on the left, and the others empty. */
-export async function expectUses(page: Page, limit: Limit, left: number, max: number) {
-  await expect(row(page, limit)).toBeVisible();
-  await expect(row(page, limit).getByText(ROWS[limit], { exact: true }).first()).toBeVisible();
+/** What has a sheet of its own (story 6.3). */
+export type Send = 'gift' | 'emote';
+export const SENDS = ['gift', 'emote'] as const satisfies Send[];
+export const WORDS = { gift: LABELS.giftRow, emote: LABELS.emoteRow } as const;
+/** «Regalo» or «Emote», found by its name, which says how many are left today. */
+export const sendKey = (page: Page, kind: Send, left = kind === 'gift' ? 1 : 5) =>
+  button(page, LABELS.sendButton(WORDS[kind], left));
+/** The same one whatever its name is by now. */
+export const sendOf = (page: Page, kind: Send) =>
+  page.locator(`button[data-interaction="${kind}"]`);
+
+/** `left` full squares on the left and the others empty, which nobody hears. */
+async function expectSquares(page: Page, limit: Limit, left: number, max: number) {
   await expect(squares(page, limit)).toHaveCount(max);
   await expect
     .poll(() =>
@@ -216,8 +226,37 @@ export async function expectUses(page: Page, limit: Limit, left: number, max: nu
     all.every((one) => !!one.closest('[aria-hidden="true"]')),
   );
   expect(hidden, 'no square is heard').toBe(true);
+}
+
+/** What is left of that limit, seen and heard: a row for the helps, and a button for the other two. */
+export async function expectUses(page: Page, limit: Limit, left: number, max: number) {
+  if (limit !== 'help') return expectSends(page, limit, left, max);
+  await expect(row(page, limit)).toBeVisible();
+  await expect(
+    row(page, limit).getByText(LABELS.helpsToday, { exact: true }).first(),
+  ).toBeVisible();
+  await expectSquares(page, limit, left, max);
   // What a screen reader has of the row, with its own name if it has one.
-  expect(await row(page, limit).ariaSnapshot()).toContain(LABELS.usesLeft(ROWS[limit], left, max));
+  expect(await row(page, limit).ariaSnapshot()).toContain(
+    LABELS.usesLeft(LABELS.helpsToday, left, max),
+  );
+}
+
+/** Its name says how many are left. Without any, «Mañana» takes the place of the squares (R111). */
+async function expectSends(page: Page, kind: Send, left: number, max: number) {
+  const key = sendKey(page, kind, left);
+  await expect(key).toBeVisible();
+  await expect(key).toHaveAttribute('data-interaction', kind);
+  await expectWritten(key, WORDS[kind]);
+  if (left === 0) {
+    await expect(row(page, kind)).toHaveCount(0);
+    await expect(key.locator('[data-full]')).toHaveCount(0);
+    await expectWritten(key, LABELS.tomorrow);
+    return;
+  }
+  await expect(key.getByText(LABELS.tomorrow)).toHaveCount(0);
+  await expectSquares(page, kind, left, max);
+  await expect(key.locator('[data-full]'), 'inside the button').toHaveCount(max);
 }
 
 /* ---------- What goes to the server ---------- */
@@ -420,3 +459,104 @@ export const forgetUses = (member: string) =>
 
 export const sessionsOf = (member: string) =>
   Number(localRow(`SELECT COUNT(*) AS n FROM sessions WHERE member_id = ${idOf(member)}`)?.n);
+
+/* ---------- A gift and an Emote (story 6.3) ---------- */
+
+/** The ids of the six, in the order of the sheet. */
+export const EMOTES = (
+  JSON.parse(
+    readFileSync(
+      path.resolve(import.meta.dirname, '../../packages/content/src/emotes.json'),
+      'utf8',
+    ),
+  ) as { readonly id: string; readonly name: string }[]
+).map(({ id, name }) => ({ id, name }));
+
+const sheetNamed = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
+export const giftSheet = (page: Page) => sheetNamed(page, LABELS.giftSheet);
+export const emoteSheet = (page: Page) => sheetNamed(page, LABELS.emoteSheet);
+export const sheetOf = (page: Page, kind: Send) =>
+  kind === 'gift' ? giftSheet(page) : emoteSheet(page);
+export const closeOf = (page: Page, kind: Send) => button(sheetOf(page, kind), LABELS.close);
+
+/** Every row of «Elige un regalo», in order. */
+export const giftRows = (page: Page) => giftSheet(page).getByRole('listitem').getByRole('button');
+/** One of them by its name: with the reason, if it cannot be given now. */
+export const giftOption = (page: Page, item: Item, quantity: number, reason?: string) => {
+  const tile = LABELS.itemTile(item.name, quantity);
+  return button(giftSheet(page), reason ? LABELS.giftOff(tile, reason) : tile);
+};
+export const emoteOption = (page: Page, name: string) => button(emoteSheet(page), name);
+
+export async function openSends(page: Page, kind: Send, left?: number) {
+  await sendKey(page, kind, left).click();
+  await expect(sheetOf(page, kind)).toBeVisible();
+  return sheetOf(page, kind);
+}
+
+export const giftQuestion = (page: Page, item: Item, pet: string) =>
+  sheetNamed(page, LABELS.giftQuestion(item.nameWithArticle, pet)).or(
+    page.getByRole('alertdialog', {
+      name: LABELS.giftQuestion(item.nameWithArticle, pet),
+      exact: true,
+    }),
+  );
+export const giveKey = (page: Page, item: Item, pet: string) =>
+  button(giftQuestion(page, item, pet), LABELS.give);
+export const refuseKey = (page: Page, item: Item, pet: string) =>
+  button(giftQuestion(page, item, pet), LABELS.no);
+
+/** From the visit to the question about that item. */
+export async function askToGive(page: Page, item: Item, quantity: number, pet: string) {
+  await openSends(page, 'gift');
+  await giftOption(page, item, quantity).click();
+  await expect(giftQuestion(page, item, pet)).toBeVisible();
+}
+
+/** The body of each gift or Emote that the page sends from now on, and the id in its path. */
+export function sendsOf(page: Page, kind: Send) {
+  const sent: Record<string, string>[] = [];
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    const [, id, what] = /^\/api\/carogotchis\/([^/]+)\/(gift|emote)$/.exec(pathname) ?? [];
+    if (request.method() !== 'POST' || what !== kind) return;
+    sent.push({ id, ...JSON.parse(request.postData() ?? '{}') });
+  });
+  return sent;
+}
+
+/** The next answer to one, once the page has it. */
+export async function sendAnswered(page: Page, kind: Send) {
+  const response = await page.waitForResponse((answer) =>
+    new URL(answer.url()).pathname.endsWith(`/${kind}`),
+  );
+  await response.finished();
+}
+
+export const PATHS = { gift: GIFT, emote: EMOTE } as const;
+
+/** The next one gets that answer, and the server is not asked. */
+export const refuseSend = (
+  page: Page,
+  kind: Send,
+  answer: Parameters<Route['fulfill']>[0] | null,
+) =>
+  page.route(`**${PATHS[kind]}`, (route) => (answer ? route.fulfill(answer) : route.abort()), {
+    times: 1,
+  });
+
+/** What the server has of the gifts or Emotes of that Member: the uses of today and the facts. */
+export function sendsWritten(member: string, kind: Send) {
+  const count = (query: string) => Number(localRow(query)?.n ?? 0);
+  return {
+    uses: count(
+      `SELECT SUM(count) AS n FROM daily_usage WHERE usage_type = '${kind}' AND member_id = ${idOf(member)}`,
+    ),
+    facts: count(
+      `SELECT COUNT(*) AS n FROM activity WHERE type = 'interaction.${kind}' AND actor_member_id = ${idOf(member)}`,
+    ),
+  };
+}
+
+export const memberIdOf = (member: string) =>
+  String(localRow(`SELECT id FROM members WHERE display_name = '${member}'`)?.id);

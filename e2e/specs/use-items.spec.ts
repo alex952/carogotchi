@@ -55,6 +55,7 @@ import {
 import { freshClanAdmin } from '../support/clan';
 import { dialog, dialogButton } from '../support/clan-admin';
 import { useOwnAddress } from '../support/client';
+import { bringIntoView } from '../support/collection';
 import {
   addFamily,
   addMembers,
@@ -65,7 +66,16 @@ import {
   removeFamily,
   takePetAway,
 } from '../support/database';
-import { doubleTextSize, heading, home, profile, signOut, tabTo, typePin } from '../support/entry';
+import {
+  button,
+  doubleTextSize,
+  heading,
+  home,
+  profile,
+  signOut,
+  tabTo,
+  typePin,
+} from '../support/entry';
 import { expectDisabledStyle, expectOfflineBand } from '../support/entry-notices';
 import { expectStill, expectUncut, expectWholeWords, sidewaysScroll } from '../support/families';
 import { addPet, headerName } from '../support/growth-names';
@@ -2283,8 +2293,11 @@ test.describe('layout, keyboard and colours', () => {
       const long = itemsOf('feed').find(({ effect }) => 'happiness' in effect) as Item;
       const sheet = await openSheet(page, long, 12);
       await expectAtBottom(page, sheet);
-      await expectInSight(useButton(page, long));
-      await expectInSight(closeSheet(page, long));
+      const give = button(sheet, LABELS.give);
+      for (const one of [useButton(page, long), give, closeSheet(page, long)]) {
+        await expectInSight(one);
+      }
+      await expectApart(useButton(page, long), [give]);
 
       await ask(page, long);
       const text = dialog(page).getByText(questionFor(long), { exact: true });
@@ -2313,6 +2326,9 @@ test.describe('layout, keyboard and colours', () => {
       await expectUncut(reason);
       await expectInSight(useButton(page, TOY));
       await expectInSight(closeSheet(page, TOY));
+      // In a short window it is what comes last, and the sheet scrolls to it.
+      await bringIntoView(button(other, LABELS.give));
+      await expectInSight(button(other, LABELS.give));
     });
   }
 

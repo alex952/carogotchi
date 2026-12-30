@@ -93,10 +93,11 @@ import {
   row,
   SIZES,
   sendAway,
+  sendKey,
+  sendOf,
   sessionsOf,
   sick,
   spentKeys,
-  squares,
   storedNamed,
   unfold,
   visitMain,
@@ -226,9 +227,7 @@ test.describe('a rescue', () => {
       await expectHelps(page, 2 - at);
       const words = (await visitMain(page, MUSGO).innerText())
         .replaceAll(IRIS, '')
-        .replace(LABELS.usesLeft(LABELS.helpsToday, 2 - at, 3), '')
-        .replace(LABELS.usesLeft(LABELS.giftRow, 1, 1), '')
-        .replace(LABELS.usesLeft(LABELS.emoteRow, 5, 5), '');
+        .replace(LABELS.usesLeft(LABELS.helpsToday, 2 - at, 3), '');
       expect(words).not.toMatch(/\d|falta|malito|queda/i);
       await helpsReady(page);
     }
@@ -1521,11 +1520,11 @@ test.describe('layout', () => {
         ]);
         await expectApart(helpKey(page, 'clean', left), [helpKey(page, 'cheer', left)]);
 
-        // Under «Ayudas de hoy», which has none inside, and over the other two rows.
+        // Under «Ayudas de hoy», which has none inside, and over the other two buttons.
         const bottom = Math.max(...places.map(({ y, height: its }) => y + its));
         const uses = await boxOf(row(page, 'help'));
         expect(uses.y + uses.height).toBeLessThanOrEqual(places[0]?.y as number);
-        expect((await boxOf(row(page, 'gift'))).y).toBeGreaterThanOrEqual(bottom);
+        expect((await boxOf(sendOf(page, 'gift'))).y).toBeGreaterThanOrEqual(bottom);
         // What is said goes between them, and moves no button (R64).
         await helpsReady(page);
         await touch(helpKey(page, 'clean', left));
@@ -1535,7 +1534,7 @@ test.describe('layout', () => {
         const its = await boxOf(told);
         const end = await boxOf(helpKey(page, 'cheer', left));
         expect(its.y).toBeGreaterThanOrEqual(end.y + end.height);
-        const gift = await boxOf(row(page, 'gift'));
+        const gift = await boxOf(sendOf(page, 'gift'));
         expect(gift.y).toBeGreaterThanOrEqual(its.y + its.height);
         const pet = await boxOf(page.locator('.pet-screen'));
         expect(top.y - pet.y, 'nothing has moved').toBeCloseTo(
@@ -1545,8 +1544,8 @@ test.describe('layout', () => {
         await expect(row(page, 'help').getByRole('button')).toHaveCount(0);
       }
       await scrollDown(page);
-      await expectInSight(squares(page, 'emote').last());
-      await expectApart(tabBar(page), [row(page, 'emote')]);
+      await expectInSight(sendOf(page, 'emote'));
+      await expectApart(tabBar(page), [sendOf(page, 'emote')]);
     });
   }
 
@@ -1645,6 +1644,8 @@ test.describe('focus', () => {
     const order = [
       button(page, drawing('está bien')),
       ...HELPS.map((help) => helpKey(page, help)),
+      sendKey(page, 'gift'),
+      sendKey(page, 'emote'),
       homeTab(page),
     ];
     for (const next of order) {
