@@ -41,6 +41,8 @@ interface ButtonProps {
   readonly class?: string;
   /** Only for what changes nothing outside the screen. */
   readonly worksOffline?: boolean;
+  /** The kind of help that it sends, written as `data-help`. */
+  readonly help?: string;
 }
 
 /**
@@ -64,6 +66,7 @@ export function Button({
   control,
   class: extra,
   worksOffline = false,
+  help,
 }: ButtonProps) {
   const online = useOnline();
   const blocked = disabled || pressed || !(online || worksOffline);
@@ -85,6 +88,7 @@ export function Button({
       aria-label={label}
       aria-expanded={expanded}
       aria-describedby={describedBy}
+      data-help={help}
       {...(focusHome && FOCUS_HOME)}
       onClick={({ currentTarget }) => {
         if (!blocked && !settling) onClick?.(currentTarget);

@@ -1745,3 +1745,36 @@ button.pet-scene {
     forced-color-adjust: none;
   }
 }
+
+/* The three helps in three columns, or in one where their words do not fit in two lines. */
+.helps {
+  container: helps / inline-size;
+}
+
+.helps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@container helps (max-width: 15rem) {
+  .helps-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.help-button {
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 4px;
+}
+
+.help-tomorrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 4px;
+}
