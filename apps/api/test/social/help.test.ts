@@ -111,6 +111,7 @@ describe('what it answers and saves', () => {
         help: { used: 1, max: 3, kinds: { feed: 'ok', clean: 'ok', cheer: 'ok' } },
         gift: { used: 1, max: 1 },
         emote: { used: 2, max: 5 },
+        date: { used: 0, max: 1 },
       },
     });
     const after = await kept();

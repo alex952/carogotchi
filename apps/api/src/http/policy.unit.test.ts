@@ -199,7 +199,10 @@ const EGG_MATRIX: typeof MATRIX = [
   ['carodex.readFamily', 'that of their Family', NOTHING, ANY_ROLE],
 ];
 
-/** E06: anybody looks at what there is for them, and nobody visits, helps or gives to their own, whatever the role. */
+/**
+ * E06 and E07: anybody looks at what there is for them, and nobody visits, helps, gives to or dates their
+ * own, whatever the role. The one that goes to a date is the other way round.
+ */
 const SOCIAL_MATRIX: typeof MATRIX = [
   ['clan.read', 'the Clan', NOTHING, ANY_ROLE],
   ['carogotchi.read', 'their own', carogotchiOf('me'), ANY_ROLE],
@@ -212,6 +215,14 @@ const SOCIAL_MATRIX: typeof MATRIX = [
   ['carogotchi.gift', 'their own, resting', restingOf('me'), FORBIDDEN],
   ['carogotchi.emote', 'their own', carogotchiOf('me'), FORBIDDEN],
   ['carogotchi.emote', 'their own, resting', restingOf('me'), FORBIDDEN],
+  ['carogotchi.date', 'their own', carogotchiOf('me'), FORBIDDEN],
+  ['carogotchi.date', 'their own, resting', restingOf('me'), FORBIDDEN],
+  ['carogotchi.joinDate', 'their own', carogotchiOf('me'), ANY_ROLE],
+  // It is the rules that say that it cannot go.
+  ['carogotchi.joinDate', 'their own, resting', restingOf('me'), ANY_ROLE],
+  ['carogotchi.joinDate', 'that of another of their Family', carogotchiOf('somebody'), FORBIDDEN],
+  ['carogotchi.joinDate', 'that of another, resting', restingOf('somebody'), NOBODY_FINDS],
+  ['carogotchi.joinDate', 'nothing', NOTHING, NOBODY_FINDS],
   ...(
     [
       'carogotchi.read',
@@ -219,6 +230,7 @@ const SOCIAL_MATRIX: typeof MATRIX = [
       'carogotchi.help',
       'carogotchi.gift',
       'carogotchi.emote',
+      'carogotchi.date',
     ] as const
   ).flatMap((action): (typeof MATRIX)[number][] => [
     [action, 'that of another of their Family', carogotchiOf('somebody'), ANY_ROLE],

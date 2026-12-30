@@ -8,7 +8,7 @@ export interface Statement {
 }
 
 /** Tables whose rows a command may guard by version. A story that adds one names it here. */
-export type VersionedTable = 'families' | 'members' | 'carogotchis' | 'streaks';
+export type VersionedTable = 'families' | 'members' | 'carogotchis' | 'streaks' | 'friendships';
 
 /** Tables whose rows a command may guard by status, because every request changes their version. */
 export type StatusTable = 'device_passes' | 'family_codes' | 'grants';
@@ -55,11 +55,11 @@ export interface ActiveMembersBelow {
 
 /**
  * What is counted per Member and Clan day in `daily_usage`: the commands on their own Carogotchis, and
- * the four of `social` (AD-94).
+ * the five of `social` and `friendship` (AD-94).
  */
 export type UsageType = 'command' | SocialUse;
 
-export type SocialUse = 'help' | 'gift' | 'emote' | 'visit';
+export type SocialUse = 'help' | 'gift' | 'emote' | 'visit' | 'date';
 
 /**
  * The Member has fewer than `max` uses of that type on that Clan day; without a row, none. Its

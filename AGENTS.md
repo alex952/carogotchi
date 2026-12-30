@@ -28,6 +28,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
   - No provisional answers to product questions: batch them for the product owner. Only one agent at a time edits the coupled planning documents (PRD, UX system, architecture spine, epic design).
 - Pixel art, sprite sheets or the pet scene (E03): `_bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/`; what was pinned during the build is in `apps/api/test/CONTRACTS-3.1.md` to `CONTRACTS-3.4.md`.
 - Visits, helps, gifts and Emotes (E06): `_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/`; what was pinned during the build is in `apps/api/test/CONTRACTS-6.1.md` to `CONTRACTS-6.3.md`.
+- Friendship and dates (E07): `_bmad-output/initiative-caromagotchi/tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/`; what was pinned for story 7.1 is in `apps/api/test/CONTRACTS-7.1.md`.
 - Writing API tests: `apps/api/test/README.md`.
 - Care rules or game content (E02): `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/`.
 - Several Carogotchis, resting, streaks, eggs, rarity or the Carodex (E05): `_bmad-output/initiative-caromagotchi/tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/`; what was pinned and ruled during the build is in `apps/api/test/CONTRACTS-5.1.md` to `CONTRACTS-5.3.md`.
@@ -56,7 +57,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 
 - `packages/rules` (the rules of care) is pure: no I/O, clock, randomness, locale, time zone or runtime dependencies. Instants and figures arrive as parameters. Biome refuses `Date` and `Intl` in its `src`; `apps/api/test/node/care-rules-boundaries.test.ts` scans for the rest. The Clan day, which needs `Intl`, is in `apps/api/src/features/activity/clan-day.ts`.
 - Game figures and the Clan's time zone are JSON in `packages/content/src` (`care.json`, `clan.json`, `species/*.json`): change the JSON, not the code. Strict Zod schemas beside them reject unknown keys, and importing `@caromagotchi/content/data` parses them. No code names a Species id, apart from the JSON imports in `species.ts`. A published id is retired with `retired: true`, never removed or reused. The web takes the names and the rarity of the Species from `@caromagotchi/content/species`, never from `content/data`.
-- Only `features/grants` writes `grants` and only `features/collection` writes `streaks`. Of `care`, `collection` imports only `care/queries.ts`: anything else closes a circle.
+- Only `features/grants` writes `grants`, only `features/collection` writes `streaks` and only `features/friendship/date.ts` writes `friendships`. Of `care`, `collection` imports only `care/queries.ts`: anything else closes a circle.
 - A guard that counts who is at home (`carogotchisAtHomeBelow`, `nonEggAtHomeAtLeast`) goes with `bumpMember` in the same batch (AD-75). Local D1 runs one batch at a time, so no race test shows that it is missing: assert that `members.version` goes up by 1.
 - Cloudflare APIs and types are imported only in `apps/api/src/platform/cloudflare/`, build config and tests. Biome enforces the imports (AD-22).
 - No platform types in `packages/*`, `apps/api/src/http`, `features` or `store`. Use standard web APIs there.

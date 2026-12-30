@@ -54,6 +54,8 @@ export const stateChangedDetailsSchema = z.object({
     'home_full',
     /** The egg has been brought home already. */
     'already_claimed',
+    /** The one that would go to a date rests, is an egg, sleeps or is sick (E07-REQ-14). */
+    'own_unavailable',
   ]),
 });
 

@@ -132,6 +132,12 @@ Written from the requirements, without reading the implementation.
   What the review and the QA of the epic changed is at the end of `CONTRACTS-6.3.md` (R127 to R132): that
   a relative never fills a meter is tested with the rules, `help.test.ts` and `gift.test.ts`, and the rest
   in `e2e/specs/visit-defects.spec.ts`.
+- `friendship/` is for the tests of E07. The contracts of story 7.1 are in
+  [CONTRACTS-7.1.md](./CONTRACTS-7.1.md), whose rules go on from those of E06, with the map from
+  requirement to test. Its steps and seeds are in `support/friendship.ts`, and its browser tests in
+  `e2e/specs/friendship.spec.ts`, with the Families of `e2e/support/social.ts`; `giveFriendship` of
+  `e2e/support/database.ts` stands for the dates that a pair has had. The rules of a date go in
+  `packages/rules/test/friendship.test.ts`.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.

@@ -18,6 +18,7 @@ const content = <Shape>(file: string): Shape =>
 
 const CLAN = content<{ timeZone: string; adoptionSpeciesIds: [string, ...string[]] }>('clan.json');
 const CARE = content<{ dailyCommandMax: number }>('care.json');
+const FRIENDSHIP = content<{ pointsPerLevel: number; maxLevel: number }>('friendship.json');
 
 /** The first Species that can be adopted. No test names it. */
 export const SPECIES = content<{
@@ -184,6 +185,13 @@ function forgetGame(members: string): string {
     'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
     `DELETE FROM activity WHERE owner_member_id IN (${members}) ` +
     `OR actor_member_id IN (${members}); ` +
+    ['a', 'b']
+      .map(
+        (side) =>
+          `DELETE FROM friendships WHERE carogotchi_${side}_id IN ` +
+          `(SELECT id FROM carogotchis WHERE member_id IN (${members})); `,
+      )
+      .join('') +
     `DELETE FROM visits WHERE visitor_member_id IN (${members}) ` +
     `OR carogotchi_id IN (SELECT id FROM carogotchis WHERE member_id IN (${members})); ` +
     own.map((table) => `DELETE FROM ${table} WHERE member_id IN (${members}); `).join('') +
@@ -419,7 +427,7 @@ export function reachDailyLimit(displayName: string): void {
 /** The Member has already done that `count` times today, for the squares of a visit and its limit. */
 export function giveUses(
   displayName: string,
-  type: 'help' | 'gift' | 'emote' | 'visit',
+  type: 'help' | 'gift' | 'emote' | 'visit' | 'date',
   count: number,
 ): void {
   const member = `(SELECT id FROM members WHERE display_name = '${displayName}')`;
@@ -427,6 +435,25 @@ export function giveUses(
     'INSERT INTO daily_usage (member_id, usage_type, clan_day, count) ' +
       `VALUES (${member}, '${type}', '${clanDay(Date.now())}', ${count}) ` +
       `ON CONFLICT (member_id, usage_type, clan_day) DO UPDATE SET count = ${count}`,
+  );
+}
+
+/**
+ * Those two have had dates before, and have `points` between them. Both are found by their names, which
+ * have to be of one Carogotchi only. After `givePet`, which forgets it.
+ */
+export function giveFriendship(one: string, other: string, points: number): void {
+  const pair = [one, other].map((name) => `(SELECT id FROM carogotchis WHERE name = '${name}')`);
+  const familyOf = (name: string) =>
+    '(SELECT members.family_id FROM members JOIN carogotchis ON carogotchis.member_id = members.id ' +
+    `WHERE carogotchis.name = '${name}')`;
+  const level = Math.min(FRIENDSHIP.maxLevel, Math.floor(points / FRIENDSHIP.pointsPerLevel));
+  const now = Date.now();
+  localSql(
+    'INSERT INTO friendships (id, carogotchi_a_id, carogotchi_b_id, cross_family, points, level, ' +
+      'milestones_granted, created_at, last_date_at, version) ' +
+      `VALUES ('${crypto.randomUUID()}', MIN(${pair}), MAX(${pair}), ` +
+      `${familyOf(one)} <> ${familyOf(other)}, ${points}, ${level}, 0, ${now}, ${now}, 1)`,
   );
 }
 

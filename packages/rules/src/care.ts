@@ -606,8 +606,11 @@ function healed(
   };
 }
 
-/** The wellbeing after an accepted action. Only `healed` takes a Carogotchi out of `sick`. */
-function settled(state: CareState, care: CareRules): CareResult {
+/**
+ * The wellbeing after an accepted action. Only `healed` takes a Carogotchi out of `sick`. Exported for
+ * a date, which goes through no action.
+ */
+export function settled(state: CareState, care: CareRules): CareResult {
   if (state.wellbeing === 'sick') return { ok: true, state, transitions: [] };
   const stats = lowStats(state, care);
   if (stats.length === 0) {
@@ -678,8 +681,8 @@ const isFull = (state: CareState, stat: StatName, care: CareRules) =>
   meterOf(state[stat], care) >= meterOf(care.statMax, care);
 
 /**
- * The highest value that is not full. A help and gifted food stop there, so that they never leave the
- * owner without a care that is accepted, which is what keeps the streak (D-E06-93).
+ * The highest value that is not full. A help, gifted food and a date stop there, so that they never
+ * leave the owner without a care that is accepted, which is what keeps the streak (D-E06-93, D-E07-12).
  */
 const relativeCap = (care: CareRules) => (meterOf(care.statMax, care) - 1) * care.segment;
 
@@ -687,7 +690,7 @@ const hasRoomForRelative = (state: CareState, stat: StatName, care: CareRules) =
   state[stat] < relativeCap(care);
 
 /** One that is already over the cap stays as it is. */
-const raisedByRelative = (value: number, points: number, care: CareRules) =>
+export const raisedByRelative = (value: number, points: number, care: CareRules) =>
   Math.max(value, Math.min(value + points, relativeCap(care)));
 
 function isCooling(state: CareState, now: number, species: SpeciesRules): boolean {

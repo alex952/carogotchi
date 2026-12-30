@@ -34,10 +34,10 @@ export async function dailyUsage(
 ): Promise<Readonly<Record<SocialUse, number>>> {
   const rows = await store.query<{ usage_type: SocialUse; count: number }>(
     `SELECT usage_type, count FROM daily_usage
-     WHERE member_id = ? AND usage_type IN ('help', 'gift', 'emote', 'visit') AND clan_day = ?`,
+     WHERE member_id = ? AND usage_type IN ('help', 'gift', 'emote', 'visit', 'date') AND clan_day = ?`,
     [memberId, clanDay],
   );
-  const used = { help: 0, gift: 0, emote: 0, visit: 0 };
+  const used = { help: 0, gift: 0, emote: 0, visit: 0, date: 0 };
   for (const { usage_type, count } of rows) used[usage_type] = count;
   return used;
 }

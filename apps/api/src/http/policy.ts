@@ -268,6 +268,9 @@ const rules = {
   'carogotchi.help': ofAnother,
   'carogotchi.gift': ofAnother,
   'carogotchi.emote': ofAnother,
+  'carogotchi.date': ofAnother,
+  // Without a route: that of a date asks it of the one that would go.
+  'carogotchi.joinDate': ownerOnly,
   'metrics.read': administration(CLAN_ADMIN),
 } satisfies Record<string, Rule>;
 

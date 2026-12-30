@@ -68,6 +68,7 @@ describe('an Emote', () => {
         help: { used: 1, max: limits.help, kinds: { feed: 'ok', clean: 'ok', cheer: 'ok' } },
         gift: { used: 0, max: limits.gift },
         emote: { used: 1, max: limits.emote },
+        date: { used: 0, max: limits.date },
       },
     });
     expect(batches.map(({ guards }) => guards)).toEqual([
