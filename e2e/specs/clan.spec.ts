@@ -86,6 +86,7 @@ import {
   cards,
   changeNamed,
   clanMain,
+  clanReady,
   clanTitle,
   drawn,
   enter,
@@ -406,6 +407,7 @@ test.describe('touching a Carogotchi', () => {
 
     // Each time that it opens, though the server has nothing more to write.
     await back(page).click();
+    await clanReady(page);
     await unfold(page, OTHER_FAMILY.name, IRIS);
     await openVisit(page, listed(page, petNamed(MUSGO, 'está malito')), MUSGO);
     expect(visits()).toHaveLength(2);
@@ -740,6 +742,7 @@ test.describe('going back', () => {
     await openVisit(page, left.target, ZARZA);
     await back(page).click();
     await expectAsLeft(page, left);
+    await clanReady(page);
 
     await backpackTab(page).click();
     await expectBar(page, 'Mochila');
@@ -1356,6 +1359,7 @@ test.describe('an answer that comes late (D-E06-39)', () => {
     await answerIt();
 
     await expect(card(page, MUSGO)).toBeFocused();
+    await clanReady(page);
     // Not through Casa, which may forget what was waiting to be said.
     await openMe(page);
     await reading(page, CLAN, () => back(page).click());
@@ -1371,6 +1375,7 @@ test.describe('an answer that comes late (D-E06-39)', () => {
     await answerIt();
     await page.unroute(PAGE);
     const ever = await watchFor(page, [LABELS.gone]);
+    await clanReady(page);
 
     await openVisit(page, card(page, BROTE), BROTE);
     await back(page).click();
@@ -1438,6 +1443,7 @@ test.describe('an answer that comes late (D-E06-39)', () => {
     await card(page, MUSGO).click();
     await expect(back(page)).toBeVisible();
     await back(page).click();
+    await clanReady(page);
     await openVisit(page, card(page, BROTE), BROTE);
     const late = page.waitForResponse((one) => one.url().endsWith(id));
     const ever = await watchFor(page, [MUSGO]);
@@ -1457,6 +1463,7 @@ test.describe('an answer that comes late (D-E06-39)', () => {
     await back(page).click();
     await expect(card(page, MUSGO)).toBeFocused();
     const release = await hold(page, `/api/carogotchis/${petIdNamed(BROTE)}`);
+    await clanReady(page);
 
     await card(page, BROTE).click();
 
@@ -1647,6 +1654,7 @@ test.describe('the first read', () => {
     await back(page).click();
     await expect(card(page, MUSGO)).toBeFocused();
     await expectOpen(listed(page, IRIS));
+    await clanReady(page);
 
     await page.context().setOffline(false);
     await openVisit(page, card(page, MUSGO), MUSGO);

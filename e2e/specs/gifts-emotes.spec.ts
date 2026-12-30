@@ -66,6 +66,7 @@ import {
   boxOf,
   card,
   changeNamed,
+  clanReady,
   clanTitle,
   closeOf,
   drawn,
@@ -2029,8 +2030,7 @@ test.describe('what happens elsewhere', () => {
         const max = kind === 'gift' ? 1 : 5;
         await expectUses(page, kind, held ? max : max - 1, max);
         await back(page).click();
-        await expect(clanTitle(page)).toBeVisible();
-        await page.waitForTimeout(400);
+        await clanReady(page);
         expect(await ever(), 'not even the next time').toEqual([]);
         if (kind === 'emote') return;
         await openBackpack(page);

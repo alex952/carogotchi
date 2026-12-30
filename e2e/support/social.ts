@@ -388,6 +388,12 @@ export const HOLD_MS = 400;
 /** After an answer, until they take one again. Nothing on the page shows it. */
 export const helpsReady = (page: Page) => page.waitForTimeout(HOLD_MS + 100);
 
+/** After leaving a visit, until Clan takes a touch (R129). */
+export async function clanReady(page: Page) {
+  await expect(clanTitle(page)).toBeVisible();
+  await page.waitForTimeout(HOLD_MS + 100);
+}
+
 export interface SentHelp {
   readonly commandId: string;
   readonly memberId: string;
