@@ -27,14 +27,14 @@ After the three stories: the review of the epic (M1, `a5c66a7`) and its browser 
 
 | ID | Implementation | Evidence | Result |
 |---|---|---|---|
-| E06-REQ-27 to 35, 58 | `rules/src/care.ts`, `care.json` | `rules/relative`, `social/help` | Pass |
-| E06-REQ-36 to 38 | `social/help.ts`, `policy.ts` | `social/help`, `social/help-access` | Pass |
+| E06-REQ-27, E06-REQ-28, E06-REQ-29, E06-REQ-30, E06-REQ-31, E06-REQ-32, E06-REQ-33, E06-REQ-34, E06-REQ-35, E06-REQ-58 | `rules/src/care.ts`, `care.json` | `rules/relative`, `social/help` | Pass |
+| E06-REQ-36, E06-REQ-37, E06-REQ-38 | `social/help.ts`, `policy.ts` | `social/help`, `social/help-access` | Pass |
 | E06-REQ-39 | Nothing new: it holds already | `social/inv7` | Pass |
-| E06-REQ-40 to 43 | `social/help.ts`, `usage/daily-usage.ts` | `social/help-limit` | Pass |
-| E06-REQ-44 to 46 | `care/relative.ts`, `care/command-parts.ts` | `social/help` | Pass |
-| E06-REQ-47 to 49, 59 | Guards and receipt | `social/help-races` | Pass in local D1 |
-| E06-REQ-50, 51 | `metrics/queries.ts`, `figures.ts` | `metrics/cross-family` | Pass |
-| E06-REQ-52 to 57 | `features/visit` | Browser | Pass |
+| E06-REQ-40, E06-REQ-41, E06-REQ-42, E06-REQ-43 | `social/help.ts`, `usage/daily-usage.ts` | `social/help-limit` | Pass |
+| E06-REQ-44, E06-REQ-45, E06-REQ-46 | `care/relative.ts`, `care/command-parts.ts` | `social/help` | Pass |
+| E06-REQ-47, E06-REQ-48, E06-REQ-49, E06-REQ-59 | Guards and receipt | `social/help-races` | Pass in local D1 |
+| E06-REQ-50, E06-REQ-51 | `metrics/queries.ts`, `figures.ts` | `metrics/cross-family` | Pass |
+| E06-REQ-52, E06-REQ-53, E06-REQ-54, E06-REQ-55, E06-REQ-56, E06-REQ-57 | `features/visit` | Browser | Pass |
 | E06-REQ-60 | – | Browser (`@ci`), `social/help-limit`, `social/help-access` | Pass in local |
 | E06-REQ-61 | – | A person on `preview`, after the merge | NOT VERIFIED |
 | OKR-3 | `okr3CrossFamily` | `metrics/cross-family` | Not measured until the game opens |

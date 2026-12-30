@@ -27,13 +27,13 @@ After the three stories: the review of the epic (M1, `a5c66a7`) and its browser 
 
 | ID | Implementation | Evidence | Result |
 |---|---|---|---|
-| E06-REQ-01 to 06 | `social/clan.ts`, `clan/roster.ts`, `care/queries.ts` | `social/clan-view`, `social/access`, `social/page` | Pass |
-| E06-REQ-07, 08, 10 | `social/page.ts`, `availableHelps` | `social/page`, `social/access`, `rules/helps` | Pass |
+| E06-REQ-01, E06-REQ-02, E06-REQ-03, E06-REQ-04, E06-REQ-05, E06-REQ-06 | `social/clan.ts`, `clan/roster.ts`, `care/queries.ts` | `social/clan-view`, `social/access`, `social/page` | Pass |
+| E06-REQ-07, E06-REQ-08, E06-REQ-10 | `social/page.ts`, `availableHelps` | `social/page`, `social/access`, `rules/helps` | Pass |
 | E06-REQ-09 | `content/src/limits.json` | `data.unit` of the content, `social/page` | Pass |
-| E06-REQ-11 to 13, 16 | `policy.ts`, `social-routes.ts` | `social/access`, `social/visit-races`, `entry/all-routes` | Pass |
-| E06-REQ-14, 15, 89 | `social/visit.ts`, `usage/daily-usage.ts` | `social/visit`, `social/visit-races` | Pass |
+| E06-REQ-11, E06-REQ-12, E06-REQ-13, E06-REQ-16 | `policy.ts`, `social-routes.ts` | `social/access`, `social/visit-races`, `entry/all-routes` | Pass |
+| E06-REQ-14, E06-REQ-15, E06-REQ-89 | `social/visit.ts`, `usage/daily-usage.ts` | `social/visit`, `social/visit-races` | Pass |
 | E06-REQ-17 | `0012_social.sql` | `social/schema`, `node/sql-and-migrations` | Pass in local; the first remote migration is pending |
-| E06-REQ-18 to 26 | `features/clan`, `features/visit`, `entry.tsx` | Browser | Pass |
+| E06-REQ-18, E06-REQ-19, E06-REQ-20, E06-REQ-21, E06-REQ-22, E06-REQ-23, E06-REQ-24, E06-REQ-25, E06-REQ-26 | `features/clan`, `features/visit`, `entry.tsx` | Browser | Pass |
 | E06-REQ-90 | The sentence of the design | `social/schema`, `node/visit-clean-up` | Pass as a sentence; no workflow runs it until story 1.6 |
 | INV-1, INV-4, INV-7, INV-10 | Policy, closed schemas, reads that save nothing | `social/access`, `social/clan-view`, `social/inv7` | Pass |
 
