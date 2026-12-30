@@ -17,14 +17,13 @@ import { MeButton } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
 import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
-import { PixelArt } from '../../app/pixel-art';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
 import type { Message, ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { type OnCover, useCover } from '../../app/use-cover';
-import { useReturn } from '../../app/use-return';
+import { useRefresh } from '../../app/use-refresh';
 import { useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
 import type { Playing } from '../../scene/look';
@@ -43,11 +42,9 @@ import { adopt, evolve, listMyCarogotchis, refreshMyCarogotchis, takeCare } from
 import { METERS, PetCare } from './pet-care';
 import type { PetChoice } from './pet-choice';
 import { PetStrip } from './pet-strip';
-import { BADGES } from './pet-thumb';
+import { SceneBadge } from './pet-thumb';
 import { PetsSheet } from './pets-sheet';
 import { type RenameRefusal, RenameSheet } from './rename-sheet';
-
-const REFRESH_MS = 60_000;
 
 type Command = 'adopt' | 'evolve' | CareAction;
 
@@ -221,9 +218,7 @@ export function HomeScreen({
   /** Says which keys open a sheet. The read of the Carogotchis is what keeps the session alive. */
   const readItems = () => rereadItems(me.id, onItems);
 
-  const latest = useRef(refresh);
-  latest.current = refresh;
-  useReturn(() => {
+  useRefresh(refresh, () => {
     refresh();
     readItems();
   });
@@ -232,12 +227,8 @@ export function HomeScreen({
     onArrived();
     open();
     readItems();
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') latest.current();
-    }, REFRESH_MS);
     return () => {
       alive.current = false;
-      clearInterval(timer);
     };
   }, []);
 
@@ -508,11 +499,7 @@ export function HomeScreen({
             onTouch={pet?.resting ? undefined : touchDrawing}
           >
             {egg && <EggBadge />}
-            {scene?.badge && (
-              <span class={scene.badge === 'sick' ? 'badge badge-sick' : 'badge'}>
-                <PixelArt rows={BADGES[scene.badge]} scale={2} />
-              </span>
-            )}
+            {scene?.badge && <SceneBadge badge={scene.badge} />}
           </PetScene>
           {pet && scene && (
             <PetCare

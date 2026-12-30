@@ -1,5 +1,6 @@
 import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView, MyCarogotchis } from '@caromagotchi/contracts/carogotchi';
+import type { ClanView } from '@caromagotchi/contracts/clan-view';
 import type { FamilyCarodex, MyCarodex } from '@caromagotchi/contracts/collection';
 import type { Granted, ItemsResponse } from '@caromagotchi/contracts/items';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -19,6 +20,7 @@ import { winsOf } from '../backpack/items';
 import { CarodexScreen } from '../carodex/carodex-screen';
 import { cardOf, type Species } from '../carodex/catalogue';
 import { NewSpeciesScreen } from '../carodex/new-species-screen';
+import { type ClanArrival, ClanScreen, type ClanSpot } from '../clan/clan-screen';
 import { changedText } from '../home/changed-text';
 import { eggOf, type GrantedEgg } from '../home/eggs';
 import { type Known, keepClaimed, keepNewest } from '../home/freshness';
@@ -31,6 +33,7 @@ import { PrizeScreen } from '../home/prize-screen';
 import { ConfirmPinScreen } from '../me/confirm-pin-screen';
 import { changePin } from '../me/me-api';
 import { MeScreen } from '../me/me-screen';
+import { VisitScreen } from '../visit/visit-screen';
 import { isSessionConfirmed, onSessionChanged } from './browser-session';
 import { ChoosePinScreen } from './choose-pin-screen';
 import { CodeScreen } from './code-screen';
@@ -74,6 +77,10 @@ type Step =
   | { readonly name: 'prize'; readonly me: Me; readonly egg: GrantedEgg }
   /** «Carodex», on top of `home`, as `backpack`: one takes the place of the other. */
   | { readonly name: 'carodex'; readonly me: Me }
+  /** «Clan», on top of `home`, as `backpack`. */
+  | { readonly name: 'clan'; readonly me: Me }
+  /** «Visita», on top of `clan`. */
+  | { readonly name: 'visit'; readonly me: Me; readonly id: string }
   /** «¡Nueva especie!», in the place of `hatch`. */
   | {
       readonly name: 'new-species';
@@ -89,7 +96,7 @@ type Step =
     }
   /** Its PIN, twice. */
   | { readonly name: 'new-profile-pin'; readonly draft: ProfileDraft; readonly repeat: boolean }
-  /** «Yo», from `home`, `backpack` or `carodex`. */
+  /** «Yo», from `home`, `backpack`, `carodex` or `clan`. */
   | { readonly name: 'me'; readonly me: Me }
   /** «Cambiar PIN», from `me`: the current PIN and then the new one, twice. */
   | { readonly name: 'change-pin'; readonly me: Me; readonly wrong?: boolean }
@@ -120,6 +127,8 @@ const NEW_PROFILE: readonly Step['name'][] = ['new-profile', 'new-profile-pin'];
 const RETURNS: readonly Step['name'][] = [
   'backpack',
   'carodex',
+  'clan',
+  'visit',
   'me',
   'admin-clan',
   'clan-progress',
@@ -211,6 +220,17 @@ export function Entry() {
       isHeld: () => !!loading || held.current,
       mayMove,
       isSecret: ({ name }) => name === 'change-pin-new',
+      onShow: (next) => {
+        // `step` is what is on the screen until `next` renders.
+        if (step.name === 'clan' && next.name === 'visit' && clanSpot.current) {
+          // Also forward, with the browser: it is left again from where it is now.
+          clanSpot.current = { ...clanSpot.current, y: window.scrollY };
+        }
+        if (step.name === 'visit' && next.name === 'clan') {
+          clanArrival.current = leavingVisit.current;
+          leavingVisit.current = 'card';
+        }
+      },
     },
   );
 
@@ -248,6 +268,21 @@ export function Entry() {
   const [backpack, keepBackpack] = useNewest<ItemsResponse>(shownId, lastMemberId);
   const [myCarodex, keepMyCarodex] = useNewest<MyCarodex>(shownId, lastMemberId);
   const [familyCarodex, keepFamilyCarodex] = useNewest<FamilyCarodex>(shownId, lastMemberId);
+  const [clan, keepClan] = useNewest<ClanView>(shownId, lastMemberId);
+
+  /** What each Member has opened and closed in Clan, while the page is open. */
+  const unfolded = useRef(new Map<string, Map<string, boolean>>());
+  const unfoldedOf = (memberId: string) => {
+    const known = unfolded.current.get(memberId) ?? new Map<string, boolean>();
+    unfolded.current.set(memberId, known);
+    return known;
+  };
+  /** Where Clan was when a visit was opened. */
+  const clanSpot = useRef<ClanSpot | undefined>(undefined);
+  /** How Clan opens next: at its top, unless a visit has just been left. */
+  const clanArrival = useRef<ClanArrival>('top');
+  /** And how it opens after the visit on the screen: with «Atrás» it is as it was left. */
+  const leavingVisit = useRef<ClanArrival>('card');
 
   const isBackpack = step.name === 'backpack';
   const isBackpackOpen = useRef(isBackpack);
@@ -524,14 +559,18 @@ export function Entry() {
   const toHome = (me: Me) => rewind({ name: 'home', me });
   const toMe = (me: Me) => push({ name: 'me', me });
 
-  /** From one of the tabs beside Casa to the other it takes its place: back goes to Casa. */
-  const toTab = (name: 'backpack' | 'carodex', me: Me) => {
+  /**
+   * From one of the tabs beside Casa to another it takes its place: back goes to Casa. From a visit
+   * it goes through Casa, because in its place it would leave Clan underneath.
+   */
+  const toTab = (name: 'backpack' | 'clan' | 'carodex', me: Me) => {
     if (step.name === name) return;
-    if (step.name === 'home') push({ name, me });
+    if (step.name === 'visit') toHome(me);
+    if (step.name === 'home' || step.name === 'visit') push({ name, me });
     else replace({ name, me });
   };
 
-  /** The three of the bar. */
+  /** The four of the bar. */
   const tabsFor = (me: Me): readonly Tab[] => [
     {
       label: 'Casa',
@@ -547,6 +586,16 @@ export function Entry() {
       news: !isBackpack && winnerId === me.id ? 'hay cosas nuevas' : undefined,
       current: isBackpack,
       onSelect: () => toTab('backpack', me),
+    },
+    {
+      label: 'Clan',
+      icon: 'tab-clan',
+      current: step.name === 'clan' || step.name === 'visit',
+      onSelect: () => {
+        if (step.name !== 'visit') return toTab('clan', me);
+        leavingVisit.current = 'top';
+        rewind({ name: 'clan', me });
+      },
     },
     {
       label: 'Carodex',
@@ -713,6 +762,53 @@ export function Entry() {
           onArrived={forgetArrival}
           onMe={() => toMe(me)}
           onCover={cover}
+          onSomebodyElse={startAgain}
+          onClosed={closed}
+        />
+      );
+    }
+    case 'clan': {
+      const { me } = step;
+      return (
+        <ClanScreen
+          key={me.id}
+          me={me}
+          tabs={tabsFor(me)}
+          known={clan}
+          onKnown={keepClan}
+          unfolded={unfoldedOf(me.id)}
+          arrival={clanArrival.current}
+          spot={clanSpot.current}
+          onArrived={() => {
+            clanArrival.current = 'top';
+          }}
+          onMe={() => toMe(me)}
+          onVisit={(id, card) => {
+            clanSpot.current = { memberId: me.id, card, y: window.scrollY };
+            push({ name: 'visit', me, id });
+          }}
+          onOwn={(id) => {
+            choice.choose(id);
+            toHome(me);
+          }}
+          onSomebodyElse={startAgain}
+          onClosed={closed}
+        />
+      );
+    }
+    case 'visit': {
+      const { me, id } = step;
+      return (
+        <VisitScreen
+          key={id}
+          memberId={me.id}
+          id={id}
+          tabs={tabsFor(me)}
+          onBack={back}
+          onGone={() => {
+            leavingVisit.current = 'gone';
+            rewind({ name: 'clan', me });
+          }}
           onSomebodyElse={startAgain}
           onClosed={closed}
         />
