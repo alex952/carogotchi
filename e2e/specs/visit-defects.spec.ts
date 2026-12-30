@@ -18,6 +18,7 @@ import {
   type PetSeed,
   removeFamily,
 } from '../support/database';
+import { expectOfflineBand, offlineBand } from '../support/entry-notices';
 import { meButton } from '../support/families';
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp, expectInSight } from '../support/pin-session';
@@ -346,4 +347,49 @@ test.describe('a key that is held (R130)', () => {
       await expect.poll(() => sent.length).toBe(2);
     });
   }
+});
+
+test.describe('the band without a connection (R131)', () => {
+  /** With each thing of the pet that could come over it behind the band. */
+  async function expectNothingOverTheBand(page: Page) {
+    await page.context().setOffline(true);
+    await expectOfflineBand(page);
+    for (const what of ['.pet-scene', '.badge']) {
+      await page.locator(`.pet-screen ${what}`).evaluate((element) => {
+        const { top, height } = element.getBoundingClientRect();
+        window.scrollBy({ top: top + Math.min(height / 2, 60) - 20, behavior: 'instant' });
+      });
+      // The whole width of the band, which is that of the window.
+      const over = await offlineBand(page).evaluate((band) => {
+        const { bottom, right } = band.getBoundingClientRect();
+        const found = new Set<string>();
+        for (let x = 2; x < right; x += 6) {
+          for (let y = 2; y < bottom; y += 6) {
+            const top = document.elementFromPoint(x, y);
+            if (!band.contains(top)) found.add(String(top?.getAttribute('class')));
+          }
+        }
+        return [...found];
+      });
+      expect(over, `over the band, with ${what} behind`).toEqual([]);
+    }
+    await page.context().setOffline(false);
+  }
+
+  const SICK: PetSeed = { stats: { ...HUNGRY, food: 0 }, wellbeing: 'sick' };
+
+  test('E01-REQ-159: Casa at 320×480, scrolled', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    givePet(IRIS, { name: MUSGO, ...SICK });
+    await enter(page, IRIS, OTHER_FAMILY.code);
+
+    await expectNothingOverTheBand(page);
+  });
+
+  test('E01-REQ-159: a visit at 320×480, scrolled', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    await visiting(page, SICK);
+
+    await expectNothingOverTheBand(page);
+  });
 });
