@@ -265,6 +265,7 @@ const rules = {
   'clan.read': withSession,
   'carogotchi.read': visible,
   'carogotchi.visit': ofAnother,
+  'carogotchi.help': ofAnother,
   'metrics.read': administration(CLAN_ADMIN),
 } satisfies Record<string, Rule>;
 

@@ -25,6 +25,8 @@ export interface CareState extends Stats {
   lastUpdatedAt: number;
   /** Since when it rests, frozen; null while it is at home. Only an adult rests. */
   restedAt: number | null;
+  /** The helps accepted since it is `sick`, and 0 whenever it is not (AD-92). */
+  sickHelpCount: number;
 }
 
 export interface StageRates {
@@ -60,12 +62,20 @@ export interface CareRules {
     /** Healing raises to `floor` every stat below it. */
     heal: { floor: number };
   };
+  /** What each help adds. It costs no energy. */
+  help: {
+    feed: { food: number };
+    clean: { hygiene: number };
+    cheer: { happiness: number };
+    /** With this many, one that is sick heals as with `heal` and without an item. */
+    sickHelpsToRecover: number;
+  };
 }
 
 export type Transition =
   | { type: 'carogotchi.became_sad'; occurredAt: number; stats: StatName[] }
   | { type: 'carogotchi.became_sick'; occurredAt: number }
-  | { type: 'carogotchi.recovered'; occurredAt: number; by: 'owner' };
+  | { type: 'carogotchi.recovered'; occurredAt: number; by: 'owner' | 'help' };
 
 /** Why an action is refused, in the order in which the reasons are checked. */
 export type CareRefusal =
@@ -96,6 +106,21 @@ export type ItemUse =
   | { kind: 'food'; effect: { food: number; happiness?: number } }
   | { kind: 'toy'; effect: { happiness: number; energyCost: number } }
   | { kind: 'medicine'; effect: { healFloor: number } };
+
+/** An owner with their own. */
+export interface OwnerCtx {
+  by: 'owner';
+  now: number;
+  item?: ItemUse;
+}
+
+/** Somebody with the Carogotchi of another. */
+export interface RelativeCtx {
+  by: 'relative';
+  now: number;
+  /** The same as the action. */
+  help: HelpKind;
+}
 
 export type CareResult =
   | { ok: true; state: CareState; transitions: Transition[] }
@@ -140,6 +165,7 @@ export function newEgg(now: number, species: SpeciesRules): CareState {
     growthMinutes: 0,
     lastUpdatedAt: now,
     restedAt: null,
+    sickHelpCount: 0,
   };
 }
 
@@ -186,12 +212,38 @@ export function advance(
 
 /**
  * Applies one action to a state already advanced to `ctx.now`. An item changes what the action does,
- * never when it is accepted (D-E04-09).
+ * never when it is accepted (D-E04-09). A relative helps, and does nothing else (AD-91).
  */
 export function applyCare(
   state: CareState,
   action: CareAction,
-  ctx: { by: 'owner'; now: number; item?: ItemUse },
+  ctx: OwnerCtx,
+  species: SpeciesRules,
+  care: CareRules,
+): CareResult;
+export function applyCare(
+  state: CareState,
+  action: HelpKind,
+  ctx: RelativeCtx,
+  species: SpeciesRules,
+  care: CareRules,
+): CareResult;
+export function applyCare(
+  state: CareState,
+  action: CareAction | HelpKind,
+  ctx: OwnerCtx | RelativeCtx,
+  species: SpeciesRules,
+  care: CareRules,
+): CareResult {
+  if (ctx.by === 'relative') throw new Error('not implemented');
+  // Of an owner the first signature takes no `cheer`.
+  return careOfOwner(state, action as CareAction, ctx, species, care);
+}
+
+function careOfOwner(
+  state: CareState,
+  action: CareAction,
+  ctx: OwnerCtx,
   species: SpeciesRules,
   care: CareRules,
 ): CareResult {

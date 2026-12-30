@@ -13,6 +13,7 @@ import {
   updateCarogotchi,
   versionOf,
 } from './carogotchis';
+import { alone } from './command-parts';
 import { type Owner, transitionFacts } from './transition-facts';
 
 type CareBatch = Required<Batch>;
@@ -67,7 +68,7 @@ function savingAll(
       updateCarogotchi({ ...before, state, version: before.version + 1 }),
     ),
     facts: changed.flatMap(({ before, transitions }) =>
-      transitionFacts(transitions, before, owner, recordedAt),
+      transitionFacts(transitions, before, alone(owner), recordedAt),
     ),
   };
 }

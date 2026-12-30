@@ -59,7 +59,13 @@ async function figuresOf(store: Store, week: Week, latest: number): Promise<Metr
     lastDay: lastDayOf(week),
     okr1,
     okr2: constancyFigures(active, deeds),
-    counters: { okr1SingleMemberFamilies, okr2LongSick: await longSick(store, active, week) },
+    counters: {
+      okr1SingleMemberFamilies,
+      okr2LongSick: await longSick(store, active, week),
+      okr3TopMember: { topCount: 0, total: 0, alarm: false },
+    },
+    // Nobody can help until story 6.2 is built, and nothing counts it yet: see `okr3CrossFamily`.
+    okr3: { crossFamilyInteractions: 0, members: active.length },
     okr4: { friendshipEggsHatched },
   };
 }

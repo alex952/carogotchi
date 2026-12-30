@@ -11,7 +11,9 @@ const WEEK = {
   counters: {
     okr1SingleMemberFamilies: { count: 1, activeFamilies: 2, alarm: false },
     okr2LongSick: { count: 0, carogotchis: 4, alarm: false },
+    okr3TopMember: { topCount: 3, total: 5, alarm: true },
   },
+  okr3: { crossFamilyInteractions: 5, members: 5 },
   okr4: { friendshipEggsHatched: 0 },
 };
 
@@ -35,7 +37,7 @@ describe('the query', () => {
 
 describe('the answer', () => {
   it('is a week, whose unknown fields are ignored, or that none has closed', () => {
-    expect(metricsResponseSchema.parse({ ...WEEK, okr3: {} })).toEqual(WEEK);
+    expect(metricsResponseSchema.parse({ ...WEEK, okr9: {} })).toEqual(WEEK);
     const none = { week: null, latestClosedWeek: null };
     expect(metricsResponseSchema.parse(none)).toEqual(none);
   });

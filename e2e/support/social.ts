@@ -1,4 +1,6 @@
-/** Steps of the browser tests of E06. Screens of story 6.1: `apps/api/test/CONTRACTS-6.1.md`. */
+/**
+ * Steps of the browser tests of E06. Screens: `apps/api/test/CONTRACTS-6.1.md` and `CONTRACTS-6.2.md`.
+ */
 import { expect, type Locator, type Page } from '@playwright/test';
 import { back, home, LIST } from './adoption';
 import { clanTab, ITEMS_PATH } from './backpack';
@@ -23,6 +25,7 @@ export const PIN = '4071';
 export const CLAN = '/api/clan';
 export const PAGE = /\/api\/carogotchis\/[0-9a-f-]{36}$/;
 export const VISIT = '/api/carogotchis/*/visit';
+export const HELP = '/api/carogotchis/*/help';
 
 /* ---------- Who they have ---------- */
 

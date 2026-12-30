@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { careSchema } from './care-schema';
 import { care, clan, limits, species, speciesById } from './data';
 import { limitsSchema } from './limits-schema';
 
@@ -25,6 +26,22 @@ it('E06-REQ-09: the limits of the day are whole numbers from 1, and no other key
   expect(limitsSchema.safeParse({ ...limits, date: 1 }).success).toBe(false);
   expect(limitsSchema.safeParse({ ...limits, gift: 0 }).success).toBe(false);
   expect(limitsSchema.safeParse({ ...limits, emote: 1.5 }).success).toBe(false);
+});
+
+it('E06-REQ-27, E06-REQ-33: a help adds what the basic care does, and three heal', () => {
+  const { feed, clean, play } = care.actions;
+  expect(care.help).toEqual({
+    feed: { food: 2880 },
+    clean: { hygiene: 4320 },
+    cheer: { happiness: 2880 },
+    sickHelpsToRecover: 3,
+  });
+  // D-E06-03: a change of one that forgets the other has to be on purpose.
+  expect(care.help).toMatchObject({ feed, clean, cheer: { happiness: play.happiness } });
+  for (const changes of [{ sickHelpsToRecover: 0 }, { feed: { food: 0 } }, { heal: {} }]) {
+    const help = { ...care.help, ...changes };
+    expect(careSchema.safeParse({ ...care, help }).success).toBe(false);
+  }
 });
 
 it('E02-REQ-23: keeps every published Species, once', () => {

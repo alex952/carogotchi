@@ -51,7 +51,7 @@ export async function rest(
   const after = { ...before, state: result.state, version: before.version + 1 };
   return save(services, owner, before, after, {
     guard: { name: 'nonEggAtHomeAtLeast', memberId, min: NON_EGGS_TO_REST },
-    facts: transitionFacts(result.transitions, after, owner, now),
+    facts: transitionFacts(result.transitions, after, alone(owner), now),
   });
 }
 

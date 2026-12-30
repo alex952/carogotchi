@@ -495,4 +495,29 @@ export const LABELS = {
     `${row}: ${left === 1 ? 'queda' : 'quedan'} ${left} de ${max}`,
   /** State Patterns, «Ya no se ve». */
   gone: 'Ya no está',
+
+  // Story 6.2. The section is of EXPERIENCE.md.
+
+  /** Component Patterns, «Sección "Ayudar"»: the three buttons, as they are seen. */
+  helps: { feed: 'Dar comida', clean: 'Limpiar', cheer: 'Animar' },
+  /** Accessibility Floor, «E06 – Visita»: how each one is heard, with `left` uses today. */
+  helpButton: (help: 'dar comida' | 'limpiar' | 'animar', left: number) =>
+    left === 0
+      ? `Ayudar: ${help}, vuelve mañana`
+      : `Ayudar: ${help}, ${left === 1 ? 'queda' : 'quedan'} ${left} hoy`,
+  /** Component Patterns, «Interacciones (Visita)»: what a spent button adds, and what it says. */
+  tomorrow: 'Mañana',
+  comeBackTomorrow: 'Vuelve mañana',
+  /** Component Patterns, «Resultado de una Ayuda»: of each kind, and of the one that heals. */
+  helped: {
+    feed: (name: string) => `${name} ha comido`,
+    clean: (name: string) => `${name} está más limpio`,
+    cheer: (name: string) => `${name} se anima`,
+  },
+  cured: (name: string) => `¡${name} ya está bien!`,
+  /** State Patterns, «Ayuda rechazada». The others are `notHungry`, `alreadyClean` and `isAsleep`. */
+  alreadyHappy: 'Ya está contento',
+  isEgg: 'Es un huevo',
+  /** State Patterns, «El estado cambió»: somebody else healed it first. */
+  alreadyCured: '¡Ya está curado!',
 } as const;

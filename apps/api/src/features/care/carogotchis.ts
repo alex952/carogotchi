@@ -46,6 +46,7 @@ interface Row {
   hatched_at: number | null;
   evolved_at: number | null;
   rested_at: number | null;
+  sick_help_count: number;
   version: number;
 }
 
@@ -67,7 +68,7 @@ const COLUMNS = `carogotchis.id, carogotchis.member_id, carogotchis.species_id, 
     carogotchis.hygiene, carogotchis.happiness, carogotchis.energy, carogotchis.asleep,
     carogotchis.wellbeing, carogotchis.sad_since, carogotchis.growth_minutes,
     carogotchis.last_updated_at, carogotchis.hatched_at, carogotchis.evolved_at,
-    carogotchis.rested_at, carogotchis.version`;
+    carogotchis.rested_at, carogotchis.sick_help_count, carogotchis.version`;
 
 const SELECT = `SELECT ${COLUMNS} FROM carogotchis`;
 
@@ -212,6 +213,7 @@ const fromRow = (row: Row): Carogotchi => ({
     growthMinutes: row.growth_minutes,
     lastUpdatedAt: row.last_updated_at,
     restedAt: row.rested_at,
+    sickHelpCount: row.sick_help_count,
   },
   hatchedAt: row.hatched_at,
   evolvedAt: row.evolved_at,
@@ -237,13 +239,15 @@ const changing = ({ name, state, hatchedAt, evolvedAt }: Carogotchi): SqlValue[]
   evolvedAt,
   state.restedAt === null ? 0 : 1,
   state.restedAt,
+  state.sickHelpCount,
 ];
 
 export const insertCarogotchi = (carogotchi: Carogotchi, now: number): Statement => ({
   sql: `INSERT INTO carogotchis (name, stage, warmth, last_warmed_at, food, hygiene, happiness,
           energy, asleep, wellbeing, sad_since, growth_minutes, last_updated_at, hatched_at,
-          evolved_at, resting, rested_at, version, id, member_id, species_id, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          evolved_at, resting, rested_at, sick_help_count, version, id, member_id, species_id,
+          created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   params: [
     ...changing(carogotchi),
     carogotchi.version,
@@ -268,7 +272,7 @@ export const updateCarogotchi = (carogotchi: Carogotchi): Statement => ({
         SET name = ?, stage = ?, warmth = ?, last_warmed_at = ?, food = ?, hygiene = ?,
           happiness = ?, energy = ?, asleep = ?, wellbeing = ?, sad_since = ?, growth_minutes = ?,
           last_updated_at = ?, hatched_at = ?, evolved_at = ?, resting = ?, rested_at = ?,
-          version = ?
+          sick_help_count = ?, version = ?
         WHERE id = ?`,
   params: [...changing(carogotchi), carogotchi.version, carogotchi.id],
 });

@@ -385,6 +385,14 @@ const CALLS: Call[] = [
     anonymous: [401, 'unauthenticated'],
   },
   {
+    method: 'POST',
+    path: '/api/carogotchis/:id/help',
+    action: 'carogotchi.help',
+    caller: 'session',
+    body: exampleBody('/api/carogotchis/:id/help'),
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
     method: 'GET',
     path: '/api/admin/metrics',
     action: 'metrics.read',

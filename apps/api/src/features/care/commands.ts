@@ -145,7 +145,7 @@ export async function takeCare(
     // The unit that is spent goes before what is won: it had to be there already.
     ...saved(before, after, spent(owner, itemId), won, streak, egg),
     facts: [
-      ...transitionFacts(pending, after, owner, now),
+      ...transitionFacts(pending, after, alone(owner), now),
       ...(isCare
         ? [
             newFact({
@@ -155,7 +155,7 @@ export async function takeCare(
             }),
           ]
         : []),
-      ...transitionFacts(result.transitions, after, owner, now),
+      ...transitionFacts(result.transitions, after, alone(owner), now),
       ...(itemId === undefined
         ? []
         : [
@@ -203,7 +203,7 @@ export async function hatch(
   await commit(services, owner, 200, body, {
     ...saved(before, after, won),
     facts: [
-      ...transitionFacts(pending, after, owner, now),
+      ...transitionFacts(pending, after, alone(owner), now),
       newFact({
         ...factsOf(after, alone(owner), now),
         type: 'carogotchi.hatched',
@@ -238,7 +238,7 @@ export async function evolve(
   await commit(services, owner, 200, body, {
     ...saved(before, after, won, egg),
     facts: [
-      ...transitionFacts(pending, after, owner, now),
+      ...transitionFacts(pending, after, alone(owner), now),
       newFact({ ...factsOf(after, alone(owner), now), type: 'carogotchi.evolved', payload: {} }),
       ...won.facts,
       ...egg.facts,

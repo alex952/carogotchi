@@ -1,9 +1,10 @@
 /**
- * What a Member does with the Carogotchi of another, and how many times a day (AD-94). Stories 6.2 and
- * 6.3 add their requests and answers here.
+ * What a Member does with the Carogotchi of another, and how many times a day (AD-94). Story 6.3
+ * adds its requests and answers here.
  */
 import { z } from 'zod';
-import { emptySchema } from './clan';
+import { carogotchiViewSchema, commandIdSchema, transitionSchema } from './carogotchi';
+import { emptySchema, idSchema } from './clan';
 
 export const helpKindSchema = z.enum(['feed', 'clean', 'cheer']);
 
@@ -40,3 +41,28 @@ export type Interactions = z.infer<typeof interactionsSchema>;
  * It answers the same empty object, whether or not it has saved the visit.
  */
 export const visitRequestSchema = emptySchema;
+
+/** `POST /api/carogotchis/{id}/help` */
+export const helpRequestSchema = z.strictObject({
+  commandId: commandIdSchema,
+  /**
+   * The profile that the screen shows. The browser may have the session of another by now, and then
+   * nothing is done. It is never who acts (D-E06-12).
+   */
+  memberId: idSchema,
+  kind: helpKindSchema,
+});
+
+export type HelpRequest = z.infer<typeof helpRequestSchema>;
+
+export const helpResponseSchema = z.object({
+  serverNow: z.int(),
+  /** As the help leaves it. Never with `actions`. */
+  carogotchi: carogotchiViewSchema.omit({ actions: true }),
+  /** Those that this command has saved, in order of `occurredAt`. One `by` `help` says that it healed. */
+  transitions: z.array(transitionSchema),
+  /** With this help counted, and the `kinds` of the Carogotchi as it is left. */
+  interactions: interactionsSchema,
+});
+
+export type HelpResponse = z.infer<typeof helpResponseSchema>;
