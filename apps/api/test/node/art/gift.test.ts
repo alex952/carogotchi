@@ -58,9 +58,9 @@ describe('what is committed', () => {
     expect(manifest.layers.rows.gift).toEqual({ row: 10, frames: 1, msPerFrame: 200 });
   });
 
-  // Outside `scene`, the word is the interaction of E06 and its icon, which are not this layer. Only
-  // `scene` paints one. The gift of a toy, in story 6.3, is what will name it there.
-  it('E03-REQ-70: no screen paints it: in the scene, only the manifest names it', () => {
+  // Outside `scene`, the word is the interaction of E06 and its icon, which are not this layer. In it,
+  // only the gift of a toy paints it (R116 of CONTRACTS-6.3.md), and `look.ts` says for how long.
+  it('E03-REQ-70, E06-REQ-84: in the scene, only the manifest and what is played name it', () => {
     const web = sources().filter((file) => file.startsWith('apps/web/src/'));
     const paintsLayers = web.filter((file) => /\blayer: '/.test(stripComments(read(file))));
     expect(paintsLayers, 'control').toEqual(['apps/web/src/scene/look.ts']);
@@ -69,6 +69,7 @@ describe('what is committed', () => {
         file.startsWith('apps/web/src/scene/') && /\bgift\b/i.test(stripComments(read(file))),
     );
 
-    expect(naming).toEqual(['apps/web/src/scene/manifest.ts']);
+    expect(naming.sort()).toEqual(['apps/web/src/scene/look.ts', 'apps/web/src/scene/manifest.ts']);
+    expect(stripComments(read('apps/web/src/scene/look.ts'))).toMatch(/\blayer: 'gift'/);
   });
 });

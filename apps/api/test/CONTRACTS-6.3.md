@@ -388,3 +388,13 @@ One that breaks and is not here is a fault of the track that broke it.
 - Both sheets on a real phone, with Safari and with Chrome, and the back of the system: `docs/process/pasos-humanos.md`, «Épica E06», step 4.
 - What a real screen reader says of the two sheets and of a row that cannot be given: step 5.
 - Whether 1 gift and 5 Emotes a day turn out well, and whether a family misses seeing an Emote before E08: step 8.
+
+## Ruled while the tests were written
+
+By the orchestrator, on 2026-12-30:
+
+- **R107** depends on the moment. A toy and an Emote are accepted if it goes to rest after the command has read it. Between the permission and that read, the answer is `not_found`, by R73. Both moments are tested.
+- **R97** holds once the items of the day have been won. Otherwise the care can win the same item again, and then both are accepted.
+- **R65**: a toy with `play` is `wrong_item` too.
+
+`node/portability.test.ts` took «Envía un emote» for the type `Env`, because `\b` ends a word at an accent. It looks for whole words now, and forbids the same names as before.
