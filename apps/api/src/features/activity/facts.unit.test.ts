@@ -33,6 +33,12 @@ it('dates a fact by when it happened and leaves out who did not act', () => {
   });
 });
 
+it('is of no Carogotchi when it is about an egg that waits', () => {
+  const payload = { speciesId: 'invented', reason: 'streak' } as const;
+  const fact = newFact({ ...common, type: 'egg.granted', carogotchiId: null, payload });
+  expect(fact).toMatchObject({ carogotchiId: null, ownerMemberId: 'owner', payload });
+});
+
 it('refuses a payload that is not of its type, such as one with a name', () => {
   const payload = { speciesId: 'invented', name: 'Brote' };
   expect(() => newFact({ ...common, type: 'carogotchi.hatched', payload })).toThrow('name');

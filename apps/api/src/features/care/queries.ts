@@ -1,4 +1,5 @@
 /** What other modules read of the Carogotchis (AD-46). It never writes. */
+import type { Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView, MemberCarogotchis } from '@caromagotchi/contracts/carogotchi';
 import type { Transition } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
@@ -7,7 +8,9 @@ import {
   type Carogotchi,
   findVisibleCarogotchi,
   listCarogotchisOfAll,
+  listOwnCarogotchis,
   listVisibleCarogotchis,
+  MAX_LISTED,
   viewOf,
 } from './carogotchis';
 
@@ -22,27 +25,43 @@ export interface CarogotchiReading {
   readonly pendingTransitions: readonly Transition[];
 }
 
-/** Those of an active Member, from the oldest to the newest; none if they are retired. */
+/** Of the reads for other modules. */
+const MAX_READ = 50;
+
+/**
+ * Those that an active Member has at home, from the oldest to the newest; none if they are retired.
+ * It is for the others, so it says nothing of those that rest (AD-70).
+ */
 export async function listCarogotchisOf(
   store: Store,
   memberId: string,
   now: number,
 ): Promise<readonly CarogotchiReading[]> {
-  const found = await listVisibleCarogotchis(store, memberId);
+  const found = await listVisibleCarogotchis(store, memberId, MAX_READ);
   return found.map((carogotchi) => readingOf(carogotchi, now));
 }
 
-/** What anybody of the Clan is told about those of a Member, also about their own. */
+/**
+ * What `askerId` is told about those of a Member: only those at home, or all of them when they ask
+ * about themselves. Never with `actions`.
+ */
 export async function listForAnyone(
   store: Store,
   memberId: string,
+  askerId: string,
   now: number,
 ): Promise<MemberCarogotchis> {
-  const found = await listCarogotchisOf(store, memberId, now);
-  return { serverNow: now, carogotchis: found.map(({ carogotchi }) => carogotchi) };
+  const found =
+    askerId === memberId
+      ? await listOwnCarogotchis(store, memberId)
+      : await listVisibleCarogotchis(store, memberId, MAX_LISTED);
+  return {
+    serverNow: now,
+    carogotchis: found.map((carogotchi) => viewOf(carogotchi, advanceTo(carogotchi, now))),
+  };
 }
 
-/** `null` if there is no such one, or its owner is retired. */
+/** `null` if there is no such one, it rests or its owner is retired. */
 export async function readCarogotchi(
   store: Store,
   id: string,
@@ -58,6 +77,8 @@ export interface CarogotchiForMetrics {
   readonly ownerId: string;
   /** Null in an egg. Retiring its owner does not move it. */
   readonly hatchedAt: number | null;
+  /** Since when it rests, or null at home. Of the rests that are over nothing is kept. */
+  readonly restedAt: number | null;
   /** Those up to `until` that no command has saved yet, in order of `occurredAt`. */
   readonly pendingTransitions: readonly Transition[];
 }
@@ -79,8 +100,77 @@ export async function listCarogotchisForMetrics(
     id: carogotchi.id,
     ownerId: carogotchi.ownerId,
     hatchedAt: carogotchi.hatchedAt,
+    restedAt: carogotchi.state.restedAt,
     pendingTransitions: advanceTo(carogotchi, until).transitions,
   }));
+}
+
+/** A Species that a Member has seen hatch, whether those of it are at home or rest. */
+export interface Discovery {
+  readonly speciesId: string;
+  /** When the first one hatched. */
+  readonly discoveredAt: number;
+  readonly owned: number;
+}
+
+/** Those of one Member, in no order: that of the catalogue is for whoever answers. */
+export const listDiscoveries = (store: Store, memberId: string): Promise<readonly Discovery[]> =>
+  store.query<Discovery>(
+    `SELECT species_id AS "speciesId", MIN(hatched_at) AS "discoveredAt", COUNT(*) AS owned
+     FROM carogotchis
+     WHERE member_id = ? AND hatched_at IS NOT NULL
+     GROUP BY species_id`,
+    [memberId],
+  );
+
+/** That a Member of a Family has a Species. */
+export interface FamilyDiscovery {
+  readonly speciesId: string;
+  readonly member: Profile;
+}
+
+/**
+ * Once for each Species and active Member of that Family, by name within each Species. Nobody who is
+ * retired (AD-20).
+ */
+export async function listFamilyDiscoveries(
+  store: Store,
+  familyId: string,
+): Promise<readonly FamilyDiscovery[]> {
+  const rows = await store.query<{
+    species_id: string;
+    id: string;
+    display_name: string;
+    avatar_id: Profile['avatarId'];
+  }>(
+    `SELECT DISTINCT carogotchis.species_id, members.display_name_key, members.id,
+       members.display_name, members.avatar_id
+     FROM members
+     JOIN carogotchis ON carogotchis.member_id = members.id
+     WHERE members.family_id = ? AND members.status = 'active'
+       AND carogotchis.hatched_at IS NOT NULL
+     ORDER BY carogotchis.species_id, members.display_name_key, members.id`,
+    [familyId],
+  );
+  return rows.map((row) => ({
+    speciesId: row.species_id,
+    member: { id: row.id, displayName: row.display_name, avatarId: row.avatar_id },
+  }));
+}
+
+/** Whether another one of that Species, and not `exceptId`, has hatched for the Member. */
+export async function hasDiscovered(
+  store: Store,
+  memberId: string,
+  speciesId: string,
+  exceptId: string,
+): Promise<boolean> {
+  const [row] = await store.query<{ hatched: number }>(
+    `SELECT COUNT(*) AS hatched FROM carogotchis
+     WHERE member_id = ? AND species_id = ? AND hatched_at IS NOT NULL AND id <> ?`,
+    [memberId, speciesId, exceptId],
+  );
+  return row !== undefined && row.hatched > 0;
 }
 
 function readingOf(carogotchi: Carogotchi, now: number): CarogotchiReading {

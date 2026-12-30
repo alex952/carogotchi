@@ -2,7 +2,8 @@
  * Story 3.4: «The contact sheet» of CONTRACTS-3.4.md, and the line of the items that story 4.1 adds
  * (CONTRACTS-4.1.md, «Icons»). `expected` is a second, independent reading of
  * «What it shows, and where», to compare the generator with, on invented sources and on those of the
- * repository. The committed sheet is only checked to exist: that it is up to date is not asserted.
+ * repository. The committed sheet is only checked to exist and, since story 5.2, to have the badges:
+ * that the rest of it is up to date is not asserted.
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -32,6 +33,14 @@ import {
   writeContactSheet,
 } from '../../../../web/scripts/art/index.ts';
 import { GIFT_DOT, ITEM_ICONS, UNKNOWN_ITEM } from '../../../../web/src/app/item-icon-maps.ts';
+import {
+  BADGE_EGG,
+  BADGE_REST,
+  BADGE_SAD,
+  BADGE_SICK,
+  BADGE_SLEEP,
+} from '../../../../web/src/app/provisional-art.ts';
+import { FRIENDSHIP_HEARTS, RARITY_STARS } from '../../../../web/src/app/rarity-icon-maps.ts';
 import { TAB_ICONS } from '../../../../web/src/app/tab-icon-maps.ts';
 import { exists, ROOT, read, walk } from '../../support/repo';
 import {
@@ -173,8 +182,23 @@ const ICONS: Grid[] = ['K', 'R', 'S', 'L', 'V'].map((letter, at) =>
   rectangle(rectangle(blank(16, 16), 0, 0, 1, 1, letter), 3, 2, 2, at + 3, letter),
 );
 
-/** What the command gives for the last line: the nine, the one without a drawing and the dot. */
-const REAL_ITEMS: Grid[] = [...Object.values(ITEM_ICONS), UNKNOWN_ITEM, GIFT_DOT];
+/** What the command gives after the three of `unknown`: the tabs, and the badges (D-E05-48). */
+const REAL_ICONS: Grid[] = [
+  ...Object.values(TAB_ICONS),
+  ...[BADGE_SAD, BADGE_SICK, BADGE_SLEEP, BADGE_REST, BADGE_EGG],
+];
+
+/**
+ * What the command gives for the last line: the nine, the one without a drawing, the dot and the signs
+ * of rarity (D-E05-42).
+ */
+const REAL_ITEMS: Grid[] = [
+  ...Object.values(ITEM_ICONS),
+  UNKNOWN_ITEM,
+  GIFT_DOT,
+  ...Object.values(RARITY_STARS),
+  FRIENDSHIP_HEARTS,
+];
 
 /** Items of the two sizes that there are, told apart by their marks. */
 const ITEMS: Grid[] = [
@@ -330,9 +354,11 @@ describe('the layout, at ×1', () => {
 
   it('E03-REQ-72, E04-REQ-27: with the art of the repository', () => {
     const sources = loadSources(path.join(WEB, 'art'));
-    const icons = Object.values(TAB_ICONS);
 
-    expectGrid(contactSheet(sources, icons, REAL_ITEMS), expected(sources, icons, REAL_ITEMS));
+    expectGrid(
+      contactSheet(sources, REAL_ICONS, REAL_ITEMS),
+      expected(sources, REAL_ICONS, REAL_ITEMS),
+    );
   });
 });
 
@@ -463,7 +489,12 @@ describe('the command', () => {
   };
 
   /** Data without imports, which plain Node loads. */
-  const ICON_MAPS = ['src/app/tab-icon-maps.ts', 'src/app/item-icon-maps.ts'];
+  const ICON_MAPS = [
+    'src/app/tab-icon-maps.ts',
+    'src/app/item-icon-maps.ts',
+    'src/app/rarity-icon-maps.ts',
+    'src/app/provisional-art.ts',
+  ];
 
   /** A copy of what the commands read, with the maps of the icons only if asked for. */
   function repositoryCopy({ icons = true } = {}) {
@@ -483,7 +514,7 @@ describe('the command', () => {
   });
 
   it(
-    'E03-REQ-72, E04-REQ-27: `--sheet` writes the sheet of the art, the icons and the items, and only that, once',
+    'E03-REQ-72, E04-REQ-27: `--sheet` writes the sheet of the art, the icons, the badges and the items, and only that, once',
     () => {
       const { web, root } = repositoryCopy();
       // The sheet does not read what is generated: without these it is the same.
@@ -498,7 +529,7 @@ describe('the command', () => {
       const sources = loadSources(path.join(web, 'art'));
       expectGrid(
         decodePng(readFileSync(sheetOf(web))).grid,
-        enlarged(expected(sources, Object.values(TAB_ICONS), REAL_ITEMS)),
+        enlarged(expected(sources, REAL_ICONS, REAL_ITEMS)),
       );
       expect(snapshot(root)).toEqual(before);
 
@@ -573,6 +604,17 @@ describe('the sheet of the repository', () => {
 
     expect(published.filter((file) => file.includes('contacto'))).toEqual([]);
     expect(published.filter((file) => read(file).includes('hoja-de-contacto'))).toEqual([]);
+  });
+
+  it('D-E05-48: is up to date with the five badges, which are all different', () => {
+    const badges = REAL_ICONS.slice(Object.keys(TAB_ICONS).length);
+    expect(new Set(badges.map((badge) => badge.join('\n'))).size).toBe(5);
+    const { grid } = decodePng(readFileSync(path.join(ROOT, SHEET)));
+    const wanted = expected(loadSources(path.join(WEB, 'art')), REAL_ICONS, REAL_ITEMS);
+
+    // The line of the icons is the last but one.
+    const from = wanted.length - 2 * 34 - 2;
+    expectGrid(grid.slice(4 * from, 4 * (from + 34)), enlarged(wanted.slice(from, from + 34)));
   });
 
   it('E03-REQ-72, E04-REQ-27: is committed, a PNG of 2184×4360', () => {

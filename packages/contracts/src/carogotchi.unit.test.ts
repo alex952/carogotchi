@@ -5,10 +5,13 @@ import {
   careRequestSchema,
   careResponseSchema,
   carogotchiResponseSchema,
+  carogotchiViewSchema,
+  comeHomeRequestSchema,
   evolveRequestSchema,
   hatchRequestSchema,
   myCarogotchisSchema,
   renameCarogotchiRequestSchema,
+  restRequestSchema,
   stateChangedDetailsSchema,
 } from './carogotchi';
 
@@ -27,6 +30,7 @@ const EGG = {
   egg: { warmth: 0, warmthToHatch: 5 },
   hatchReady: false,
   evolveReady: false,
+  resting: false,
   actions: {
     warm: 'ok',
     feed: 'egg',
@@ -57,6 +61,22 @@ describe('the requests', () => {
     for (const name of ['', ' ', 'a'.repeat(13), 'Brote!']) {
       expect(hatchRequestSchema.safeParse({ commandId, name }).success).toBe(false);
     }
+  });
+});
+
+describe('resting and coming home', () => {
+  it.each([
+    ['rest', restRequestSchema],
+    ['come home', comeHomeRequestSchema],
+  ])('%s takes a commandId and nothing else', (_name, schema) => {
+    expect(schema.parse({ commandId })).toEqual({ commandId });
+    expect(schema.safeParse({}).success).toBe(false);
+    expect(schema.safeParse({ commandId, restedAt: 1 }).success).toBe(false);
+  });
+
+  it('a receipt older than E05 is of one at home', () => {
+    const { resting: _, ...before } = EGG;
+    expect(carogotchiViewSchema.parse(before)).toEqual(EGG);
   });
 });
 
@@ -94,9 +114,11 @@ describe('the responses', () => {
       serverNow: answer.serverNow,
       memberId: EGG.ownerId,
       canAdopt: false,
+      homeMax: 3,
       carogotchis: [EGG],
+      pendingEggs: [],
     };
-    expect(myCarogotchisSchema.parse({ ...list, homeMax: 3 })).toEqual(list);
+    expect(myCarogotchisSchema.parse({ ...list, streak: 3 })).toEqual(list);
     expect(stateChangedDetailsSchema.parse({ reason: 'not_egg', more: 1 })).toEqual({
       reason: 'not_egg',
     });

@@ -76,8 +76,11 @@ function oneMinute(
   if (state.stage === 'baby' && state.wellbeing === 'well') state.growthMinutes += 1;
 }
 
-const wholeMinutes = (state: CareState, now: number): number =>
-  Math.max(0, Math.floor((now - state.lastUpdatedAt) / MINUTE));
+/** One that rests lives until it went to rest, and not a minute more (E05-REQ-05). */
+const wholeMinutes = (state: CareState, now: number): number => {
+  const until = state.restedAt === null ? now : Math.min(now, state.restedAt);
+  return Math.max(0, Math.floor((until - state.lastUpdatedAt) / MINUTE));
+};
 
 export function referenceAdvance(
   initial: CareState,
@@ -145,6 +148,7 @@ export function referenceAnswer(
   /** A meter that is not full: one segment or more is missing (5760 or less with the content). */
   const full = (value: number): boolean => value > care.statMax - care.segment;
 
+  if (state.restedAt !== null) return 'resting';
   if (action === 'warm') {
     if (state.stage !== 'egg') return 'not_egg';
     if (state.warmth >= species.egg.warmthToHatch) return 'not_needed';

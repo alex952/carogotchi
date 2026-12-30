@@ -1,7 +1,4 @@
-import type {
-  CarogotchiView,
-  GrantingCarogotchiResponse,
-} from '@caromagotchi/contracts/carogotchi';
+import type { CarogotchiView, HatchResponse } from '@caromagotchi/contracts/carogotchi';
 import { validationFailedDetailsSchema } from '@caromagotchi/contracts/errors';
 import { useState } from 'preact/hooks';
 import { ApiError, isApiError } from '../../app/api-client';
@@ -21,7 +18,7 @@ interface HatchScreenProps {
   readonly onHold: (busy: boolean) => void;
   readonly onBack: () => void;
   /** The server has confirmed it, and the birth has been seen. */
-  readonly onHatched: (answer: GrantingCarogotchiResponse) => void;
+  readonly onHatched: (answer: HatchResponse) => void;
   /** The egg is no longer as it was: Casa reads again and explains why. */
   readonly onChanged: (error: unknown) => void;
   /** The session in this browser is now of another profile. */

@@ -5,14 +5,30 @@ import { transitionId } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
 import { ApiError } from '../api-error';
 import { listCarogotchisForMetrics } from '../care/queries';
-import { constancyFigures, familyFigures, isActiveAt, sicknessFigures } from './figures';
-import { listDeeds, listHealthChanges, listMembersUntil, type MemberInWeek } from './queries';
+import {
+  constancyFigures,
+  familyFigures,
+  isActiveAt,
+  isInWeek,
+  restedSince,
+  sicknessFigures,
+} from './figures';
+import {
+  countFriendshipEggsHatched,
+  listDeeds,
+  listHealthChanges,
+  listMembersUntil,
+  type MemberInWeek,
+} from './queries';
 import { latestClosedWeek, type Week, weekOf } from './weeks';
 
 interface Services {
   readonly store: Store;
   readonly now: number;
 }
+
+/** The last week that OKR-4 counts: the later ones say the same. */
+const LAST_WEEK_OF_OKR4 = 8;
 
 /** The figures of a closed week; without `week`, of the latest one, if there is any. */
 export async function readMetrics(
@@ -29,9 +45,10 @@ export async function readMetrics(
 }
 
 async function figuresOf(store: Store, week: Week, latest: number): Promise<MetricsWeek> {
-  const [members, deeds] = await Promise.all([
+  const [members, deeds, friendshipEggsHatched] = await Promise.all([
     listMembersUntil(store, week.end),
     listDeeds(store, week),
+    countFriendshipEggsHatched(store, lastDayOf(weekOf(Math.min(week.number, LAST_WEEK_OF_OKR4)))),
   ]);
   const active = members.filter((member) => isActiveAt(member, week.end));
   const { okr1, okr1SingleMemberFamilies } = familyFigures(active, deeds);
@@ -39,18 +56,26 @@ async function figuresOf(store: Store, week: Week, latest: number): Promise<Metr
     week: week.number,
     latestClosedWeek: latest,
     firstDay: week.days[0] as string,
-    lastDay: week.days[6] as string,
+    lastDay: lastDayOf(week),
     okr1,
     okr2: constancyFigures(active, deeds),
     counters: { okr1SingleMemberFamilies, okr2LongSick: await longSick(store, active, week) },
+    okr4: { friendshipEggsHatched },
   };
 }
 
+const lastDayOf = ({ days }: Week): string => days[6] as string;
+
 async function longSick(store: Store, active: readonly MemberInWeek[], week: Week) {
-  const ownerIds = active.map(({ id }) => id);
-  const found = await listCarogotchisForMetrics(store, ownerIds, week.end);
-  const hatched = found.filter(({ hatchedAt }) => hatchedAt !== null && hatchedAt < week.end);
-  const pending = hatched.flatMap(({ id: carogotchiId, pendingTransitions }) =>
+  const retirementsOf = new Map(active.map(({ id, retirements }) => [id, retirements]));
+  const found = await listCarogotchisForMetrics(store, [...retirementsOf.keys()], week.end);
+  const counted = found
+    .map((carogotchi) => ({
+      ...carogotchi,
+      restedAt: restedSince(carogotchi.restedAt, retirementsOf.get(carogotchi.ownerId) ?? []),
+    }))
+    .filter((carogotchi) => isInWeek(carogotchi, week));
+  const pending = counted.flatMap(({ id: carogotchiId, pendingTransitions }) =>
     pendingTransitions.map((transition) => ({
       id: transitionId(carogotchiId, transition),
       carogotchiId,
@@ -62,8 +87,8 @@ async function longSick(store: Store, active: readonly MemberInWeek[], week: Wee
   // same id. The other way round it would not be seen at all.
   const saved = await listHealthChanges(
     store,
-    hatched.map(({ id }) => id),
+    counted.map(({ id }) => id),
     week.end,
   );
-  return sicknessFigures(active, hatched, [...pending, ...saved], week);
+  return sicknessFigures(active, counted, [...pending, ...saved], week);
 }

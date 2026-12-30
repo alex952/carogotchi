@@ -26,15 +26,19 @@ interface MemberActor {
 }
 
 /**
- * What the `{id}` of a route points to: a Family, a Member or a Carogotchi. Empty when there is no
- * such one.
+ * What the `{id}` of a route points to: a Family, a Member, a Carogotchi or the grant of an egg. Empty
+ * when there is no such one.
  */
 export interface Resource {
   /** The Family, or that of the Member. */
   readonly familyId?: string;
-  /** The Member, or the owner of the Carogotchi. */
+  /** The Member, or the owner of the Carogotchi or of the grant. */
   readonly memberId?: string;
   readonly carogotchiId?: string;
+  /** The Carogotchi rests: for anybody but its owner there is no such one (AD-70). */
+  readonly resting?: boolean;
+  /** That of an egg, brought home or not, of an active Member. */
+  readonly grantId?: string;
   /** Of the Member. */
   readonly role?: Role;
   /** Of the Member. */
@@ -79,14 +83,32 @@ const withSession: Rule = {
   },
 };
 
+/**
+ * Whether there is such a Carogotchi for who asks. One that rests exists only for its owner, and an
+ * administrator is not told either (D-E05-20): it goes before any look at the role.
+ */
+const isFound = (actor: MemberActor, { carogotchiId, memberId, resting }: Resource): boolean =>
+  carogotchiId !== undefined && (!resting || actor.memberId === memberId);
+
 /** Each one takes care of their own, whatever their role (INV-7). */
 const ownerOnly: Rule = {
   caller: 'session',
   denial: (actor, resource) => {
     const denial = withSession.denial(actor, resource);
     if (denial || actor.kind !== 'member') return denial;
-    if (!resource.carogotchiId) return 'not_found';
+    if (!isFound(actor, resource)) return 'not_found';
     return actor.memberId === resource.memberId ? null : 'forbidden';
+  },
+};
+
+/** An egg that waits is of nobody else's business: for the others there is no such one (E05-REQ-44). */
+const eggOwnerOnly: Rule = {
+  caller: 'session',
+  denial: (actor, resource) => {
+    const denial = withSession.denial(actor, resource);
+    if (denial || actor.kind !== 'member') return denial;
+    const isOwn = resource.grantId !== undefined && actor.memberId === resource.memberId;
+    return isOwn ? null : 'not_found';
   },
 };
 
@@ -148,7 +170,7 @@ const ownerOrAdministrator: Rule = {
   denial: (actor, resource) => {
     const denial = withSession.denial(actor, resource);
     if (denial || actor.kind !== 'member') return denial;
-    if (!resource.carogotchiId) return 'not_found';
+    if (!isFound(actor, resource)) return 'not_found';
     if (actor.memberId === resource.memberId) return null;
     if (!ADMINS.includes(actor.role)) return 'forbidden';
     return withinReach(actor, resource) ?? recentPin(actor, resource);
@@ -211,9 +233,15 @@ const rules = {
   'carogotchi.care': ownerOnly,
   'carogotchi.hatch': ownerOnly,
   'carogotchi.evolve': ownerOnly,
+  'carogotchi.rest': ownerOnly,
+  'carogotchi.comeHome': ownerOnly,
   'carogotchi.rename': ownerOrAdministrator,
+  'egg.claim': eggOwnerOnly,
   'memberCarogotchis.list': ofAnyMember,
   'items.listMine': withSession,
+  // Neither takes an id: whose it is comes from the session.
+  'carodex.readMine': withSession,
+  'carodex.readFamily': withSession,
   'metrics.read': administration(CLAN_ADMIN),
 } satisfies Record<string, Rule>;
 

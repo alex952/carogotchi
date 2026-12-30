@@ -244,10 +244,10 @@ describe('`grantedSchema`', () => {
   const pelota = { kind: 'item', itemId: 'pelota' };
 
   it('E04-REQ-59: leaves out the kinds that it does not know, and keeps the order', () => {
-    const egg = { kind: 'egg', speciesId: 'nobody', rarity: 3 };
+    const badge = { kind: 'badge', speciesId: 'nobody', rarity: 3 };
 
-    expect(grantedSchema.parse([baya, egg, pelota, { kind: 'hat' }])).toEqual([baya, pelota]);
-    expect(grantedSchema.parse([egg])).toEqual([]);
+    expect(grantedSchema.parse([baya, badge, pelota, { kind: 'hat' }])).toEqual([baya, pelota]);
+    expect(grantedSchema.parse([badge])).toEqual([]);
     expect(grantedSchema.parse([])).toEqual([]);
   });
 
@@ -260,6 +260,7 @@ describe('`grantedSchema`', () => {
     for (const broken of [
       { kind: 'item' },
       { kind: 'item', itemId: 'No Vale' },
+      { kind: 'egg' },
       { itemId: 'baya' },
       'baya',
       null,
@@ -276,7 +277,7 @@ describe('`grantedSchema`', () => {
 
     expect(careResponseSchema.parse(without).granted).toBeUndefined();
     expect(careResponseSchema.parse({ ...body, granted: [] }).granted).toEqual([]);
-    expect(careResponseSchema.parse({ ...body, granted: [baya, { kind: 'egg' }] })).toMatchObject({
+    expect(careResponseSchema.parse({ ...body, granted: [baya, { kind: 'hat' }] })).toMatchObject({
       serverNow: TEST_NOW,
       granted: [baya],
     });

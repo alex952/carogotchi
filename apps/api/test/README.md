@@ -79,6 +79,31 @@ Written from the requirements, without reading the implementation.
   each item is in `packages/rules/test/item-effects.test.ts`. Its browser tests are in
   `e2e/specs/use-items.spec.ts`, with their steps in `e2e/support/use-items.ts` and the Family «Olivo
   Veinte», and its two tests of CI in `e2e/specs/backpack.spec.ts`.
+- `collection/` is for the tests of story 5.1. Its contracts are in [CONTRACTS-5.1.md](./CONTRACTS-5.1.md),
+  with the map from requirement to test, its seeds and calls in `support/carogotchis.ts` (`seedAdult`,
+  `seedResting`, `seedInOrder`, `seedMany`) and its steps in `collection/setup.ts`. What `rest` and
+  `come-home` have in common (the body, the receipt and the limit of the day) is in
+  `both-commands.test.ts`. Resting as a rule is in `packages/rules/test/rest.test.ts` and, with random
+  states, in `properties.test.ts`. Its browser tests are in `e2e/specs/collection.spec.ts`, with their
+  steps in `e2e/support/collection.ts` and the Family «Olivo Veintiuno».
+  Those of story 5.2 are in the same folder, with [CONTRACTS-5.2.md](./CONTRACTS-5.2.md):
+  `streak.test.ts`, `eggs.test.ts`, `claim.test.ts`, `claim-races.test.ts`,
+  `streak-reactivation.test.ts` and `rare-eggs.test.ts`. The streak as a rule is in
+  `packages/rules/test/streak.test.ts`, and the draw of an egg in `pick.test.ts` beside it. Every
+  seeded Carogotchi comes with the egg of its growth already granted and with the care of that day
+  already counted: a test about eggs or streaks calls `forgetEvolveEgg`, `forgetStreak` or
+  `seedStreak`. The kid of `carer` in `collection/setup.ts` has no streak and can care every day. Its
+  browser tests are in `e2e/specs/eggs.spec.ts`, with `e2e/support/eggs.ts` and the Family «Olivo
+  Veintidós»; `giveStreak` and `giveEggs` of `e2e/support/database.ts` stand for the days that no
+  test waits.
+  Those of story 5.3 are in the same folder (`carodex.test.ts`, `family-carodex.test.ts`,
+  `new-species.test.ts` and the end of `retired-species.test.ts`) and in `metrics/`
+  (`friendship-eggs.test.ts` and `rest-and-sickness.test.ts`), with
+  [CONTRACTS-5.3.md](./CONTRACTS-5.3.md) and their steps in `support/carodex.ts`. Its browser tests are
+  in `e2e/specs/carodex.spec.ts`, with `e2e/support/carodex.ts` and the Family «Olivo Veintitrés».
+  `node/art/rarity-icons.test.ts` compares the signs of rarity with DESIGN.md. A browser test that
+  hatches a first Carogotchi closes «¡Nueva especie!» with `closeNewSpecies` of
+  `e2e/support/adoption.ts`; one that times the birth in Casa asks for `answerNotNew` before it.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
 - `support/sql.ts` splits a migration into its statements, triggers included.
@@ -333,3 +358,32 @@ on `mobile` cannot. In doubt, tag it:
 | E04-REQ-57     | On a real phone on `preview`: an item is won, used and its effect seen | `__Host-` cookies do not work over plain http   |
 | E04-REQ-50, 52 | A screen reader says the reason in the sheet, and the message after it | Only the live regions and the focus are checked |
 | E04-REQ-42     | Two batches at the same instant on a deployed D1                       | Local D1 is one process                         |
+
+## Not automatable locally – story 5.1
+
+| Requirement        | What a person or a deployed environment must check                        | Reason                                                      |
+| ------------------ | ------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| E05-REQ-01         | The first deploy to `preview` applies the check between columns of `0010` | A remote D1 needs a real deploy                             |
+| E05-REQ-13, 14, 77 | Two batches at the same instant on a deployed D1                          | Local D1 is one process; only `members.version` is asserted |
+| E05-REQ-18 to 20   | A screen reader says what the sheet «Todos» and its question say          | Only roles, names, live regions and the focus are checked   |
+| E05-REQ-02         | Three at home is the right number for a child                             | People tell, in the first weeks                             |
+
+## Not automatable locally – story 5.2
+
+| Requirement    | What a person or a deployed environment must check                    | Reason                                                      |
+| -------------- | --------------------------------------------------------------------- | ----------------------------------------------------------- |
+| E05-REQ-54     | Three real days in a row on `preview` give an egg                     | Needs three days and no push in them (D-E05-43)             |
+| E05-REQ-45     | Two batches at the same instant on a deployed D1                      | Local D1 is one process; only `members.version` is asserted |
+| E05-REQ-47     | A screen reader says the prize as it opens with the focus on a button | Only roles, names and the focus are checked                 |
+| E05-REQ-47     | The back of a real phone goes where the screens say                   | Playwright does not skip an entry that a page added alone   |
+| E05-REQ-20     | The badge of one that rests is understood                             | Tests only tell it from the other badges (D-E05-48)         |
+| E05-REQ-27, 29 | The chances of each Species feel right to a child                     | People tell, in the first weeks                             |
+
+## Not automatable locally – story 5.3
+
+| Requirement | What a person or a deployed environment must check                          | Reason                                                                                              |
+| ----------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| E05-REQ-66  | The star and the hearts are original and are understood                     | Approved on the contact sheet on 2026-12-29 (D-E05-42); that a child understands them is for people |
+| E05-REQ-72  | A screen reader says the segments, a card with its description and the news | Only roles, names, descriptions and the focus are checked                                           |
+| E05-REQ-56  | Two hatchings at the same instant on a deployed D1                          | Local D1 is one process                                                                             |
+| E05-REQ-71  | In a browser, a Species that the content has retired hatches                | None is retired: the page is served one that is, with the real answer of the API                    |

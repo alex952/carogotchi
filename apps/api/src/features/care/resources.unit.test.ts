@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, expect, it } from 'vitest';
-import { seedCarogotchi } from '../../../test/support/carogotchis';
+import { seedCarogotchi, seedResting } from '../../../test/support/carogotchis';
 import { resetDatabase } from '../../../test/support/database';
 import { seedRoles } from '../../../test/support/families';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
@@ -18,9 +18,20 @@ it('finds a Carogotchi with its owner, and nothing if its owner is retired', asy
     carogotchiId: id,
     memberId: other.id,
     familyId: other.family_id,
+    resting: false,
     version: 7,
   });
   for (const unknown of [hidden.id, crypto.randomUUID(), 'not-an-id', '']) {
     expect(await loadVisibleCarogotchi(store, unknown)).toEqual({});
   }
+});
+
+it('says that one rests, for the policy to hide it', async () => {
+  const { other } = await seedRoles();
+  const { id } = await seedResting(other.id);
+  expect(await loadVisibleCarogotchi(createD1Store(env.DB), id)).toMatchObject({
+    carogotchiId: id,
+    memberId: other.id,
+    resting: true,
+  });
 });

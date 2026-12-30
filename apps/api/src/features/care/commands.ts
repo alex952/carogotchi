@@ -9,71 +9,67 @@ import type {
   CarogotchiResponse,
   GrantingCarogotchiResponse,
   HatchRequest,
+  HatchResponse,
   MyCarogotchis,
   RenameCarogotchiRequest,
-  StateChangedDetails,
-  StateChangedReason,
 } from '@caromagotchi/contracts/carogotchi';
 import type { Role } from '@caromagotchi/contracts/clan';
 import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import { type ItemGrantReason, itemActionSchema } from '@caromagotchi/contracts/items';
-import {
-  applyCare,
-  evolve as evolveBaby,
-  hatch as hatchEgg,
-  newEgg,
-} from '@caromagotchi/rules/care';
-import { type ReceiptKey, receiptStatement } from '../../store/receipts';
-import { type Batch, RetryableStoreError, type Store } from '../../store/store';
+import { applyCare, evolve as evolveBaby, hatch as hatchEgg } from '@caromagotchi/rules/care';
+import type { Batch, Store } from '../../store/store';
 import { newFact } from '../activity/facts';
 import { ApiError } from '../api-error';
 import type { AccessTokens } from '../clan/access';
 import { bumpMember } from '../clan/member-version';
 import { passOfSession, recordSecurityEvent } from '../clan/security-log';
-import { grantAdoption, hasAdopted } from '../grants/grants';
+import { dueEggGrant, type EggGrants, NO_EGG } from '../collection/eggs';
+import { NO_STREAK, streakOfCare } from '../collection/streaks';
+import { type EggWinReason, grantAdoption, hasAdopted, listPendingEggs } from '../grants/grants';
 import { dueItemGrants, type ItemGrants, quantityOf, spend } from '../items/items';
 import { useCommand } from '../usage/daily-usage';
 import {
   advanceTo,
+  arrivingEgg,
   type Carogotchi,
-  findCarogotchi,
   insertCarogotchi,
-  listVisibleCarogotchis,
+  listOwnCarogotchis,
   renameStatement,
   updateCarogotchi,
   versionOf,
   viewForOwner,
   viewOf,
 } from './carogotchis';
+import {
+  advanceJudged,
+  commit,
+  factsOf,
+  type JudgedCarogotchi,
+  readJudged,
+  refused,
+  type Services,
+} from './command-parts';
+import { hasDiscovered } from './queries';
 import { type Owner, transitionFacts } from './transition-facts';
-
-interface Services {
-  readonly store: Store;
-  readonly now: number;
-  readonly receipt?: ReceiptKey;
-}
 
 /** For the commands that draw something. */
 interface DrawingServices extends Services {
   readonly seed: number;
 }
 
-/** The Carogotchi that `authorise` judged. */
-export interface JudgedCarogotchi {
-  readonly id: string;
-  readonly version: number;
-}
-
 export async function listMine({ store, now }: Services, memberId: string): Promise<MyCarogotchis> {
-  const [adopted, carogotchis] = await Promise.all([
+  const [adopted, carogotchis, pendingEggs] = await Promise.all([
     hasAdopted(store, memberId),
-    listVisibleCarogotchis(store, memberId),
+    listOwnCarogotchis(store, memberId),
+    listPendingEggs(store, memberId),
   ]);
   return {
     serverNow: now,
     memberId,
     canAdopt: !adopted,
     carogotchis: carogotchis.map((carogotchi) => viewForOwner(carogotchi, now)),
+    homeMax: clan.homeMax,
+    pendingEggs,
   };
 }
 
@@ -89,16 +85,7 @@ export async function adopt(
 
   const { adoptionSpeciesIds } = clan;
   const species = speciesById(adoptionSpeciesIds[seed % adoptionSpeciesIds.length] as string);
-  const egg: Carogotchi = {
-    id: crypto.randomUUID(),
-    ownerId: owner.memberId,
-    speciesId: species.id,
-    name: null,
-    state: newEgg(now, species),
-    hatchedAt: null,
-    evolvedAt: null,
-    version: 1,
-  };
+  const egg = arrivingEgg(owner.memberId, species.id, now);
   const body = { serverNow: now, carogotchi: viewForOwner(egg, now) };
   const fact = factsOf(egg, owner, now);
   await commit(services, owner, 201, body, {
@@ -142,27 +129,31 @@ export async function takeCare(
 
   const after = { ...before, state: result.state, version: before.version + 1 };
   const won = await winItems(services, owner, after, occasionsOf(action));
+  // Waking it up is not taking care of it.
+  const isCare = action !== 'wake';
+  const streak = isCare ? await streakOfCare(services.store, owner.memberId, now) : NO_STREAK;
+  const egg = streak.givesEgg ? await winEgg(services, owner, after, 'streak', won) : NO_EGG;
   const body = {
     serverNow: now,
     carogotchi: viewForOwner(after, now),
     transitions: [...pending, ...result.transitions],
-    granted: [...won.granted],
+    granted: [...won.granted, ...egg.granted],
   };
   const fact = factsOf(after, owner, now);
   await commit(services, owner, 200, body, {
-    ...saved(before, after, won, itemId === undefined ? undefined : spend(owner.memberId, itemId)),
+    // The unit that is spent goes before what is won: it had to be there already.
+    ...saved(before, after, spent(owner, itemId), won, streak, egg),
     facts: [
       ...transitionFacts(pending, after, owner, now),
-      // Waking it up is not taking care of it.
-      ...(action === 'wake'
-        ? []
-        : [
+      ...(isCare
+        ? [
             newFact({
               ...fact,
               type: 'care.performed',
               payload: { action, ...(itemId !== undefined && { itemId }) },
             }),
-          ]),
+          ]
+        : []),
       ...transitionFacts(result.transitions, after, owner, now),
       ...(itemId === undefined
         ? []
@@ -174,6 +165,7 @@ export async function takeCare(
             }),
           ]),
       ...won.facts,
+      ...egg.facts,
     ],
   });
   return body;
@@ -184,7 +176,7 @@ export async function hatch(
   owner: Owner,
   judged: JudgedCarogotchi,
   { name }: HatchRequest,
-): Promise<GrantingCarogotchiResponse> {
+): Promise<HatchResponse> {
   const { now } = services;
   const { before, species, state, pending } = await advanceJudged(services, judged);
   const result = hatchEgg(state, now, species, care);
@@ -197,11 +189,15 @@ export async function hatch(
     hatchedAt: now,
     version: before.version + 1,
   };
-  const won = await winItems(services, owner, after, ['hatch']);
+  const [won, discovered] = await Promise.all([
+    winItems(services, owner, after, ['hatch']),
+    hasDiscovered(services.store, owner.memberId, species.id, after.id),
+  ]);
   const body = {
     serverNow: now,
     carogotchi: viewForOwner(after, now),
     granted: [...won.granted],
+    newSpecies: !discovered,
   };
   await commit(services, owner, 200, body, {
     ...saved(before, after, won),
@@ -232,17 +228,19 @@ export async function evolve(
 
   const after = { ...before, state: result.state, evolvedAt: now, version: before.version + 1 };
   const won = await winItems(services, owner, after, ['evolve']);
+  const egg = await winEgg(services, owner, after, 'evolve', won);
   const body = {
     serverNow: now,
     carogotchi: viewForOwner(after, now),
-    granted: [...won.granted],
+    granted: [...won.granted, ...egg.granted],
   };
   await commit(services, owner, 200, body, {
-    ...saved(before, after, won),
+    ...saved(before, after, won, egg),
     facts: [
       ...transitionFacts(pending, after, owner, now),
       newFact({ ...factsOf(after, owner, now), type: 'carogotchi.evolved', payload: {} }),
       ...won.facts,
+      ...egg.facts,
     ],
   });
   return body;
@@ -303,9 +301,6 @@ async function administered(
   };
 }
 
-const refused = (reason: StateChangedReason) =>
-  new ApiError('state_changed', { reason } satisfies StateChangedDetails);
-
 /** An item that is not for that action, that is retired or that does not exist (D-E04-30). */
 const invalidItem = () =>
   new ApiError('validation_failed', { fields: ['itemId'] } satisfies ValidationFailedDetails);
@@ -327,21 +322,6 @@ async function requireUnit(
   }
 }
 
-/** The same version that was authorised, or the attempt starts again. */
-async function readJudged(store: Store, { id, version }: JudgedCarogotchi): Promise<Carogotchi> {
-  const found = await findCarogotchi(store, id);
-  if (found?.version !== version) throw new RetryableStoreError('The Carogotchi has changed');
-  return found;
-}
-
-/** That one, with what time has done to it since its last command. */
-async function advanceJudged({ store, now }: Services, judged: JudgedCarogotchi) {
-  const before = await readJudged(store, judged);
-  const { state, transitions } = advanceTo(before, now);
-  return { before, species: speciesById(before.speciesId), state, pending: transitions };
-}
-
-/** Waking it up is not taking care of it. */
 function occasionsOf(action: CareAction): readonly ItemGrantReason[] {
   if (action === 'wake') return [];
   return action === 'play' ? ['care_day', 'play_day'] : ['care_day'];
@@ -364,38 +344,36 @@ const winItems = (
     occurredAt: factsOf(after, owner, now).occurredAt,
   });
 
-/** The unit that is spent goes before what is won: it had to be there already. */
+/** Its Species is drawn after the items, with the seed that they leave (E05-REQ-80). */
+const winEgg = (
+  { store, now }: Services,
+  owner: Owner,
+  after: Carogotchi,
+  reason: EggWinReason,
+  { seed }: ItemGrants,
+): Promise<EggGrants> =>
+  dueEggGrant(store, {
+    memberId: owner.memberId,
+    familyId: owner.familyId,
+    carogotchiId: after.id,
+    reason,
+    seed,
+    now,
+    occurredAt: factsOf(after, owner, now).occurredAt,
+  });
+
+function spent({ memberId }: Owner, itemId: string | undefined): Partial<Batch> {
+  if (itemId === undefined) return {};
+  const { guard, statement } = spend(memberId, itemId);
+  return { guards: [guard], statements: [statement] };
+}
+
+/** The Carogotchi and then what else changes with it, in the order given. */
 const saved = (
   before: Carogotchi,
   after: Carogotchi,
-  won: ItemGrants,
-  spent?: ReturnType<typeof spend>,
-) => ({
-  guards: [versionOf(before), ...(spent ? [spent.guard] : [])],
-  statements: [updateCarogotchi(after), ...(spent ? [spent.statement] : []), ...won.statements],
-});
-
-/** Adds what every command of the game saves: who acts, the use of the day and the receipt. */
-async function commit(
-  { store, now, receipt }: Services,
-  { memberId }: Owner,
-  status: 200 | 201,
-  body: object,
-  { guards, statements, facts }: Batch,
-): Promise<void> {
-  const use = await useCommand(store, memberId, now);
-  await store.commitBatch({
-    guards: [{ name: 'memberActive', memberId }, ...guards, use.guard],
-    statements: [...statements, use.statement, receiptStatement({ receipt, now }, status, body)],
-    facts,
-  });
-}
-
-/** What the facts of one command share. They are never dated before what it has already lived. */
-const factsOf = ({ id, state }: Carogotchi, owner: Owner, now: number) => ({
-  carogotchiId: id,
-  actor: owner,
-  owner,
-  occurredAt: Math.max(now, state.lastUpdatedAt),
-  recordedAt: now,
+  ...others: readonly Pick<Partial<Batch>, 'guards' | 'statements'>[]
+): Pick<Batch, 'guards' | 'statements'> => ({
+  guards: [versionOf(before), ...others.flatMap(({ guards = [] }) => guards)],
+  statements: [updateCarogotchi(after), ...others.flatMap(({ statements = [] }) => statements)],
 });

@@ -250,6 +250,10 @@ describe('refusals and their order', () => {
     ['heal asleep and well', sleeping, 'heal', 'not_sick'],
     ['play sick, even if happy', sickFull, 'play', 'sick'],
     ['play happy and tired', baby({ energy: 0 }), 'play', 'not_needed'],
+    ['feed one that rests, even if hungry', adult({ food: 0, restedAt: L }), 'feed', 'resting'],
+    ['warm an adult that rests', adult({ restedAt: L }), 'warm', 'resting'],
+    ['wake one that rests asleep', adult({ asleep: true, restedAt: L }), 'wake', 'resting'],
+    ['heal one that rests sick', adult({ wellbeing: 'sick', restedAt: L }), 'heal', 'resting'],
   ])('%s is refused', (_name, state, action, reason) => {
     expect(apply(state, action)).toEqual(refused(reason));
     expect(availableActions(state, L, musguin, care)[action]).toBe(reason);

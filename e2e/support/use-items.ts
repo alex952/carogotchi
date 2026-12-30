@@ -193,15 +193,15 @@ export const usesOf = (member: string) =>
     )?.n,
   );
 
-/** In another tab, Noa leaves and Gil enters: the session of `page` is now of Gil. */
-export async function gilEnters(page: Page) {
+/** In another tab, Noa leaves and Gil enters: the session of `page` is now of Gil, or of `who`. */
+export async function gilEnters(page: Page, who = GIL) {
   // Without this answer the tab cannot learn from «Yo» whose session it is.
   await page.route('**/api/me', (route) => route.abort());
   const other = await page.context().newPage();
   await other.goto('/');
   await expect(home(other)).toBeVisible();
   await signOut(other);
-  await profile(other, GIL).click();
+  await profile(other, who).click();
   await typePin(other, PIN);
   await expect(home(other)).toBeVisible();
 }

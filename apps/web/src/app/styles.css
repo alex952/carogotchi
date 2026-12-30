@@ -144,6 +144,9 @@ main:focus {
   outline: none;
 }
 
+/* The browser shows no focus that the page gives after a touch. The card of «Ver en el Carodex» does
+   show it. */
+[data-arrived="true"] > :focus,
 :focus-visible {
   outline: 4px solid var(--sea);
   outline-offset: 2px;
@@ -851,6 +854,23 @@ button.pet-scene {
   max-width: max(12rem, 45dvh);
 }
 
+/* «¡Huevo nuevo!»: what there is to do stays at the bottom, and the reason under its egg. */
+.screen:has(> .prize-end) > .pet-screen {
+  margin-bottom: 0;
+}
+
+.prize-end {
+  margin-top: auto;
+}
+
+/* With the house full it says one thing more. In a low window the sky gives the room for it, so that
+   both buttons are in sight at 320×480; 19rem is all the rest. The egg keeps its size. */
+@media (max-height: 559px) {
+  .screen:has(> .prize-end > .card) > .pet-screen {
+    max-width: max(10rem, min(45dvh, 100dvh - 19rem));
+  }
+}
+
 .screen:has(> .pet-screen) > h1 {
   font-size: 1.625rem;
   line-height: 2rem;
@@ -875,6 +895,134 @@ button.pet-scene {
 
 .badge-sick {
   background: var(--brick);
+}
+
+/* The strip of Casa: those at home, which scroll, and «Todos», which stays. */
+.pet-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Its padding is the room of the focus ring, which it would cut, and takes none in the frame. */
+.pet-strip-list {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  margin: -6px;
+  padding: 6px;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.pet-strip-list > li {
+  display: flex;
+  flex: none;
+}
+
+.pet-strip-all {
+  position: relative;
+  flex: none;
+}
+
+/* A thumbnail of 76×96 px or more. The chosen one has a double frame, `ink`, `paper` and `ink`,
+   whose room all of them keep. */
+.pet-choice {
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 0;
+  min-width: 76px;
+  min-height: 96px;
+  padding: 4px;
+  box-shadow: none;
+}
+
+.pet-choice[aria-pressed="true"] {
+  padding: 0;
+  border: 6px double var(--ink);
+  background:
+    linear-gradient(var(--cream), var(--cream)) padding-box,
+    var(--paper);
+}
+
+/* A long name goes to two lines; it is never cut. */
+.pet-choice-name {
+  /* Never wider than what the strip shows of it at 320 px with large text. */
+  max-width: min(138px, 38vw);
+  overflow-wrap: anywhere;
+  font-size: 1.25rem;
+  line-height: 1.25rem;
+  text-align: center;
+}
+
+.pet-mini {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+/* Its colours are what tells one badge from another, also with forced colours. */
+.badge-mini {
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  forced-color-adjust: none;
+}
+
+/* With the strip the screen is as tall as its scene, so that the meters and the keys stay in sight
+   (D-E05-27). */
+.device-frame:has(> .pet-strip) > .pet-screen {
+  aspect-ratio: auto;
+}
+
+/* At least a whole row over what is said of it, also with large text. */
+.sheet > .pets-body {
+  min-height: 7rem;
+}
+
+/* A row of «Todos»: the button goes below when it does not fit beside the name. */
+.pet-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pet-row-name {
+  flex: 1 1 min-content;
+}
+
+.sheet .pet-row-name {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+
+/* An egg that waits: «Huevo» and, under it, why it was won. */
+.pet-row-egg {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet .pet-row-egg {
+  font-size: 1rem;
+}
+
+.sheet .pet-row-egg > .title {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+
+.pet-row > .button {
+  margin-inline-start: auto;
+}
+
+/* With large text «Reintentar» is whole under its message. */
+.sheet > .retry {
+  flex: none;
+  margin-block: 8px 4px;
 }
 
 /* `heat-meter`. */
@@ -1124,6 +1272,8 @@ button.pet-scene {
   background: none;
   color: var(--ink);
   font: 700 0.875rem / 1rem var(--font-text);
+  /* With large text the word grows only as far as «Carodex» fits in a third of 320 px. */
+  font-size: min(0.875rem, 6vw);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -1265,4 +1415,194 @@ button.pet-scene {
   33% {
     transform: rotate(6deg);
   }
+}
+
+/* The two segments of the Carodex: half the width each. */
+.segments {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* They stay in view over the cards that scroll, with room for the ring of the focus. In a lower
+   window two rows of cards would not fit between them and the bar (D-E05-65). */
+@media (min-height: 560px) {
+  .segments {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 2;
+    margin: -8px;
+    padding: 8px;
+    background: var(--paper);
+  }
+
+  .species-card {
+    --over-top: calc(var(--touch-min) + 16px);
+  }
+}
+
+.segment[aria-selected="true"] {
+  background: var(--sun);
+  text-decoration: underline 4px;
+  text-underline-offset: 2px;
+}
+
+.carodex-count {
+  font: var(--type-number);
+  text-align: center;
+}
+
+.streak {
+  text-align: center;
+}
+
+.streak svg {
+  vertical-align: middle;
+}
+
+/* Two columns, or one where a column would be under `9rem`. */
+.species-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(9rem, 100%), 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+/* A `card` that is a button. The margins are what the segments and a message over the bar take. */
+.species-card {
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-height: 176px;
+  padding: 8px 4px;
+  box-shadow: 0 2px 0 var(--ink);
+  scroll-margin-block: calc(8px + var(--over-top, 0px)) 3.5rem;
+}
+
+.species-card:active {
+  transform: translateY(2px);
+}
+
+/* It is a picture: with forced colours it keeps its own, and a silhouette of `ink` is still seen. */
+.species-drawing,
+.species-stage > [role="img"] {
+  display: flex;
+  background: var(--cream);
+  forced-color-adjust: none;
+}
+
+.species-name {
+  font-size: 1.25rem;
+  line-height: 1.5rem;
+}
+
+.species-born {
+  font: 400 1rem / 1.25rem var(--font-text);
+}
+
+/* The word goes under the signs if it does not fit beside them. */
+.rarity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 4px;
+  font: 700 0.875rem / 1rem var(--font-text);
+}
+
+.rarity-drawings {
+  display: flex;
+  gap: 2px;
+}
+
+.species-holders {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.species-more {
+  font: 700 0.875rem / 1rem var(--font-text);
+}
+
+/* At 24 px, without the frame: four of them and «+8» go in a line of the narrowest card. */
+.species-holders > .avatar,
+.holder-list .avatar {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.species-holders svg,
+.holder-list svg {
+  width: 24px;
+  height: 24px;
+}
+
+.holder-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.holder-list > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The egg, the baby and the adult of the sheet, always in a row. */
+.species-stages {
+  display: flex;
+  justify-content: space-around;
+  padding-block: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+}
+
+.species-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ×2 where the three do not fit at ×3. */
+@media (max-width: 359px) {
+  .species-stage .sprite-x3 {
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* As tall as the counter and as a card. */
+.carodex-count-box {
+  height: 1.5rem;
+}
+
+.species-box {
+  height: 176px;
+}
+
+/* At the bottom of the window over the bar, wherever the cards are scrolled to. Saying nothing, it
+   takes no touch from the card under it. */
+.carodex-said {
+  position: sticky;
+  bottom: var(--tab-bar);
+  z-index: 2;
+  margin-top: auto;
+  pointer-events: none;
+}
+
+/* «¡Nueva especie!»: the name and the rarity under its drawing. */
+.new-species-name {
+  text-align: center;
 }

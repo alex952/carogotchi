@@ -29,7 +29,13 @@ describe('listCarogotchisForMetrics', () => {
     const found = await list([kid.id]);
 
     expect(found).toEqual([
-      { id: pet.id, ownerId: kid.id, hatchedAt: pet.hatched_at, pendingTransitions: [] },
+      {
+        id: pet.id,
+        ownerId: kid.id,
+        hatchedAt: pet.hatched_at,
+        restedAt: null,
+        pendingTransitions: [],
+      },
     ]);
     expect(JSON.stringify(found)).not.toContain('Zarzamora');
   });

@@ -65,6 +65,7 @@ describe('a week with 4 Families and 30 Members', () => {
         okr1SingleMemberFamilies: { count: 0, activeFamilies: 3, alarm: false },
         okr2LongSick: { count: 0, carogotchis: 0, alarm: false },
       },
+      okr4: { friendshipEggsHatched: 0 },
     });
   });
 });

@@ -58,10 +58,41 @@ export function constancyFigures(
   return { constantMembers: constant.length, members: active.length };
 }
 
-/** `carogotchis` are the hatched ones of the active Members. `changes` may repeat an id. */
+/** What the counter of sickness needs of a Carogotchi. */
+interface Patient {
+  readonly id: string;
+  readonly ownerId: string;
+  /** Since when it rests, from `restedSince`; null at home. */
+  readonly restedAt: number | null;
+}
+
+/**
+ * When it went to rest, from the `rested_at` saved now. Reactivating its owner moves that forward by
+ * what the retirement lasted, and does not move the facts: this takes back each move, from the last
+ * one. `retirements` are all those of its owner.
+ */
+export const restedSince = (
+  savedAt: number | null,
+  retirements: readonly Retirement[],
+): number | null =>
+  retirements
+    .toSorted((one, other) => other.retiredAt - one.retiredAt)
+    .reduce<number | null>((restedAt, { retiredAt, reactivatedAt }) => {
+      if (restedAt === null || reactivatedAt === null) return restedAt;
+      // What rested before the retirement was left before the return. After it, nothing moved.
+      return restedAt <= reactivatedAt ? restedAt - (reactivatedAt - retiredAt) : restedAt;
+    }, savedAt);
+
+/** Hatched before the week ends, and not at rest during the whole of it (E05-REQ-58). */
+export const isInWeek = (
+  { hatchedAt, restedAt }: { readonly hatchedAt: number | null; readonly restedAt: number | null },
+  { start, end }: Week,
+): boolean => hatchedAt !== null && hatchedAt < end && (restedAt === null || restedAt > start);
+
+/** `carogotchis` are those of the active Members that are in the week. `changes` may repeat an id. */
 export function sicknessFigures(
   active: readonly MemberInWeek[],
-  carogotchis: readonly { readonly id: string; readonly ownerId: string }[],
+  carogotchis: readonly Patient[],
   changes: readonly HealthChange[],
   week: Week,
 ): MetricsWeek['counters']['okr2LongSick'] {
@@ -70,8 +101,8 @@ export function sicknessFigures(
     new Map(changes.map((one) => [one.id, one])).values(),
     ({ carogotchiId }) => carogotchiId,
   );
-  const count = carogotchis.filter(({ id, ownerId }) =>
-    hasLongSickness(changesOf.get(id) ?? [], retirementsOf.get(ownerId) ?? [], week),
+  const count = carogotchis.filter(({ id, ownerId, restedAt }) =>
+    hasLongSickness(changesOf.get(id) ?? [], restedAt, retirementsOf.get(ownerId) ?? [], week),
   ).length;
   const total = carogotchis.length;
   return { count, carogotchis: total, alarm: count * 5 > total };
@@ -80,6 +111,7 @@ export function sicknessFigures(
 /** Whether one that touches the week lasts more than 3 days by its end. */
 function hasLongSickness(
   changes: readonly HealthChange[],
+  restedAt: number | null,
   retirements: readonly Retirement[],
   { start, end }: Week,
 ): boolean {
@@ -89,7 +121,7 @@ function hasLongSickness(
   return changes.some(({ type, occurredAt: from }) => {
     if (type !== FELL_SICK || from >= end) return false;
     // A care of the same instant comes after the sickness that it heals.
-    const to = Math.min(end, ...recoveries.filter((instant) => instant >= from));
+    const to = Math.min(end, restedAt ?? end, ...recoveries.filter((instant) => instant >= from));
     return to > start && to - from - timeAway(retirements, from, to) > LONG_SICKNESS;
   });
 }

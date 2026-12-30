@@ -76,15 +76,17 @@ export interface FactSeed {
   readonly carogotchiId?: string;
   /** Later than `at` in a fact that was saved after it happened. */
   readonly recordedAt?: number;
+  /** Of a hatching: that of its Species in the catalogue. */
+  readonly origin?: 'normal' | 'friendship';
 }
 
 /** A fact as the store saves it. The facts are numbered in the order in which they are seeded. */
 export async function seedFact(seed: FactSeed) {
-  const { type, at, actor, owner = actor, carogotchiId, recordedAt = at } = seed;
+  const { type, at, actor, owner = actor, carogotchiId, recordedAt = at, origin } = seed;
   await testEnv.DB.prepare(
     `INSERT INTO activity (seq, id, type, actor_member_id, actor_family_id, carogotchi_id,
-       owner_member_id, owner_family_id, clan_day, occurred_at, recorded_at, payload)
-     SELECT COALESCE(MAX(seq), 0) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}' FROM activity`,
+       owner_member_id, owner_family_id, origin, clan_day, occurred_at, recorded_at, payload)
+     SELECT COALESCE(MAX(seq), 0) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '{}' FROM activity`,
   )
     .bind(
       // As `transitionId`, so that a change of wellbeing is never told twice.
@@ -95,6 +97,7 @@ export async function seedFact(seed: FactSeed) {
       carogotchiId ?? null,
       owner?.id ?? null,
       owner?.family_id ?? null,
+      origin ?? null,
       clanDay(at),
       at,
       recordedAt,

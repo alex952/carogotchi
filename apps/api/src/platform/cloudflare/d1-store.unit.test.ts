@@ -1,6 +1,16 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DAILY_MAX, facts, seedCarogotchi, seedUsage } from '../../../test/support/carogotchis';
+import {
+  DAILY_MAX,
+  facts,
+  seedAdult,
+  seedBaby,
+  seedCarogotchi,
+  seedPendingEgg,
+  seedResting,
+  seedStreak,
+  seedUsage,
+} from '../../../test/support/carogotchis';
 import { TEST_NOW } from '../../../test/support/clock';
 import { resetDatabase } from '../../../test/support/database';
 import { fillFamily, MAX_ACTIVE_MEMBERS, seedClanWith } from '../../../test/support/families';
@@ -160,6 +170,65 @@ describe('itemQuantityAtLeast', () => {
       { memberId: another, min: 0 },
     ]) {
       await expect(commit(lacking)).rejects.toBeInstanceOf(RetryableStoreError);
+    }
+  });
+});
+
+describe('the guards of who is at home', () => {
+  beforeEach(resetDatabase);
+
+  it('count those of that Member that do not rest, and only one of them counts the eggs', async () => {
+    const family = await seedFamily((await seedClan()).id);
+    const { id: memberId } = await seedMember(family.id);
+    const { id: another } = await seedMember(family.id, { name: 'Clara' });
+    const holds = async (guard: Guard) => {
+      const batch = createD1Store(env.DB).commitBatch({ guards: [guard], statements: [] });
+      return batch.then(
+        () => true,
+        (error) => {
+          expect(error).toBeInstanceOf(RetryableStoreError);
+          return false;
+        },
+      );
+    };
+    const below = (max: number) => holds({ name: 'carogotchisAtHomeBelow', memberId, max });
+    const atLeast = (min: number) => holds({ name: 'nonEggAtHomeAtLeast', memberId, min });
+    await seedAdult(another);
+    expect([await below(1), await atLeast(1)]).toEqual([true, false]);
+
+    await seedCarogotchi(memberId);
+    await seedBaby(memberId);
+    await seedAdult(memberId);
+    await seedResting(memberId);
+
+    expect([await below(3), await below(4)]).toEqual([false, true]);
+    expect([await atLeast(2), await atLeast(3)]).toEqual([true, false]);
+  });
+});
+
+describe('the guards of the streak and of an egg that waits', () => {
+  beforeEach(resetDatabase);
+
+  it('find the streak by its Member, and the egg by its grant', async () => {
+    const family = await seedFamily((await seedClan()).id);
+    const { id: memberId } = await seedMember(family.id);
+    const store = createD1Store(env.DB);
+    const commit = (guard: Guard) => store.commitBatch({ guards: [guard], statements: [] });
+    const streak = { name: 'versionIs', table: 'streaks', id: memberId, version: 1 } as const;
+    // Without a row there is no version to have.
+    await expect(commit(streak)).rejects.toBeInstanceOf(RetryableStoreError);
+
+    await seedStreak(memberId, { current: 2, last_day: '2026-01-14' });
+    const egg = await seedPendingEgg(memberId);
+    const waits = { name: 'statusIs', table: 'grants', id: egg.id, status: 'pending' } as const;
+
+    await expect(commit(streak)).resolves.toEqual({ facts: [] });
+    await expect(commit(waits)).resolves.toEqual({ facts: [] });
+    for (const stale of [
+      { ...streak, version: 2 },
+      { ...waits, status: 'delivered' },
+    ]) {
+      await expect(commit(stale)).rejects.toBeInstanceOf(RetryableStoreError);
     }
   });
 });

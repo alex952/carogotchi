@@ -2,11 +2,11 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.10
+version: 1.5.11
 category: delivery
 status: final
 created: "2026-12-26"
-updated: "2026-12-28"
+updated: "2026-12-30"
 sources:
   - ../initiative-caromagotchi.md
   - ../prd-caromagotchi/prd-caromagotchi.md
@@ -174,6 +174,8 @@ rebase(state, deltaMs): state                               // solo al reactivar
 
 **Enmienda de E04** ([AD-63 de `arch-epic-objetos-y-mochila`](../tickets/epic-objetos-y-mochila/arch-epic-objetos-y-mochila/arch-epic-objetos-y-mochila.md#invariants-and-decisions)): la semilla llega por el puerto `Seed { next(): number }` (entero sin signo de 32 bits), leído una vez por petición y reutilizado en los reintentos. Todo sorteo usa la función pura `pick` de `packages/rules/src/pick.ts`; cada sorteo de una petición consume la semilla actual y la avanza con `nextSeed`, en el orden fijo Objeto del primer cuidado del día, Objeto del primer juego del día, Objeto de hito y Huevo, y un sorteo que no ocurre no la avanza. `applyCare` recibe el Objeto en su contexto.
 
+**Enmienda de E05** ([AD-71 y AD-72 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): el estado de un Carogotchi gana `restedAt` y `advance` no pasa de `min(now, restedAt)`; `rebase` lo desplaza como a los demás instantes. `rules` exporta también `rest` y `comeHome`, que usa `rebase` al volver a casa, y en `packages/rules/src/streak.ts` la aritmética de días y la racha, con enteros y cadenas `YYYY-MM-DD`, sin `Date`.
+
 ### AD-3 – Decaimiento perezoso sin escrituras de lectura
 
 - **Binds:** E02, E05, E06, E07, E08
@@ -233,6 +235,8 @@ sequenceDiagram
 
 **Enmienda de E02** ([AD-40 y AD-42 de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#invariants-and-decisions)): `commitBatch` recibe los hechos de Actividad aparte de las sentencias y devuelve los confirmados con su `seq` (AD-18); `versionIs` admite la tabla `carogotchis` y se añade la guarda `usageBelow`. Cada épica posterior declara en su diseño las tablas y guardas que añade.
 
+**Enmienda de E05** ([AD-75 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): se añaden las guardas `carogotchisAtHomeBelow` y `nonEggAtHomeAtLeast`, siempre con la subida de `members.version` como fila ancla; `versionIs` admite `streaks`, por `member_id`, y `statusIs`, `grants`. La primera fila de `streaks` se inserta sin guarda: la clave primaria decide.
+
 ### AD-6 – Comandos idempotentes y límites dentro del lote
 
 - **Binds:** E02, E04, E05, E06, E07
@@ -253,7 +257,7 @@ sequenceDiagram
 - **Binds:** E02, E04, E05, E07
 - **Prevents:** huevos de amistad dobles o perdidos cuando dos Interacciones cruzan el umbral a la vez.
 - **Rule:**
-  - Todo Huevo u Objeto concedido inserta una fila en `grants` con una `grant_key` única y determinista, en el mismo lote que lo entrega. Ejemplos: `adoption:{memberId}` para el primer Huevo, `streak:{memberId}:{clanDay}` y `friendship:{friendshipId}:{milestone}:{memberId}`.
+  - Todo Huevo u Objeto concedido inserta una fila en `grants` con una `grant_key` única y determinista, en el mismo lote que lo entrega. Ejemplos: `adoption:{memberId}` para el primer Huevo, `streak:{memberId}:{clanDay}`, `evolve-egg:{carogotchiId}` y `friendship:{friendshipId}:{milestone}:{memberId}`.
   - Un tope de Carogotchis nunca rechaza una concesión. El Huevo queda pendiente en `grants` hasta que haya sitio, para que el tope de Leo no haga fallar la Cita de Sara.
   - Una pareja de Carogotchis tiene una sola fila de Amistad, con los dos ids en orden ascendente, `CHECK (a < b)` y clave única.
   - El comando que cruza el hito concede los huevos de los dos dueños en su mismo lote (A-11 del PRD).
@@ -280,6 +284,8 @@ sequenceDiagram
 
 **Enmienda de E02** ([«Data schema and migrations» de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#data-schema-and-migrations)): además de `(clan_day, type)`, las enfermedades de la contramétrica se leen con el índice `activity_carogotchi_type` sobre `(carogotchi_id, type, occurred_at)` (migración `0008`). `activity` tiene cinco índices, así que cada hecho escribe unas 8 filas (cuenta derivada del esquema, sin medir). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
+**Enmienda de E05** ([AD-73 y AD-76 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): `egg.granted` lleva `reason` como lista cerrada (`adoption`, `streak` y `evolve`; E07 la amplía) y, si el Huevo queda pendiente, `carogotchi_id` vacío. Descansar, volver a casa, la racha y el Carodex no generan hechos. La contramétrica de enfermedad usa el descanso que haya al leerla, así que sus cifras de una semana ya cerrada pueden cambiar cuando un Carogotchi vuelve a casa (D-E05-25 y D-E05-63).
+
 | Tipos de Actividad | Añade | Sirve a |
 |---|---|---|
 | `carogotchi.adopted`, `carogotchi.hatched` (con `origin`), `carogotchi.evolved`, `carogotchi.became_sad`, `carogotchi.became_sick`, `carogotchi.recovered`, `care.performed` | E02 | OKR-1, OKR-2, OKR-4 y contramétrica de OKR-2 |
@@ -295,8 +301,8 @@ sequenceDiagram
 | `okr1ActiveFamilies` | Familias con `care.performed` o `interaction.*` en la semana, entre las Familias con Miembros activos |
 | `okr2CareConstancy` | Miembros con `care.performed` en 3 o más `clan_day` de la semana, entre los Miembros activos |
 | `okr3CrossFamily` | `interaction.help`, `interaction.gift` e `interaction.date` con Familias distintas, por Miembro activo |
-| `okr4FriendshipEggs` | `carogotchi.hatched` con `origin = friendship` hasta el final de la semana 8 |
-| `counterMetrics` | Las contramétricas de OKR-1 a OKR-4; la de enfermedad aplica antes `advance` a los Carogotchis de los Miembros activos en la semana y descuenta el tiempo de retirada |
+| `okr4FriendshipEggs` | `carogotchi.hatched` con `origin = friendship` hasta el final de la semana pedida o de la semana 8, lo que ocurra antes; en la respuesta, `okr4.friendshipEggsHatched` (E05) |
+| `counterMetrics` | Las contramétricas de OKR-1 a OKR-4; la de enfermedad aplica antes `advance` a los Carogotchis de los Miembros activos en la semana y descuenta el tiempo de retirada; no cuenta a quien descansa la semana entera y corta en el inicio del descanso el tramo de quien aún descansa (E05) |
 
 ### AD-9 – Un solo Día del Clan
 
@@ -515,7 +521,7 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 
 **Enmienda de E02** ([AD-47 de `arch-epic-cuidar-un-carogotchi`](../tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md#ad-47--retirada-y-reactivación)): nada evita una retirada. El tercer intento, o un Carogotchi que no se puede leer o avanzar, retira al Miembro sin el paso 2 de «retirar». Por eso la congelación no depende de ese paso: todo comando de juego exige `memberActive` del dueño (`versionIs` del Carogotchi solo no basta), ninguna consulta pública resuelve los Carogotchis de un retirado y, al reactivar, cada uno avanza hasta `retired_at` antes del `rebase` del paso 3, guardando las transiciones que faltaran. Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E02-27 y D-E02-28).
 
-**Enmienda de E05** ([AD-70 y AD-71 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): el descanso de un Carogotchi reutiliza esta congelación. Mientras descansa, su instante efectivo es `rested_at`; al volver a casa se le aplica `rebase` con el tiempo descansado. La reactivación de un Miembro desplaza también `rested_at`, para que el desplazamiento total sea exactamente el tiempo congelado.
+**Enmienda de E05** ([AD-70 y AD-71 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): el descanso de un Carogotchi reutiliza esta congelación. Mientras descansa, su instante efectivo es `rested_at`; al volver a casa se le aplica `rebase` con el tiempo descansado. La reactivación de un Miembro desplaza también `rested_at`, para que el desplazamiento total sea exactamente el tiempo congelado. La retirada no avanza ni escribe a quien descansa. Las consultas públicas de `care` excluyen a quien descansa igual que a los de un retirado: para todo Miembro que no sea su dueño, administradores incluidos, responde `not_found`; la única señal de él es que su Especie cuenta en el Carodex de Familia (D-E05-61).
 
 **Enmienda de E01** ([«Open questions» de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#open-questions), resuelta por el product owner): «ya retirado» responde `state_changed` solo a quien puede gestionar al Miembro; los demás reciben `not_found`.
 

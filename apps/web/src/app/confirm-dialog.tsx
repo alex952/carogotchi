@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { Button } from './button';
 import { dialogExits } from './dialog-exits';
-import { holdTabs } from './tab-hold';
+import { dropHeld, holdTabs } from './tab-hold';
 import { DOUBLE_TOUCH_MS, useSettled } from './use-settled';
 
 interface ConfirmDialogProps {
@@ -20,6 +20,11 @@ interface ConfirmDialogProps {
    * something: there what goes ahead takes no touch at first (D-E04-34).
    */
   readonly main?: 'yes' | 'no';
+  /**
+   * What opens it is where its buttons come: for a moment they take no touch, and the keyboard works
+   * (D-E05-69).
+   */
+  readonly underFinger?: boolean;
   /** The answer is on its way: what goes ahead stays sunken and nothing closes it. */
   readonly busy?: boolean;
   readonly onYes: () => void;
@@ -35,6 +40,7 @@ export function ConfirmDialog({
   no = 'No',
   danger = false,
   main = 'no',
+  underFinger = false,
   busy = false,
   onYes,
   onNo,
@@ -47,6 +53,7 @@ export function ConfirmDialog({
   useLayoutEffect(() => {
     const element = dialog.current;
     element?.showModal();
+    if (underFinger) holdTabs();
     // The buttons come last: with large text they may be out of sight, and the question comes first.
     const button = safe.current?.querySelector('button');
     button?.focus({ preventScroll: true });
@@ -69,7 +76,7 @@ export function ConfirmDialog({
     >
       <p id={questionId}>{question}</p>
       {warning && <p id={warningId}>{warning}</p>}
-      <div class="row">
+      <div class="row" onClickCapture={underFinger ? dropHeld : undefined}>
         <Button
           variant={danger ? 'danger' : main === 'yes' ? 'primary' : undefined}
           pressed={busy}

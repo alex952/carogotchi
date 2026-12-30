@@ -8,6 +8,8 @@ import { DAILY_LIMIT } from '../../app/notice';
 
 const ALREADY_WARM = 'Ya está calentito';
 const IS_ASLEEP = 'Está dormido';
+const IS_RESTING = 'Está descansando';
+export const ONLY_ADULTS_REST = 'Solo descansan los adultos';
 
 export const HAS_CHANGED = 'Ha cambiado. Mira otra vez';
 
@@ -24,18 +26,19 @@ export const RESULTS: Record<CareAction, string> = {
 
 /** Why a key cannot be used, both when it says so and when the server refuses its command. */
 const REFUSALS: Record<CareAction, Partial<Record<StateChangedReason, string>>> = {
-  warm: { not_needed: ALREADY_WARM, cooling: ALREADY_WARM },
-  feed: { not_needed: 'No tiene hambre', asleep: IS_ASLEEP },
-  clean: { not_needed: 'Ya está limpio', asleep: IS_ASLEEP },
+  warm: { resting: IS_RESTING, not_needed: ALREADY_WARM, cooling: ALREADY_WARM },
+  feed: { resting: IS_RESTING, not_needed: 'No tiene hambre', asleep: IS_ASLEEP },
+  clean: { resting: IS_RESTING, not_needed: 'Ya está limpio', asleep: IS_ASLEEP },
   play: {
+    resting: IS_RESTING,
     not_needed: 'No quiere jugar más',
     too_tired: 'Está cansado',
     sick: 'Está malito. ¡Cúralo!',
     asleep: IS_ASLEEP,
   },
-  sleep: { not_needed: 'No tiene sueño', asleep: IS_ASLEEP },
-  wake: { awake: 'Ya está despierto' },
-  heal: { not_sick: 'Está sano' },
+  sleep: { resting: IS_RESTING, not_needed: 'No tiene sueño', asleep: IS_ASLEEP },
+  wake: { resting: IS_RESTING, awake: 'Ya está despierto' },
+  heal: { resting: IS_RESTING, not_sick: 'Está sano' },
 };
 
 export const refusalText = (
@@ -43,10 +46,15 @@ export const refusalText = (
   reason: StateChangedReason | 'ok' | undefined,
 ): string | undefined => (reason && reason !== 'ok' ? REFUSALS[action][reason] : undefined);
 
+/** Why the server refused a command with `state_changed`, when the answer says it. */
+export const refusalReason = (error: unknown): StateChangedReason | undefined =>
+  error instanceof ApiError && isApiError(error, 'state_changed')
+    ? stateChangedDetailsSchema.safeParse(error.details).data?.reason
+    : undefined;
+
 /** What to say when the server refused a command because things are no longer as they were seen. */
 export function changedText(error: unknown, action?: CareAction): string {
-  if (!(error instanceof ApiError) || !isApiError(error, 'state_changed')) return HAS_CHANGED;
-  const reason = stateChangedDetailsSchema.safeParse(error.details).data?.reason;
+  const reason = refusalReason(error);
   const ofKey = action && refusalText(action, reason);
   if (ofKey) return ofKey;
   switch (reason) {
@@ -61,6 +69,16 @@ export function changedText(error: unknown, action?: CareAction): string {
       return '¡Ya ha nacido!';
     case 'not_baby':
       return '¡Ya ha crecido!';
+    case 'resting':
+      return IS_RESTING;
+    case 'not_adult':
+      return ONLY_ADULTS_REST;
+    case 'last_at_home':
+      return 'Tiene que quedar uno en casa';
+    case 'not_resting':
+      return 'Ya está en casa';
+    case 'home_full':
+      return 'No caben más en casa';
     default:
       return HAS_CHANGED;
   }

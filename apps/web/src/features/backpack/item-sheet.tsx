@@ -27,6 +27,8 @@ interface ItemSheetProps {
   readonly pets: () => Known | undefined;
   /** Reads them. Throws what says nothing about the session; nothing if there is none to go on. */
   readonly readPets: () => Promise<Known | undefined>;
+  /** The one with which it would be used: that of Casa. */
+  readonly shownOf: (pets: readonly CarogotchiView[]) => CarogotchiView | undefined;
   /** «Usar» has been touched: what was said on the page goes away. */
   readonly onUse: () => void;
   /** It can be used with that one, as far as this page knows: the question comes next. */
@@ -43,6 +45,7 @@ export function ItemSheet({
   busy,
   pets,
   readPets,
+  shownOf,
   onUse,
   onAsk,
   onClose,
@@ -57,7 +60,8 @@ export function ItemSheet({
     if (!hidden) useButton.current?.focus();
   }, [hidden]);
 
-  const decide = ({ carogotchis: [pet] }: Known) => {
+  const decide = ({ carogotchis }: Known) => {
+    const pet = shownOf(carogotchis);
     if (!pet || pet.egg) return setReason({ text: 'Todavía no puede usarlo' });
     const action = actionOf(item);
     const can = pet.actions?.[action];

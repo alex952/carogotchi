@@ -21,6 +21,8 @@ export interface CareState extends Stats {
   growthMinutes: number;
   /** The last whole minute applied. The seconds left over count for the next time. */
   lastUpdatedAt: number;
+  /** Since when it rests, frozen; null while it is at home. Only an adult rests. */
+  restedAt: number | null;
 }
 
 export interface StageRates {
@@ -65,6 +67,7 @@ export type Transition =
 
 /** Why an action is refused, in the order in which the reasons are checked. */
 export type CareRefusal =
+  | 'resting'
   | 'egg'
   | 'not_egg'
   | 'asleep'
@@ -95,7 +98,14 @@ export type CareResult =
   | { ok: false; reason: CareRefusal | 'wrong_item' };
 
 export type StageResult =
-  { ok: true; state: CareState } | { ok: false; reason: 'not_egg' | 'not_baby' | 'not_ready' };
+  | { ok: true; state: CareState }
+  | { ok: false; reason: 'resting' | 'not_egg' | 'not_baby' | 'not_ready' };
+
+export type RestResult =
+  | { ok: true; state: CareState; transitions: Transition[] }
+  | { ok: false; reason: 'not_adult' | 'resting' };
+
+export type ComeHomeResult = { ok: true; state: CareState } | { ok: false; reason: 'not_resting' };
 
 const MINUTE = 60_000;
 const STAT_NAMES: readonly StatName[] = ['food', 'hygiene', 'happiness', 'energy'];
@@ -124,12 +134,14 @@ export function newEgg(now: number, species: SpeciesRules): CareState {
     sadSince: null,
     growthMinutes: 0,
     lastUpdatedAt: now,
+    restedAt: null,
   };
 }
 
 /**
- * Applies the whole minutes between `lastUpdatedAt` and `now`. It never changes the stage: it says
- * whether the next one is ready.
+ * Applies the whole minutes between `lastUpdatedAt` and `now`, or since when it rests if that is
+ * before: no caller can age one that rests (AD-71). It never changes the stage: it says whether the
+ * next one is ready.
  *
  * The result is that of `applyMinute` once per minute. The minutes in which neither the sleep nor
  * the wellbeing can change are applied together, so the cost does not depend on the time elapsed.
@@ -142,7 +154,8 @@ export function advance(
 ): AdvanceResult {
   const transitions: Transition[] = [];
   let next = { ...state };
-  let minutes = Math.max(0, Math.floor((now - state.lastUpdatedAt) / MINUTE));
+  const until = state.restedAt === null ? now : Math.min(now, state.restedAt);
+  let minutes = Math.max(0, Math.floor((until - state.lastUpdatedAt) / MINUTE));
 
   if (state.stage === 'egg') {
     next.lastUpdatedAt += minutes * MINUTE;
@@ -260,6 +273,7 @@ export function hatch(
   species: SpeciesRules,
   _care: CareRules,
 ): StageResult {
+  if (state.restedAt !== null) return { ok: false, reason: 'resting' };
   if (state.stage !== 'egg') return { ok: false, reason: 'not_egg' };
   if (!isHatchReady(state, species)) return { ok: false, reason: 'not_ready' };
   const { food, hygiene, happiness, energy } = species.hatch;
@@ -287,12 +301,43 @@ export function evolve(
   species: SpeciesRules,
   _care: CareRules,
 ): StageResult {
+  if (state.restedAt !== null) return { ok: false, reason: 'resting' };
   if (state.stage !== 'baby') return { ok: false, reason: 'not_baby' };
   if (!isEvolveReady(state, species)) return { ok: false, reason: 'not_ready' };
   return { ok: true, state: { ...state, stage: 'adult' } };
 }
 
-/** Moves every instant of the state by `deltaMs`, when a Member comes back (AD-20). */
+/**
+ * Sends an adult to rest at `now`, with what time has done to it until then. It takes the state as
+ * it was saved. Neither its sleep nor its wellbeing changes: it comes back the same.
+ */
+export function rest(
+  state: CareState,
+  now: number,
+  species: SpeciesRules,
+  care: CareRules,
+): RestResult {
+  if (state.stage !== 'adult') return { ok: false, reason: 'not_adult' };
+  if (state.restedAt !== null) return { ok: false, reason: 'resting' };
+  const advanced = advance(state, now, species, care);
+  return {
+    ok: true,
+    state: { ...advanced.state, restedAt: now },
+    transitions: advanced.transitions,
+  };
+}
+
+/** Brings home one that rests, as if the time that it rested had not passed. */
+export function comeHome(state: CareState, now: number): ComeHomeResult {
+  if (state.restedAt === null) return { ok: false, reason: 'not_resting' };
+  const rested = Math.max(0, now - state.restedAt);
+  return { ok: true, state: { ...rebase(state, rested), restedAt: null } };
+}
+
+/**
+ * Moves every instant of the state by `deltaMs`: when a Member comes back (AD-20) and when a
+ * Carogotchi comes home (AD-71).
+ */
 export function rebase(state: CareState, deltaMs: number): CareState {
   const moved = (instant: number | null) => (instant === null ? null : instant + deltaMs);
   return {
@@ -300,6 +345,7 @@ export function rebase(state: CareState, deltaMs: number): CareState {
     lastUpdatedAt: state.lastUpdatedAt + deltaMs,
     sadSince: moved(state.sadSince),
     lastWarmedAt: moved(state.lastWarmedAt),
+    restedAt: moved(state.restedAt),
   };
 }
 
@@ -456,6 +502,7 @@ function refusalOf(
   species: SpeciesRules,
   care: CareRules,
 ): CareRefusal | null {
+  if (state.restedAt !== null) return 'resting';
   if (action === 'warm') {
     if (state.stage !== 'egg') return 'not_egg';
     if (state.warmth >= species.egg.warmthToHatch) return 'not_needed';
