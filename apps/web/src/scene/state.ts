@@ -43,29 +43,27 @@ export function stateOf({
   return asleep ? 'asleep' : wellbeing;
 }
 
+/** What of it says how it is, which a list also has. */
+type Shown = Pick<CarogotchiView, 'asleep' | 'wellbeing'> &
+  Partial<Pick<CarogotchiView, 'resting'>>;
+
+/** The state that is shown, with its words and its badge. */
+export function shownOf(pet: Shown): Omit<Scene, 'needed'> {
+  const state = stateOf(pet);
+  // Frozen: it says so before how it was left.
+  if (pet.resting) return { state, phrase: 'está descansando', badge: 'rest' };
+  if (state === 'asleep') return { state, phrase: 'está dormido', badge: 'sleep' };
+  if (state === 'sick') return { state, phrase: 'está malito', badge: 'sick' };
+  if (state === 'sad') return { state, phrase: 'está triste', badge: 'sad' };
+  return { state, phrase: 'está bien' };
+}
+
 /** How a Carogotchi that is not an egg is shown. */
 export function sceneOf(pet: CarogotchiView): Scene {
-  const state = stateOf(pet);
-  // Frozen: nothing is needed, and it says so before how it was left.
-  if (pet.resting) return { state, phrase: 'está descansando', badge: 'rest', needed: [] };
-  if (state === 'asleep') {
-    return {
-      state,
-      phrase: 'está dormido',
-      badge: 'sleep',
-      needed: pet.wellbeing === 'sick' ? ['heal'] : [],
-    };
-  }
-  if (state === 'sick') {
-    return { state, phrase: 'está malito', badge: 'sick', needed: ['heal'] };
-  }
-  if (state === 'sad') {
-    return {
-      state,
-      phrase: 'está triste',
-      badge: 'sad',
-      needed: neededBySad(pet),
-    };
-  }
-  return { state, phrase: 'está bien', needed: [] };
+  const shown = shownOf(pet);
+  // Frozen: nothing is needed.
+  if (pet.resting) return { ...shown, needed: [] };
+  // Also asleep, one that is sick needs its medicine.
+  if (pet.wellbeing === 'sick') return { ...shown, needed: ['heal'] };
+  return { ...shown, needed: shown.state === 'sad' ? neededBySad(pet) : [] };
 }
