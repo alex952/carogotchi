@@ -23,9 +23,9 @@ import { ApiError } from '../api-error';
 import type { AccessTokens } from '../clan/access';
 import { bumpMember } from '../clan/member-version';
 import { passOfSession, recordSecurityEvent } from '../clan/security-log';
-import { dueEggGrant, type EggGrants, type EggWinReason } from '../collection/eggs';
-import { type StreakStep, streakOfCare } from '../collection/streaks';
-import { grantAdoption, hasAdopted, listPendingEggs } from '../grants/grants';
+import { dueEggGrant, type EggGrants, NO_EGG } from '../collection/eggs';
+import { NO_STREAK, streakOfCare } from '../collection/streaks';
+import { type EggWinReason, grantAdoption, hasAdopted, listPendingEggs } from '../grants/grants';
 import { dueItemGrants, type ItemGrants, quantityOf, spend } from '../items/items';
 import { useCommand } from '../usage/daily-usage';
 import {
@@ -343,9 +343,6 @@ const winItems = (
     now,
     occurredAt: factsOf(after, owner, now).occurredAt,
   });
-
-const NO_STREAK: StreakStep = { guards: [], statements: [], givesEgg: false };
-const NO_EGG: EggGrants = { statements: [], facts: [], granted: [] };
 
 /** Its Species is drawn after the items, with the seed that they leave (E05-REQ-80). */
 const winEgg = (

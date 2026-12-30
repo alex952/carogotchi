@@ -11,8 +11,6 @@ import { grantedSchema, itemIdSchema } from './items';
 /** One per intention of the person, and the same one in every retry (AD-6, AD-41). */
 export const commandIdSchema = idSchema;
 
-export { speciesIdSchema };
-
 export const stageSchema = z.enum(['egg', 'baby', 'adult']);
 
 export const wellbeingSchema = z.enum(['well', 'sad', 'sick']);
