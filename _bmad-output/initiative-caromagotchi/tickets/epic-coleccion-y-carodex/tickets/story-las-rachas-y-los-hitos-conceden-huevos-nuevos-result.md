@@ -13,13 +13,13 @@ Contracts commit: `7579cd5`, with D-E05-47 to D-E05-55. Implementation: `ec2388f
 
 ## Convergence
 
-What was settled when the tracks met is in `apps/api/test/CONTRACTS-5.2.md`, «Ruled when the tracks met» (14 rulings).
+What was settled when the tracks met is in `apps/api/test/CONTRACTS-5.2.md`, «Ruled when the tracks met» (14 rulings). Mutation checks: in the API and the rules, 45 of 45 killed; in the web, 56 of 62. Of the six survivors, three are invisible, two drop a request that ruling 8 does not require and one guards an answer that the API never gives.
 
 ## Figures of the epic
 
-At `a639bdd`: Vitest 6,479 tests (`apps/api` 5,543, `rules` 758, `contracts` 169, `content` 9), all green. In the browser, `collection.spec.ts`, `eggs.spec.ts` and `carodex.spec.ts` are new, and `pnpm e2e:ci` has 66 runs (61 `@ci` tests on `mobile`). The simplification of the epic is `d61552b`, `a873996`, `466816a`, `9447d2c` and `a639bdd`.
+At `a639bdd`: Vitest 6,479 tests (`apps/api` 5,543, `rules` 758, `contracts` 169, `content` 9), all green. In the browser, `collection.spec.ts`, `eggs.spec.ts` and `carodex.spec.ts` are new, and `pnpm e2e:ci` has 66 runs (61 `@ci` tests on `mobile`). The simplification of the epic is `d61552b`, `a873996`, `466816a`, `9447d2c` and `a639bdd`. Independent security and correctness review: nothing critical, high or medium, and two low findings. Low 1, the metrics after a reactivation, is fixed in `17bad28`; Low 2, the author address in the commits, is an open choice of the owner. Browser QA of the block (Chromium, at 360×740, 320×480 and 1280×800): no blocker, one major defect (a double tap on «A descansar») and two cosmetic ones, all fixed (`22b9ca8`, `13e39f6` and `9d69763`), plus `cc9f33b`. The other gates, at `a639bdd`: `pnpm lint`, `pnpm typecheck` and `pnpm art:check` pass.
 
-Full browser suite: pending. The documentation pass that wrote this file ran no browser test, so «Covered» below means that the test exists, and its run belongs to the final gates of the block.
+Full browser suite: at `a639bdd` (the only later commit before this file was updated, `fe53ef7`, changes documents only), `pnpm e2e` (`mobile`, plus `desktop` for the smoke spec and `@desktop`), with 4 workers: 1,640 passed, 1 skipped (an older test of `scene.spec.ts` about served files) and 0 failed. `pnpm e2e:ci`: 66 passed. `pnpm e2e:all` was not run: it is only required before a production release.
 
 ## Verification & AC Proof
 
@@ -36,10 +36,10 @@ Full browser suite: pending. The documentation pass that wrote this file ran no 
 | E05-REQ-41, E05-REQ-42, E05-REQ-43, E05-REQ-44 | `claim` of `care/home.ts`, `policy.ts` | `collection/claim` | Pass |
 | E05-REQ-45 | Guards, unique key, primary key | `collection/claim-races` | Pass |
 | E05-REQ-46 | `streakReactivation` | `collection/streak-reactivation` | Pass |
-| E05-REQ-47, E05-REQ-48 | `prize-screen.tsx`, `entry.tsx` | Browser | Covered |
-| E05-REQ-49 | `pets-sheet.tsx`, `pet-strip.tsx` | Browser | Covered |
+| E05-REQ-47, E05-REQ-48 | `prize-screen.tsx`, `entry.tsx` | Browser | Pass |
+| E05-REQ-49 | `pets-sheet.tsx`, `pet-strip.tsx` | Browser | Pass |
 | E05-REQ-50, E05-REQ-51 | – | `rules/streak`, `rules/pick`, `collection/`, `entry/all-routes` | Pass |
-| E05-REQ-52 | `loadEggGrant` | `collection/claim`; Browser (`@ci`) | Pass in the API; browser covered |
+| E05-REQ-52 | `loadEggGrant` | `collection/claim`; Browser (`@ci`) | Pass in the API; browser pass in local |
 | E05-REQ-54 | – | A person on `preview`, after the merge (D-E05-43) | NOT VERIFIED |
 | OKR-2 | Streak and its eggs | `collection/streak` | Not measured until the game opens |
 | INV-1, INV-3, INV-5, INV-7, INV-10 | Policy, only play grants, one batch | `collection/claim`, `collection/eggs`, `collection/claim-races` | Pass |
@@ -67,5 +67,5 @@ D-E05-49 to D-E05-56 and D-E05-71. Also the rulings and PINNED points of `CONTRA
 
 ## Pending
 
-- The final browser gates, the pull request, its CI run and the approval of the product owner.
+- The pull request, its CI run and the approval of the product owner.
 - The human steps of `docs/process/pasos-humanos.md`, section «Épica E05».
