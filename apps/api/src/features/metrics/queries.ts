@@ -76,7 +76,7 @@ export const listDeeds = (store: Store, { days }: Week): Promise<Deed[]> =>
   );
 
 /** What OKR-3 counts. */
-const CROSS_FAMILY_TYPES = ['interaction.help', 'interaction.gift'];
+const CROSS_FAMILY_TYPES = ['interaction.help', 'interaction.gift', 'interaction.date'];
 
 /** How many times a Member did something for the Carogotchi of another Family. */
 export interface CrossFamily {
@@ -85,7 +85,7 @@ export interface CrossFamily {
 }
 
 /**
- * The helps and gifts of the week whose author and owner were of different Families when they were
+ * The helps, gifts and dates of the week whose author and owner were of different Families when they were
  * saved, by author, whatever became of them (OKR-3). Neither Emotes nor visits.
  */
 export const okr3CrossFamily = (store: Store, { days }: Week): Promise<CrossFamily[]> =>

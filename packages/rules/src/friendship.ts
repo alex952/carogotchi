@@ -2,7 +2,7 @@
  * The rules of a date and of the friendship that it feeds (AD-100 to AD-103). As those of `care.ts`:
  * pure, over integers, and no function changes the state that it receives.
  */
-import type { CareRules, CareState, Wellbeing } from './care';
+import { type CareRules, type CareState, raisedByRelative, settled, type Wellbeing } from './care';
 
 /** `friendship.json` of the content. */
 export interface FriendshipRules {
@@ -25,23 +25,24 @@ export type DateResult =
   | { ok: false; reason: DateRefusal };
 
 /** What a date gives, by how the one that is visited was before it. Never 0. */
-export function datePoints(_partner: Wellbeing, _rules: FriendshipRules): number {
-  throw new Error('not implemented');
+export function datePoints(partner: Wellbeing, rules: FriendshipRules): number {
+  return partner === 'well' ? rules.pointsWell : rules.pointsUnwell;
 }
 
 /** The hearts of a pair. */
-export function levelOf(_points: number, _rules: FriendshipRules): number {
-  throw new Error('not implemented');
+export function levelOf(points: number, rules: FriendshipRules): number {
+  return Math.min(rules.maxLevel, Math.floor(points / rules.pointsPerLevel));
 }
 
 /** How many times a pair with these points has reached an egg. */
-export function milestonesReached(_points: number, _rules: FriendshipRules): number {
-  throw new Error('not implemented');
+export function milestonesReached(points: number, rules: FriendshipRules): number {
+  if (points < rules.firstEggAt) return 0;
+  return 1 + Math.floor((points - rules.firstEggAt) / rules.eggEvery);
 }
 
 /** The points of the next egg, always more than `points`. */
-export function nextEggAt(_points: number, _rules: FriendshipRules): number {
-  throw new Error('not implemented');
+export function nextEggAt(points: number, rules: FriendshipRules): number {
+  return rules.firstEggAt + rules.eggEvery * milestonesReached(points, rules);
 }
 
 /**
@@ -50,10 +51,28 @@ export function nextEggAt(_points: number, _rules: FriendshipRules): number {
  * and makes no transition.
  */
 export function applyDate(
-  _own: CareState,
-  _partner: CareState,
-  _care: CareRules,
-  _rules: FriendshipRules,
+  own: CareState,
+  partner: CareState,
+  care: CareRules,
+  rules: FriendshipRules,
 ): DateResult {
-  throw new Error('not implemented');
+  if (!canGo(own)) return { ok: false, reason: 'own_unavailable' };
+  if (partner.stage === 'egg') return { ok: false, reason: 'egg' };
+  if (partner.asleep) return { ok: false, reason: 'asleep' };
+  return {
+    ok: true,
+    own: cheered(own, care, rules),
+    partner: cheered(partner, care, rules),
+    points: datePoints(partner.wellbeing, rules),
+  };
+}
+
+const canGo = ({ restedAt, stage, asleep, wellbeing }: CareState): boolean =>
+  restedAt === null && stage !== 'egg' && !asleep && wellbeing !== 'sick';
+
+function cheered(state: CareState, care: CareRules, rules: FriendshipRules): CareState {
+  const happiness = raisedByRelative(state.happiness, rules.dateHappiness, care);
+  const result = settled({ ...state, happiness }, care);
+  if (!result.ok) throw new Error('More happiness is never refused');
+  return result.state;
 }
