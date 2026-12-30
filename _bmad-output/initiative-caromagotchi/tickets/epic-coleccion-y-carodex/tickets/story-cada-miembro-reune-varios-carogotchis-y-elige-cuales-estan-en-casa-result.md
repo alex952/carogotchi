@@ -1,7 +1,7 @@
 ---
 title: "Cada Miembro reúne varios Carogotchis y elige cuáles están en casa"
 ticket: 1
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "6777d97"

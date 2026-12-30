@@ -1,7 +1,7 @@
 ---
 title: "Las rachas y los hitos conceden Huevos nuevos"
 ticket: 2
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "4bde521"
