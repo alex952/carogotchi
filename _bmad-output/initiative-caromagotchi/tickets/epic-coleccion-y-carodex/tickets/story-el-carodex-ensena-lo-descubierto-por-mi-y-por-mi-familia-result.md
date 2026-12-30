@@ -1,7 +1,7 @@
 ---
 title: "El Carodex enseña lo descubierto por mí y por mi Familia"
 ticket: 3
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "f765ed6"
