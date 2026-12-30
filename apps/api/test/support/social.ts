@@ -1,5 +1,5 @@
 /** Steps and checks of the API tests of E06: `../CONTRACTS-6.1.md` to `../CONTRACTS-6.3.md`. */
-import { care, limits } from '@caromagotchi/content/data';
+import { care, items, limits } from '@caromagotchi/content/data';
 import {
   type CarogotchiPage,
   type ClanView,
@@ -31,6 +31,7 @@ import {
 import { TEST_NOW } from './clock';
 import { testEnv } from './env';
 import { type Row, rows } from './inspect';
+import { seedStack } from './items';
 import { clanDay } from './seams';
 
 export const CLAN = '/api/clan';
@@ -223,3 +224,23 @@ export async function emoted(response: Response): Promise<EmoteResponse> {
 
 export const giftFacts = () => factsOfType('interaction.gift');
 export const emoteFacts = () => factsOfType('interaction.emote');
+
+/** The nine of the content, by what they do as a gift. */
+const idsOfKind = (kind: string) => items.filter((item) => item.kind === kind).map(({ id }) => id);
+export const FOODS = idsOfKind('food');
+export const MEDICINES = idsOfKind('medicine');
+export const TOYS = idsOfKind('toy');
+export const NINE = items.map(({ id }) => id);
+
+/** One of each of the nine, or `quantity`. */
+export async function seedAllItems(memberId: string, quantity = 1) {
+  for (const id of NINE) await seedStack(memberId, id, quantity);
+}
+
+/** `{ baya: 2 }`: what a Member has of each item, also a stack that ran out. */
+export const held = async (memberId: string): Promise<Record<string, unknown>> =>
+  Object.fromEntries(
+    (await rows('item_stacks'))
+      .filter((row) => row.member_id === memberId)
+      .map((row) => [String(row.item_id), row.quantity]),
+  );

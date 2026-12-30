@@ -124,6 +124,11 @@ Written from the requirements, without reading the implementation.
   Those of story 6.3 are in [CONTRACTS-6.3.md](./CONTRACTS-6.3.md), whose rules go on from those of 6.2,
   and its browser tests in `e2e/specs/gifts-emotes.spec.ts`, with the same Families. `node/emotes.test.ts`
   checks that the six Emotes are the same in the contract, in the content and in the icons.
+  `gift-access.test.ts` has who may give and send to whom, `gift.test.ts` which item fits, the answer and the
+  batch, `emote.test.ts` those of an Emote, `gift-limit.test.ts` the limits of the day and the order of the
+  refusals, `gift-races.test.ts` what happens at once and `retired-gift.test.ts` an item and an Emote that
+  the content retires. A gift as a rule is in `packages/rules/test/gift.test.ts`. The id of a recovery has
+  its instant: a test that heals the same one twice moves the clock.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.
@@ -432,3 +437,13 @@ on `mobile` cannot. In doubt, tag it:
 | E06-REQ-44     | The CPU of a help and the rows that it writes (AD-97)                         | Only the panel of Cloudflare says it                            |
 | E06-REQ-53, 54 | A screen reader says a button that is spent, and what comes of a help         | Only roles, names, `aria-disabled` and the live region are read |
 | E06-REQ-55     | Whether a family misses knowing how many helps are left to heal it (D-E06-36) | People tell, in the test with two phones                        |
+
+## Not automatable locally – story 6.3
+
+| Requirement    | What a person or a deployed environment must check                         | Reason                                                              |
+| -------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| E06-REQ-87     | Gifts and Emotes at the same instant on a deployed D1                      | Local D1 is one process                                             |
+| E06-REQ-71, 76 | The CPU of a gift and of an Emote, and the rows that they write (AD-97)    | Only the panel of Cloudflare says it                                |
+| E06-REQ-80, 83 | Both sheets on a real phone, Safari included, and the back of the system   | `__Host-` cookies do not work over plain http in WebKit             |
+| E06-REQ-80, 82 | A screen reader says both sheets, a row that cannot be given and why       | Only roles, names, `aria-disabled`, live regions and focus are read |
+| E06-REQ-84     | Whether a family misses knowing who gave a toy or sent an Emote, until E08 | People tell, in the first weeks                                     |
