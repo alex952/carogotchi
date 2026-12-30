@@ -22,6 +22,7 @@ import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
 import type { Message, ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
+import { useAlive } from '../../app/use-alive';
 import { type OnCover, useCover } from '../../app/use-cover';
 import { useRefresh } from '../../app/use-refresh';
 import { useSettled } from '../../app/use-settled';
@@ -172,7 +173,7 @@ export function HomeScreen({
   const isAway = !known || !settled || isSending('adopt') || action.failed;
   const { told, toldKey, tell, tellWins, untold } = useToasts(isAway, arrival);
   /** An answer can come when Casa is no longer on the screen. */
-  const alive = useRef(true);
+  const alive = useAlive();
   const attempts = useRef(0);
 
   /** False if the answer is of another profile. */
@@ -223,13 +224,9 @@ export function HomeScreen({
     readItems();
   });
   useEffect(() => {
-    alive.current = true;
     onArrived();
     open();
     readItems();
-    return () => {
-      alive.current = false;
-    };
   }, []);
 
   useEffect(() => {

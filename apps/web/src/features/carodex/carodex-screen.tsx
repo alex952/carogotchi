@@ -11,6 +11,7 @@ import { Shell, type Tab } from '../../app/shell';
 import { dropHeld } from '../../app/tab-hold';
 import { NOTHING_TO_SAY, TOAST_MS, type ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
+import { useAlive } from '../../app/use-alive';
 import { type OnCover, useCover } from '../../app/use-cover';
 import { useExpiry } from '../../app/use-expiry';
 import { useReturn } from '../../app/use-return';
@@ -97,7 +98,7 @@ export function CarodexScreen({
   const { told, toldKey, tell } = useToasts(!settled, passing(arrival));
   useExpiry(told, () => tell(), TOAST_MS);
   /** An answer can come when the Carodex is no longer on the screen. */
-  const alive = useRef(true);
+  const alive = useAlive();
 
   /** Throws what says nothing about the session. */
   const read = async <Answer extends { readonly memberId: string }>(
@@ -118,12 +119,8 @@ export function CarodexScreen({
   };
 
   useEffect(() => {
-    alive.current = true;
     onArrived();
     openingMine.run(() => read(readMyCarodex, onMine));
-    return () => {
-      alive.current = false;
-    };
   }, []);
 
   // That of the segment on the screen. A read that fails here changes nothing.
