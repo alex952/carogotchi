@@ -271,6 +271,7 @@ The table of «Rules», each meter on both sides of 4 and 5 segments, and that i
 | `access.test.ts`              | «Who may do what», with every role; no session, only a pass, temporary PIN; own, of the same Family, of another, resting, retired, retired and back, unknown, not a UUID; a body with a key                                                                                                               | 11 to 13, 16   |
 | `clan-view.test.ts`           | The own Family first and the others by name; without anybody; order of Members and Carogotchis; the exact keys, so that nothing else goes out; `needHelp`: order, ties, 21 of them, one's own, an egg, one asleep, one whose sickness nobody has saved; two queries and the index; that it writes nothing | 01 to 06       |
 | `page.test.ts`                | The view without `actions`; the owner and their Family; uses without a row, with some, of another day, of another Member; the `kinds` of a sick one, a full one, one asleep and an egg; one's own, at home and resting; that it writes nothing                                                            | 07, 08, 10     |
+| `unknown-species.test.ts`     | A Carogotchi whose Species the content does not know (ruling 1)                                                                                                                                                                                                                                           | 01, 07, 13     |
 | `visit.test.ts`               | Row, use and fact, with every column; no receipt; twice on a day, the next day, both sides of midnight in Madrid; an egg and one asleep; 20 and 21; with the 400 commands spent; the logs without the id                                                                                                  | 14, 15, 17, 89 |
 | `visit-races.test.ts`         | The table of races, with the store that interleaves                                                                                                                                                                                                                                                       | 15, 89         |
 | `schema.test.ts`              | The columns, the key and the `CHECK` of `sick_help_count`; that the rows of before have 0; the clean-up with rows of 6, 7 and 8 days                                                                                                                                                                      | 17, 90         |
@@ -316,6 +317,18 @@ It was checked on 2026-12-30 with a whole implementation of the API, since throw
 | Whatever walks the bar with the keyboard, in `adoption`, `care`, `carodex` and `scene` | Tests | One stop more between Mochila and the Carodex                                                                   |
 
 One that breaks and is not here is a fault of the track that broke it.
+
+## Ruled when the tracks met
+
+The orchestrator ruled on what the tracks had left open or had read in two ways. Code and tests agree with it.
+
+1. A Carogotchi whose Species the content does not know is left out of `needHelp` and of `families`, and both routes about it answer `not_found`, also to its owner, as for an id that never existed. Before, one such row made `GET /api/clan` fail for everybody. A retired Species is known, and its Carogotchis are seen (D-E06-46). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+2. In a Family without pets each avatar has the visible name of its Member, for the screen reader only (D-E06-47). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+3. The screen of a visit is named «Visita», in its `h1` and in `main`, while it loads and after it fails (D-E06-48). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+4. If the touched card has gone on coming back from a visit, the focus goes to the title, also if the same Carogotchi has another card in the lists (D-E06-49). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+5. Forward never shows a visit without a fresh read: until it is answered there are only the boxes and «Visita», and it is sent as any other visit. If it has gone by then, «Ya no está». After «Clan» was touched in a visit, and after «Ya no está», there is nothing ahead: forward stays in Clan and asks for nothing (D-E06-50). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+6. «Ya no está» lasts 3 s and is said once, also if Clan is read again meanwhile (D-E06-51). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+7. «A refresh moves no scroll» is said of what is being looked at: with a card that comes or goes above, what is in the window stays where it is. The browser does it by itself (scroll anchoring), so `scrollY` changes by the height of that card, and nothing in the styles may turn it off with `overflow-anchor: none`. At the top of the page it stays at the top. The tests check it in Chromium; WebKit 27.2 does the same in a plain page. A browser without scroll anchoring keeps `scrollY`, and the list moves by the height of the card (D-E06-52). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ## Requirement → where it is tested
 

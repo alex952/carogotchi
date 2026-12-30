@@ -16,13 +16,18 @@ import {
   backpackTab,
   carodexTab,
   clanTab,
+  countMessages,
   drawingOf,
   expectApart,
   expectBar,
+  expectThreeSeconds,
   homeTab,
+  listenFor,
   marksOf,
+  stopTheClock,
   tabBar,
   tabsReady,
+  untilSaid,
   watchFor,
 } from '../support/backpack';
 import { careKey, STATS, statMeter, tokenColour } from '../support/care';
@@ -171,6 +176,23 @@ async function deepInTheClan(page: Page) {
   return { target, top };
 }
 
+/** Forward stays in Clan, and asks for no visit. */
+async function expectNothingAhead(page: Page) {
+  // The move of the page itself has ended.
+  await page.waitForTimeout(300);
+  const { pages, visits } = requestsOf(page);
+  const ever = await watchFor(page, [LABELS.ofOwnerAndFamily(IRIS, OTHER_FAMILY.name)]);
+
+  await page.goForward();
+  await page.waitForTimeout(400);
+
+  await expect(clanTitle(page)).toBeVisible();
+  await expect(back(page)).toHaveCount(0);
+  await expectBar(page, 'Clan');
+  expect([...pages(), ...visits()]).toEqual([]);
+  expect(await ever()).toEqual([]);
+}
+
 async function expectAsLeft(page: Page, { target, top }: { target: Locator; top: number }) {
   await expect(clanTitle(page)).toBeVisible();
   await expectOpen(listed(page, FAMILY.name));
@@ -312,6 +334,13 @@ test.describe('the Families', () => {
       .locator('.avatar')
       .evaluateAll((all) => all.map((one) => Math.round(one.getBoundingClientRect().top)));
     expect(new Set(tops).size, 'in a row').toBe(1);
+    // Nobody reads who they are, but a screen reader says it (D-E06-47).
+    const faces = without.getByRole('listitem').filter({ has: page.locator('.avatar') });
+    await expect(faces).toHaveText([IRIS, COUSINS[0] as string, COUSINS[1] as string]);
+    for (const one of await faces.all()) {
+      expect(await isForScreenReadersOnly(one.getByText(/./))).toBe(true);
+      expect(await one.ariaSnapshot()).toMatch(/Iris 26|Prima [01]/);
+    }
     await expect(without.getByRole('button'), 'only the Family').toHaveCount(1);
 
     const empty = insideFamily(page, NOBODY.name);
@@ -724,6 +753,22 @@ test.describe('going back', () => {
     await expectOpen(listed(page, COUSINS[7] as string));
   });
 
+  test('E06-REQ-20 (D-E06-49): nor does it go to another card of the same one', async ({
+    page,
+  }) => {
+    givePets(IRIS, [sick(MUSGO), sick(BROTE)]);
+    await atClan(page);
+    await unfold(page, OTHER_FAMILY.name, IRIS);
+    await openVisit(page, card(page, MUSGO), MUSGO);
+    changeNamed(MUSGO, "food = 5000, wellbeing = 'well'");
+
+    await reading(page, CLAN, () => back(page).click());
+
+    await expect(card(page, MUSGO)).toHaveCount(0);
+    await expect(listed(page, petNamed(MUSGO)), 'its other card is still there').toBeVisible();
+    await expect(clanTitle(page)).toBeFocused();
+  });
+
   test('E06-REQ-20 (D-E06-35): «Clan» during a visit goes to the top of the list, with what was unfolded', async ({
     page,
   }) => {
@@ -868,6 +913,60 @@ test.describe('going back', () => {
     await back(page).click();
     await expect(card(page, MUSGO)).toBeFocused();
   });
+
+  test('E06-REQ-21 (D-E06-50): forward shows nothing of the visit of before until it is read again', async ({
+    page,
+  }) => {
+    givePet(IRIS, sick(MUSGO));
+    await atClan(page);
+    await openVisit(page, card(page, MUSGO), MUSGO);
+    await back(page).click();
+    await expect(card(page, MUSGO)).toBeFocused();
+    changeNamed(MUSGO, "name = 'Musgoso'");
+    const { visits, pages } = requestsOf(page);
+    const release = await hold(page, `/api/carogotchis/${petIdNamed('Musgoso')}`);
+
+    await page.goForward();
+
+    await expect(visitMain(page, LABELS.visit)).toBeVisible();
+    await expect(announced(page, LABELS.loading)).toBeAttached();
+    expect(await everyWord(page)).not.toContain(MUSGO);
+    await expect(page.locator('[data-limit]')).toHaveCount(0);
+    release();
+    await expect(headingOne(page, 'Musgoso')).toBeVisible();
+    expect(pages()).toHaveLength(1);
+    expect(visits(), 'it opens as any other').toHaveLength(1);
+  });
+
+  test('E06-REQ-26 (D-E06-50): forward to one that has gone says so, and shows nothing of it', async ({
+    page,
+  }) => {
+    givePet(IRIS, sick(MUSGO));
+    await atClan(page);
+    await openVisit(page, card(page, MUSGO), MUSGO);
+    await back(page).click();
+    await expect(card(page, MUSGO)).toBeFocused();
+    sendAway(MUSGO);
+    const ever = await watchFor(page, [LABELS.ofOwnerAndFamily(IRIS, OTHER_FAMILY.name)]);
+
+    await page.goForward();
+
+    await expect(said(page, LABELS.gone)).toBeVisible();
+    await expect(clanTitle(page)).toBeFocused();
+    expect(await ever()).toEqual([]);
+  });
+
+  test('E06-REQ-20 (D-E06-50): after «Clan» in a visit, forward does not open it', async ({
+    page,
+  }) => {
+    givePet(IRIS, sick(MUSGO));
+    await atClan(page);
+    await openVisit(page, card(page, MUSGO), MUSGO);
+    await clanTab(page).click();
+    await expect(clanTitle(page)).toBeVisible();
+
+    await expectNothingAhead(page);
+  });
 });
 
 test.describe('reading again', () => {
@@ -900,6 +999,61 @@ test.describe('reading again', () => {
     await page.waitForTimeout(300);
 
     await expectAsLeft(page, left);
+  });
+
+  /** Where that card is in the window, and where the page is. */
+  const placeOf = async (page: Page, target: Locator) => ({
+    card: (await boxOf(target)).y,
+    page: await scrollTop(page),
+  });
+
+  test('E06-REQ-25 (D-E06-52): a card that comes or goes above does not move what is being looked at', async ({
+    page,
+  }) => {
+    const left = await deepInTheClan(page);
+    await left.target.focus();
+    const before = await placeOf(page, left.target);
+
+    givePet(COUSINS[0] as string, sick(BROTE));
+    await reading(page, CLAN, () => comeBackToTheApp(page));
+    await expect(cards(page)).toHaveCount(2);
+    await page.waitForTimeout(300);
+    const withOneMore = await placeOf(page, left.target);
+    expect(Math.abs(withOneMore.card - before.card)).toBeLessThanOrEqual(1);
+    await expect(left.target).toBeFocused();
+
+    changeNamed(BROTE, "food = 5000, wellbeing = 'well'");
+    changeNamed(MUSGO, "food = 5000, wellbeing = 'well'");
+    await reading(page, CLAN, () => comeBackToTheApp(page));
+    await expect(page.getByText(LABELS.allWell)).toBeAttached();
+    await page.waitForTimeout(300);
+    const withNone = await placeOf(page, left.target);
+    expect(Math.abs(withNone.card - before.card)).toBeLessThanOrEqual(1);
+    await expect(left.target).toBeFocused();
+  });
+
+  test('E06-REQ-25 (D-E06-52): nor on coming back from a visit, and at the top it stays at the top', async ({
+    page,
+  }) => {
+    const left = await deepInTheClan(page);
+    const before = await placeOf(page, left.target);
+    await openVisit(page, left.target, ZARZA);
+    givePet(COUSINS[0] as string, sick(BROTE));
+
+    await reading(page, CLAN, () => back(page).click());
+
+    await expect(cards(page)).toHaveCount(2);
+    await page.waitForTimeout(300);
+    const after = await placeOf(page, left.target);
+    expect(Math.abs(after.card - before.card)).toBeLessThanOrEqual(1);
+    await expect(left.target).toBeFocused();
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    givePet(COUSINS[1] as string, sick(CARDO));
+    await reading(page, CLAN, () => comeBackToTheApp(page));
+    await expect(cards(page)).toHaveCount(3);
+    await page.waitForTimeout(300);
+    expect(await scrollTop(page)).toBe(0);
   });
 
   test('E06-REQ-25 (PINNED): if the card with the focus goes, the focus goes to the title', async ({
@@ -1030,6 +1184,7 @@ test.describe('«Ya no está»', () => {
     await expectBar(page, 'Clan');
     await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
     // The visit is not left ahead nor behind.
+    await expectNothingAhead(page);
     await page.goBack();
     await expectBar(page, 'Casa');
   }
@@ -1066,6 +1221,29 @@ test.describe('«Ya no está»', () => {
       expect(visitsWritten(NOA)).toEqual({ rows: 0, facts: 0 });
     });
   }
+
+  test('E06-REQ-26 (D-E06-51): it lasts 3 s and is said once, though Clan is read again meanwhile', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    givePet(IRIS, sick(MUSGO));
+    await atClan(page);
+    await openVisit(page, card(page, MUSGO), MUSGO);
+    sendAway(MUSGO);
+    const messages = await countMessages(page, LABELS.gone);
+    await stopTheClock(page);
+
+    await comeBackToTheApp(page);
+    await untilSaid(page, LABELS.gone);
+    const read = page.waitForResponse((answer) => answer.url().endsWith(CLAN));
+    await comeBackToTheApp(page);
+    await (await read).finished();
+    const told = await listenFor(page, 6000, [LABELS.gone]);
+
+    expect(told.map(({ text }) => text)).toEqual([LABELS.gone]);
+    expectThreeSeconds(told[0]);
+    expect(await messages()).toBe(1);
+  });
 
   test('E06-REQ-26: it is said once, and is not there the next time', async ({ page }) => {
     givePet(IRIS, sick(MUSGO));
@@ -1254,7 +1432,11 @@ test.describe('the first read', () => {
       await expect(retry(page)).toHaveCount(0);
       await expectBar(page, 'Clan');
       expect(await boxesOf(page), 'the shape of what comes').toBeGreaterThanOrEqual(3);
-      if (name === 'a visit') await expect(back(page)).toBeFocused();
+      if (name === 'a visit') {
+        await expect(back(page)).toBeFocused();
+        await expect(visitMain(page, LABELS.visit)).toBeVisible();
+        await expect(headingOne(page, LABELS.visit)).toBeAttached();
+      }
       release();
       await ready(page);
       await expect(page.getByText(LABELS.loading)).toHaveCount(0);
@@ -1280,6 +1462,7 @@ test.describe('the first read', () => {
         await expect(retry(page)).toBeVisible();
         for (const one of none(page)) await expect(one).toHaveCount(0);
         await expectBar(page, 'Clan');
+        if (name === 'a visit') await expect(visitMain(page, LABELS.visit)).toBeVisible();
         await retry(page).click();
         await expect(retry(page), 'it fails again').toBeVisible();
         await page.unroute(url);

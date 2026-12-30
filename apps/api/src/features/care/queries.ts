@@ -1,5 +1,6 @@
 /** What other modules read of the Carogotchis (AD-46). It never writes. */
 import { care, speciesById } from '@caromagotchi/content/data';
+import { findSpecies } from '@caromagotchi/content/species';
 import type { Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView, MemberCarogotchis } from '@caromagotchi/contracts/carogotchi';
 import type { Mini } from '@caromagotchi/contracts/clan-view';
@@ -78,14 +79,16 @@ export interface ClanCarogotchi {
 /**
  * Those at home of every active Member, by owner and then from the oldest to the newest. One query for
  * all of them, which starts at the active Members and never reads one that rests, with a `LIMIT` of
- * 500 (AD-95). Nothing is saved.
+ * 500 (AD-95). Nothing is saved. One whose Species the content does not know is left out, as in the
+ * Carodex, or nobody would read the Clan (D-E06-46).
  */
 export async function listClanCarogotchis(
   store: Store,
   now: number,
 ): Promise<readonly ClanCarogotchi[]> {
   const found = await listAllVisibleCarogotchis(store);
-  return found.map((carogotchi) => {
+  const known = found.filter(({ speciesId }) => findSpecies(speciesId));
+  return known.map((carogotchi) => {
     const advanced = advanceTo(carogotchi, now);
     return {
       ownerId: carogotchi.ownerId,
