@@ -1,7 +1,7 @@
 ---
 title: "Los avisos de entrada se entienden a la primera"
 ticket: "7"
-status: built
+status: done
 interactive: false
 review: "security review and browser QA, 2026-12-26: fixed"
 baseline_revision: "e981021d8dc7b36c6f8a831c1f3acae1cd08633c"

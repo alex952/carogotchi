@@ -1,7 +1,7 @@
 ---
 title: "El arte se escribe como texto y Musguín se ve en Casa"
 ticket: 1
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "935e7b9"

@@ -1,7 +1,7 @@
 ---
 title: "Cada Miembro adopta su primer Huevo y lo ve nacer"
 ticket: "2"
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "2f37c04"

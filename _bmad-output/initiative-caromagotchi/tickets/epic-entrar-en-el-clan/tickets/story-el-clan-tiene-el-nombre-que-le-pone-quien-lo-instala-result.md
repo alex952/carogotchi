@@ -1,8 +1,7 @@
 ---
 title: "El Clan tiene el nombre que le pone quien lo instala"
 ticket: "8"
-status: built
-blocked_reason: ""
+status: done
 interactive: false
 review: "independent"
 baseline_revision: "a28597ced89e04dce1e05186e6ce70076a6f6823"

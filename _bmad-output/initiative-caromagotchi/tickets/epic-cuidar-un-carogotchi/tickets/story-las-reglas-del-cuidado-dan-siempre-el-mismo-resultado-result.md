@@ -1,7 +1,7 @@
 ---
 title: "Las reglas del cuidado dan siempre el mismo resultado"
 ticket: "1"
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "da9d450"

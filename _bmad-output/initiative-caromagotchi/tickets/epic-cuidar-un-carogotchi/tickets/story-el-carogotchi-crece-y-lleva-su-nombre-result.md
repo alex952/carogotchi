@@ -1,7 +1,7 @@
 ---
 title: "El Carogotchi crece y lleva su nombre"
 ticket: 4
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "84e6992"

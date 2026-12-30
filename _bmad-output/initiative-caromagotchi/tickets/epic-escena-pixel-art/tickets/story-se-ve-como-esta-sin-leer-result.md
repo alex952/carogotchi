@@ -1,7 +1,7 @@
 ---
 title: "Se ve cómo está sin leer"
 ticket: 2
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "9faf3ef"

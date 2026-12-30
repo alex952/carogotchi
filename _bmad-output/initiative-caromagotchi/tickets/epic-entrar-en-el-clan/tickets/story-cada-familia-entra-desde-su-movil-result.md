@@ -1,7 +1,7 @@
 ---
 title: "Cada Familia entra desde su móvil"
 ticket: "2"
-status: built
+status: done
 interactive: false
 review: "independent"
 baseline_revision: "586bb1276b18be245f30d8f3bb6d2b4da53e0abd"
