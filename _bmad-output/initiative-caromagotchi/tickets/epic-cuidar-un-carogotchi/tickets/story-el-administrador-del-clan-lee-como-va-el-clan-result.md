@@ -1,7 +1,7 @@
 ---
 title: "El Administrador del Clan lee cómo va el clan"
 ticket: 6
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "ba01fdd"

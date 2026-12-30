@@ -1,7 +1,7 @@
 ---
 title: "El Carogotchi se cuida, enferma y se recupera"
 ticket: "3"
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "0a14d83"

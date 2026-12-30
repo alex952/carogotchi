@@ -1,7 +1,7 @@
 ---
 title: "Las Especies de amistad y las pestañas tienen su arte"
 ticket: 4
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "845c406"

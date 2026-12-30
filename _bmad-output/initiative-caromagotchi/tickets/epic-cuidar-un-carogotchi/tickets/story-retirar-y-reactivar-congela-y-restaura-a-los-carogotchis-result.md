@@ -1,7 +1,7 @@
 ---
 title: "Retirar y reactivar congela y restaura a los Carogotchis"
 ticket: 5
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "85e98c9"

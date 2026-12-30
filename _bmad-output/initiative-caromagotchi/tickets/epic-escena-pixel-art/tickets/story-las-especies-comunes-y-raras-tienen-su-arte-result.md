@@ -1,7 +1,7 @@
 ---
 title: "Las Especies comunes y raras tienen su arte"
 ticket: 3
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "d902f22"
