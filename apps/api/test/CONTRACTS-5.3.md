@@ -305,6 +305,7 @@ The orchestrator ruled on what the tracks had left open or had read in two ways.
 7. For a retired Species the API answers `newSpecies: true` and the web shows no «¡Nueva especie!» (D-E05-62). Both halves are tested: the API with the content replaced, and the page with that Species retired in what it is served and the real answer of the API. No published Species is retired, so there is no such journey without replacing the content.
 8. Both routes are `forbidden` with a temporary PIN, whatever the role. The test track had written it (`REFUSED` in `support/carodex.ts`). What was added is that the same session reads both once it has chosen its PIN.
 9. The map below and the list of earlier tests above are complete.
+10. After «Ver en el Carodex» the card that takes the focus shows its outline also after a touch, when `:focus-visible` would not, and until the focus moves (`data-arrived`). It is the same outline as with the keyboard, and no other card changes (D-E05-72). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ## Requirement → where it is tested
 

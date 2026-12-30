@@ -897,6 +897,42 @@ test.describe('«¡Nueva especie!»', () => {
     await expect(newSpeciesScreen(page)).toHaveCount(0);
   });
 
+  test('E05-REQ-71 (D-E05-72): the card shows its focus also after a touch, until the focus moves', async ({
+    page,
+  }) => {
+    const ringOf = (one: Species) =>
+      card(page, one).evaluate((element) => {
+        const { outlineStyle, outlineWidth, outlineColor, outlineOffset } =
+          getComputedStyle(element);
+        return outlineStyle === 'none'
+          ? 'none'
+          : [outlineStyle, outlineWidth, outlineColor, outlineOffset].join(' ');
+      });
+    givePets(NOA, [of(COMMON, adult(BROTE)), ready(RARE)]);
+    await enter(page);
+    await choose(page, LABELS.eggAlt(5));
+    await hatchNew(page, NUBE);
+
+    await seeInCarodex(page).click();
+
+    await expect(card(page, RARE)).toBeFocused();
+    const shown = await ringOf(RARE);
+    expect(shown).not.toBe('none');
+    expect(await ringOf(COMMON)).toBe('none');
+
+    // It opens the sheet of another one, and closes it.
+    await page.waitForTimeout(READY_MS + 100);
+    await card(page, COMMON).click();
+    await closeSheet(page, COMMON).click();
+    await expect(card(page, COMMON)).toBeFocused();
+    expect(await ringOf(RARE)).toBe('none');
+    expect(await ringOf(COMMON), 'a touch shows none, as before').toBe('none');
+
+    // The same ring as with the keyboard.
+    await tabTo(page, card(page, RARE));
+    expect(await ringOf(RARE)).toBe(shown);
+  });
+
   test('E05-REQ-71 (PINNED): the card takes the focus after the read, unless the person has moved it', async ({
     page,
   }) => {
