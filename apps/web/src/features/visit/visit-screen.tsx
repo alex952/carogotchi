@@ -28,7 +28,7 @@ import { useRefresh } from '../../app/use-refresh';
 import type { Playing } from '../../scene/look';
 import { PetScene } from '../../scene/pet-scene';
 import { sceneOf } from '../../scene/state';
-import { type Played, stepsOf } from '../../scene/use-playing';
+import { usePlayed } from '../../scene/use-playing';
 import { rereadItems } from '../backpack/backpack-api';
 import { giftQuestionOf } from '../backpack/items';
 import { HAS_CHANGED, refusalReason } from '../home/changed-text';
@@ -136,7 +136,7 @@ export function VisitScreen({
   /** The same page before it is rendered, for the answers to be compared with. */
   const latest = useRef<CarogotchiPage | undefined>(undefined);
   /** What the drawing is playing: what the server has accepted, or the jump of a touch. */
-  const [playing, setPlaying] = useState<Played>();
+  const { playing, play } = usePlayed();
   /** The five send one at a time, and share «Reintentar» (D-E06-72). */
   const acting = useAction({ givesUp: true });
   /** Who sent last. */
@@ -244,15 +244,6 @@ export function VisitScreen({
   useRefresh(() => {
     read(refreshPage).catch(() => {});
   });
-
-  /** Takes the place of what is played, also when there is nothing to play. */
-  const play = (action: Playing) => {
-    const next: Played = {
-      action,
-      onEnd: () => setPlaying((now) => (now === next ? undefined : now)),
-    };
-    setPlaying(stepsOf(action).length ? next : undefined);
-  };
 
   /** In the place of what was said, also of what was to come after it. */
   const say = (message?: Message, then?: Message) => setTold(message && { message, then });
