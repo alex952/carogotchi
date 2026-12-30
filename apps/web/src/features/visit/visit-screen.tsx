@@ -40,15 +40,12 @@ import { GIFT_SENT, giftRefusal } from './gift-text';
 import { HelpButtons } from './help-buttons';
 import { ALREADY_CURED, COME_BACK_TOMORROW, cured, HELPED, helpRefusal } from './help-text';
 import { LimitRow } from './limit-row';
-import { SendButtons, type SendKind } from './send-buttons';
+import { SendButtons, type Sender, type SendKind } from './send-buttons';
 import { readPage, refreshPage, sendEmote, sendGift, sendHelp, sendVisit } from './visit-api';
 
 const PLAYED: Record<HelpKind, Playing> = { feed: 'feed', clean: 'clean', cheer: 'play' };
 /** A toy does nothing to the one that is visited: only its box is seen. */
 const GIFT_PLAYED: Record<Item['kind'], Playing> = { food: 'feed', medicine: 'heal', toy: 'gift' };
-
-/** Which of the five sent what waits for its answer. */
-type Sender = HelpKind | SendKind;
 
 /** A gift that is being asked about, as it was chosen: a refresh does not change it. */
 interface Asked {
@@ -488,11 +485,7 @@ export function VisitScreen({
               <>
                 <h2 class="title">Ayudar</h2>
                 <LimitRow word="Ayudas de hoy" {...uses.help} />
-                <HelpButtons
-                  uses={uses.help}
-                  sending={sending === 'gift' || sending === 'emote' ? undefined : sending}
-                  onHelp={help}
-                />
+                <HelpButtons uses={uses.help} sending={sending} onHelp={help} />
               </>
             )}
             {/* Under the buttons, so that nothing that it says moves them. It stays for an egg. */}
@@ -508,12 +501,7 @@ export function VisitScreen({
               )}
             </Notice>
             {acting.failed && <RetryButton onRetry={retry} />}
-            <SendButtons
-              uses={uses}
-              isEgg={isEgg}
-              sending={sending === 'gift' || sending === 'emote' ? sending : undefined}
-              onSend={openSheet}
-            />
+            <SendButtons uses={uses} isEgg={isEgg} sending={sending} onSend={openSheet} />
           </>
         )}
       </Screen>
