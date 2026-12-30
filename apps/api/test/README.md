@@ -129,6 +129,9 @@ Written from the requirements, without reading the implementation.
   refusals, `gift-races.test.ts` what happens at once and `retired-gift.test.ts` an item and an Emote that
   the content retires. A gift as a rule is in `packages/rules/test/gift.test.ts`. The id of a recovery has
   its instant: a test that heals the same one twice moves the clock.
+  What the review and the QA of the epic changed is at the end of `CONTRACTS-6.3.md` (R127 to R132): that
+  a relative never fills a meter is tested with the rules, `help.test.ts` and `gift.test.ts`, and the rest
+  in `e2e/specs/visit-defects.spec.ts`.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.
@@ -398,14 +401,14 @@ on `mobile` cannot. In doubt, tag it:
 
 ## Not automatable locally – story 5.2
 
-| Requirement    | What a person or a deployed environment must check                    | Reason                                                      |
-| -------------- | --------------------------------------------------------------------- | ----------------------------------------------------------- |
-| E05-REQ-54     | Three real days in a row on `preview` give an egg                     | Needs three days and no push in them (D-E05-43)             |
-| E05-REQ-45     | Two batches at the same instant on a deployed D1                      | Local D1 is one process; only `members.version` is asserted |
-| E05-REQ-47     | A screen reader says the prize as it opens with the focus on a button | Only roles, names and the focus are checked                 |
-| E05-REQ-47     | The back of a real phone goes where the screens say                   | Playwright does not skip an entry that a page added alone   |
-| E05-REQ-20     | The badge of one that rests is understood                             | Tests only tell it from the other badges (D-E05-48)         |
-| E05-REQ-27, 29 | The chances of each Species feel right to a child                     | People tell, in the first weeks                             |
+| Requirement    | What a person or a deployed environment must check                           | Reason                                                                                  |
+| -------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| E05-REQ-54     | The third day in a row on `preview` gives an egg, after two seeded past days | Needs a real deploy; the two days are written by hand (D-E05-43, revised on 2026-12-30) |
+| E05-REQ-45     | Two batches at the same instant on a deployed D1                             | Local D1 is one process; only `members.version` is asserted                             |
+| E05-REQ-47     | A screen reader says the prize as it opens with the focus on a button        | Only roles, names and the focus are checked                                             |
+| E05-REQ-47     | The back of a real phone goes where the screens say                          | Playwright does not skip an entry that a page added alone                               |
+| E05-REQ-20     | The badge of one that rests is understood                                    | Tests only tell it from the other badges (D-E05-48)                                     |
+| E05-REQ-27, 29 | The chances of each Species feel right to a child                            | People tell, in the first weeks                                                         |
 
 ## Not automatable locally – story 5.3
 

@@ -23,10 +23,10 @@ Un familiar da comida, limpia o anima a un Carogotchi ajeno y, con 3 Ayudas a un
 
 ## Requirements
 
-- **E06-REQ-27 – Ayuda de un familiar:** WHEN `applyCare` recibe `ctx.by` `relative` con `ctx.help` `feed`, `clean` o `cheer`, el paquete `rules` deberá sumar, con tope 7200, 2880 a `food`, 4320 a `hygiene` o 2880 a `happiness` según `care.json`, sin gastar ni exigir `energy`, siendo `cheer` una acción propia del contexto `relative` que también vale para un `sick`.
+- **E06-REQ-27 – Ayuda de un familiar:** WHEN `applyCare` recibe `ctx.by` `relative` con `ctx.help` `feed`, `clean` o `cheer`, el paquete `rules` deberá sumar, con tope 5760 (D-E06-93), 2880 a `food`, 4320 a `hygiene` o 2880 a `happiness` según `care.json`, sin gastar ni exigir `energy`, siendo `cheer` una acción propia del contexto `relative` que también vale para un `sick`.
 - **E06-REQ-28 – Huevo o dormido:** IF la Ayuda es para un Huevo o para un Carogotchi dormido, THEN el Sistema deberá responder `state_changed` con `reason` `egg` o `asleep`, en ese orden de prioridad.
-- **E06-REQ-29 – Medidor lleno:** IF la Ayuda es para un Carogotchi no `sick` con el medidor de esa estadística en 5, THEN el Sistema deberá responder `state_changed` con `reason` `not_needed` (un triste con Comida 7000 no admite «dar comida»).
-- **E06-REQ-30 – A un enfermo siempre:** WHILE el Carogotchi está `sick` y despierto, el Sistema deberá aceptar cada Ayuda aunque su medidor esté lleno, recortando el valor a 7200 (Comida 7000 queda en 7200 y cuenta).
+- **E06-REQ-29 – Medidor lleno:** IF la Ayuda es para un Carogotchi no `sick` con esa estadística en 5760 o más (4 segmentos o 5, D-E06-93), THEN el Sistema deberá responder `state_changed` con `reason` `not_needed` (un triste con Comida 7000 no admite «dar comida»).
+- **E06-REQ-30 – A un enfermo siempre:** WHILE el Carogotchi está `sick` y despierto, el Sistema deberá aceptar cada Ayuda aunque su medidor esté lleno, subiendo la estadística como mucho hasta 5760 sin bajarla nunca (Comida 7000 queda en 7000 y cuenta, D-E06-93).
 - **E06-REQ-31 – Contador de Ayudas al enfermo:** El Sistema deberá guardar en `carogotchis.sick_help_count` las Ayudas aceptadas desde que el Carogotchi está `sick`, escribiéndolo en todo guardado de `care`.
 - **E06-REQ-32 – Sumar al enfermo:** WHEN se acepta una Ayuda sobre un Carogotchi `sick`, el Sistema deberá sumar 1 a su contador, venga de la misma persona o de otra, el mismo Día del Clan o en días distintos.
 - **E06-REQ-33 – La tercera Ayuda cura:** WHEN el contador de un Carogotchi `sick` llega a 3 (`sickHelpsToRecover`), el Sistema deberá aplicar «Curar» en el mismo comando: subir a 2880 lo que esté por debajo, dejarlo `well` y poner el contador a 0.
@@ -68,7 +68,7 @@ Un familiar da comida, limpia o anima a un Carogotchi ajeno y, con 3 Ayudas a un
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E06-REQ-27, 30, 33, 58 | Enfermo 0/0/0/0 despierto: «dar comida», «limpiar», «animar»; enfermo con Comida 7000 | 2880, 4320 y 2880, curado en 2880/4320/2880/2880 y `well`; Comida 7200 con contador 1 | Pruebas de `rules` |
+| E06-REQ-27, 30, 33, 58 | Enfermo 0/0/0/0 despierto: «dar comida», «limpiar», «animar»; enfermo con Comida 7000 | 2880, 4320 y 2880, curado en 2880/4320/2880/2880 y `well`; Comida se queda en 7000, con contador 1 (D-E06-93) | Pruebas de `rules` |
 | E06-REQ-28, 29, 35, 37, 42 | Ayuda a un Huevo, a un dormido, a un triste con Comida 7000 y con `kind` `play` | `egg`, `asleep`, `not_needed` y `validation_failed`, sin gastar Límite (`play` se rechaza antes de la sesión) | Pruebas de API |
 | E06-REQ-31, 32, 34 | Ayudas de dos personas en días distintos; curar el dueño y volver a enfermar | El contador suma 1, 2 y cura con 3; tras curar vuelve a 0 | Pruebas de API y de migraciones |
 | E06-REQ-36, 38, 39 | Ayuda válida, sin sesión, propia, a un retirado, a uno que descansa y todos los comandos con otro Miembro | 200 con la vista nueva; `unauthenticated`, `forbidden` o `not_found`; ninguna ruta fuera de la lista cerrada cambia el ajeno | Pruebas de API |
@@ -103,3 +103,4 @@ Verify: En local, un familiar de otra Familia ayuda tres veces a un enfermo en 0
 - Choca en `packages/rules/src/care.ts` (`ctx`, `CareState`), `packages/content/src/care.json`, `packages/contracts/src/carogotchi.ts`, `features/care`, `features/metrics`, `policy.ts` y la tabla de rutas.
 - Pasos de persona: probar en `preview` con dos móviles de Familias distintas y un Carogotchi enfermo, después de fusionar. Tarda en enfermar unas 40 horas desde que nace, sin ningún push mientras tanto (D-E06-45). En la misma prueba se mira si se echa en falta saber cuántas Ayudas quedan para curarlo (D-E06-36).
 - Comprobación adicional (riesgo alto): revisar las carreras 1, 2, 3, 5, 6, 7, 8, 9, 12, 14 y 18 del arch-epic antes de fusionar.
+- Decisiones de la construcción: D-E06-53 a D-E06-69, D-E06-93, D-E06-94 y D-E06-96, en la épica.

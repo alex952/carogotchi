@@ -303,7 +303,8 @@ paths:
       summary: Ayudar a un Carogotchi ajeno
       description: 'Límite help (3 al día, compartido). Negativas en orden: validation_failed, state_changed con reason
         egg, asleep o not_needed y daily_limit_reached (sin details). kind es un enumerado del esquema y se valida con el
-        cuerpo, antes de la sesión. Un enfermo admite la Ayuda con el medidor lleno; la tercera estando enfermo lo cura.
+        cuerpo, antes de la sesión. Una Ayuda sube su estadística como mucho hasta 5760 y desde ahí es not_needed (D-E06-93). Un
+        enfermo admite la Ayuda también por encima, sin subir ni bajar nada; la tercera estando enfermo lo cura.
         cheer no gasta ni exige Energía.'
       x-action: carogotchi.help
       x-story: '6.2'
@@ -444,8 +445,8 @@ paths:
       operationId: carogotchi_gift
       summary: Regalar un Objeto
       description: 'Límite gift (1 al día). Comida y medicina se aplican (applied true); el juguete va a la Mochila del dueño
-        (applied false, sin cambiar el Carogotchi). A un Huevo no se le regala nada (egg). La comida exige despierto y medidor
-        de Comida por debajo de 5, también en un enfermo (not_needed); la medicina, sick, aunque duerma. Negativas en orden:
+        (applied false, sin cambiar el Carogotchi). A un Huevo no se le regala nada (egg). La comida exige despierto y Comida
+        por debajo de 5760, también en un enfermo (not_needed), y no sube nada por encima de 5760 (D-E06-93); la medicina, sick, aunque duerma. Negativas en orden:
         validation_failed (itemId desconocido o retirado, lo comprueba el manejador), state_changed no_item, state_changed
         egg, asleep, not_needed o not_sick y daily_limit_reached. No se puede deshacer.'
       x-action: carogotchi.gift
@@ -1490,7 +1491,7 @@ components:
       - occurredAt
       type: object
       x-extends: E02 Transition
-      x-change: by admite owner, help y gift.
+      x-change: by admite owner y help desde la 6.2 y gift desde la 6.3 (D-E06-57).
     HelpResponse:
       type: object
       required:

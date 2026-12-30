@@ -98,4 +98,4 @@ Verify: En local, un Miembro abre Clan, ve en «Necesitan ayuda» un enfermo de 
 - Choca con otras épicas en `apps/api/src/http/policy.ts`, la tabla de rutas, `apps/web/src/features/entry/entry.tsx`, `styles.css` y `e2e/support/labels.ts`.
 - Pasos de persona: ninguno.
 - Comprobación adicional (riesgo alto): revisar las carreras 10, 17 y 19 del arch-epic y quién ve a quién antes de fusionar.
-- Decisiones de la construcción: D-E06-12 a D-E06-45, en la épica.
+- Decisiones de la construcción: D-E06-12 a D-E06-52 y D-E06-95, en la épica.
