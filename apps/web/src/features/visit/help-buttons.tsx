@@ -1,9 +1,17 @@
 import type { HelpKind, Interactions } from '@caromagotchi/contracts/interactions';
+import { fromArtLegend } from '../../app/art-legend';
 import { Button } from '../../app/button';
 import { PixelArt } from '../../app/pixel-art';
 import { dropHeld } from '../../app/tab-hold';
 import { HELP_ICONS, MOON } from '../../app/visit-icon-maps';
 import { HELPS } from './help-text';
+
+const MOON_ART = fromArtLegend(MOON);
+const ART: Record<HelpKind, readonly string[]> = {
+  feed: fromArtLegend(HELP_ICONS.feed),
+  clean: fromArtLegend(HELP_ICONS.clean),
+  cheer: fromArtLegend(HELP_ICONS.cheer),
+};
 
 interface HelpButtonsProps {
   readonly uses: Interactions['help'];
@@ -32,11 +40,11 @@ export function HelpButtons({ uses, sending, onHelp }: HelpButtonsProps) {
             unavailable={spent || uses.kinds[kind] !== 'ok'}
             onClick={(button) => onHelp(kind, button)}
           >
-            <PixelArt rows={HELP_ICONS[kind]} scale={2} />
+            <PixelArt rows={ART[kind]} scale={2} />
             <span>{word}</span>
             {spent && (
               <span class="help-tomorrow">
-                <PixelArt rows={MOON} scale={1} />
+                <PixelArt rows={MOON_ART} scale={1} />
                 Mañana
               </span>
             )}

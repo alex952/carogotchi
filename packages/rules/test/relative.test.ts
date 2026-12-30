@@ -414,6 +414,15 @@ describe('the count through time', () => {
     expect(accepted(helpWith(home.state, 'feed', at(9000))).state.wellbeing).toBe('well');
   });
 
+  it('E06-REQ-34 (R60): falling sick does not touch it: only a cure does', () => {
+    // No rule leaves a count on one that is not sick: the state is written by hand.
+    const start = sad({ sickHelpCount: 1 });
+    const { state, transitions } = later(start, at(100_000));
+    expect(transitions).toContainEqual(expect.objectContaining({ type: 'carogotchi.became_sick' }));
+    expect(state).toMatchObject({ wellbeing: 'sick', sickHelpCount: 1 });
+    expect(accepted(asOwner(state, 'heal')).state.sickHelpCount).toBe(0);
+  });
+
   it('E06-REQ-31: growing keeps it', () => {
     const { minutesWellToEvolve } = musguin.stages.baby;
     const grown = evolve(

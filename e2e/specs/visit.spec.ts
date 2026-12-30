@@ -291,6 +291,9 @@ test.describe('each kind', () => {
       await expectUses(page, 'help', 3, 3);
       expect(await ever()).toEqual([]);
       expect((await segments()).map(shape)).toEqual(['baby:idle sky-day []']);
+      for (const other of HELPS.filter((one) => one !== help)) {
+        await expect(helpOf(page, other), 'only that one').not.toHaveClass(/pressed/);
+      }
       for (const other of HELPS) await touch(helpOf(page, other));
       expect(sent, 'the three wait for it').toHaveLength(1);
 
@@ -747,6 +750,7 @@ test.describe('«Reintentar»', () => {
       await expect(announced(page, LABELS.actionFailed)).toBeAttached();
       await expect(retry(page)).toBeVisible();
       await expectHelps(page, 3);
+      await expect(helpOf(page, 'clean'), 'offering it moves no focus (R53)').toBeFocused();
       await retry(page).click();
 
       await expect(said(page, HELPED.clean)).toBeVisible();
@@ -792,6 +796,7 @@ test.describe('«Reintentar»', () => {
     await page.clock.runFor(1500);
     await expect(said(page, LABELS.actionFailed)).toBeVisible();
     await expect(retry(page)).toBeVisible();
+    await expect(helpOf(page, 'feed'), 'offering it moves no focus (R53)').toBeFocused();
     slow = false;
     await retry(page).click();
 
@@ -851,6 +856,219 @@ test.describe('«Reintentar»', () => {
 
     await expect(retry(page)).toHaveCount(0);
     expect(new Set(sent.map(({ commandId }) => commandId)).size).toBe(2);
+  });
+});
+
+test.describe('ruled when the tracks met', () => {
+  for (const [what, seed, spend, text] of [
+    ['that does not fit', { stats: { ...WELL, food: 7000 } }, false, LABELS.notHungry],
+    ['that is spent', { stats: WELL }, true, LABELS.comeBackTomorrow],
+  ] as const) {
+    test(`E06-REQ-56 (R54): touching one ${what} with «Reintentar» on offer says why, and leaves it`, async ({
+      page,
+    }) => {
+      await visiting(page, seed);
+      const sent = helpsSent(page);
+      await loseAnswer(page, HELP);
+      await helpKey(page, 'clean').click();
+      await expect(retry(page)).toBeVisible();
+      if (spend) giveUses(NOA, 'help', 3);
+      // The help was done, and this read counts it.
+      await Promise.all([pageTaken(page), comeBackToTheApp(page)]);
+      const left = spend ? 0 : 2;
+      await expectHelps(page, left);
+      await expect(retry(page), 'a refresh leaves it too').toBeVisible();
+      await expect(said(page, LABELS.actionFailed)).toBeVisible();
+      await helpsReady(page);
+
+      await give(page, 'feed', left, text);
+
+      await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
+      await expect(retry(page)).toBeVisible();
+      await expectInSight(retry(page));
+      expect(sent).toHaveLength(1);
+      await retry(page).click();
+
+      await expect(said(page, HELPED.clean)).toBeVisible();
+      await expect(retry(page)).toHaveCount(0);
+      await expect(helpOf(page, 'clean')).toBeFocused();
+      expect(sent).toHaveLength(2);
+      expect(sent[1]).toEqual(sent[0]);
+      expect(helpsWritten(NOA).facts, 'one help').toBe(1);
+    });
+  }
+
+  test('E06-REQ-55 (R57): the one that heals is told too when it is older, and plays nothing', async ({
+    page,
+  }) => {
+    await visiting(page, sick(MUSGO, { stats: EMPTY, sickHelps: 2 }));
+    await loseAnswer(page, HELP);
+    await helpKey(page, 'feed').click();
+    await expect(retry(page)).toBeVisible();
+    await Promise.all([pageTaken(page), comeBackToTheApp(page)]);
+    await expect(drawn(page, drawing('está bien')).first()).toBeVisible();
+    const segments = await watchScene(page);
+
+    await retry(page).click();
+
+    await expect(said(page, LABELS.cured(MUSGO))).toBeVisible();
+    await page.waitForTimeout(300);
+    expect((await segments()).map(shape)).toEqual(['baby:idle sky-day []']);
+    await expectHelps(page, 2);
+  });
+
+  test('E06-REQ-55 (R58): what is said stays until the next action, and not until a refresh', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await visiting(page, { stats: { ...WELL, hygiene: 7000 } });
+    const pet = button(page, drawing('está bien'));
+
+    for (const [help, left, text] of [
+      ['feed', 3, HELPED.feed],
+      ['clean', 2, LABELS.alreadyClean],
+    ] as const) {
+      await give(page, help, left, text);
+      await page.clock.runFor(10_000);
+      await Promise.all([pageTaken(page), comeBackToTheApp(page)]);
+      await expect(said(page, text)).toBeVisible();
+
+      await pet.click();
+
+      await expect(page.getByText(text, { exact: true })).toHaveCount(0);
+      await page.clock.runFor(5000);
+    }
+  });
+
+  test('E06-REQ-55 (R58): another help takes away at once what was said of the last one', async ({
+    page,
+  }) => {
+    await visiting(page, { stats: WELL });
+    await give(page, 'feed', 3);
+    await helpsReady(page);
+    let fail = () => {};
+    const failing = new Promise<void>((resolve) => {
+      fail = resolve;
+    });
+    await page.route(`**${HELP}`, async (route) => {
+      await failing;
+      await route.fulfill(failure(409, 'conflict'));
+    });
+
+    await helpKey(page, 'clean', 2).click();
+
+    await expect(page.getByText(HELPED.feed)).toHaveCount(0);
+    fail();
+    await expect(said(page, LABELS.actionFailed)).toBeVisible();
+    await expect(page.getByText(HELPED.feed)).toHaveCount(0);
+  });
+
+  test('E06-REQ-56 (R47): refused, and what is read again never comes: the reason after 10 s, without «Reintentar»', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await visiting(page, { stats: WELL });
+    await refuseHelp(page, failure(409, 'state_changed', { reason: 'asleep' }));
+    const read = page.waitForRequest((request) => PAGE.test(new URL(request.url()).pathname));
+    await page.route(PAGE, () => {});
+    await helpKey(page, 'feed').click();
+    await read;
+
+    await page.clock.runFor(10_500);
+
+    await expect(said(page, LABELS.isAsleep)).toBeVisible();
+    await expect(retry(page)).toHaveCount(0);
+    await expect(helpOf(page, 'feed')).not.toHaveClass(/pressed/);
+  });
+
+  test('E06-REQ-56 (R58): a touch on the pet takes a reason away, and never «Reintentar»', async ({
+    page,
+  }) => {
+    await visiting(page, { stats: { ...WELL, food: 7000 } });
+    await refuseHelp(page, failure(409, 'conflict'));
+    await helpKey(page, 'clean').click();
+    await expect(retry(page)).toBeVisible();
+    await helpsReady(page);
+    await give(page, 'feed', 3, LABELS.notHungry);
+
+    await button(page, drawing('está bien')).click();
+
+    await expect(page.getByText(LABELS.notHungry)).toHaveCount(0);
+    await expect(said(page, LABELS.actionFailed)).toBeVisible();
+    await expect(retry(page)).toBeVisible();
+  });
+
+  for (const [what, late] of [
+    ['a success', undefined],
+    ['a refusal', failure(409, 'state_changed', { reason: 'not_needed' })],
+    ['that it is not there', failure(404, 'not_found')],
+  ] as const) {
+    test(`E06-REQ-56 (R59): ${what} that comes after the 10 s changes nothing, and «Reintentar» asks for it`, async ({
+      page,
+    }) => {
+      await page.clock.install();
+      await visiting(page, { stats: WELL });
+      const sent = helpsSent(page);
+      let release = () => {};
+      const released = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(
+        `**${HELP}`,
+        async (route) => {
+          const response = late ? undefined : await route.fetch();
+          await released;
+          await route.fulfill(late ?? { response });
+        },
+        { times: 1 },
+      );
+      await helpKey(page, 'feed').click();
+      await expect.poll(() => sent.length).toBe(1);
+      await page.clock.runFor(10_500);
+      await expect(retry(page)).toBeVisible();
+      const ever = await watchFor(page, [...RESULTS, ...REASONS]);
+      const segments = await watchScene(page);
+      const answered = helpAnswered(page);
+
+      release();
+      await answered;
+      await page.waitForTimeout(300);
+
+      expect(await ever()).toEqual([]);
+      expect((await segments()).map(shape)).toEqual(['baby:idle sky-day []']);
+      await expectHelps(page, 3);
+      await expect(said(page, LABELS.actionFailed)).toBeVisible();
+      await retry(page).click();
+      await expect(said(page, HELPED.feed)).toBeVisible();
+      await expectHelps(page, 2);
+      expect(sent[1]).toEqual(sent[0]);
+      expect(helpsWritten(NOA)).toEqual({ uses: 1, facts: 1 });
+    });
+  }
+
+  test('E06-REQ-56 (R62): too many requests say so, with «Reintentar»', async ({ page }) => {
+    await visiting(page, { stats: WELL });
+    await refuseHelp(page, failure(429, 'rate_limited', { retryAfterSeconds: 60 }));
+
+    await helpKey(page, 'feed').click();
+
+    await expect(page.getByText(LABELS.rateLimited)).toBeVisible();
+    await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
+    await expect(helpOf(page, 'feed')).toBeFocused();
+    await retry(page).click();
+    await expect(said(page, HELPED.feed)).toBeVisible();
+  });
+
+  test('E06-REQ-56 (R63): a reason without a text of its own: «Ha cambiado. Mira otra vez»', async ({
+    page,
+  }) => {
+    await visiting(page, { stats: WELL });
+    for (const reason of ['resting', 'too_tired']) {
+      await refuseHelp(page, failure(409, 'state_changed', { reason }));
+      await give(page, 'feed', 3, LABELS.hasChanged);
+      await expect(retry(page)).toHaveCount(0);
+      await helpsReady(page);
+    }
   });
 });
 
@@ -1022,10 +1240,14 @@ test.describe('which answer counts (R51)', () => {
       await openMusgo(page);
       const now = Date.now();
       await alterHelp(page, (body) => older(body, change(now)));
+      const segments = await watchScene(page);
 
       await give(page, 'feed', 3);
 
       await page.waitForTimeout(300);
+      expect((await segments()).map(shape), 'and it plays nothing (R57)').toEqual([
+        'baby:idle sky-day []',
+      ]);
       await expectHelps(page, 3);
       await expect(drawn(page, drawing('está bien')).first()).toBeVisible();
     });
@@ -1092,6 +1314,7 @@ test.describe('two quick touches (R50, D-E06-34, D-E06-56)', () => {
     ['refused', REFUSAL, LABELS.notHungry],
     ['the limit', failure(409, 'daily_limit_reached'), LABELS.comeBackTomorrow],
     ['a failure', failure(409, 'conflict'), LABELS.actionFailed],
+    ['the network fails', null, LABELS.actionFailed],
   ] as const) {
     test(`E06-REQ-52: after an answer (${what}) neither the three nor the bar take a touch for 400 ms`, async ({
       page,
@@ -1099,11 +1322,11 @@ test.describe('two quick touches (R50, D-E06-34, D-E06-56)', () => {
       await page.clock.install();
       await visiting(page, sick(MUSGO, { stats: EMPTY }));
       const sent = helpsSent(page);
-      if (answer) await refuseHelp(page, answer);
+      if (answer !== undefined) await refuseHelp(page, answer);
       await stopTheClock(page);
       await helpKey(page, 'feed').click();
       await untilSaid(page, text);
-      const left = answer ? 3 : 2;
+      const left = answer === undefined ? 2 : 3;
 
       for (const help of HELPS) await touch(helpKey(page, help, left));
       await clanTab(page).click();
@@ -1136,6 +1359,81 @@ test.describe('two quick touches (R50, D-E06-34, D-E06-56)', () => {
 
     await page.clock.runFor(100);
     expect(sent).toHaveLength(1);
+  });
+
+  test('E06-REQ-52 (D-E06-56): after a refusal it counts from when the visit has been read again', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await visiting(page, { stats: WELL });
+    const sent = helpsSent(page);
+    await refuseHelp(page, failure(409, 'state_changed', { reason: 'not_needed' }));
+    const read = await holdOne(page, `/api/carogotchis/${petIdNamed(MUSGO)}`, { server: true });
+    await stopTheClock(page);
+    await helpKey(page, 'feed').click();
+    await read.reached;
+    await page.clock.runFor(2000);
+    read.release();
+    await untilSaid(page, LABELS.notHungry);
+
+    await helpKey(page, 'clean').click();
+    await homeTab(page).click();
+
+    await page.clock.runFor(100);
+    expect(sent).toHaveLength(1);
+    await expect(visitMain(page, MUSGO)).toBeVisible();
+  });
+
+  test('E06-REQ-52 (R50): the bar waits after «Ya no está» too, and not while there is no answer', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await visiting(page, { stats: WELL });
+    await refuseHelp(page, failure(404, 'not_found'));
+    await stopTheClock(page);
+    await helpKey(page, 'feed').click();
+    await untilSaid(page, LABELS.gone);
+    await homeTab(page).click();
+    await page.clock.runFor(100);
+    await expect(clanTitle(page)).toBeVisible();
+    await page.clock.resume();
+    await helpsReady(page);
+
+    await openVisit(page, listed(page, petNamed(MUSGO)), MUSGO);
+    await helpsReady(page);
+    await stopTheClock(page);
+    await page.route(`**${HELP}`, () => {});
+    await helpKey(page, 'feed').click();
+    await homeTab(page).click();
+    await page.clock.runFor(100);
+    await expect(visitMain(page, MUSGO)).toHaveCount(0);
+  });
+
+  test('E06-REQ-52 (R56): nor for 400 ms after 10 s without an answer, but the keyboard does not wait', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await visiting(page, sick(MUSGO, { stats: EMPTY }));
+    const sent = helpsSent(page);
+    await page.route(`**${HELP}`, () => {});
+    await stopTheClock(page);
+    await helpKey(page, 'feed').click();
+    await expect.poll(() => sent.length).toBe(1);
+    await page.clock.runFor(9900);
+    await expect(retry(page)).toHaveCount(0);
+    await untilSaid(page, LABELS.actionFailed);
+
+    for (const help of HELPS) await touch(helpKey(page, help));
+    await clanTab(page).click();
+    await page.clock.runFor(200);
+    for (const help of HELPS) await touch(helpKey(page, help));
+    await homeTab(page).click();
+    expect(sent).toHaveLength(1);
+    await expect(visitMain(page, MUSGO)).toBeVisible();
+
+    await helpKey(page, 'clean').focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => sent.length).toBe(2);
   });
 
   test('E06-REQ-52: the keyboard never waits', async ({ page }) => {
@@ -1210,6 +1508,7 @@ test.describe('layout', () => {
           await expect(key.locator('svg')).toHaveCount(left ? 1 : 2);
         }
         // All of them are measured from the same scroll: three columns of a width, or one.
+        const petTop = (await boxOf(page.locator('.pet-screen'))).y;
         const places = [];
         for (const help of HELPS) places.push(await boxOf(helpKey(page, help, left)));
         const inRow = new Set(places.map(({ y }) => Math.round(y))).size === 1;
@@ -1228,6 +1527,22 @@ test.describe('layout', () => {
         const uses = await boxOf(row(page, 'help'));
         expect(uses.y + uses.height).toBeLessThanOrEqual(places[0]?.y as number);
         expect((await boxOf(row(page, 'gift'))).y).toBeGreaterThanOrEqual(bottom);
+        // What is said goes between them, and moves no button (R64).
+        await helpsReady(page);
+        await touch(helpKey(page, 'clean', left));
+        const told = said(page, left ? LABELS.alreadyClean : LABELS.comeBackTomorrow);
+        await expect(told).toBeVisible();
+        const top = await boxOf(helpKey(page, 'feed', left));
+        const its = await boxOf(told);
+        const end = await boxOf(helpKey(page, 'cheer', left));
+        expect(its.y).toBeGreaterThanOrEqual(end.y + end.height);
+        const gift = await boxOf(row(page, 'gift'));
+        expect(gift.y).toBeGreaterThanOrEqual(its.y + its.height);
+        const pet = await boxOf(page.locator('.pet-screen'));
+        expect(top.y - pet.y, 'nothing has moved').toBeCloseTo(
+          (places[0]?.y as number) - petTop,
+          0,
+        );
         await expect(row(page, 'help').getByRole('button')).toHaveCount(0);
       }
       await scrollDown(page);
@@ -1261,8 +1576,43 @@ test.describe('layout', () => {
       await expect(retry(page)).toBeVisible();
       await expectInSight(retry(page));
       expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
+
+      // And from just over the bar: nothing of what comes under the buttons is in the window.
+      await helpsReady(page);
+      await refuseHelp(page, failure(409, 'conflict'));
+      await helpOf(page, 'clean').evaluate((element) => {
+        const bar = document.querySelector('.tab-bar')?.getBoundingClientRect().top ?? 0;
+        window.scrollBy({
+          top: element.getBoundingClientRect().bottom - bar + 4,
+          behavior: 'instant',
+        });
+      });
+      await helpKey(page, 'clean', 2).click();
+      await expect(retry(page)).toBeVisible();
+      await expect(retry(page)).toHaveAttribute('aria-disabled', 'false');
+      await expectInSight(retry(page));
     });
   }
+
+  test('E06-REQ-52 (R44): in one column where a word does not fit in two lines', async ({
+    page,
+  }) => {
+    await visiting(page, { stats: WELL });
+    const columns = async () => {
+      const places = [];
+      for (const help of HELPS) places.push(await boxOf(helpKey(page, help)));
+      return new Set(places.map(({ x }) => Math.round(x))).size;
+    };
+    expect(await columns()).toBe(3);
+
+    // Letters twice as big: a width that no window that counts has.
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+    });
+
+    await expect.poll(columns).toBe(1);
+    expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
+  });
 
   test('E06-REQ-52, E06-REQ-53: with forced colours, one that can be used, one that cannot and one that is spent', {
     tag: '@desktop',
