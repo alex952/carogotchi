@@ -43,6 +43,8 @@ interface ButtonProps {
   readonly worksOffline?: boolean;
   /** The kind of help that it sends, written as `data-help`. */
   readonly help?: string;
+  /** «Regalo» or «Emote», written as `data-interaction`. */
+  readonly interaction?: string;
 }
 
 /**
@@ -67,6 +69,7 @@ export function Button({
   class: extra,
   worksOffline = false,
   help,
+  interaction,
 }: ButtonProps) {
   const online = useOnline();
   const blocked = disabled || pressed || !(online || worksOffline);
@@ -89,6 +92,7 @@ export function Button({
       aria-expanded={expanded}
       aria-describedby={describedBy}
       data-help={help}
+      data-interaction={interaction}
       {...(focusHome && FOCUS_HOME)}
       onClick={({ currentTarget }) => {
         if (!blocked && !settling) onClick?.(currentTarget);

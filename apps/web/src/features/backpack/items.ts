@@ -56,11 +56,17 @@ export function heldOf(known: ItemsResponse | undefined, action?: ItemAction): r
   });
 }
 
-/** «¿Usar la baya con Musgo?» The article comes from `nameWithArticle`. */
-export function questionOf({ nameWithArticle }: Item, petName: string): string {
-  const named = nameWithArticle.replace(/^una /, 'la ').replace(/^un /, 'el ');
-  return `¿Usar ${named} con ${petName}?`;
-}
+/** «la baya», of the one that is held. The article comes from `nameWithArticle`. */
+const definite = ({ nameWithArticle }: Item): string =>
+  nameWithArticle.replace(/^una /, 'la ').replace(/^un /, 'el ');
+
+/** «¿Usar la baya con Musgo?» */
+export const questionOf = (item: Item, petName: string): string =>
+  `¿Usar ${definite(item)} con ${petName}?`;
+
+/** «¿Regalar la baya a Musgo?», to the Carogotchi of another. */
+export const giftQuestionOf = (item: Item, petName: string): string =>
+  `¿Regalar ${definite(item)} a ${petName}?`;
 
 /**
  * «¡Has ganado una baya!» for each item, in their order. An egg has a screen of its own. Without

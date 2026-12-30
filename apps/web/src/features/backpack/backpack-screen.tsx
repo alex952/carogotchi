@@ -62,6 +62,8 @@ interface BackpackScreenProps {
   readonly onMe: () => void;
   /** «Ir a Casa». */
   readonly onHome: () => void;
+  /** «Ir al Clan», from the sheet of an item. */
+  readonly onClan: () => void;
   /** What back closes before it leaves the backpack: the sheet of an item. */
   readonly onCover: OnCover;
   /** The session in this browser is now of another profile. */
@@ -98,6 +100,7 @@ export function BackpackScreen({
   onHold,
   onMe,
   onHome,
+  onClan,
   onCover,
   onSomebodyElse,
   onClosed,
@@ -366,6 +369,7 @@ export function BackpackScreen({
           shownOf={(list) => choice.shown(list)}
           onUse={() => tell()}
           onAsk={(pet) => setOpen({ itemId: opened.item.id, asked: { held: opened, pet } })}
+          onClan={onClan}
           onClose={close}
         />
       )}
