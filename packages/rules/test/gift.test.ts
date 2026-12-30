@@ -26,7 +26,13 @@ import {
 } from './support/fixtures';
 import { randomCare, randomResting, randomSpecies, randomState } from './support/generate';
 import { SEEDS, seeded } from './support/random';
-import { HELPS, referenceAdvance, referenceApply, referenceGift } from './support/reference';
+import {
+  HELPS,
+  referenceAdvance,
+  referenceApply,
+  referenceGift,
+  relativeCap,
+} from './support/reference';
 
 const NINE = [
   'baya',
@@ -111,11 +117,11 @@ describe('example F of the design', () => {
     });
   });
 
-  it('E06-REQ-63: 5, a `galleta` with four segments stops at 7200 in both', () => {
-    const start = sick({ ...stats(5760, 0, 6000, 0), sickHelpCount: 2 });
+  it('E06-REQ-63 (R127): 5, a `galleta` stops at 5760, and lowers nothing that is over it', () => {
+    const start = sick({ ...stats(5759, 0, 6000, 0), sickHelpCount: 2 });
     expect(give(start, 'galleta')).toStrictEqual({
       ok: true,
-      state: { ...start, ...stats(7200, 0, 7200, 0) },
+      state: { ...start, ...stats(5760, 0, 6000, 0) },
       transitions: [],
     });
   });
@@ -151,7 +157,7 @@ describe('food (R66, R67)', () => {
         const start = make({ ...stats(1500, 1500, 1500, 1500), growthMinutes: 77 });
         expect(give(start, id), start.stage).toStrictEqual({
           ok: true,
-          state: { ...start, food: Math.min(7200, 1500 + food), happiness: 1500 + happiness },
+          state: { ...start, food: Math.min(5760, 1500 + food), happiness: 1500 + happiness },
           transitions: [],
         });
       }
@@ -159,13 +165,13 @@ describe('food (R66, R67)', () => {
   );
 
   it.each(FOOD)(
-    'E06-REQ-63, E06-REQ-66: `%s` fits with 5760 and not with 5761, sick or not',
+    'E06-REQ-63, E06-REQ-66 (R127): `%s` fits with 5759 and not with 5760, sick or not',
     (id) => {
       for (const make of [baby, adult, sick]) {
-        const start = make(stats(5760, 5000, 5000, 5000));
+        const start = make(stats(5759, 5000, 5000, 5000));
         const result = give(start, id);
-        expect(result).toMatchObject({ ok: true, state: { food: 7200 } });
-        for (const food of [5761, 7199, 7200]) {
+        expect(result).toMatchObject({ ok: true, state: { food: 5760 } });
+        for (const food of [5760, 5761, 7199, 7200]) {
           expect(give({ ...start, food }, id), String(food)).toStrictEqual(refused('not_needed'));
         }
       }
@@ -351,7 +357,7 @@ it('E06-REQ-64: healed by a gift, it falls sick again from 0 and needs three hel
 });
 
 describe.each(SEEDS)('any state (seed %i)', (seed) => {
-  it('E06-REQ-63, E06-REQ-64, E06-REQ-66 (R69): a gift is what the documents say, and what its owner would get', () => {
+  it('E06-REQ-63, E06-REQ-64, E06-REQ-66 (R69, R127): a gift is what the documents say, and what its owner would get up to the cap', () => {
     const random = seeded(seed + 63);
     const outcomes = new Set<string>();
     for (let i = 0; i < 700; i += 1) {
@@ -371,9 +377,25 @@ describe.each(SEEDS)('any state (seed %i)', (seed) => {
           expect(found, context).toStrictEqual(referenceGift(state, action, item, now, rules));
 
           const own = applyCare(state, action, { by: 'owner', now, item }, species, rules);
-          expect(found.ok ? 'ok' : found.reason, context).toBe(own.ok ? 'ok' : own.reason);
+          const cap = relativeCap(rules);
           outcomes.add(found.ok ? 'ok' : found.reason);
+          if (item.kind === 'food' && own.ok && state.food === cap) {
+            expect(found, context).toEqual(refused('not_needed'));
+            continue;
+          }
+          expect(found.ok ? 'ok' : found.reason, context).toBe(own.ok ? 'ok' : own.reason);
           if (!found.ok || !own.ok) continue;
+          if (item.kind === 'food') {
+            const held = (stat: 'food' | 'happiness') =>
+              Math.min(own.state[stat], Math.max(state[stat], cap));
+            expect(found.state, context).toMatchObject({
+              food: held('food'),
+              hygiene: own.state.hygiene,
+              happiness: held('happiness'),
+              energy: own.state.energy,
+            });
+            continue;
+          }
           expect(found.state, context).toStrictEqual(own.state);
           expect(
             found.transitions.map((one) => ('by' in one ? { ...one, by: 'owner' } : one)),

@@ -1,12 +1,13 @@
 /**
  * The help of somebody else (story 6.2): R1 to R8 of `apps/api/test/CONTRACTS-6.2.md` and the examples
- * A to E and H of the design. What a help would get, without giving it, is in `helps.test.ts`.
+ * A to E and H of the design, with the cap of R127 of `CONTRACTS-6.3.md`. What a help would get, without giving it, is in `helps.test.ts`.
  */
 import { items } from '@caromagotchi/content/data';
 import { describe, expect, it } from 'vitest';
 import {
   advance,
   applyCare,
+  availableActions,
   availableHelps,
   type CareAction,
   type CareResult,
@@ -33,7 +34,13 @@ import {
 } from './support/fixtures';
 import { randomCare, randomResting, randomSpecies, randomState } from './support/generate';
 import { SEEDS, seeded } from './support/random';
-import { HELPS, referenceAdvance, referenceHelp, STAT_NAMES } from './support/reference';
+import {
+  HELPS,
+  referenceAdvance,
+  referenceHelp,
+  relativeCap,
+  STAT_NAMES,
+} from './support/reference';
 
 const helpWith = (state: CareState, help: HelpKind, now = L): CareResult =>
   applyCare(deepFreeze(state), help, { by: 'relative', now, help }, musguin, care);
@@ -93,11 +100,11 @@ describe('the examples of the design', () => {
     });
   });
 
-  it('E06-REQ-30, E06-REQ-58: B 1, one that is sick is fed with its meter full', () => {
+  it('E06-REQ-30, E06-REQ-58: B 1, one that is sick is fed with its meter full, and it counts (R127)', () => {
     const start = sick(stats(7000, 5000, 5000, 5000));
     expect(helpWith(start, 'feed')).toStrictEqual({
       ok: true,
-      state: { ...start, food: 7200, sickHelpCount: 1 },
+      state: { ...start, sickHelpCount: 1 },
       transitions: [],
     });
   });
@@ -178,8 +185,10 @@ describe('the examples of the design', () => {
       state: { ...healed.state, food: 5760 },
       transitions: [],
     });
-    const full = { ...healed.state, food: 5761 };
-    expect(helpWith(full, 'feed')).toStrictEqual({ ok: false, reason: 'not_needed' });
+    // A third one no longer fits, but its owner does (R127).
+    const capped = { ...healed.state, food: 5760 };
+    expect(helpWith(capped, 'feed')).toStrictEqual({ ok: false, reason: 'not_needed' });
+    expect(accepted(asOwner(capped, 'feed')).state.food).toBe(7200);
   });
 
   it('E06-REQ-32, E06-REQ-35: H, a help one minute before it falls sick, and in that minute', () => {
@@ -212,31 +221,33 @@ describe('the examples of the design', () => {
 });
 
 describe.each(OF_KIND)('«%s»', (help, stat, points) => {
-  it(`E06-REQ-27: adds ${points} to ${stat} and touches nothing else`, () => {
+  it(`E06-REQ-27: adds ${points} to ${stat}, up to 5760, and touches nothing else`, () => {
     const start = baby({ ...stats(2000, 2000, 2000, 2000), growthMinutes: 77 });
     expect(helpWith(start, help)).toStrictEqual({
       ok: true,
-      state: { ...start, [stat]: 2000 + points },
+      state: { ...start, [stat]: Math.min(5760, 2000 + points) },
       transitions: [],
     });
   });
 
-  it('E06-REQ-29: fits with four segments, up to 7200, and not with five', () => {
+  it('E06-REQ-29 (R127): fits below 5760, up to there, and not from there on', () => {
     const start = baby(stats(7200, 7200, 7200, 7200));
-    expect(accepted(helpWith({ ...start, [stat]: 5760 }, help)).state[stat]).toBe(7200);
-    expect(helpWith({ ...start, [stat]: 5761 }, help)).toStrictEqual({
-      ok: false,
-      reason: 'not_needed',
-    });
+    expect(accepted(helpWith({ ...start, [stat]: 5759 }, help)).state[stat]).toBe(5760);
+    for (const value of [5760, 5761, 7199, 7200]) {
+      expect(helpWith({ ...start, [stat]: value }, help), `${value}`).toStrictEqual({
+        ok: false,
+        reason: 'not_needed',
+      });
+    }
   });
 
-  it.each([5760, 5761, 7199, 7200])(
-    'E06-REQ-30: one that is sick takes it with %i, and it counts',
+  it.each([5759, 5760, 5761, 7199, 7200])(
+    'E06-REQ-30 (R127): one that is sick takes it with %i, it counts and lowers nothing',
     (value) => {
       const start = sick({ ...stats(5000, 5000, 5000, 5000), [stat]: value });
       expect(accepted(helpWith(start, help)).state).toStrictEqual({
         ...start,
-        [stat]: 7200,
+        [stat]: Math.max(5760, value),
         sickHelpCount: 1,
       });
     },
@@ -276,7 +287,7 @@ describe.each(OF_KIND)('«%s»', (help, stat, points) => {
     expect(healed.transitions).toEqual(healedAt(L));
     expect(healed.state).toStrictEqual({
       ...sick(stats(2880, 2880, 2880, 2880)),
-      [stat]: 7200,
+      [stat]: 5760,
       wellbeing: 'well',
     });
   });
@@ -472,12 +483,82 @@ describe.each(SEEDS)('any state (seed %i)', (seed) => {
         if (!found.ok) continue;
         for (const name of STAT_NAMES) {
           expect(found.state[name], context).toBeGreaterThanOrEqual(state[name]);
-          expect(found.state[name], context).toBeLessThanOrEqual(rules.statMax);
+          expect(found.state[name], context).toBeLessThanOrEqual(
+            Math.max(
+              state[name],
+              relativeCap(rules),
+              found.transitions.length ? rules.actions.heal.floor : 0,
+            ),
+          );
         }
         if (found.state.wellbeing !== 'sick') expect(found.state.sickHelpCount, context).toBe(0);
       }
     }
     // All of them have come out, so that nothing is proved in vain.
     expect([...reasons].sort()).toEqual(['asleep', 'egg', 'not_needed', 'ok', 'resting']);
+  });
+
+  it('R127: whatever helps, gifted food and time come, only its owner fills a meter', () => {
+    const OWNED = [
+      ['food', 'feed'],
+      ['hygiene', 'clean'],
+      ['happiness', 'play'],
+    ] as const;
+    const FOOD = items.filter(({ kind }) => kind === 'food');
+    const random = seeded(seed + 127);
+    let reached = 0;
+    expect(care.actions.heal.floor).toBeLessThanOrEqual(relativeCap(care));
+    for (let i = 0; i < 150; i += 1) {
+      const rules = structuredClone(i % 4 === 3 ? randomCare(random) : care);
+      const species = i % 2 ? randomSpecies(random) : musguin;
+      const cap = relativeCap(rules);
+      // Healing is not held to the cap (R6), and with the content it stays under it.
+      rules.actions.heal.floor = Math.min(rules.actions.heal.floor, cap);
+      let state: CareState = { ...randomState(random, { rules }), asleep: false };
+      /** Those that nobody but its owner, or the state it started from, has filled. */
+      const filled = new Set(OWNED.filter(([stat]) => state[stat] > cap).map(([stat]) => stat));
+      for (let step = 0; step < 25; step += 1) {
+        const now = state.lastUpdatedAt;
+        const what = random.int(0, 9);
+        if (what < 6) {
+          const help = random.pick(HELPS);
+          const ctx = { by: 'relative', now, help } as const;
+          const result = applyCare(deepFreeze(state), help, ctx, species, rules);
+          if (result.ok) state = result.state;
+        } else if (what < 8) {
+          const { kind, effect } = random.pick(FOOD);
+          const item = { kind, effect } as ItemUse;
+          const ctx = { by: 'relative', now, item } as const;
+          const result = applyCare(deepFreeze(state), 'feed', ctx, species, rules);
+          if (result.ok) state = result.state;
+        } else if (what === 8) {
+          const [stat, action] = random.pick(OWNED);
+          const ctx = { by: 'owner', now } as const;
+          const result = applyCare(deepFreeze(state), action, ctx, species, rules);
+          if (result.ok) {
+            state = result.state;
+            if (state[stat] > cap) filled.add(stat);
+          }
+        } else {
+          state = advance(
+            deepFreeze(state),
+            now + random.int(1, 60) * MINUTE,
+            species,
+            rules,
+          ).state;
+        }
+        const can = availableActions(state, state.lastUpdatedAt, species, rules);
+        for (const [stat, action] of OWNED) {
+          if (state[stat] <= cap) filled.delete(stat);
+          if (filled.has(stat)) continue;
+          if (state[stat] === cap) reached += 1;
+          const context = JSON.stringify({ i, step, stat, state, rules });
+          expect(can[action], context).not.toBe('not_needed');
+          // Playing also needs energy, and one that is not sick: neither is the doing of a relative.
+          if (action !== 'play') expect(can[action], context).toBe('ok');
+        }
+      }
+    }
+    expect(reached, 'the cap was reached').toBeGreaterThan(100);
   });
 });

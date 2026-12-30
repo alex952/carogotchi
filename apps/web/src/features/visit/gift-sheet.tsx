@@ -1,5 +1,6 @@
 import type { Item } from '@caromagotchi/content/items-schema';
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
+import type { HelpState } from '@caromagotchi/contracts/interactions';
 import type { ItemsResponse } from '@caromagotchi/contracts/items';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
@@ -24,6 +25,8 @@ interface GiftSheetProps {
   readonly memberId: string;
   /** The one that is visited, as the screen shows it. */
   readonly pet: Pick<CarogotchiView, 'asleep' | 'wellbeing' | 'meters'>;
+  /** What feeding it as a help would get now. */
+  readonly feeding: HelpState | undefined;
   /** The backpack as last known. */
   readonly items: ItemsResponse | undefined;
   /** Whoever keeps it drops an answer with an earlier `serverNow` than the one it has. */
@@ -43,6 +46,7 @@ export function GiftSheet({
   opener,
   memberId,
   pet,
+  feeding,
   items,
   onItems,
   asking,
@@ -58,7 +62,7 @@ export function GiftSheet({
   const [reason, setReason] = useState<Message>();
   const rows = (items && heldOf(items))?.map((held) => ({
     ...held,
-    off: giftReason(held.item, pet),
+    off: giftReason(held.item, pet, feeding),
   }));
   const firstToGive = rows?.findIndex(({ off }) => !off);
   const first = useRef<HTMLButtonElement>(null);

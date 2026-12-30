@@ -24,6 +24,7 @@ import {
   renamePet,
   seedAdult,
   seedBaby,
+  seedStreak,
   seedUsage,
   sendToRest,
   takeCare,
@@ -47,6 +48,7 @@ import {
   STAT_OF,
   seedNeedy,
   seedSick,
+  sendGift,
   sendHelp,
   usesOf,
 } from '../support/social';
@@ -361,14 +363,14 @@ describe('one that is sick', () => {
     ).toEqual([world.kid.id, world.otherTutor.id, world.kid.id]);
   });
 
-  it('E06-REQ-30: its full meter does not refuse a help, which counts', async () => {
+  it('E06-REQ-30 (R127): its full meter does not refuse a help, which counts and adds nothing', async () => {
     const { pet, phone, stored } = await neighbours(stats(7000, 5000, 5000, 5000));
 
     const answer = await helped(await sendHelp(phone, pet.id, 'feed'));
 
-    expect(answer.carogotchi.stats.food).toBe(7200);
+    expect(answer.carogotchi.stats.food).toBe(7000);
     expect(answer.interactions.help.kinds.feed).toBe('ok');
-    expect(await stored()).toMatchObject({ food: 7200, sick_help_count: 1 });
+    expect(await stored()).toMatchObject({ food: 7000, sick_help_count: 1 });
   });
 
   it.each(['alone', 'with a medicine'])(
@@ -632,5 +634,56 @@ describe('what is told of it', () => {
     // It was never sick, so nobody has healed it.
     expect(await factsOfType('carogotchi.recovered')).toEqual([]);
     expect(await rowById('carogotchis', pet.id)).toMatchObject({ sick_help_count: 0 });
+  });
+});
+
+describe('what a relative does never fills a meter (R127)', () => {
+  /** One that is well, which three helps used to leave with every meter full. */
+  async function helpedThrice() {
+    const { world, phoneOf } = await setUp();
+    const { kid, other } = world;
+    const pet = await seedAdult(other.id, stats(4000, 3000, 4000, 7000));
+    const yesterday = clanDay(NOW - DAY);
+    await seedStreak(other.id, { current: 4, best: 4, last_day: yesterday });
+    const phone = await phoneOf('kid');
+    for (const kind of KINDS) await helped(await sendHelp(phone, pet.id, kind));
+    return { kid, other, pet, phone, phoneOf };
+  }
+
+  it.each(['feed', 'clean', 'play'] as const)(
+    'D-E06-93: after the three helps of one relative, «%s» of its owner is accepted and moves the streak',
+    async (action) => {
+      const { other, pet, phoneOf } = await helpedThrice();
+
+      await success(await takeCare(await phoneOf('other'), pet.id, action));
+
+      expect((await rows('streaks')).find((row) => row.member_id === other.id)).toMatchObject({
+        current: 5,
+        last_day: clanDay(NOW),
+      });
+    },
+  );
+
+  it('D-E06-93: those three helps leave each meter with a segment to fill, and no fourth fits', async () => {
+    const { pet, phone } = await helpedThrice();
+    const { carogotchi, interactions } = await pageOf(phone, pet.id);
+    expect(carogotchi).toMatchObject({
+      stats: stats(5760, 5760, 5760, 7000),
+      meters: stats(4, 4, 4, 5),
+    });
+    expect(interactions?.help.kinds).toEqual({
+      feed: 'not_needed',
+      clean: 'not_needed',
+      cheer: 'not_needed',
+    });
+  });
+
+  it('D-E06-93: nor does food given on top, which is refused and kept', async () => {
+    const { kid, pet, phone, phoneOf } = await helpedThrice();
+    await seedStack(kid.id, 'sopa', 1);
+
+    await expectRefusal(() => sendGift(phone, pet.id, 'sopa'), 'not_needed');
+
+    await success(await takeCare(await phoneOf('other'), pet.id, 'feed'));
   });
 });

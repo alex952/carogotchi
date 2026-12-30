@@ -47,8 +47,8 @@ applyCare(state, action: HelpKind, ctx: { by: 'relative'; now; help: HelpKind },
 ```
 
 - **R1.** For a state already advanced to `now`. `action` and `ctx.help` are the same; if they are not, it throws, because it is a fault of the program (PINNED).
-- **R2.** Refusals, the first of `resting`, `egg`, `asleep` and `not_needed`: exactly those of `availableHelps`. One that is `sick` and awake accepts every help, also with its meter at 5 (E06-REQ-28 to 30). It never says `sick` nor `too_tired`.
-- **R3.** It adds, up to 7200, `care.help`: `feed` 2880 of `food`, `clean` 4320 of `hygiene`, `cheer` 2880 of `happiness`. No energy is spent or needed (E06-REQ-27).
+- **R2.** Refusals, the first of `resting`, `egg`, `asleep` and `not_needed`: exactly those of `availableHelps`. `not_needed` is said from the cap of R127 of [CONTRACTS-6.3.md](./CONTRACTS-6.3.md). One that is `sick` and awake accepts every help, also with its meter at 5 (E06-REQ-28 to 30). It never says `sick` nor `too_tired`.
+- **R3.** It adds, up to 5760 (R127), `care.help`: `feed` 2880 of `food`, `clean` 4320 of `hygiene`, `cheer` 2880 of `happiness`. No energy is spent or needed (E06-REQ-27).
 - **R4.** On one that is not `sick` the wellbeing is worked out at once, as after a care: `sad` with any stat at 1440 or less, `well` otherwise. It leaves no `recovered`, and the count stays at 0 (E06-REQ-35).
 - **R5.** On one that is `sick`, the count goes up by 1, whoever helps and on whatever day (E06-REQ-32). There is no window and it does not expire.
 - **R6.** With the count at `sickHelpsToRecover`, the same help heals: after adding its effect, every stat below `actions.heal.floor` (2880) goes up to it, `well`, `sadSince` null, the count at 0 and one transition `carogotchi.recovered` with `by: 'help'` and `occurredAt` of `max(now, lastUpdatedAt)` (E06-REQ-33).

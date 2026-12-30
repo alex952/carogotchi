@@ -558,12 +558,13 @@ describe('two people and the same one', () => {
   });
 
   it.each([
-    ['tirita', 'ok'],
+    // From 4320 the help reaches the cap (R127).
+    ['tirita', 'ok', 5760],
     // It leaves the meter full.
-    ['infusion', 'not_needed'],
+    ['infusion', 'not_needed', 7200],
   ])(
     'E06-REQ-64 (R101): a `%s` wins: the third help is a normal one: %s',
-    async (itemId, outcome) => {
+    async (itemId, outcome, food) => {
       const { world, pet, phone, phoneOf } = await neighbours(
         { [itemId]: 1 },
         { sick_help_count: 2 },
@@ -576,7 +577,7 @@ describe('two people and the same one', () => {
       expect(await outcomeOf(sent)).toBe(outcome);
       if (outcome === 'ok') expect((await helped(sent)).transitions).toEqual([]);
       expect(await petRow(pet.id)).toMatchObject({
-        food: 7200,
+        food,
         wellbeing: 'well',
         sick_help_count: 0,
       });
@@ -951,7 +952,8 @@ describe('with a change of the Carogotchi', () => {
     expect(answer.carogotchi).toMatchObject({
       stage: 'baby',
       name: 'Musgo',
-      stats: { food: 1441 + 4320 },
+      // 1441 and the 4320 of a `baya`, up to the cap (R127).
+      stats: { food: 5760 },
       version: 3,
     });
   });

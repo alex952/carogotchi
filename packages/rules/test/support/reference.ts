@@ -228,7 +228,14 @@ export function referenceApply(
 
 export const HELPS: readonly HelpKind[] = ['feed', 'clean', 'cheer'];
 
-/** What the help of somebody else does: R1 to R6 of `apps/api/test/CONTRACTS-6.2.md`. */
+/** Where the help and the food of somebody else stop: the last value that is not full (R127). */
+export const relativeCap = (care: CareRules): number => care.statMax - care.segment;
+
+/** Up to there, and never down to there. */
+const raisedByRelative = (value: number, points: number, care: CareRules): number =>
+  value >= relativeCap(care) ? value : Math.min(value + points, relativeCap(care));
+
+/** What the help of somebody else does: R1 to R6 of `CONTRACTS-6.2.md`, with R127 of `CONTRACTS-6.3.md`. */
 export function referenceHelp(
   initial: CareState,
   help: HelpKind,
@@ -240,14 +247,15 @@ export function referenceHelp(
   if (initial.restedAt !== null) return { ok: false, reason: 'resting' };
   if (initial.stage === 'egg') return { ok: false, reason: 'egg' };
   if (initial.asleep) return { ok: false, reason: 'asleep' };
-  if (!isSick && initial[stat] > care.statMax - care.segment) {
+  if (!isSick && initial[stat] >= relativeCap(care)) {
     return { ok: false, reason: 'not_needed' };
   }
 
   const state = { ...initial };
-  if (help === 'feed') state.food = clip(state.food + care.help.feed.food, care);
-  if (help === 'clean') state.hygiene = clip(state.hygiene + care.help.clean.hygiene, care);
-  if (help === 'cheer') state.happiness = clip(state.happiness + care.help.cheer.happiness, care);
+  const { feed, clean, cheer } = care.help;
+  if (help === 'feed') state.food = raisedByRelative(state.food, feed.food, care);
+  if (help === 'clean') state.hygiene = raisedByRelative(state.hygiene, clean.hygiene, care);
+  if (help === 'cheer') state.happiness = raisedByRelative(state.happiness, cheer.happiness, care);
   if (!isSick) {
     const isLow = lowStats(state, care).length > 0;
     state.wellbeing = isLow ? 'sad' : 'well';
@@ -270,7 +278,7 @@ export function referenceHelp(
   };
 }
 
-/** What an item from somebody else does: R65 to R69 of `apps/api/test/CONTRACTS-6.3.md`. */
+/** What an item from somebody else does: R65 to R69 and R127 of `apps/api/test/CONTRACTS-6.3.md`. */
 export function referenceGift(
   initial: CareState,
   action: 'feed' | 'heal',
@@ -303,10 +311,10 @@ export function referenceGift(
 
   if (state.asleep) return { ok: false, reason: 'asleep' };
   // Of one that is sick too, unlike a help.
-  if (state.food > care.statMax - care.segment) return { ok: false, reason: 'not_needed' };
+  if (state.food >= relativeCap(care)) return { ok: false, reason: 'not_needed' };
   const { food, happiness = 0 } = item.effect as { food: number; happiness?: number };
-  state.food = clip(state.food + food, care);
-  state.happiness = clip(state.happiness + happiness, care);
+  state.food = raisedByRelative(state.food, food, care);
+  state.happiness = raisedByRelative(state.happiness, happiness, care);
   if (state.wellbeing !== 'sick') {
     const isLow = lowStats(state, care).length > 0;
     state.wellbeing = isLow ? 'sad' : 'well';

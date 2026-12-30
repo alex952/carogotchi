@@ -1,9 +1,9 @@
 # Contracts for the three tracks – story 6.3
 
-What the tracks of story 6.3 share: «Los Miembros se envían Regalos y Emotes», E06-REQ-62 to 88 and 91. The design is `arch-epic-visitar-y-ayudar.md` (AD-91 to AD-99), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E06-01 to D-E06-92 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-6.2.md](./CONTRACTS-6.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
+What the tracks of story 6.3 share: «Los Miembros se envían Regalos y Emotes», E06-REQ-62 to 88 and 91. The design is `arch-epic-visitar-y-ayudar.md` (AD-91 to AD-99), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E06-01 to D-E06-93 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-6.2.md](./CONTRACTS-6.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. It was decided during the build and the product owner has yet to review it.
-- The rules go on from those of 6.2, **R65** to **R126**, so that a number names one rule in the whole epic.
+- The rules go on from those of 6.2, **R65** to **R127**, so that a number names one rule in the whole epic.
 
 Of E08 and not of this story: that the owner is told who gave or sent anything. Of E07: «Cita». Text at 200 % is not a requirement (D-E06-26).
 
@@ -42,12 +42,12 @@ applyCare(state, action: 'feed' | 'heal', ctx: { by: 'relative'; now; item: Item
 ```
 
 - **R65.** For a state already advanced to `now`. Food goes with `feed` and medicine with `heal`. Any other pair, and a toy with either, is `wrong_item`, before any other reason. No caller does it: it is a fault of the program.
-- **R66. Food** (E06-REQ-63, 66): the first of `resting`, `egg`, `asleep` and `not_needed`. `not_needed` is said with Comida at 5 segments **also of one that is sick**, unlike a help (D-E06-11). It adds the `effect` of the item, up to 7200, `happiness` included.
+- **R66. Food** (E06-REQ-63, 66): the first of `resting`, `egg`, `asleep` and `not_needed`. `not_needed` is said with Comida at the cap of R127 or over it, **also of one that is sick**, unlike a help (D-E06-11). It adds the `effect` of the item, up to that cap, `happiness` included.
 - **R67.** Food neither adds to `sickHelpCount` nor heals: one that is sick stays sick with its count. On one that is not, the wellbeing is worked out at once, as after a help (R4).
 - **R68. Medicine** (E06-REQ-64, 66): the first of `resting`, `egg` and `not_sick`. Asleep or awake; it does not wake it up. Every stat below `healFloor` goes up to it, `well`, `sadSince` null, the count at 0 and one transition `carogotchi.recovered` with `by: 'gift'` and `occurredAt` of `max(now, lastUpdatedAt)`.
-- **R69.** With an item, a relative gets the same state as an owner with the same item and state. Only `by` changes.
+- **R69.** With an item, a relative gets the same state as an owner with the same item and state, except for the cap of R127 on food. Only `by` changes.
 
-The figures are the nine of example F of the design, which the rules must give one by one: 1, 2 and 4 to 7, and 9; 3 and 8 are also of the API, for the toy.
+The figures are the nine of example F of the design, which the rules must give one by one: 1, 2 and 4 to 7, and 9; 3 and 8 are also of the API, for the toy. With R127, 5 starts from 5759 of Comida and ends in 5760/0/6000/0.
 
 ## Routes
 
@@ -87,15 +87,15 @@ Both have a receipt.
 
 - **R75. Which item fits:**
 
-| The Carogotchi of another                   | Food         | Medicine   | Toy      |
-| ------------------------------------------- | ------------ | ---------- | -------- |
-| An egg                                      | `egg`        | `egg`      | `egg`    |
-| Awake, Comida at 4 or less, `well` or `sad` | Accepted     | `not_sick` | Accepted |
-| Awake, Comida at 5, `well` or `sad`         | `not_needed` | `not_sick` | Accepted |
-| Awake and `sick`, Comida at 4 or less       | Accepted     | Accepted   | Accepted |
-| Awake and `sick`, Comida at 5               | `not_needed` | Accepted   | Accepted |
-| Asleep and not `sick`                       | `asleep`     | `not_sick` | Accepted |
-| Asleep and `sick`                           | `asleep`     | Accepted   | Accepted |
+| The Carogotchi of another                 | Food         | Medicine   | Toy      |
+| ----------------------------------------- | ------------ | ---------- | -------- |
+| An egg                                    | `egg`        | `egg`      | `egg`    |
+| Awake, Comida under 5760, `well` or `sad` | Accepted     | `not_sick` | Accepted |
+| Awake, Comida from 5760, `well` or `sad`  | `not_needed` | `not_sick` | Accepted |
+| Awake and `sick`, Comida under 5760       | Accepted     | Accepted   | Accepted |
+| Awake and `sick`, Comida from 5760        | `not_needed` | Accepted   | Accepted |
+| Asleep and not `sick`                     | `asleep`     | `not_sick` | Accepted |
+| Asleep and `sick`                         | `asleep`     | Accepted   | Accepted |
 
 - **R76.** `memberId` is a check and never who acts: the item that is spent, the use and the Family come from the session (D-E06-12).
 
@@ -200,13 +200,13 @@ The two rows «Regalo» and «Emote» of 6.1 become two buttons, in the same pla
 
 - **R113.** A `Sheet` titled `giftSheet`, with «Cerrar» and a list: one row for each item of who visits, in the order of Mochila, 64 px high at least, with its drawing ×2, its name and `quantity-badge`. `heldOf` leaves out what this web does not know.
 
-| The item | Can be given                         | Otherwise, its reason                                            |
-| -------- | ------------------------------------ | ---------------------------------------------------------------- |
-| Food     | Awake and `meters.food` under 5      | `isAsleep` first, and then `notHungry`, also of one that is sick |
-| Medicine | `wellbeing` is `sick`, asleep or not | `isHealthy`                                                      |
-| Toy      | Always                               | –                                                                |
+| The item | Can be given                                                               | Otherwise, its reason                                            |
+| -------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Food     | Awake, `meters.food` under 5 and `help.kinds.feed` not `not_needed` (R127) | `isAsleep` first, and then `notHungry`, also of one that is sick |
+| Medicine | `wellbeing` is `sick`, asleep or not                                       | `isHealthy`                                                      |
+| Toy      | Always                                                                     | –                                                                |
 
-- It comes from the view, and never from `help.kinds`, which says `ok` of one that is sick and full.
+- It comes from the view, and never from `help.kinds` alone, which says `ok` of one that is sick and full. One that is sick with exactly 5760 is offered food, and the server refuses it.
 - One that cannot be given stays in its place with the look of what is not available, its reason under its name, and `giftOff(itemTile, reason)` as its name. Touching it says the reason in a live region of the sheet, which stays open, and sends nothing. That region is at the end of the sheet and out of what scrolls, so it is always in sight and moves no row (PINNED). Said twice, it is announced twice.
 - **What it reads** (D-E06-78): `GET /api/items`, each time that it opens. What `Entry` already knew is shown meanwhile, and then a read that fails says nothing. With nothing known, boxes with the shape of the rows and «Un momento…» for the screen reader only; after 10 s, or if it fails, `actionFailed` and `retry` inside the sheet, without `nothingToGive`. With another `memberId` or `forbidden`, the web starts again; `unauthenticated`, the PIN.
 - With no item, `nothingToGive`.
@@ -420,3 +420,19 @@ By the orchestrator, on 2026-12-30:
 | R124       | `gifts-emotes.spec.ts`, ««Regalar» in Mochila»                                                        |
 | R125       | `backpack.spec.ts` and `use-items.spec.ts`, the layout of the sheet of an item                        |
 | R126       | `rules/test/gift.test.ts`; `gifts-emotes.spec.ts`, «the backpack of who visits»; `gift-limit.test.ts` |
+
+## Ruled after the review and the QA of the epic
+
+By the orchestrator, on 2026-12-30:
+
+- **R127. What a relative does never fills a meter.** A help, and food that is given, raise a stat at most to the highest value that is not full, `(meters of statMax - 1) * segment`, which is 5760 with the content: there the care of its owner is still accepted. (D-E06-93). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+  - At 5760 or over, a help and food are `not_needed`, in the same place of the order as before. Its owner is refused from 5761, as always.
+  - One that is `sick` and awake still accepts every help, and it counts. With its stat at 5760 or over, the help adds nothing and lowers nothing.
+  - The `happiness` of an item stops there too. If it is already over, it stays, and the food is accepted for its Comida.
+  - The third help heals as in R6, and a medicine as in R68, up to its `healFloor`. Neither is held to the cap: an `infusion` still leaves all four at 7200.
+  - There is no new figure in `care.json`: the cap is worked out from the rule of the full meter, so that the two cannot come apart.
+  - After any helps and gifted food, for each of the three stats, the care of its owner of that kind is not `not_needed`, unless its owner has filled it.
+
+| Rule | Tested in                                                                                                                                                                                                  |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R127 | `rules/test/{helps,relative,gift}.test.ts`, with the property in `relative.test.ts`; `help.test.ts`, «what a relative does never fills a meter»; `gift.test.ts`; `gifts-emotes.spec.ts`, «Elige un regalo» |
