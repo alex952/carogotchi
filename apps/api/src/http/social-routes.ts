@@ -1,5 +1,5 @@
 import { visitRequestSchema } from '@caromagotchi/contracts/interactions';
-import { loadVisibleCarogotchi } from '../features/care/resources';
+import { loadClanCarogotchi } from '../features/care/resources';
 import { readClan } from '../features/social/clan';
 import { readPage } from '../features/social/page';
 import { visit } from '../features/social/visit';
@@ -19,7 +19,7 @@ export const socialRoutes: readonly Route[] = [
     method: 'GET',
     path: '/api/carogotchis/:id',
     action: 'carogotchi.read',
-    loadResource: loadVisibleCarogotchi,
+    loadResource: loadClanCarogotchi,
     handler: async (call) => ({
       body: await readPage(call, memberOf(call.actor), targetOf(call.resource).judged.id),
     }),
@@ -29,7 +29,7 @@ export const socialRoutes: readonly Route[] = [
     path: '/api/carogotchis/:id/visit',
     action: 'carogotchi.visit',
     schema: visitRequestSchema,
-    loadResource: loadVisibleCarogotchi,
+    loadResource: loadClanCarogotchi,
     handler: async (call) => {
       const { owner, judged } = targetOf(call.resource);
       return { body: await visit(call, { actor: memberOf(call.actor), owner }, judged) };

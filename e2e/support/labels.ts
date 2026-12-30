@@ -481,6 +481,8 @@ export const LABELS = {
   ) => `${name}, ${stage} de ${owner}, ${state}`,
   visitedEgg: (owner: string) => `Huevo de ${owner}`,
   /** Component Patterns, «Sección "Ayudar"» and «Fila "Regalo" y "Emote"». */
+  /** Its screen while nothing of the pet is known: still being read, or a read that failed. */
+  visit: 'Visita',
   helpSection: 'Ayudar',
   helpsToday: 'Ayudas de hoy',
   giftRow: 'Regalo',
