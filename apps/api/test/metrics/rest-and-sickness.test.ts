@@ -1,6 +1,6 @@
 /** The counter-metric of OKR-2 with Carogotchis that rest (E05-REQ-58, D-E05-25, D-E05-63). */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { success } from '../support/adoption';
+import { stored, success } from '../support/adoption';
 import { bringHome, type CarogotchiSeed, seedAdult, seedResting } from '../support/carogotchis';
 import { resetDatabase } from '../support/database';
 import { update } from '../support/inspect';
@@ -13,14 +13,17 @@ import {
   MINUTE,
   phoneAt,
   readWeek,
+  seedFact,
   seedSettledPet,
   seedSickness,
   startOf,
 } from '../support/metrics';
+import { reactivateMember, retired } from '../support/retirement';
 
 beforeEach(resetDatabase);
 
-const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
 const WEEK = 3;
 const [START, END] = [startOf(WEEK), endOf(WEEK)];
 /** Born long before any week that is read. */
@@ -186,4 +189,96 @@ describe('one that is at home', () => {
 
     expect((await sickness(world)).carogotchis).toBe(0);
   });
+});
+
+describe('one that rests and whose owner is retired and comes back', () => {
+  // Sick on a Wednesday, at rest an hour later, retired on the Monday and back on a Sunday.
+  const SICK = during(WEEK, 2);
+  const RESTS = SICK + HOUR;
+  const AWAY = RESTS + 5 * DAY;
+  const BACK = AWAY + 20 * DAY;
+  const WEEK_OF_RETURN = 6;
+
+  const countIn = async (world: MetricsClan, week: number, at: number) =>
+    (await readWeek(world, week, at)).counters.okr2LongSick;
+
+  it('E05-REQ-58: an hour of sickness is never long, neither in the week of the rest nor in that of the return', async () => {
+    const { world, owner, sickAndRests } = await setUp();
+    expect(BACK, 'control: the week of the return').toBeGreaterThan(startOf(WEEK_OF_RETURN));
+    expect(BACK).toBeLessThan(endOf(WEEK_OF_RETURN));
+    expect(BACK - (AWAY - RESTS), 'control: what is saved falls in it').toBeGreaterThan(
+      startOf(WEEK_OF_RETURN),
+    );
+    const pet = await sickAndRests(SICK, RESTS);
+    const short = { count: 0, carogotchis: 1, alarm: false };
+    expect(await countIn(world, WEEK, AWAY - MINUTE)).toEqual(short);
+
+    await retired(await world.adminAt(AWAY), owner.id);
+    expect(await countIn(world, WEEK, BACK - MINUTE)).toEqual(short);
+    await success(await reactivateMember(await world.adminAt(BACK), owner.id));
+
+    expect((await stored(pet.id)).rested_at, 'control: it has moved').toBe(RESTS + BACK - AWAY);
+    const later = endOf(WEEK_OF_RETURN) + HOUR;
+    expect(await countIn(world, WEEK, later)).toEqual(short);
+    // It rested the whole of it.
+    expect(await countIn(world, WEEK_OF_RETURN, later)).toEqual({ ...short, carogotchis: 0 });
+  });
+
+  it('E05-REQ-58: nor after two retirements', async () => {
+    const { world, owner, sickAndRests } = await setUp();
+    await sickAndRests(SICK, RESTS);
+    for (const [away, back] of [
+      [AWAY, AWAY + 3 * DAY],
+      [AWAY + 5 * DAY, BACK],
+    ] as const) {
+      await retired(await world.adminAt(away), owner.id);
+      await success(await reactivateMember(await world.adminAt(back), owner.id));
+    }
+
+    const later = endOf(WEEK_OF_RETURN) + HOUR;
+    expect(await countIn(world, WEEK, later)).toEqual({ count: 0, carogotchis: 1, alarm: false });
+    for (const week of [4, 5, 6]) {
+      expect((await countIn(world, week, later)).count, `week ${week}`).toBe(0);
+    }
+  });
+
+  it('E05-REQ-58: one that went to rest once its owner was back is counted until then', async () => {
+    const { world, owner } = await setUp();
+    // It fell sick before the retirement, which does not count, and is long 3 days after the return.
+    const sickAt = during(WEEK, 2);
+    const pet = await seedAdult(owner.id, {
+      hatched_at: BORN,
+      wellbeing: 'sick',
+      last_updated_at: sickAt + HOUR,
+    });
+    await seedSickness(pet.id, owner, sickAt);
+    await retired(await world.adminAt(sickAt + HOUR), owner.id);
+    const back = during(4, 0);
+    await success(await reactivateMember(await world.adminAt(back), owner.id));
+    await update('carogotchis', pet.id, { resting: 1, rested_at: back + 4 * DAY });
+
+    expect(await countIn(world, 4, during(9, 0))).toEqual({
+      count: 1,
+      carogotchis: 1,
+      alarm: true,
+    });
+  });
+});
+
+it('E05-REQ-58 (D-E05-25): who rested sick for 10 days and is healed an hour after coming home counts as long', async () => {
+  const { world, owner, sickAndRests } = await setUp();
+  const restedAt = START + DAY;
+  const pet = await sickAndRests(restedAt - HOUR, restedAt);
+  const home = restedAt + 10 * DAY;
+  await success(await bringHome(await phoneAt(home, owner, world.codeId), pet.id));
+  await seedFact({
+    type: 'carogotchi.recovered',
+    at: home + HOUR,
+    actor: owner,
+    carogotchiId: pet.id,
+  });
+
+  for (const week of [WEEK, WEEK + 1]) {
+    expect(await sickness(world, week)).toEqual({ count: 1, carogotchis: 1, alarm: true });
+  }
 });

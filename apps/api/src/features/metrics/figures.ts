@@ -62,9 +62,26 @@ export function constancyFigures(
 interface Patient {
   readonly id: string;
   readonly ownerId: string;
-  /** Since when it rests, as it is now; null at home. */
+  /** Since when it rests, from `restedSince`; null at home. */
   readonly restedAt: number | null;
 }
+
+/**
+ * When it went to rest, from the `rested_at` saved now. Reactivating its owner moves that forward by
+ * what the retirement lasted, and does not move the facts: this takes back each move, from the last
+ * one. `retirements` are all those of its owner.
+ */
+export const restedSince = (
+  savedAt: number | null,
+  retirements: readonly Retirement[],
+): number | null =>
+  retirements
+    .toSorted((one, other) => other.retiredAt - one.retiredAt)
+    .reduce<number | null>((restedAt, { retiredAt, reactivatedAt }) => {
+      if (restedAt === null || reactivatedAt === null) return restedAt;
+      // What rested before the retirement was left before the return. After it, nothing moved.
+      return restedAt <= reactivatedAt ? restedAt - (reactivatedAt - retiredAt) : restedAt;
+    }, savedAt);
 
 /** Hatched before the week ends, and not at rest during the whole of it (E05-REQ-58). */
 export const isInWeek = (

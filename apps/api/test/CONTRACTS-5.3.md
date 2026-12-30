@@ -111,7 +111,7 @@ The batch of `hatch` does not change: the same guards, statements and facts. A r
 | Rests since later in the week, or since after it                  | Counted       | One that is open ends at `restedAt`, if that is before the end of the week |
 | Is at home, whatever it rested before                             | Counted       | As in E02: the rests that are over are not taken off                       |
 
-So **a closed week can change** when somebody comes home, unlike what 2.6 said (D-E05-63). Reactivating a Member moves `restedAt` too, and no test asks for more precision than this table.
+So **a closed week can change** when somebody comes home, unlike what 2.6 said (D-E05-63). Retiring and reactivating a Member changes none: the reactivation moves the saved `rested_at` and not the facts, so `restedSince` takes that back first, with every retirement of the Member, those of after the week included (ruling 11). In the table `restedAt` is that instant.
 
 ## Seeds and time
 
@@ -306,6 +306,7 @@ The orchestrator ruled on what the tracks had left open or had read in two ways.
 8. Both routes are `forbidden` with a temporary PIN, whatever the role. The test track had written it (`REFUSED` in `support/carodex.ts`). What was added is that the same session reads both once it has chosen its PIN.
 9. The map below and the list of earlier tests above are complete.
 10. After «Ver en el Carodex» the card that takes the focus shows its outline also after a touch, when `:focus-visible` would not, and until the focus moves (`data-arrived`). It is the same outline as with the keyboard, and no other card changes (D-E05-72). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+11. `okr2LongSick` counts the sickness of one that rests up to the instant at which it went, also once its owner has been retired and has come back. Before, an hour of sickness became long and closed weeks changed. That a rest which is over is not taken off stays as it was (D-E05-25): who rested sick for 10 days and is healed an hour after coming home counts as long.
 
 ## Requirement → where it is tested
 
