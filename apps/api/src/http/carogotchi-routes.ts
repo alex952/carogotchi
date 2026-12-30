@@ -8,20 +8,16 @@ import {
   restRequestSchema,
 } from '@caromagotchi/contracts/carogotchi';
 import { claimEggRequestSchema } from '@caromagotchi/contracts/collection';
-import type { JudgedCarogotchi } from '../features/care/command-parts';
 import { adopt, evolve, hatch, listMine, rename, takeCare } from '../features/care/commands';
 import { claim, comeHome, rest } from '../features/care/home';
 import { listForAnyone } from '../features/care/queries';
 import { loadVisibleCarogotchi } from '../features/care/resources';
-import type { Owner } from '../features/care/transition-facts';
 import { loadActiveMember } from '../features/clan/resources';
 import { loadEggGrant } from '../features/grants/grants';
 import { ApiError } from './errors';
 import type { Route } from './pipeline';
-import type { Actor, Resource } from './policy';
-
-/** Infers the input of the handler from the schema beside it; the table forgets both. */
-const route = <Input, Reserved>(definition: Route<Input, Reserved>): Route => definition;
+import type { Resource } from './policy';
+import { judged, memberOf, ownerOf, route } from './route-parts';
 
 export const carogotchiRoutes: readonly Route[] = [
   route({
@@ -135,24 +131,8 @@ export const carogotchiRoutes: readonly Route[] = [
   }),
 ];
 
-// The policy has already refused whoever lacks these; the checks give the compiler its proof.
-
-function memberOf(actor: Actor) {
-  if (actor.kind !== 'member') throw new ApiError('unauthenticated');
-  return actor;
-}
-
-function judged({ carogotchiId, version }: Resource): JudgedCarogotchi {
-  if (!carogotchiId || version === undefined) throw new ApiError('not_found');
-  return { id: carogotchiId, version };
-}
-
+// The policy has already refused whoever lacks it; the check is for the compiler.
 function grantOf({ grantId }: Resource): string {
   if (!grantId) throw new ApiError('not_found');
   return grantId;
-}
-
-function ownerOf({ memberId, familyId }: Resource): Owner {
-  if (!memberId || !familyId) throw new ApiError('not_found');
-  return { memberId, familyId };
 }
