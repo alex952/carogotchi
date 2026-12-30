@@ -55,6 +55,7 @@ import {
   CLAN,
   card,
   changeNamed,
+  clanReady,
   clanTitle,
   drawn,
   enter,
@@ -437,6 +438,7 @@ test.describe('without uses left', () => {
     for (const help of HELPS) {
       await helpsReady(page);
       await back(page).click();
+      await clanReady(page);
       await openVisit(page, from, name);
       await expectHelps(page, 0);
       await expect(page.getByText(LABELS.comeBackTomorrow, { exact: true })).toHaveCount(0);
@@ -616,6 +618,7 @@ test.describe('when it does not fit', () => {
       await expect(page.getByText(LABELS.isAsleep, { exact: true })).toHaveCount(0);
       await give(page, help, 3, LABELS.isAsleep);
       await back(page).click();
+      await clanReady(page);
     }
 
     expect(sent).toEqual([]);
@@ -1179,8 +1182,7 @@ test.describe('what has happened elsewhere', () => {
       await expectHelps(page, held ? 3 : 2);
       // Nor on opening Clan again, which is where «Ya no está» would be said.
       await back(page).click();
-      await expect(clanTitle(page)).toBeVisible();
-      await page.waitForTimeout(400);
+      await clanReady(page);
       await openMe(page);
       await reading(page, CLAN, () => back(page).click());
       await expect(clanTitle(page)).toBeVisible();
