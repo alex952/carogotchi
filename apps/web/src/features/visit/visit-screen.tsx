@@ -67,13 +67,15 @@ export function VisitScreen({
 }: VisitScreenProps) {
   const opening = useAction();
   const [page, setPage] = useState<CarogotchiPage>();
+  /** The same page before it is rendered, for the answers to be compared with. */
+  const latest = useRef<CarogotchiPage | undefined>(undefined);
   /** What the drawing is playing: a help that the server has accepted, or the jump of a touch. */
   const [playing, setPlaying] = useState<Played>();
   const helping = useAction({ givesUp: true });
   /** The kind of the help last sent, and its button. */
   const [sent, setSent] = useState<HelpKind>();
   const sentFrom = useRef<HTMLButtonElement | undefined>(undefined);
-  /** What was said of the last help, sent or not. */
+  /** What was said of the last help, sent or not. It stays until the next action, as in Casa. */
   const [told, setTold] = useState<Message>();
   const back = useRef<HTMLButtonElement>(null);
   /** An answer can come when the visit is no longer on the screen. */
@@ -83,6 +85,14 @@ export function VisitScreen({
     // Two answers on their way would leave twice.
     alive.current = false;
     onGone();
+  };
+
+  /** False if the screen already shows something newer, and then it changes nothing. */
+  const show = (next: CarogotchiPage): boolean => {
+    if (latest.current && isOlder(next, latest.current)) return false;
+    latest.current = next;
+    setPage(next);
+    return true;
   };
 
   /**
@@ -99,7 +109,7 @@ export function VisitScreen({
         onSomebodyElse();
         return;
       }
-      setPage((now) => (now && isOlder(answer, now) ? now : answer));
+      show(answer);
       return answer;
     } catch (error) {
       if (!alive.current) return;
@@ -121,6 +131,11 @@ export function VisitScreen({
     sendVisit(id).catch(() => {});
   }, []);
 
+  // As soon as the buttons take a touch again, also after 10 s without an answer (D-E06-61).
+  useLayoutEffect(() => {
+    if (helping.failed) holdTabs();
+  }, [helping.failed]);
+
   // A read that fails here changes nothing.
   useRefresh(() => {
     read(refreshPage).catch(() => {});
@@ -135,18 +150,22 @@ export function VisitScreen({
     setPlaying(stepsOf(action).length ? next : undefined);
   };
 
-  const touch = () => play('touch');
+  /** Calls nobody, so a «Reintentar» on offer stays. */
+  const touch = () => {
+    setTold(undefined);
+    play('touch');
+  };
 
   const accepted = (kind: HelpKind, name: string, answer: HelpResponse) => {
     const { serverNow, carogotchi, interactions, transitions } = answer;
-    setPage((now) =>
-      now && !isOlder(answer, now) ? { ...now, serverNow, carogotchi, interactions } : now,
-    );
+    const now = latest.current;
+    const isShown = !!now && show({ ...now, serverNow, carogotchi, interactions });
     // Only the help that heals says so, and it says nothing else (D-E06-55).
     const heals = transitions.some(
       (one) => one.type === 'carogotchi.recovered' && one.by === 'help',
     );
-    play(heals ? 'heal' : PLAYED[kind]);
+    // One that is older than the screen is only told (D-E06-62).
+    if (isShown) play(heals ? 'heal' : PLAYED[kind]);
     setTold({ text: heals ? cured(name) : HELPED[kind](name), done: true });
   };
 
@@ -188,10 +207,9 @@ export function VisitScreen({
   const help = (kind: HelpKind, button: HTMLButtonElement) => {
     // While a help is on its way no button does anything, not even say its reason.
     if (helping.busy || !page) return;
-    // Choosing again takes «Reintentar» away.
-    helping.dismiss();
     const uses = page.interactions?.help;
     if (!uses) return;
+    // What cannot be done is only told: a «Reintentar» on offer stays until a help is sent (D-E06-59).
     // With nothing left, that is what is said, whatever else stands in the way.
     if (uses.used >= uses.max) return setTold({ text: COME_BACK_TOMORROW });
     const reason = uses.kinds[kind];
@@ -209,6 +227,8 @@ export function VisitScreen({
   };
 
   const failed = !page && opening.failed;
+  /** A reason takes the place of «No ha podido ser», and leaves its «Reintentar». */
+  const showsFailure = helping.failed && !told;
   const pet = page?.carogotchi;
   const isEgg = pet?.stage === 'egg';
   const badge = pet && !isEgg ? sceneOf(pet).badge : undefined;
@@ -277,8 +297,8 @@ export function VisitScreen({
               </>
             )}
             {/* Under the buttons, so that nothing that it says moves them. It stays for an egg. */}
-            <Notice compact reveal={helping.failed ? 'failed' : (told?.text ?? false)} withButton>
-              {helping.failed ? (
+            <Notice compact reveal={showsFailure ? 'failed' : (told?.text ?? false)} withButton>
+              {showsFailure ? (
                 <FailureToast error={helping.error} />
               ) : (
                 told && <Toast message={told} />

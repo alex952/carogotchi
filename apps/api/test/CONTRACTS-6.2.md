@@ -1,9 +1,9 @@
 # Contracts for the three tracks – story 6.2
 
-What the tracks of story 6.2 share: «Un familiar ayuda a un Carogotchi y lo saca de la enfermedad», E06-REQ-27 to 61. The design is `arch-epic-visitar-y-ayudar.md` (AD-90 to AD-98), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E06-01 to D-E06-57 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-6.1.md](./CONTRACTS-6.1.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
+What the tracks of story 6.2 share: «Un familiar ayuda a un Carogotchi y lo saca de la enfermedad», E06-REQ-27 to 61. The design is `arch-epic-visitar-y-ayudar.md` (AD-90 to AD-98), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E06-01 to D-E06-69 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-6.1.md](./CONTRACTS-6.1.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. It was decided during the build and the product owner has yet to review it.
-- The rules are numbered **R1** to **R52**, so that a test, a commit or an escalation can name one.
+- The rules are numbered **R1** to **R64**, so that a test, a commit or an escalation can name one.
 
 Of 6.3 and not of this story: the buttons «Regalo» and «Emote», both sheets, `recovered` by `gift` and any `ctx.item` of a relative. Their two rows of squares stay as 6.1 left them. Text at 200 % is not a requirement (D-E06-26).
 
@@ -184,7 +184,7 @@ The screen is that of 6.1, with a row of three buttons under «Ayudas de hoy» a
 | `egg`        | `isEgg`     | `isEgg`        | `isEgg`        |
 
 - **R48. Somebody was first** (E06-REQ-57): if the screen showed it `sick` when the help was sent, the server refuses it with `state_changed` and, read again, it is not `sick` any more, `alreadyCured` in the place of the reason. If it is still sick, or cannot be read again, the reason (D-E06-55).
-- **R49. The other answers**: `daily_limit_reached`, `comeBackTomorrow` and the visit is read again. `not_found`, back to Clan with `gone`, as in 6.1. `forbidden`, the web starts again, and says nothing. `unauthenticated`, the PIN. `conflict`, any other failure or 10 s without an answer: `actionFailed` and `retry`, which sends the same request, `commandId` included, and leaves the focus on its button. Choosing another help takes the `retry` away (PINNED, as in Casa).
+- **R49. The other answers**: `daily_limit_reached`, `comeBackTomorrow` and the visit is read again. `not_found`, back to Clan with `gone`, as in 6.1. `forbidden`, the web starts again, and says nothing. `unauthenticated`, the PIN. `conflict`, any other failure or 10 s without an answer: `actionFailed` and `retry`, which sends the same request, `commandId` included, and leaves the focus on its button. Sending another help takes the `retry` away (PINNED; R54).
 - **R50. Double touch** (D-E06-34, D-E06-56): the three buttons take no touch for 400 ms from when they are usable again after any answer. It is `holdTabs` and `dropHeld`, so the bar waits too. The keyboard never waits.
 - **R51. What is kept**: an answer takes the place of `carogotchi`, `interactions` and `serverNow`, and leaves the owner. It obeys the rule of the reads: one with a lower `version` or, with the same one, a lower `serverNow` changes nothing on the screen, though its result is said (PINNED). An answer that comes with the visit closed says nothing (D-E06-39). The web works out neither uses nor midnight: a new day comes with the next read.
 - **R52. Focus and layout**: «Atrás», pet, «Dar comida», «Limpiar», «Animar», bar. An answer or a refresh does not move the focus. At 360×740, 320×480 and 1280×800 there is no scroll sideways, and what is not available can be told apart with forced colours. With less motion, the first frame of the layer for 2 s, and the `toast`.
@@ -261,30 +261,47 @@ It was checked on 2026-12-30 with a whole implementation of the API, since throw
 
 One that breaks and is not here is a fault of the track that broke it.
 
+## Ruled when the tracks met
+
+The orchestrator ruled on what the tracks had left open or had read in two ways. Code and tests agree with it.
+
+- **R53.** While `retry` is on offer the focus stays on the button of the help that failed, whatever made it fail. It does not go to `retry`. (D-E06-58). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R54.** Touching a help that is not available, or that is spent, while `retry` is on offer sends nothing and is not «choosing another»: `retry` stays, and sends what failed. Its reason is said in the place of `actionFailed`, because Casa says it too. In Casa the `retry` goes away then; here it does not. Only a help that is sent takes it away. (D-E06-59). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R55.** A reason that is said without sending does not start the 400 ms of R50. (D-E06-60). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R56.** The 400 ms of R50 also count from when the buttons are usable again without an answer: after 10 s, or after a failure of the network. The bar waits too, and the keyboard does not. (D-E06-61). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R57.** An answer that is older than what the screen shows (R51) has its result said and plays no drawing. (D-E06-62). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R58.** What is said of a help stays until the next action on the screen, as in Casa: a help, `retry` or a touch on the pet. A refresh is not one. The pet takes a touch when it is well and plays nothing, as in Casa. That touch never takes `retry` away: what it leaves is `actionFailed` again. (D-E06-63). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R59.** An answer that comes after the 10 s changes nothing and says nothing, as in Casa. `retry` sends the same `commandId` and gets the answer that was saved. (D-E06-64). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R60.** Falling sick does not touch the count: it is a cure, and nothing else, that sets it to 0 (R7, R8). (D-E06-65). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R61.** R32 holds as it is written: a reason of the rules is one of its answers. (D-E06-66). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R62.** `rate_limited` shows the card «Vas muy deprisa. Espera un minuto.» in the place of `actionFailed`, with `retry`. (D-E06-67). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R63.** A `state_changed` whose reason has no text of its own says `hasChanged`, without `retry`. (D-E06-68). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R64.** What is said and `retry` are under the three buttons and over the row «Regalo», so that they move no button. (D-E06-69). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
 ## Requirement → who builds it and who tests it
 
 «Browser» is `e2e/specs/visit.spec.ts`, whose tests carry the number of their requirement.
 
-| E06-REQ  | Rules          | Built by                 | Tested in                                                                           |
-| -------- | -------------- | ------------------------ | ----------------------------------------------------------------------------------- |
-| 27 to 30 | R1 to R3       | API                      | `rules/test/relative.test.ts`, `help.test.ts`                                       |
-| 31 to 34 | R5 to R8       | API                      | `rules/test/relative.test.ts`, `help.test.ts`                                       |
-| 35       | R4             | API                      | `rules/test/relative.test.ts`, `help.test.ts`                                       |
-| 36, 37   | R9 to R11, R15 | API                      | `help.test.ts`, `help-access.test.ts`, `interactions.unit.test.ts` of the contracts |
-| 38       | R12 to R14     | API                      | `help-access.test.ts`, `policy.unit.test.ts` of `http`                              |
-| 39       | R40            | Nobody: it holds already | `inv7.test.ts`                                                                      |
-| 40 to 43 | R15 to R21     | API                      | `help-limit.test.ts`                                                                |
-| 44 to 46 | R22 to R25     | API                      | `help.test.ts`                                                                      |
-| 47 to 49 | R27 to R39     | API                      | `help-races.test.ts`                                                                |
-| 50, 51   | R41 to R43     | API                      | `metrics/cross-family.test.ts`                                                      |
-| 52 to 54 | R44, R50, R52  | Web                      | Browser                                                                             |
-| 55       | R45, R46       | Web                      | Browser                                                                             |
-| 56       | R47, R49       | Web                      | Browser                                                                             |
-| 57       | R48            | Web                      | Browser                                                                             |
-| 58       | R1 to R8       | Tests                    | `rules/test/relative.test.ts`                                                       |
-| 59       | R27 to R39     | Tests                    | `help-races.test.ts`                                                                |
-| 60       | R12, R16, R45  | Tests                    | Browser (`@ci`), `help-limit.test.ts`, `help-access.test.ts`                        |
-| 61       | –              | A person                 | `docs/process/pasos-humanos.md`, «Épica E06», step 3                                |
+| E06-REQ  | Rules                               | Built by                 | Tested in                                                                           |
+| -------- | ----------------------------------- | ------------------------ | ----------------------------------------------------------------------------------- |
+| 27 to 30 | R1 to R3                            | API                      | `rules/test/relative.test.ts`, `help.test.ts`                                       |
+| 31 to 34 | R5 to R8                            | API                      | `rules/test/relative.test.ts`, `help.test.ts`                                       |
+| 35       | R4                                  | API                      | `rules/test/relative.test.ts`, `help.test.ts`                                       |
+| 36, 37   | R9 to R11, R15                      | API                      | `help.test.ts`, `help-access.test.ts`, `interactions.unit.test.ts` of the contracts |
+| 38       | R12 to R14                          | API                      | `help-access.test.ts`, `policy.unit.test.ts` of `http`                              |
+| 39       | R40                                 | Nobody: it holds already | `inv7.test.ts`                                                                      |
+| 40 to 43 | R15 to R21                          | API                      | `help-limit.test.ts`                                                                |
+| 44 to 46 | R22 to R25                          | API                      | `help.test.ts`                                                                      |
+| 47 to 49 | R27 to R39                          | API                      | `help-races.test.ts`                                                                |
+| 50, 51   | R41 to R43                          | API                      | `metrics/cross-family.test.ts`                                                      |
+| 52 to 54 | R44, R50, R52, R55, R56             | Web                      | Browser                                                                             |
+| 55       | R45, R46, R57, R58                  | Web                      | Browser                                                                             |
+| 56       | R47, R49, R53, R54, R59, R62 to R64 | Web                      | Browser                                                                             |
+| 57       | R48                                 | Web                      | Browser                                                                             |
+| 58       | R1 to R8                            | Tests                    | `rules/test/relative.test.ts`                                                       |
+| 59       | R27 to R39                          | Tests                    | `help-races.test.ts`                                                                |
+| 60       | R12, R16, R45                       | Tests                    | Browser (`@ci`), `help-limit.test.ts`, `help-access.test.ts`                        |
+| 61       | –                                   | A person                 | `docs/process/pasos-humanos.md`, «Épica E06», step 3                                |
 
 ## Not testable here
 
