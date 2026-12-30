@@ -204,7 +204,7 @@ A `Sheet` titled `myPets`, opened by «Todos». It opens with the focus on «Cer
 
 ### The question
 
-`ConfirmDialog` with `restQuestion(name)`, `restWarning`, `confirmRest` and `no`. The focus is on «No», which is the main button. It takes the place of the sheet, as the question of Mochila does. «No», Esc and back go back to the sheet with the focus on `sendToRest(name)`. Until the answer comes, `confirmRest` is sunken, «No» is disabled and nothing closes it. Then the sheet is back with what the table says.
+`ConfirmDialog` with `restQuestion(name)`, `restWarning`, `confirmRest` and `no`. The focus is on «No», which is the main button. It takes the place of the sheet, as the question of Mochila does. «No», Esc and back go back to the sheet with the focus on `sendToRest(name)`. Until the answer comes, `confirmRest` is sunken, «No» is disabled and nothing closes it. Then the sheet is back with what the table says. Neither button takes a touch in its first 400 ms (ruling 13).
 
 ### Texts of the keys
 
@@ -249,6 +249,7 @@ The Family «Olivo Veintiuno», with the code `2121HMES21`, «Noa 21» and «Gil
 | The one on the screen, sent to rest from another device                                                                                           | –          | 20         |
 | Slow, failed and «Reintentar» with the same `commandId`; offline                                                                                  | –          | 20         |
 | Two quick touches where «Todos» opens send nothing                                                                                                | –          | 18         |
+| Two quick touches on «A descansar» of a row send nothing; the keyboard is not held                                                                | –          | 19         |
 
 One `@ci` and no other: `pnpm e2e:ci` goes from 63 to 64.
 
@@ -285,6 +286,7 @@ The orchestrator ruled on what the tracks had left open or had read in two ways.
 10. What is said inside «Todos» hides neither the row that it is about nor the heading of a group: the list scrolls, and the message and «Reintentar» are whole. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 11. Casa is the first step of the history. Back closes the question, then the sheet, and never leaves the app before that. Each has an entry of its own, added by the touch that opens it: Chrome skips on the way back an entry that a page adds without a touch.
 12. One that rests keeps its pose and its weather, and nothing moves, not even what was playing. A growth or a birth refused with `resting` says «Está descansando». Decidido por el orquestador; pendiente de revisión del responsable de producto.
+13. The buttons of the question take no touch for 400 ms after it opens, and look as always: its «A descansar» comes up under the finger that touched the one of the row. The keyboard, Esc and back are not held, so neither button has `aria-disabled` meanwhile, and a test that touches them waits first (`askToRest`). It is the only question of E05 (D-E05-69). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 Of 10, at 320×480 with text at 200 % the title, one row, the message and «Reintentar» do not fit in the 80 % of the window that a `sheet` may take. There the message and its button are whole, the sheet scrolls and the row can be brought into view.
 

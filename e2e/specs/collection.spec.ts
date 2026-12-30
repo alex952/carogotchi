@@ -38,6 +38,7 @@ import {
   listenToAnnouncements,
   MIDDLE,
   markedKeys,
+  paintOf,
   raiseButton,
   scene,
   thickKeys,
@@ -121,6 +122,7 @@ import {
   expectNothingBehind,
   FOOD,
   readsOf,
+  stopped,
   untilThere,
   useButton,
   yes as useIt,
@@ -163,6 +165,13 @@ const failNext = (page: Page, path: string, answer: ReturnType<typeof failure> |
   });
 
 const refusal = (reason: string) => failure(409, 'state_changed', { reason });
+
+/** In the window. */
+const boxOf = async (target: Locator) => {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('it is not on screen');
+  return box;
+};
 
 /** The sheet has come up, and what does not ask takes a touch. */
 const settled = (target: Locator) => expect(target).not.toHaveAttribute('aria-disabled', 'true');
@@ -644,7 +653,7 @@ test.describe('what the page was saying when «Todos» opens', () => {
 
     await openAllPets(page);
     await expect(page.getByText(LABELS.results.clean)).toHaveCount(0);
-    await touch(sendButton(page, BROTE));
+    await askToRest(page, BROTE);
     await refuseRest(page, BROTE).click();
     await expect(page.getByText(LABELS.results.clean)).toHaveCount(0);
     await closeAllPets(page).click();
@@ -1136,6 +1145,72 @@ test.describe('touches that come twice', () => {
     await expect(dialog(page)).toHaveCount(0);
   });
 
+  test('E05-REQ-19 (D-E05-69): a double touch on «A descansar» sends nobody to rest: the question waits 400 ms', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    // At this size «A descansar» of the question is over that of the second row.
+    await page.setViewportSize({ width: 360, height: 740 });
+    await atAllPets(
+      page,
+      adult(BROTE),
+      adult(MUSGO),
+      adult(NUBE),
+      resting('Copo'),
+      resting('Lino'),
+    );
+    const sent = movesOf(page);
+    await stopped(sendButton(page, MUSGO));
+    await stopTheClock(page);
+    const { x, y, height } = await boxOf(sendButton(page, MUSGO));
+    const again = () => page.mouse.click(x + 10, y + height / 2);
+
+    await again();
+    await untilThere(page, question(page, MUSGO));
+    const target = await boxOf(confirmRest(page, MUSGO));
+    expect(x + 10, 'control: it opens under the finger').toBeGreaterThan(target.x);
+    expect(x + 10).toBeLessThan(target.x + target.width);
+    expect(y + height / 2).toBeGreaterThan(target.y);
+    expect(y + height / 2).toBeLessThan(target.y + target.height);
+    const paint = await paintOf(confirmRest(page, MUSGO));
+    await again();
+    await page.clock.runFor(200);
+    await again();
+    expect(sent, 'the second touch sends nothing').toEqual([]);
+    await touch(refuseRest(page, MUSGO));
+    await page.clock.runFor(100);
+    await expect(question(page, MUSGO), 'neither does «No»').toBeVisible();
+    expect(await paintOf(confirmRest(page, MUSGO)), 'it looks as always').toBe(paint);
+    expect(sent).toEqual([]);
+
+    await page.clock.runFor(200);
+    await again();
+
+    await expect.poll(() => sent.length).toBe(1);
+  });
+
+  test('E05-REQ-19 (D-E05-69): the keyboard is not held by the question', async ({ page }) => {
+    await page.clock.install();
+    await atAllPets(page, adult(BROTE), adult(MUSGO));
+    const sent = movesOf(page);
+    await stopTheClock(page);
+    const ask = async () => {
+      await sendButton(page, MUSGO).focus();
+      await page.keyboard.press('Enter');
+      await untilThere(page, question(page, MUSGO));
+    };
+
+    await ask();
+    await expect(refuseRest(page, MUSGO)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(question(page, MUSGO)).toHaveCount(0);
+
+    await ask();
+    await confirmRest(page, MUSGO).focus();
+    await page.keyboard.press('Enter');
+    await expect.poll(() => sent.length).toBe(1);
+  });
+
   for (const [what, pets, start, target] of [
     [
       'the «A descansar» of the question',
@@ -1342,13 +1417,6 @@ test.describe('the one on the screen, sent to rest from another device', () => {
 });
 
 test.describe('layout', () => {
-  /** Of the strip and the screen of the pet, in the window. */
-  const boxOf = async (target: Locator) => {
-    const box = await target.boundingBox();
-    if (!box) throw new Error('it is not on screen');
-    return box;
-  };
-
   for (const [what, pets] of [
     [
       'three at home and one that rests',

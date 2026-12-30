@@ -8,7 +8,7 @@ import { PixelArt } from '../../app/pixel-art';
 import { BADGE_EGG } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
-import { isTabHeld } from '../../app/tab-hold';
+import { dropHeld } from '../../app/tab-hold';
 import { NOTHING_TO_SAY, TOAST_MS, type ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { type OnCover, useCover } from '../../app/use-cover';
@@ -62,14 +62,6 @@ interface CarodexScreenProps {
 const passing = ({ said, wins }: ToastQueue): ToastQueue => ({
   wins: said ? [said, ...wins] : wins,
 });
-
-/**
- * From «Ver en el Carodex», what is under the finger is a card or a segment: as the bar, they take no
- * touch for a moment (D-E05-66).
- */
-const dropHeld = (event: MouseEvent) => {
-  if (isTabHeld(event.detail)) event.stopPropagation();
-};
 
 /** «Carodex». It always opens in «Mío» (D-E05-59). */
 export function CarodexScreen({
@@ -227,6 +219,8 @@ export function CarodexScreen({
           </div>
         }
       >
+        {/* From «Ver en el Carodex», what is under the finger is a card or a segment: as the bar, they
+            take no touch for a moment (D-E05-66). */}
         <div
           class="segments"
           role="tablist"
