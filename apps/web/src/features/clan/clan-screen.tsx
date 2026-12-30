@@ -9,6 +9,7 @@ import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { TOAST_MS } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
+import { useAlive } from '../../app/use-alive';
 import { useExpiry } from '../../app/use-expiry';
 import { useRefresh } from '../../app/use-refresh';
 import { useSettled } from '../../app/use-settled';
@@ -89,7 +90,7 @@ export function ClanScreen({
   );
   useExpiry(told, () => tell(), TOAST_MS);
   /** An answer can come when Clan is no longer on the screen. */
-  const alive = useRef(true);
+  const alive = useAlive();
 
   /** Throws what says nothing about the session. */
   const read = async (get: () => Promise<ClanView>): Promise<void> => {
@@ -107,12 +108,8 @@ export function ClanScreen({
   };
 
   useEffect(() => {
-    alive.current = true;
     onArrived();
     opening.run(() => read(readClan));
-    return () => {
-      alive.current = false;
-    };
   }, []);
 
   // A read that fails here changes nothing.

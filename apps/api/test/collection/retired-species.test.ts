@@ -1,7 +1,8 @@
 /**
  * A Species that the content has retired comes out of no egg (E05-REQ-29) and is in no Carodex
- * (E05-REQ-59, E05-REQ-60). The content does not change while the app runs, so here it has a retired
- * one from before the app is loaded: no published one is.
+ * (E05-REQ-59, E05-REQ-60). Those that somebody has are still seen in the Clan. The content does not
+ * change while the app runs, so here it has a retired one from before the app is loaded: no published
+ * one is.
  */
 import { expect, it, vi } from 'vitest';
 
@@ -37,6 +38,7 @@ const {
 const { resetDatabase } = await import('../support/database');
 const { familyOf, mineOf, namesIn, speciesAt } = await import('../support/carodex');
 const { findSpecies } = await import('@caromagotchi/content/species');
+const { clanOf, pageOf, petsIn, visited, visits } = await import('../support/social');
 const { eggSpecies, NOW, seedDaysInARow } = await import('./setup');
 
 const HUNGRY = { food: 2000, hygiene: 2000, happiness: 2000, energy: 3000 } as const;
@@ -108,4 +110,22 @@ it('E05-REQ-56, E05-REQ-60 (D-E05-62): one still hatches, and is in neither', as
 
   expect((await mineOf(phone)).discovered).toEqual([]);
   expect((await familyOf(phone)).species).toEqual([]);
+});
+
+it('E06-REQ-03, E06-REQ-04, E06-REQ-07 (D-E06-46): one that somebody has is seen in the Clan and visited', async () => {
+  await resetDatabase();
+  const { phone, world } = await kidAtHome();
+  const pet = await seedAdult(world.other.id, {
+    species_id: speciesAt(0),
+    wellbeing: 'sick',
+    food: 0,
+  });
+
+  const seen = await clanOf(phone);
+
+  expect(petsIn(seen)).toEqual([pet.id]);
+  expect(seen.needHelp.map(({ carogotchi }) => carogotchi.id)).toEqual([pet.id]);
+  expect((await pageOf(phone, pet.id)).carogotchi.speciesId).toBe(speciesAt(0));
+  await visited(phone, pet.id);
+  expect(await visits()).toHaveLength(1);
 });
