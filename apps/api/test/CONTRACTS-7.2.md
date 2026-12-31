@@ -275,11 +275,13 @@ By the orchestrator, on 2026-12-31, where this file said nothing or said it in t
 
 By the product owner, on 2026-12-31:
 
-- **R255. How many dates are left** (D-E07-27). With one of another Family, the line is `datesToGo(N)`. N is `nextEggAt` less `points`, divided by the least that a date gives and rounded up: the smaller of `pointsWell` and `pointsUnwell` of `friendship.json`, never a copied number. So until the egg it never goes up, and each date of that pair takes one off at least. The pair is the one whose hearts are seen (R171); without any, N is that of a pair without points. After a date it is worked out with the `friendship` of the answer, before the visit is read again. On reaching an egg it starts again for the next one. As `nextEggAt` comes only from the points (R207), a pair whose eggs are overdue reads the dates to the next one all the same. If an answer had no `nextEggAt`, the line would be «Faltan citas para el huevo», without a number: the server never sends that with `crossFamily`. The web takes the figures from `@caromagotchi/content/friendship`, a file like `items.ts`, and never from `content/data`. **No answer of the API changes.** At the three sizes the line takes two lines at most with two digits.
+- **R255. How many dates are left** (D-E07-27, revised by D-E07-29). With one of another Family, the line is `datesToGo(N)`. N is `nextEggAt` less `points`, divided by the most that a date gives and rounded up: the larger of `pointsWell` and `pointsUnwell` of `friendship.json`, never a copied number. So it is exact while both are well, and a minimum otherwise: a date with one that is not well may leave it as it was. Until the egg it never goes up for the same pair. The pair is the one whose hearts are seen (R171); without any, N is that of a pair without points. After a date it is worked out with the `friendship` of the answer, before the visit is read again. On reaching an egg it starts again for the next one. As `nextEggAt` comes only from the points (R207), a pair whose eggs are overdue reads the dates to the next one all the same. If an answer had no `nextEggAt`, the line would be «Faltan citas para el huevo», without a number: the server never sends that with `crossFamily`. The web takes the figures from `@caromagotchi/content/friendship`, a file like `items.ts`, and never from `content/data`. **No answer of the API changes.** At the three sizes the line takes two lines at most with two digits.
 
-| Points | 0   | 18  | 19  | 20  | 49  | 50  |
-| ------ | --- | --- | --- | --- | --- | --- |
-| N      | 20  | 2   | 1   | 30  | 1   | 30  |
+  **Revised on 2026-12-31 (D-E07-29)**, by the orchestrator and to be reviewed by the product owner: N was divided by the least that a date gives, so it said 20 where 10 were enough and went down by two with each date.
+
+| Points | 0   | 1   | 17  | 18  | 19  | 20  | 48  | 49  | 50  |
+| ------ | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| N      | 10  | 10  | 2   | 1   | 1   | 15  | 1   | 1   | 15  |
 
 ## Tests to write
 
@@ -297,7 +299,7 @@ E07-REQ-53, with the functions of 7.1: 18 to 19 and 18 to 20, 19 to 21, 48 to 50
 | `eggs-backlog.test.ts`         | With the content replaced: the six dates of R204, a first date that grants, a threshold that goes up, a retired Species of friendship                                                                                                                             | 35, 38, 54           |
 | `eggs-home.test.ts`            | R229 and R230: `pendingEggs` of both, each one brings theirs and not the other’s, days later; it hatches, is counted in `okr4` and is in the Carodex                                                                                                              | 42, 45               |
 | `social/inv7.test.ts`          | A date that reaches a milestone: over R161, the other owner has one row more in `grants`, and nothing else                                                                                                                                                        | 36, 41               |
-| `node/dates-to-egg.test.ts`    | R255: the table; without a pair; with other figures, by the least that a date gives; that each date takes one off; the two texts                                                                                                                                  | 48                   |
+| `node/dates-to-egg.test.ts`    | R255: the table; without a pair; with other figures, by the most that a date gives; that a date with one that is well takes one off and no other adds one; the two texts                                                                                          | 48                   |
 | `metrics/family-pairs.test.ts` | R231 and R232: the table, both directions as one pair, the weeks as in `friendship-eggs.test.ts`, somebody retired; and through the API                                                                                                                           | 46                   |
 
 **Mutations worth trying** once it is built: all that is overdue at once; `>=` in place of `>`; the points before the date; without `cross_family`; the seeds the other way round, or the same twice; without the eggs that wait, or those that rest, among what is held; `not_found` for a full house; both eggs in `granted`; the actor of a fact as its owner; the two Carogotchis of a payload swapped; without `versionIs` of the pair; `milestones_granted` as `milestonesReached`; `members.version` written; the pair of Families in its order; `total > 6`.
@@ -344,14 +346,14 @@ One that breaks and is not here is a fault of the track that broke it.
 
 ## Where the documents disagree (PINNED)
 
-| What                                                                                                                                      | Which holds                                                        |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `EXPERIENCE.md`, «Medidor de Amistad» and UXQ-109: «Faltan citas para el huevo», without figures                                          | With its number, by the product owner (R255, D-E07-27)             |
-| `EXPERIENCE.md`, «Sheet "Todos"», has only two reasons, and no line for one that the web does not know. From now on it knows `friendship` | A line of its own (R244, D-E07-21)                                 |
-| `EXPERIENCE.md`, «Amistad en la misma Familia», names «Visita y escena de Cita» for the icon and the line; its card row, only the card    | Only the card (R236, D-E07-23)                                     |
-| `EXPERIENCE.md`: `later` of the prize «vuelve a la Visita». D-E07-19: a visited one that is gone leads to Clan as the scene closes        | The prize goes first, and Clan comes with `later` (R243, D-E07-22) |
-| The design has the example 18, `sad`, to 19, and 19, `well`, to 21; E07-REQ-53 says «a 21» of a pair with 18                              | From 19: 18 and 2 are 20. Both give the milestone 1 (R204)         |
-| `EXPERIENCE.md`, UXQ-125: `seeEgg` in «Mientras no estabas» does not bring it home                                                        | It is of E08. Here it does (R242)                                  |
+| What                                                                                                                                      | Which holds                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `EXPERIENCE.md`, «Medidor de Amistad» and UXQ-109: «Faltan citas para el huevo», without figures                                          | With its number, by the product owner (R255, D-E07-27 and D-E07-29) |
+| `EXPERIENCE.md`, «Sheet "Todos"», has only two reasons, and no line for one that the web does not know. From now on it knows `friendship` | A line of its own (R244, D-E07-21)                                  |
+| `EXPERIENCE.md`, «Amistad en la misma Familia», names «Visita y escena de Cita» for the icon and the line; its card row, only the card    | Only the card (R236, D-E07-23)                                      |
+| `EXPERIENCE.md`: `later` of the prize «vuelve a la Visita». D-E07-19: a visited one that is gone leads to Clan as the scene closes        | The prize goes first, and Clan comes with `later` (R243, D-E07-22)  |
+| The design has the example 18, `sad`, to 19, and 19, `well`, to 21; E07-REQ-53 says «a 21» of a pair with 18                              | From 19: 18 and 2 are 20. Both give the milestone 1 (R204)          |
+| `EXPERIENCE.md`, UXQ-125: `seeEgg` in «Mientras no estabas» does not bring it home                                                        | It is of E08. Here it does (R242)                                   |
 
 ## Requirement → who builds it and who tests it
 
@@ -385,4 +387,4 @@ One that breaks and is not here is a fault of the track that broke it.
 - The CPU of a date with a milestone and the rows that it writes (AD-106).
 - The sixteen hours of warmth of an egg of friendship, on `preview`.
 - What a real screen reader says as the prize takes the place of the scene, and the back of a real phone in both.
-- Whether the pace of the eggs is right, and whether a child understands «Faltan N citas para el huevo» with the five hearts full, or why it goes down by two with some dates (E07-REQ-56, R-E07-01).
+- Whether the pace of the eggs is right, and whether a child understands «Faltan N citas para el huevo» with the five hearts full, or why it stays the same after some dates (E07-REQ-56, R-E07-01).
