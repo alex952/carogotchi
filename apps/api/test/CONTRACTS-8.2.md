@@ -1,9 +1,9 @@
 # Contracts for the three tracks – story 8.2
 
-What the tracks of story 8.2 share: «Quien vuelve ve lo que pasó mientras no estaba», E08-REQ-30 to 53 and 68 to 71. The design is `arch-epic-vida-del-clan.md` (AD-113, AD-115 to AD-117), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md`, «Mientras no estabas», and the anatomy in `DESIGN.md`. The decisions D-E08-01 to D-E08-40 hold here. The contracts of earlier stories, up to [CONTRACTS-8.1.md](./CONTRACTS-8.1.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` beyond what this file names.
+What the tracks of story 8.2 share: «Quien vuelve ve lo que pasó mientras no estaba», E08-REQ-30 to 53 and 68 to 71. The design is `arch-epic-vida-del-clan.md` (AD-113, AD-115 to AD-117), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md`, «Mientras no estabas», and the anatomy in `DESIGN.md`. The decisions D-E08-01 to D-E08-47 hold here. The contracts of earlier stories, up to [CONTRACTS-8.1.md](./CONTRACTS-8.1.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. The product owner has yet to review it.
-- The rules go on from those of 8.1, **R327** to **R367**, so that a number names one rule in the whole project.
+- The rules go on from those of 8.1, **R327** to **R377**, so that a number names one rule in the whole project.
 - **Who returns** is the Member of the session. A **fact** is a row of the Activity. The **mark** is the `seq` up to which they have seen. The **summary** is the last screen, the one with the rows.
 - The invented names of the examples: Noa, Gil and Iris are Members, Brisa is of Iris, and Musgo, of Noa. Unless it says otherwise, who returns is Iris.
 
@@ -42,13 +42,13 @@ No file is in two tracks. Each track formats only its own.
 
 ## What this commit has
 
-| Complete: it only changes by escalation                                                                                                                                                                         | Without logic                                                                                                                                        |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `0015_activity_seen.sql`                                                                                                                                                                                        | Both routes: they check the body and the session, and then answer `internal`. They are in `PENDING`                                                  |
-| In `wall.ts` of the contracts: `whileAwayResponseSchema`, `markSeenRequestSchema`, `markSeenResponseSchema`, `whileAwayPayloadSchemas`, `WHILE_AWAY_COUNTS`, `WHILE_AWAY_FACTS` (200) and `WHILE_AWAY_ROWS` (5) | `readMark`, `listReceivedFacts`, `lastSeq` and `advanceMark` (`features/activity/seen.ts`); `listPendingEggKeys` (`features/grants/grants.ts`)       |
-| `usesSchema` and `levelSchema`, which `interactions.ts` exports now                                                                                                                                             | `summariseWhileAway`, `readWhileAway` and `markSeen` (`features/wall/while-away.ts`)                                                                 |
-| The actions `whileAway.read` and `whileAway.markSeen`, with their rows in `policy.unit.test.ts`, `entry/all-routes.test.ts` and `social/inv7.test.ts`; the body in `examples.ts`                                | The pure functions of `apps/web/src/features/wall/while-away.ts`: `hasNews`, `stepsOf`, `isAnotherDay`, `friendsText`, `countsText` and `replyLabel` |
-| `activity_seen` in `TABLES` and in `forgetGame`; the seeds of «Seeds and time» and the `LABELS` of story 8.2                                                                                                    | The screens, the step of the entry and the layer in Casa: nothing of it is here                                                                      |
+| Complete: it only changes by escalation                                                                                                                                                                         | Without logic                                                                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0015_activity_seen.sql`                                                                                                                                                                                        | Both routes: they check the body and the session, and then answer `internal`. They are in `PENDING`                                                                          |
+| In `wall.ts` of the contracts: `whileAwayResponseSchema`, `markSeenRequestSchema`, `markSeenResponseSchema`, `whileAwayPayloadSchemas`, `WHILE_AWAY_COUNTS`, `WHILE_AWAY_FACTS` (200) and `WHILE_AWAY_ROWS` (5) | `readMark`, `listReceivedFacts`, `lastSeq` and `advanceMark` (`features/activity/seen.ts`); `listPendingEggKeys` (`features/grants/grants.ts`)                               |
+| `usesSchema` and `levelSchema`, which `interactions.ts` exports now                                                                                                                                             | `summariseWhileAway`, `readWhileAway` and `markSeen` (`features/wall/while-away.ts`)                                                                                         |
+| The actions `whileAway.read` and `whileAway.markSeen`, with their rows in `policy.unit.test.ts`, `entry/all-routes.test.ts` and `social/inv7.test.ts`; the body in `examples.ts`                                | The pure functions of `apps/web/src/features/wall/while-away.ts`: `hasNews`, `stepsOf`, `isAnotherDay`, `friendsText`, `countsText` and `replyLabel` (and `countedBy`, R376) |
+| `activity_seen` in `TABLES` and in `forgetGame`; the seeds of «Seeds and time» and the `LABELS` of story 8.2                                                                                                    | The screens, the step of the entry and the layer in Casa: nothing of it is here                                                                                              |
 
 **Nothing is left red.** The API was checked on 2026-12-31 with a whole implementation, since thrown away: the answers, the eggs, the cut of 200, the marks and the number of queries are what came out of it.
 
@@ -154,7 +154,7 @@ So `upToSeq` is 50, `people` is Noa and then Gil, `more` is false and Brisa has 
 | An egg is brought home between the mark and the next read, or before the read | It is not told of                                                    |
 | The batch collides three times                                                | 409 `conflict`, and nothing is saved                                 |
 
-- **R341. Retired.** One who returns after being reactivated has the mark that they had. One who is retired between the read and the mark gets `unauthenticated`, or 200 if their session was still there: the mark does no harm.
+- **R341. Retired.** One who returns after being reactivated has the mark that they had. One who is retired between the read and the mark gets `unauthenticated`, and nothing is marked (R372).
 
 ## What it costs, and what it does not tell
 
@@ -233,7 +233,7 @@ What is read again takes the place of the rows, `more`, «Así están ahora» an
 
 ## Heard, focus and layout
 
-- **R364. The focus.** An egg opens on `seeEgg`; a date, on `goOn`; the summary, on its title. The order is «Atrás», each «Responder», with its `retry` after it, `seeAllInWall`, «¡Vale!». The sheet opens on «Hola», keeps the focus in it, and returns it to its «Responder», or to the title if that row is gone. After a failure of «¡Vale!» it stays there. In Casa it goes to the pet, after «¡Vale!» and after «Atrás» (PINNED); in the Muro, to the tab «Familia». Everything works with Tab, Enter and Space, with a ring in view, and what is touched is 48 px high at least. What is said is announced once, in a polite live region.
+- **R364. The focus.** An egg opens on `seeEgg`; a date, on `goOn`; the summary, on its title. The order is «Atrás», each «Responder», with its `retry` after it, `seeAllInWall`, «¡Vale!». The sheet opens on «Hola», keeps the focus in it, and returns it to its «Responder», or as R369 says if that is gone. After a failure of «¡Vale!» it stays there. In Casa it goes to the pet, after «¡Vale!» and after «Atrás» (PINNED); in the Muro, to the tab «Familia». Everything works with Tab, Enter and Space, with a ring in view, and what is touched is 48 px high at least. What is said is announced once, in a polite live region.
 - **R365. Layout** at 360×740, 320×480 and 1280×800: nothing scrolls sideways and no word or name is cut, with names of 12 letters and `counts` of 200. The page scrolls down to «¡Vale!» if it does not fit. The counts, «Responder» and the thumbnails go to the next line before anything is cut. At 360×740 the egg and the date show their buttons without scrolling.
 - **R366. Forced colours**: the icons of the counts and their outlines as in R315, a full square from an empty one, a «Responder» without uses by its dashed border, the moon and the edge of each card. With less motion, the egg is still, a date is its still image, and nothing slides in.
 - **R367 (PINNED). For the tests.** Each thing by its role and its name, and besides:
@@ -384,3 +384,18 @@ The list comes from reading the spec files, not from a run. One that breaks and 
 - Two marks at the same instant on a deployed D1: the local one is one process.
 - That an app left open for days, with the phone asleep, asks for it: the tests move the clock of the page.
 - What a real screen reader says of each step, and the back of a real phone.
+
+## Rulings of the convergence
+
+By the orchestrator, on 2026-12-31. The decisions are in the design; each one: Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- **R368. A date whose payload cannot be read** is left out of `dates`, is counted in `counts` all the same, and the egg that it gave is still told of (R335, R336, D-E08-41).
+- **R369. The focus when «Responder» goes** (R364, D-E08-42): if its row stays, it goes to what that row says about the Emote, «Ha cambiado. Mira otra vez»; only if the row is gone does it go to the title.
+- **R370. In Casa the focus goes to the same place whichever way one leaves** (R364, D-E08-43): after «Atrás», Esc and the back of the browser, to the pet.
+- **R371. More Emotes used than the limit**, because the content has lowered it, is none left: the moon, «Mañana» and `comeBackTomorrow` (R359, D-E08-44).
+- **R372. One who is retired between the read and the mark** gets `unauthenticated`, and nothing is marked. The batch asks for an active Member, so on a D1 that runs one batch at a time it is always that answer, wherever the retirement comes in (R341). With snapshots the mark could still be saved, and it would do no harm (race 7 of the design).
+- **R373. On coming back, an answer without news counts as read**, also if something has been opened meanwhile: it is not asked for again that day. Only an answer with news is dropped (R349, D-E08-45).
+- **R374. `rate_limited` in this screen** says `actionFailed`, as any other failure (R360, R361, D-E08-46). Elsewhere it says «Vas muy deprisa. Espera un minuto.»: the difference is for the product owner.
+- **R375. Esc works from the moment that the screen is on the page** (R352) in all that leaves with `useLeaveOnce`: also in the scene of a date, the prize and «¡Nueva especie!» of earlier stories. The scene of a visit proves it, in `friendship.spec.ts`.
+- **R376. `countedBy(icon)`** of `apps/web/src/features/wall/while-away.ts` is the key of `counts` that an icon of R356 counts, for `[data-count]` (R367). `countsText` keeps its shape.
+- **R377. Known limit: the eggs of one's own dates take places among the 200** (R332, R336). Their facts are received, and read, but never told of, so a read may tell of fewer than 200 things and the rest comes the next time. Nothing is lost (D-E08-47).

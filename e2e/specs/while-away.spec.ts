@@ -33,9 +33,11 @@ import {
   forgetFacts,
   giveDateWithEgg,
   giveFacts,
+  giveItems,
   givePet,
   givePets,
   giveUses,
+  makeFamilyAdmin,
   markAsSeen,
   markOf,
   removeFamily,
@@ -61,24 +63,29 @@ import {
   watchHearts,
 } from '../support/friendship';
 import { LABELS } from '../support/labels';
-import { comeBackToTheApp, expectInSight } from '../support/pin-session';
-import { layer, sprite } from '../support/scene';
+import { comeBackToTheApp, expectInSight, RATE_LIMITED } from '../support/pin-session';
+import { layer, layers, sprite } from '../support/scene';
 import { holdOne } from '../support/scene-states';
 import {
+  asleep,
   boxOf,
   EMOTE,
   EMOTES,
   emoteOption,
   emoteSheet,
   FAMILY,
+  families,
   GIL,
   helpAnswered,
   helpKey,
+  helpsReady,
   IRIS,
   linesLeft,
   memberIdOf,
   NOA,
   OTHER_FAMILY,
+  openClan,
+  openVisit,
   PIN,
   petIdNamed,
   petNamed,
@@ -89,10 +96,18 @@ import {
   sendsOf,
   sendsWritten,
   sick,
+  unfold,
+  visitMain,
   well,
 } from '../support/social';
 import { expect, type Locator, type Page, test } from '../support/test';
-import { closeSessionsOf, expectFocusKept, untilThere } from '../support/use-items';
+import {
+  closeSessionsOf,
+  expectFocusKept,
+  FOOD,
+  gilEnters,
+  untilThere,
+} from '../support/use-items';
 import {
   choose as chooseSegment,
   coloursIn,
@@ -169,6 +184,8 @@ const FRIENDLY = CATALOGUE.find(
 const HOLA = EMOTES[0] as (typeof EMOTES)[number];
 /** More than any Clan day lasts. */
 const A_DAY_LATER = 26 * 3_600_000;
+
+type Refusal = NonNullable<Parameters<typeof refuseSend>[2]>;
 
 const toBrisa = { owner: IRIS, pet: BRISA } as const;
 const visitOf = (actor: string): FactSeed => ({ type: 'visit.made', actor, ...toBrisa });
@@ -414,6 +431,61 @@ test.describe('when it is asked for (R346, R347)', () => {
       removeFamily(NEW_FAMILY.name);
     }
   });
+
+  test('E08-REQ-69 (R346): going back to a tab, a visit or administration after the session ended asks for nothing', async ({
+    page,
+  }) => {
+    pets();
+    makeFamilyAdmin(IRIS);
+    const reads = awayReads(page);
+    await comeIn(page);
+    await expectCasa(page);
+    giveFacts([visitOf(NOA)]);
+    const comeBack = async (place: Locator) => {
+      await expect(place).toBeVisible();
+      closeSessionsOf(IRIS);
+      await comeBackToTheApp(page);
+      await expect(button(page, LABELS.erase)).toBeVisible();
+      await typePin(page, PIN);
+      await expect(place).toBeVisible();
+      await page.waitForTimeout(300);
+      expect(reads).toHaveLength(1);
+    };
+
+    await backpackTab(page).click();
+    await comeBack(backpack(page));
+
+    await openClan(page);
+    await unfold(page, FAMILY.name, NOA);
+    await openVisit(page, families(page).getByRole('button', { name: MUSGO }).first(), MUSGO);
+    await comeBack(visitMain(page, MUSGO));
+
+    await helpsReady(page);
+    await homeTab(page).click();
+    await expectCasa(page);
+    await openMe(page);
+    await button(page, LABELS.myFamily).click();
+    await comeBack(headingOne(page, LABELS.myFamily));
+  });
+
+  test('E08-REQ-69 (R346, D-E08-40): when the web starts again with another profile, it is asked for them', async ({
+    page,
+  }) => {
+    pets();
+    await comeIn(page, NOA, FAMILY.code);
+    await expectCasa(page);
+    await gilEnters(page, GIL);
+    giveFacts([{ type: 'visit.made', actor: IRIS, owner: GIL, pet: ZARZA }]);
+    const answer = awayTaken(page);
+    answer.catch(() => {});
+    await page.unroute('**/api/me');
+
+    await comeBackToTheApp(page);
+
+    expect((await answer).memberId).toBe(memberIdOf(GIL));
+    await expect(summary(page)).toBeVisible();
+    await expectCounts(personRow(page, IRIS), { visit: 1 });
+  });
 });
 
 test.describe('coming back to the app (R349)', () => {
@@ -452,6 +524,8 @@ test.describe('coming back to the app (R349)', () => {
   }) => {
     await page.clock.install();
     pets();
+    // With something to eat, «Comer» asks what: without it, it feeds at once.
+    giveItems(IRIS, { [FOOD.id]: 1 });
     const reads = awayReads(page);
     await comeIn(page);
     await expectCasa(page);
@@ -484,6 +558,7 @@ test.describe('coming back to the app (R349)', () => {
   }) => {
     await page.clock.install();
     pets();
+    giveItems(IRIS, { [FOOD.id]: 1 });
     await comeIn(page);
     await expectCasa(page);
     giveFacts([visitOf(NOA)]);
@@ -503,6 +578,58 @@ test.describe('coming back to the app (R349)', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await lookAgain(page);
     await expect(summary(page)).toBeVisible();
+  });
+
+  test('E08-REQ-70 (R349): not while a care waits for its answer, and then yes', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    pets();
+    const reads = awayReads(page);
+    await comeIn(page);
+    await expectCasa(page);
+    giveFacts([visitOf(NOA)]);
+    await page.clock.fastForward(A_DAY_LATER);
+    const care = await holdOne(page, '/api/carogotchis/*/care');
+    await careKey(page, 'clean').click();
+    await care.reached;
+    await lookAgain(page);
+    await page.waitForTimeout(300);
+    expect(reads).toHaveLength(1);
+
+    care.release();
+    await expect(layer(page, 'bubbles')).toBeVisible();
+    await lookAgain(page);
+
+    await expect(summary(page)).toBeVisible();
+    expect(reads).toHaveLength(2);
+  });
+
+  test('E08-REQ-71 (R373): an answer without news counts as read, also if something has been opened meanwhile', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    pets();
+    giveItems(IRIS, { [FOOD.id]: 1 });
+    const reads = awayReads(page);
+    await comeIn(page);
+    await expectCasa(page);
+    await page.clock.fastForward(A_DAY_LATER);
+    const answer = await holdOne(page, WHILE_AWAY, { server: true });
+    await lookAgain(page);
+    await answer.reached;
+    await careKey(page, 'feed').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    answer.release();
+    await page.waitForTimeout(500);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await lookAgain(page);
+
+    await page.waitForTimeout(300);
+    expect(reads).toEqual([undefined, 'auto']);
+    await expectCasa(page);
   });
 });
 
@@ -672,11 +799,37 @@ test.describe('the steps (R351 to R354)', () => {
     await untilThere(page, shown(page, petNamed(BRISA)));
     expect(marks).toHaveLength(1);
     await touch(backpackTab(page));
+    // Its name opens the sheet to change it.
+    await touch(button(page, BRISA));
     await page.clock.runFor(50);
     await expectCasa(page);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.clock.runFor(500);
     await backpackTab(page).click();
     await untilThere(page, backpack(page));
+  });
+
+  test('E08-REQ-48 (R352, D-E08-38): with nothing before it, the summary takes no touch for its first 400 ms either', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    twoVisits();
+    const marks = marksSent(page);
+    await atPin(page);
+    await stopTheClock(page);
+    await typePin(page, PIN);
+    await untilThere(page, summary(page));
+
+    await touch(okayAway(page));
+    await touch(replyKey(page, NOA));
+    await page.clock.runFor(50);
+
+    await expect(emoteSheet(page)).toHaveCount(0);
+    expect(marks).toEqual([]);
+    await page.clock.runFor(400);
+    await okayAway(page).click();
+    await untilThere(page, shown(page, petNamed(BRISA)));
+    expect(marks).toHaveLength(1);
   });
 
   for (const [how, leave] of [
@@ -707,7 +860,7 @@ test.describe('the steps (R351 to R354)', () => {
         await leave(page);
 
         await expectCasa(page);
-        if (how === '«Atrás»') await expect(petButton(page, petNamed(BRISA))).toBeFocused();
+        await expect(petButton(page, petNamed(BRISA)), 'whichever way (R370)').toBeFocused();
         await page.goForward();
         await page.waitForTimeout(300);
         await expectCasa(page);
@@ -921,10 +1074,14 @@ test.describe('«Responder» (R359, R360, R362)', () => {
     await expect(retry(page)).toHaveCount(0);
     await expectCounts(personRow(page, NOA), { visit: 1, date: 1 });
     await expect(replyOf(page, GIL)).toHaveCount(0);
-    await expect(summaryTitle(page), 'its button is gone').toBeFocused();
+    // Its button is gone and its row is not (R369).
+    await expect(personRow(page, GIL).getByRole('status')).toBeFocused();
+    await expect(personRow(page, GIL).getByRole('status')).toContainText(LABELS.hasChanged);
     await expect(dateStep(page)).toHaveCount(0);
     await expectReply(page, NOA, 5);
     expect(reads).toEqual(['auto']);
+    // What has been read again may have moved under the finger.
+    await awayReady(page);
 
     await okayAway(page).click();
     await expectCasa(page);
@@ -932,6 +1089,61 @@ test.describe('«Responder» (R359, R360, R362)', () => {
     expect(markOf(IRIS)).toBe(upToSeq);
     await page.reload();
     await expect(dateStep(page), 'the date is told the next time').toBeVisible();
+  });
+
+  test('E08-REQ-47 (R369, D-E08-42): if its whole row is gone, the focus goes to the title, and it is said all the same', async ({
+    page,
+  }) => {
+    twoVisits();
+    await atSummary(page);
+    sendAway(ZARZA);
+    // As when five others have done something since.
+    await page.route(`**${WHILE_AWAY}`, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as WhileAwayResponse;
+      const left = body.people.filter(({ member }) => member.id !== memberIdOf(GIL));
+      await route.fulfill({ response, json: { ...body, people: left } });
+    });
+
+    await reply(page, GIL);
+
+    await expect(personRow(page, GIL)).toHaveCount(0);
+    await expect(said(page, LABELS.hasChanged)).toBeVisible();
+    await expect(summaryTitle(page)).toBeFocused();
+  });
+
+  test('E08-REQ-47 (R360): if it cannot be read again, all stays as it was, and there is nothing to try again', async ({
+    page,
+  }) => {
+    twoVisits();
+    await atSummary(page);
+    sendAway(ZARZA);
+    await page.route(`**${WHILE_AWAY}`, (route) => route.fulfill(failure(500, 'internal')));
+
+    await reply(page, GIL);
+
+    await expect(personRow(page, GIL).getByRole('status')).toContainText(LABELS.hasChanged);
+    await expect(retry(page)).toHaveCount(0);
+    await expect(summary(page).getByText(LABELS.actionFailed)).toHaveCount(0);
+    for (const name of [NOA, GIL]) await expectReply(page, name, 5);
+  });
+
+  test('E08-REQ-47 (R352): with the sheet open, the back of the browser closes only it', async ({
+    page,
+  }) => {
+    twoVisits();
+    await atSummary(page);
+    await replyKey(page, NOA).click();
+    await expect(emoteSheet(page)).toBeVisible();
+
+    await page.goBack();
+
+    await expect(emoteSheet(page)).toHaveCount(0);
+    await expect(summary(page)).toBeVisible();
+    await expect(replyKey(page, NOA)).toBeFocused();
+    await page.goBack();
+    await expectCasa(page);
+    expect(markOf(IRIS)).toBe(0);
   });
 
   test('E08-REQ-47 (R360, PINNED): if what is read again has no news, Casa opens', async ({
@@ -976,6 +1188,11 @@ test.describe('«Responder» (R359, R360, R362)', () => {
     page,
   }) => {
     twoVisits();
+    // As with six people, so that «Ver todo en el Muro» is there too.
+    await page.route(`**${WHILE_AWAY}`, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), more: true } });
+    });
     await atSummary(page);
     const sent = sendsOf(page, 'emote');
     const marks = marksSent(page);
@@ -983,9 +1200,12 @@ test.describe('«Responder» (R359, R360, R362)', () => {
     await reply(page, GIL);
     await answer.reached;
     await expect(replyOf(page, GIL)).toHaveClass(/pressed/);
+    // Past the 400 ms after the sheet: from here on it is the Emote that nothing goes by.
+    await awayReady(page);
 
     await touch(replyOf(page, NOA));
     await touch(replyOf(page, GIL));
+    await touch(seeAllKey(page));
     await touch(okayAway(page));
     await page.waitForTimeout(300);
 
@@ -999,6 +1219,57 @@ test.describe('«Responder» (R359, R360, R362)', () => {
     await page.waitForTimeout(300);
     await expectCasa(page);
   });
+});
+
+test.describe('what is refused to an Emote and to «¡Vale!» (R360, R361)', () => {
+  const WAYS = [
+    [
+      'an Emote',
+      async (page: Page, answer: Refusal) => {
+        await refuseSend(page, 'emote', answer);
+        await reply(page, GIL);
+      },
+    ],
+    [
+      '«¡Vale!»',
+      async (page: Page, answer: Refusal) => {
+        await page.route(`**${SEEN}`, (route) => route.fulfill(answer), { times: 1 });
+        await okayAway(page).click();
+      },
+    ],
+  ] as const;
+
+  for (const [what, send] of WAYS) {
+    test(`E08-REQ-47, E08-REQ-48: \`forbidden\` to ${what}: the web starts again, says nothing and marks nothing`, async ({
+      page,
+    }) => {
+      twoVisits();
+      await atSummary(page);
+      const reads = awayReads(page);
+      const ever = await watchFor(page, [LABELS.actionFailed, LABELS.hasChanged]);
+
+      await send(page, failure(403, 'forbidden'));
+
+      await expect.poll(() => reads).toEqual([undefined]);
+      await expect(summary(page)).toBeVisible();
+      expect(await ever()).toEqual([]);
+      expect(markOf(IRIS)).toBe(0);
+      expect(sendsWritten(IRIS, 'emote')).toEqual({ uses: 0, facts: 0 });
+    });
+
+    test(`E08-REQ-47, E08-REQ-48 (R374): \`rate_limited\` to ${what}: «No ha podido ser», as any other failure`, async ({
+      page,
+    }) => {
+      twoVisits();
+      await atSummary(page);
+
+      await send(page, RATE_LIMITED);
+
+      await expect(said(page, LABELS.actionFailed)).toBeVisible();
+      await expect(summary(page).getByText(/muy deprisa/)).toHaveCount(0);
+      expect(markOf(IRIS)).toBe(0);
+    });
+  }
 });
 
 test.describe('«¡Vale!» (R361, R362)', () => {
@@ -1064,6 +1335,33 @@ test.describe('«¡Vale!» (R361, R362)', () => {
     answer.release();
   });
 
+  test('E08-REQ-48 (R362): an Esc while it waits does nothing, and «Atrás» still works once it has failed', async ({
+    page,
+  }) => {
+    twoVisits();
+    await atSummary(page);
+    const answer = Promise.withResolvers<void>();
+    await page.route(
+      `**${SEEN}`,
+      async (route) => {
+        await answer.promise;
+        await route.fulfill(failure(500, 'internal'));
+      },
+      { times: 1 },
+    );
+    await okayAway(page).click();
+    await expect(okayAway(page)).toHaveClass(/pressed/);
+    await page.keyboard.press('Escape');
+    answer.resolve();
+    await expect(said(page, LABELS.actionFailed)).toBeVisible();
+    await expect(summary(page)).toBeVisible();
+
+    await backAway(page).click();
+
+    await expectCasa(page);
+    expect(markOf(IRIS)).toBe(0);
+  });
+
   test('E08-REQ-48 (R361): the session has ended: the PIN, and it opens again', async ({
     page,
   }) => {
@@ -1075,8 +1373,11 @@ test.describe('«¡Vale!» (R361, R362)', () => {
 
     await expect(button(page, LABELS.erase)).toBeVisible();
     await expect(page.getByText(NOA)).toHaveCount(0);
+    giveFacts([giftOf(NOA)]);
     await typePin(page, PIN);
     await expect(summary(page)).toBeVisible();
+    // Asked for again: it is not the one that was on the screen.
+    await expectCounts(personRow(page, NOA), { visit: 1, gift: 1 });
     expect(markOf(IRIS)).toBe(0);
   });
 
@@ -1099,8 +1400,11 @@ test.describe('«¡Vale!» (R361, R362)', () => {
     await expect(emoteSheet(page)).toHaveCount(0);
     expect(marks).toEqual([]);
     await backAway(page).click();
-    await expectCasa(page);
+    await expect(anyStep(page)).toHaveCount(0);
+    // Casa has never been read, so it waits for the connection, as ever.
     await page.context().setOffline(false);
+    await expectCasa(page);
+    expect(markOf(IRIS)).toBe(0);
   });
 });
 
@@ -1140,6 +1444,42 @@ test('E08-REQ-49 (R363, D-E08-39): after «¡Vale!» the one that got a gift has
   await page.reload();
   await expectCasa(page);
   await expect(shown(page, petNamed(BRISA))).toBeVisible();
+  await expect(layer(page, 'gift')).toHaveCount(0);
+});
+
+test('E08-REQ-49 (R363): the layer is over the state of one that is sick and of one that is asleep', async ({
+  page,
+}) => {
+  givePets(IRIS, [sick(NUBE), asleep(BRISA)]);
+  givePet(NOA, well(MUSGO));
+  giveFacts([giftOf(NOA), { ...giftOf(NOA), pet: NUBE }]);
+  await atSummary(page);
+
+  await okayAway(page).click();
+
+  const [ill, sleeping] = [
+    petNamed(NUBE, 'está malito'),
+    petNamed(BRISA, 'está dormido', 'adulto'),
+  ];
+  await expect(shown(page, ill)).toBeVisible();
+  for (const name of ['blanket', 'thermometer', 'gift']) {
+    await expect(layer(page, name)).toHaveCount(1);
+  }
+  await awayReady(page);
+  await choosePet(page, sleeping);
+  await expect(shown(page, sleeping)).toBeVisible();
+  for (const name of ['zzz', 'gift']) await expect(layer(page, name)).toHaveCount(1);
+  await expect(layers(page).last(), 'over all that says how it is').toHaveAttribute(
+    'data-layer',
+    'gift',
+  );
+
+  // It lasts as long as the session.
+  closeSessionsOf(IRIS);
+  await comeBackToTheApp(page);
+  await expect(button(page, LABELS.erase)).toBeVisible();
+  await typePin(page, PIN);
+  await expect(shown(page, ill)).toBeVisible();
   await expect(layer(page, 'gift')).toHaveCount(0);
 });
 

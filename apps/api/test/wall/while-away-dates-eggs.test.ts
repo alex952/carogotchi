@@ -369,6 +369,27 @@ describe('`eggs` (R336)', () => {
     expect(await eggsIn(context)).toMatchObject([{ grantId: grant.id }]);
   });
 
+  it('E08-REQ-38 (R368): one whose date cannot be read is told all the same: the date is counted and not shown', async () => {
+    const context = await returning();
+    const { iris, noa, brisa, musgo, dateOf, phone } = context;
+    await dateOf(1, { at: NOW, payload: { points: 'veinte' } });
+    const { grant } = await seedFriendshipEgg({
+      owner: iris,
+      friend: noa,
+      own: brisa,
+      other: musgo,
+      at: NOW,
+    });
+
+    const { eggs, dates, people } = await whileAwayOf(phone);
+
+    expect(eggs).toMatchObject([
+      { grantId: grant.id, own: { id: brisa.id }, other: { id: musgo.id } },
+    ]);
+    expect(dates).toEqual([]);
+    expect(people.map(({ counts }) => counts)).toEqual([countsOf({ date: 1 })]);
+  });
+
   it('E08-REQ-34 (D-E08-35): one that the cut of 200 parts from its date is never told of', async () => {
     const context = await returning();
     const { phone, iris, noa, did } = context;

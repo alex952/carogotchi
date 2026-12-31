@@ -211,6 +211,7 @@ import {
   expectNothingBehind,
   gilEnters,
   readsOf,
+  stopped,
   untilThere,
 } from '../support/use-items';
 import { comeIn, goThrough, okayAway } from '../support/while-away';
@@ -1191,6 +1192,7 @@ test.describe('«¿Quién va a la cita?»', () => {
     await expect(closeSheet(page), 'there is nobody to take').toBeFocused();
     const nobody = sheet.getByText(LABELS.nobodyCanGo, { exact: true });
     await expect(nobody).toBeVisible();
+    await stopped(nobody);
     expect((await boxOf(nobody)).y).toBeLessThan((await boxOf(dateRows(page).first())).y);
     await expect(dateRows(page)).toHaveCount(3);
     await expect(eggRow(page).getByText(LABELS.egg, { exact: true })).toBeVisible();
@@ -1809,6 +1811,36 @@ test.describe('«¡Vale!»', () => {
     // The keyboard does not wait.
     await sendOf(page, 'emote').press('Enter');
     await untilThere(page, emoteSheet(page));
+  });
+
+  test('E07-REQ-29 (R192, R375): an Esc that comes as soon as the scene is on the page is not lost', async ({
+    page,
+  }) => {
+    await visiting(page);
+    // In the same turn as the scene comes, before anything of it has been painted.
+    await page.evaluate((title) => {
+      const pressed = { times: 0 };
+      Object.assign(window, { pressed });
+      const observer = new MutationObserver(() => {
+        const titles = [...document.querySelectorAll('h1')].map(({ textContent }) => textContent);
+        if (!titles.includes(title)) return;
+        observer.disconnect();
+        pressed.times += 1;
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    }, LABELS.dateScene);
+
+    await goOnDate(page);
+
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as { pressed: { times: number } }).pressed.times),
+      )
+      .toBe(1);
+    await expect(sceneMain(page)).toHaveCount(0);
+    await expect(visitMain(page, BRISA)).toBeVisible();
+    await expect(dateKey(page, 0)).toBeFocused();
   });
 
   for (const [how, leave] of [

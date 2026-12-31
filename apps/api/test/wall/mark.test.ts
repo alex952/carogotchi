@@ -27,6 +27,8 @@ import { countsOf, NOW, returning } from './while-away-setup';
 
 beforeEach(resetDatabase);
 
+const UNAUTHENTICATED = { status: 401, code: 'unauthenticated' };
+
 /** Sixty facts, so that 57 exists, and what the mark of Iris is, or null without a row. */
 async function sixty() {
   const context = await returning();
@@ -298,7 +300,7 @@ describe('whoever is retired (R341)', () => {
   });
 
   it.each(['renewed', 'before'] as const)(
-    'E08-REQ-50: retired while they mark (%s): `unauthenticated` or 200, and nothing else changes',
+    'E08-REQ-50 (R372): retired while they mark (%s): `unauthenticated`, and nothing changes',
     async (when) => {
       const { phone, iris, retire, send } = await sixty();
       const hooked = hookedStore({ [when]: () => retire(iris.id) });
@@ -306,12 +308,9 @@ describe('whoever is retired (R341)', () => {
 
       const sent = await send(sameBrowser(phone, { store: hooked.store, clock, seed }), 57);
 
-      const code = sent.status === 200 ? 'ok' : ((await told(sent)) as { code?: unknown }).code;
-      expect(['ok', 'unauthenticated']).toContain(code);
+      expect(await told(sent)).toEqual(UNAUTHENTICATED);
       expect((await phone.get(WHILE_AWAY)).status).toBe(401);
-      expect(await marks()).toEqual(
-        code === 'ok' ? [{ member_id: iris.id, last_seen_seq: 57 }] : [],
-      );
+      expect(await marks()).toEqual([]);
     },
   );
 });

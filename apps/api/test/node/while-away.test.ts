@@ -5,6 +5,7 @@
 import type { WhileAwayCounts, WhileAwayResponse } from '@caromagotchi/contracts/wall';
 import { describe, expect, it } from 'vitest';
 import {
+  countedBy,
   countsText,
   friendsText,
   hasNews,
@@ -146,6 +147,10 @@ describe('what somebody did (R356)', () => {
     expect(countsText({ ...NONE, [key]: 1 })).toEqual([{ icon, text: one }]);
     expect(countsText({ ...NONE, [key]: 2 })).toEqual([{ icon, text: two }]);
     expect(countsText({ ...NONE, [key]: 200 })).toEqual([{ icon, text: many }]);
+  });
+
+  it.each(TABLE)('E08-REQ-45 (R376): %s is what %s counts', (key, icon) => {
+    expect(countedBy(icon)).toBe(key);
   });
 
   it('E08-REQ-45: in the order of the table, whatever that of the keys is', () => {

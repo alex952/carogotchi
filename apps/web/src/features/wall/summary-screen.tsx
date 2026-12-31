@@ -88,16 +88,25 @@ export function SummaryScreen({
     marking.dismiss();
   };
 
-  /** False if there is nothing left to tell, and Casa opens. If it fails, all stays as it was. */
-  const readAgain = async (signal: AbortSignal): Promise<boolean> => {
+  /**
+   * False if there is nothing left to tell, and Casa opens. If it fails, all stays as it was. `tell`
+   * says why, in the same render as the new rows: a «Responder» that goes leaves the focus to those
+   * words, which have to be there by then (R369).
+   */
+  const readAgain = async (signal: AbortSignal, tell: () => void): Promise<boolean> => {
     let isOver = false;
+    let isTold = false;
     const reading = read(refreshWhileAway, (fresh) => {
       if (signal.aborted) return;
       onRead(fresh);
       isOver = !hasNews(fresh);
-      if (!isOver) setShown(fresh);
+      if (isOver) return;
+      setShown(fresh);
+      tell();
+      isTold = true;
     });
     await Promise.race([reading.catch(() => {}), givenUp(signal)]);
+    if (!isOver && !isTold && alive.current) tell();
     return !isOver;
   };
 
@@ -136,14 +145,14 @@ export function SummaryScreen({
           return say({ text: COME_BACK_TOMORROW });
         }
         if (!isApiError(error, 'not_found', 'validation_failed', 'state_changed')) throw error;
-        const isStill = await readAgain(signal);
+        const isStill = await readAgain(signal, () => say({ text: HAS_CHANGED }));
         if (!alive.current) return;
         // What it is about may have moved under the finger.
         holdTabs();
         // The server has refused: there is nothing to try again.
         if (signal.aborted) replying.dismiss();
-        if (!isStill) return latestLeave.current(onBack);
-        return say({ text: HAS_CHANGED });
+        if (!isStill) latestLeave.current(onBack);
+        return;
       }
       if (signal.aborted) return;
       const { emote } = answer.interactions;
