@@ -1,10 +1,10 @@
 ---
 title: "Caromagotchi"
 template: prd
-version: 1.7.9
+version: 1.7.10
 status: final
 created: "2026-12-26"
-updated: "2026-12-27"
+updated: "2026-12-31"
 sources:
   - "Brief del product owner, entregado en la sesión del 2026-12-26 (no existe como archivo)"
 ---
@@ -148,7 +148,7 @@ Caromagotchi guarda el registro de todos estos nombres. La última columna indic
 | **Carodex** | Álbum de Especies descubiertas por un Miembro; la Familia ve el conjunto | por descubrir, descubierta | E05 |
 | **Interacción** | Ayuda, Regalo, Cita o Emote de un Miembro hacia un Carogotchi ajeno | – | E06 |
 | **Límite diario** | Máximo de Interacciones de un tipo por Miembro y Día del Clan | – | E06 |
-| **Amistad** | Nivel compartido por una pareja de Carogotchis; crece con sus Interacciones | nivel | E07 |
+| **Amistad** | Nivel compartido por una pareja de Carogotchis; crece solo con sus Citas: las Ayudas, los Regalos y los Emotes no la suben (D-E07-01 de [E07](../tickets/epic-amistad-entre-carogotchis/epic-amistad-entre-carogotchis.md); decidido por el orquestador; pendiente de revisión del responsable de producto) | nivel | E07 |
 
 Un **Huevo** es un Carogotchi en su primera etapa, no un nombre aparte. Un **huevo de amistad** es un Huevo de una Especie con origen «amistad».
 
