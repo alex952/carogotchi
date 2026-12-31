@@ -313,7 +313,7 @@ describe('the layers of story 3.2', () => {
   });
 });
 
-/** The heart is drawn in DESIGN.md, in the frame 0 that it had. Where each one is: R195. */
+/** The heart is drawn in DESIGN.md, as frame 0 has it. Where each one is: R195. */
 const DRAWN_HEART =
   /\*\*`date-hearts`, fotograma 0\*\*\n\n```text\n([\s\S]*?)\n```/
     .exec(read('_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md'))?.[1]
@@ -326,7 +326,7 @@ const DRAWN_HEART =
 const dateHearts = (): string[][] => {
   const heartAt = (top: number, left: number) =>
     opaque(DRAWN_HEART).map(
-      ({ row, column, letter }) => [row - 5 + top, column - 12 + left, letter] as const,
+      ({ row, column, letter }) => [row - 3 + top, column - 14 + left, letter] as const,
     );
   const [left, right] = [heartAt(6, 10), heartAt(6, 18)];
   return [
@@ -343,8 +343,8 @@ describe('the layer of story 7.1', () => {
     const rows = pixels.map(({ row }) => row);
     const columns = pixels.map(({ column }) => column);
 
-    expect([Math.min(...rows), Math.max(...rows)]).toEqual([5, 10]);
-    expect([Math.min(...columns), Math.max(...columns)]).toEqual([12, 18]);
+    expect([Math.min(...rows), Math.max(...rows)]).toEqual([3, 8]);
+    expect([Math.min(...columns), Math.max(...columns)]).toEqual([14, 20]);
   });
 
   it('E07-REQ-31: `date-hearts` has 4 frames of 400 ms, with `K`, `H` and `C`, on rows 0 to 11', () => {
