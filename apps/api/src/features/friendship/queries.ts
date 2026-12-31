@@ -5,6 +5,7 @@
 import { friendship as rules } from '@caromagotchi/content/data';
 import type { FriendshipSummary } from '@caromagotchi/contracts/interactions';
 import { levelOf, nextEggAt } from '@caromagotchi/rules/friendship';
+import { marksFor } from '../../store/read-whole';
 import type { Store } from '../../store/store';
 
 /** What anybody is told of the points of a pair. Two of one Family never have a next egg (D-E07-07). */
@@ -24,9 +25,9 @@ export async function readFriendships(
   visitedId: string,
   myIds: readonly string[],
   crossFamily: boolean,
-): Promise<readonly FriendshipSummary[]> {
+): Promise<FriendshipSummary[]> {
   if (myIds.length === 0) return [];
-  const marks = myIds.map(() => '?').join(', ');
+  const marks = marksFor(myIds);
   const rows = await store.query<{
     carogotchi_a_id: string;
     carogotchi_b_id: string;
