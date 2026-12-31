@@ -2,13 +2,13 @@ import type { CarogotchiView, MyCarogotchis } from '@caromagotchi/contracts/caro
 import type { FriendshipSummary } from '@caromagotchi/contracts/interactions';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '../../app/button';
-import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { Sheet } from '../../app/sheet';
 import type { Message } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { useOwnRead } from '../../app/use-own-read';
 import { listMyCarogotchis } from '../home/home-api';
 import { PetThumb } from '../home/pet-thumb';
+import { ChoiceNotice } from './choice-notice';
 import { stayReason } from './date-text';
 import { FRIENDSHIP, Hearts, heartsText } from './hearts';
 
@@ -104,9 +104,6 @@ export function DateSheet({
     onAsk(own);
   };
 
-  // With something known to show, a read that fails says nothing.
-  const failed = !rows && reading.failed;
-
   return (
     <Sheet
       opener={opener}
@@ -152,24 +149,14 @@ export function DateSheet({
           <div class="stack gift-empty">
             {rows && <p>Aún sin Carogotchi</p>}
             {!rows &&
-              !failed &&
+              !reading.failed &&
               Array.from({ length: BOXES }, (_, index) => (
                 <div key={index} class="skeleton date-box" aria-hidden="true" />
               ))}
           </div>
         )}
       </div>
-      {/* Out of what scrolls, and with its room kept, so that what it says moves no row. */}
-      <Notice reveal={failed ? 'failed' : (reason?.text ?? false)}>
-        {failed ? (
-          <FailureToast error={reading.error} />
-        ) : !rows ? (
-          <p class="visually-hidden">Un momento…</p>
-        ) : (
-          reason && <Toast key={reason} message={reason} />
-        )}
-      </Notice>
-      {failed && <RetryButton onRetry={reading.retry} />}
+      <ChoiceNotice reading={reading} isUnknown={!rows} reason={reason} />
     </Sheet>
   );
 }
