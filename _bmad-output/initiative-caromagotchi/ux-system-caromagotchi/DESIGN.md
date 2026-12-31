@@ -98,6 +98,8 @@ components:
 
 Contrato visual del producto. El comportamiento está en [EXPERIENCE.md](./EXPERIENCE.md). Los mockups de [mockups/](./mockups/) ilustran; si un mockup contradice a `DESIGN.md` o a `EXPERIENCE.md`, mandan los documentos. Los mockups son anteriores al cambio de la fuente de títulos a Jersey 20 (2026-12-26): en tipografía manda la especificación.
 
+**Aprobación del 2026-12-31.** Las decisiones D-E06 y D-E07 que este documento marca como «pendiente de revisión» las aprobó el responsable de producto el 2026-12-31. Las marcas se conservan como registro de quién tomó cada decisión.
+
 ## Brand & Style
 
 Una consola de bolsillo hecha en casa: un terrario con pantalla, marco de arcilla coral y teclas cuadradas que se hunden al pulsar. Cálida, juguetona, sin prisa y sin castigos. Las criaturas son redondas, expresivas y propias del clan.

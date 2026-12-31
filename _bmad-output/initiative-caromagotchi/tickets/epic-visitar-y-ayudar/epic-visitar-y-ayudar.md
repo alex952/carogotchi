@@ -16,6 +16,8 @@ risk: high
 
 ## Decisiones del orquestador pendientes de revisión
 
+> **Aprobadas por el responsable de producto el 2026-12-31.** Todas las decisiones D-E06-n marcadas en este documento como pendientes de revisión del responsable de producto quedaron aprobadas ese día, tal como está construido. Las marcas de cada línea se conservan como registro de quién tomó cada decisión.
+
 D-E06-01 a D-E06-11 se tomaron al refinar la épica y D-E06-12 a D-E06-45, el 2026-12-30, antes de construirla. D-E06-46 a D-E06-52 se tomaron el 2026-12-30, al unir las pistas de la 6.1. D-E06-53 a D-E06-57 se tomaron el 2026-12-30, al fijar los contratos de la 6.2. D-E06-58 a D-E06-69 se tomaron el 2026-12-30, al unir las pistas de la 6.2. D-E06-70 a D-E06-84 se tomaron el 2026-12-30, al fijar los contratos de la 6.3. D-E06-85 a D-E06-92 se tomaron el 2026-12-30, al unir las pistas de la 6.3. D-E06-93 a D-E06-96 se tomaron el 2026-12-30, al arreglar lo que encontraron la revisión y el QA de la épica. Estas decisiones cierran OQ-6, OQ-8, UXQ-3, UXQ-4, UXQ-157, UXQ-159 y la decisión aplazada «Efecto de la Ayuda y la medicina y Límites diarios» de la columna; el responsable de producto puede cambiarlas.
 
 - **D-E06-01:** Límites diarios por Miembro y Día del Clan (cierra OQ-8 y, con los cuadritos, UXQ-4): Ayuda 3 (compartidas entre dar comida, limpiar y animar), Regalo 1 y Emote 5; la Cita, 1, la fija E07. Alternativas: un límite por cada botón de Ayuda (9 al día) o límites más altos. Motivo: INV-8 habla de «tipo de Interacción» y los tipos del PRD son Ayuda, Regalo, Cita y Emote; con 3 Ayudas un familiar puede rescatar él solo a un enfermo en un día y nadie acapara (contramétrica de OKR-3). Decidido por el orquestador; pendiente de revisión del responsable de producto.

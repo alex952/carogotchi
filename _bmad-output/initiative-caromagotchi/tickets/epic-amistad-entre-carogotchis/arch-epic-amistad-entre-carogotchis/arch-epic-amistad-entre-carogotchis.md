@@ -771,6 +771,8 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 
 ## Open questions
 
+> **Aprobadas por el responsable de producto el 2026-12-31.** Todas las decisiones D-E07-n marcadas en este documento como pendientes de revisión del responsable de producto quedaron aprobadas ese día, tal como está construido. Las marcas de cada línea se conservan como registro de quién tomó cada decisión.
+
 No queda ninguna que impida construir; lo que dejaron la revisión y el QA está en «Puntos para el responsable de producto». Decididas al preparar la construcción, el 2026-12-30 y, desde D-E07-20, el 2026-12-31:
 
 - **D-E07-11 – Una Cita nunca llena la Alegría del visitado:** lo que una Cita da al Carogotchi de otro dueño, de otra Familia o de la misma, sube su Alegría como mucho hasta el último valor en el que el cuidado de su dueño aún se acepta (5760, 4 segmentos), el mismo tope de D-E06-93. Si ya está ahí o por encima, no sube ni baja. La Cita no se rechaza por eso: da los mismos puntos, gasta el Límite y concede el Huevo si toca. El Carogotchi de quien hace la Cita sigue ganando 1 segmento con tope 7200. El tope se deduce de la regla del medidor lleno y no es una cifra nueva. Revisa D-E07-02, que daba 1 segmento a los dos. Alternativas: rechazar la Cita con `not_needed`, o dejarla sin tope. Motivo: sin tope, un familiar podría dejar al dueño sin un cuidado que se acepte y hacerle perder la racha del día; rechazarla impediría quedar justo con los que mejor se cuidan y la Amistad es lo que se busca. Decidido por el orquestador; pendiente de revisión del responsable de producto. **Revisada el mismo día por D-E07-12:** el propio tiene el mismo tope que el visitado.

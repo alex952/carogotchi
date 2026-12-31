@@ -28,6 +28,8 @@ sources:
 
 **Lectores y fuentes.** Este documento es para el product owner, quien diseñe la experiencia, quien defina la arquitectura y los agentes que construyan cada épica. Se basa en el brief del product owner. Las marcas (A-N) remiten a [Assumptions](#assumptions).
 
+**Aprobación del 2026-12-31.** Las decisiones D-E06 y D-E07 que este documento marca como «pendiente de revisión del responsable de producto» las aprobó el responsable de producto el 2026-12-31. Las marcas se conservan como registro de quién tomó cada decisión.
+
 **Problema.** Un clan familiar está repartido en varias familias y no tiene un juego propio que dé a niños y adultos un motivo pequeño y frecuente para relacionarse entre casas. Quien más lo nota es quien vive lejos del resto: sin un motivo cotidiano, el contacto queda para las ocasiones especiales (A-1).
 
 **Producto.** Caromagotchi es un juego web privado de mascotas virtuales, con criaturas, nombres y arte originales. Cada Miembro adopta, cuida y colecciona Carogotchis. Lo que lo distingue es que los Carogotchis de familias distintas se visitan, se ayudan y se hacen amigos, y que algunas especies solo nacen de esa amistad.

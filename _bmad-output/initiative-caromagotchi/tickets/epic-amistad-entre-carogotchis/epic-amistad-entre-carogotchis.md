@@ -16,6 +16,8 @@ risk: high
 
 ## Decisiones del orquestador pendientes de revisión
 
+> **Aprobadas por el responsable de producto el 2026-12-31.** Todas las decisiones D-E07-n marcadas en este documento como pendientes de revisión del responsable de producto quedaron aprobadas ese día, tal como está construido. Las marcas de cada línea se conservan como registro de quién tomó cada decisión.
+
 D-E07-01 a D-E07-10 se tomaron al refinar la épica y D-E07-11 a D-E07-16, el 2026-12-30, al fijar los contratos de la 7.1. D-E07-17 a D-E07-19 se tomaron el 2026-12-30, al unir las pistas de la 7.1. D-E07-20 es del responsable de producto, el 2026-12-31. D-E07-21 a D-E07-23 se tomaron el 2026-12-31, al fijar los contratos de la 7.2. D-E07-24 a D-E07-26 se tomaron el 2026-12-31, al unir las pistas de la 7.2. D-E07-27 y D-E07-28 son del responsable de producto, el 2026-12-31. D-E07-29 y las siguientes se tomaron el 2026-12-31, tras la revisión independiente y el QA en navegador. Estas decisiones cierran OQ-9 para que la épica se pueda construir; el responsable de producto puede cambiarlas.
 
 > **RIESGO PRINCIPAL – R-E07-01, el ritmo de la Amistad es la apuesta menos segura del producto.** Los puntos por Cita, los 4 puntos por corazón, los hitos 20 y 30 y el límite de 1 Cita al día deciden OKR-4.

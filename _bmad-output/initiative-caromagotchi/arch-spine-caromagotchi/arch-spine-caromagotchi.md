@@ -36,6 +36,8 @@ sources:
 
 Este documento fija lo que dos épicas construidas por separado podrían resolver de forma incompatible. Parte del [ticket de la iniciativa](../initiative-caromagotchi.md), del [PRD](../prd-caromagotchi/prd-caromagotchi.md) y del [sistema UX](../ux-system-caromagotchi/ux-system-caromagotchi.md). No hay código previo ni `arch-enterprise`. Los nombres son los de [Shared nouns and seams](../prd-caromagotchi/prd-caromagotchi.md#shared-nouns-and-seams).
 
+**Aprobación del 2026-12-31.** Las decisiones D-E06 y D-E07 que este documento marca como «pendiente de revisión del responsable de producto» las aprobó el responsable de producto el 2026-12-31. Las marcas se conservan como registro de quién tomó cada decisión.
+
 | Fuerza | Valor | Decisiones que la atienden |
 |---|---|---|
 | Coste de funcionamiento (OKR-5) | Passable ≤ 5 €/mes, Good ≤ 1 €, Excellent 0 € | AD-1, AD-21, AD-22 |

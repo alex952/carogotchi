@@ -744,6 +744,8 @@ El SQL evita `rowid`, fechas y JSON en SQL. `advance` del Clan usa el mismo cód
 
 ## Open questions
 
+> **Aprobadas por el responsable de producto el 2026-12-31.** Todas las decisiones D-E06-n marcadas en este documento como pendientes de revisión del responsable de producto quedaron aprobadas ese día, tal como está construido. Las marcas de cada línea se conservan como registro de quién tomó cada decisión.
+
 Ninguna abierta. Las decisiones D-E06-12 a D-E06-45, tomadas el 2026-12-30 antes de construir, y D-E06-46 a D-E06-96, tomadas al construir, están en la [épica](../epic-visitar-y-ayudar.md). D-E06-93 revisa D-E06-03 y D-E06-11.
 
 Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, con sus alternativas en la [épica](../epic-visitar-y-ayudar.md): D-E06-01 (Límites diarios), D-E06-02 (curación con ayuda ajena), D-E06-03 (efecto de la Ayuda), D-E06-04 (Regalos), D-E06-05 (Emotes), D-E06-06 (a quién), D-E06-07 (cómo se anota una visita), D-E06-08 (un rechazo no gasta), D-E06-09 (cuadritos), D-E06-10 (tope de visitas), D-E06-11 (comida regalada con sitio en el medidor) y las de riesgo R-E06-01 (menores y contacto entre casas) y R-E06-02 (Regalo irreversible).
