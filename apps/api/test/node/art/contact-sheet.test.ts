@@ -52,6 +52,7 @@ import {
   HEART_FULL,
   HELP_ICONS,
   MOON,
+  WALL_ICONS,
 } from '../../../../web/src/app/visit-icon-maps.ts';
 import { exists, ROOT, read, walk } from '../../support/repo';
 import {
@@ -153,6 +154,7 @@ function expected(
   icons: readonly Grid[],
   items: readonly Grid[] = [],
   visit: readonly Grid[] = [],
+  wall: readonly Grid[] = [],
 ): string[] {
   const lines = [
     ...[...sources.species.keys()].sort().flatMap((id) => speciesLines(sources, id)),
@@ -165,6 +167,7 @@ function expected(
     ],
     ...(items.length > 0 ? [items.map(centred)] : []),
     ...(visit.length > 0 ? [visit.map(centred)] : []),
+    ...(wall.length > 0 ? [wall.map(centred)] : []),
   ];
   let sheet: string[] = Array(2 + 34 * lines.length).fill('P'.repeat(546));
   lines.forEach((cells, line) => {
@@ -225,6 +228,9 @@ const REAL_VISIT: Grid[] = [
   DATE_ICON,
   FRIENDSHIP_EGG,
 ];
+
+/** The five of the Muro (story 8.1). */
+const REAL_WALL: Grid[] = Object.values(WALL_ICONS);
 
 /** Items of the two sizes that there are, told apart by their marks. */
 const ITEMS: Grid[] = [
@@ -567,7 +573,7 @@ describe('the command', () => {
       const sources = loadSources(path.join(web, 'art'));
       expectGrid(
         decodePng(readFileSync(sheetOf(web))).grid,
-        enlarged(expected(sources, REAL_ICONS, REAL_ITEMS, REAL_VISIT)),
+        enlarged(expected(sources, REAL_ICONS, REAL_ITEMS, REAL_VISIT, REAL_WALL)),
       );
       expect(snapshot(root)).toEqual(before);
 
@@ -665,11 +671,11 @@ describe('the sheet of the repository', () => {
     expectGrid(grid.slice(4 * from, 4 * (from + 34)), enlarged(wanted.slice(from, from + 34)));
   });
 
-  it('E03-REQ-72, E04-REQ-27: is committed, a PNG of 2184×4496', () => {
+  it('E03-REQ-72, E04-REQ-27: is committed, a PNG of 2184×4632', () => {
     expect(exists(SHEET), SHEET).toBe(true);
     const bytes = readFileSync(path.join(ROOT, SHEET));
 
     expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([2184, 4496]);
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([2184, 4632]);
   });
 });
