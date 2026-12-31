@@ -60,32 +60,36 @@ describe('the icons of a visit', () => {
   });
 });
 
-/** The three of story 7.1. `friendship-egg`, of the same section, is of story 7.2. */
+/** The three of story 7.1, and that of story 7.2 (CONTRACTS-7.2.md, «Art»). */
 const ICONS_E07 = [
   ['heart-full', 'HEART_FULL'],
   ['heart-empty', 'HEART_EMPTY'],
   ['date', 'DATE_ICON'],
+  ['friendship-egg', 'FRIENDSHIP_EGG'],
 ] as const;
 
 describe('the icons of the friendship and the date', () => {
-  it('E07-REQ-31 (control): the documents have them', () => {
+  it('E07-REQ-31, E07-REQ-48 (control): the documents have them', () => {
     expect(DESIGNED_E07.get('date')?.[1], 'the approved one').toBe('..KK..KK........');
     for (const [id] of ICONS_E07) expect(DESIGNED_E07.get(id), id).toHaveLength(16);
   });
 
-  it.each(ICONS_E07)('E07-REQ-31: `%s` is `%s`, letter by letter', (id, name) => {
+  it.each(ICONS_E07)('E07-REQ-31, E07-REQ-48: `%s` is `%s`, letter by letter', (id, name) => {
     const made = (maps as Readonly<Record<string, unknown>>)[name];
 
     expect(made).toEqual(DESIGNED_E07.get(id));
   });
 
-  it.each(ICONS_E07)('E07-REQ-31: `%s` is 16×16, with `K` and 4 colours at most', (id) => {
-    const map = DESIGNED_E07.get(id) ?? [];
-    const letters = new Set([...map.join('')].filter((letter) => letter !== '.'));
+  it.each(ICONS_E07)(
+    'E07-REQ-31, E07-REQ-48: `%s` is 16×16, with `K` and 4 colours at most',
+    (id) => {
+      const map = DESIGNED_E07.get(id) ?? [];
+      const letters = new Set([...map.join('')].filter((letter) => letter !== '.'));
 
-    expect(map.map((row) => row.length)).toEqual(Array(16).fill(16));
-    expect(letters).toContain('K');
-    expect(letters.size).toBeLessThanOrEqual(4);
-    expect([...letters].filter((letter) => !LEGEND.includes(letter))).toEqual([]);
-  });
+      expect(map.map((row) => row.length)).toEqual(Array(16).fill(16));
+      expect(letters).toContain('K');
+      expect(letters.size).toBeLessThanOrEqual(4);
+      expect([...letters].filter((letter) => !LEGEND.includes(letter))).toEqual([]);
+    },
+  );
 });

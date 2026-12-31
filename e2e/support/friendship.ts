@@ -1,6 +1,7 @@
 /**
- * Steps of the browser tests of story 7.1. Screens: `apps/api/test/CONTRACTS-7.1.md`, whose R194
- * says how each thing is found. Families and the rest of a visit are in `social.ts`.
+ * Steps of the browser tests of stories 7.1 and 7.2. Screens: `apps/api/test/CONTRACTS-7.1.md`, whose R194
+ * says how each thing is found, and `CONTRACTS-7.2.md`, whose R248 does so for what it adds. Families and
+ * the rest of a visit are in `social.ts`.
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -8,7 +9,16 @@ import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { failure, LIST } from './adoption';
 import { drawingOf } from './backpack';
 import { drawnInDesign } from './collection';
-import { givePet, givePets, giveUses, localRow, type PetSeed } from './database';
+import {
+  giveFriendship,
+  givePet,
+  givePets,
+  giveUses,
+  localRow,
+  localSql,
+  type PetSeed,
+} from './database';
+import { prizeNamed } from './eggs';
 import { button, typePin } from './entry';
 import { LABELS } from './labels';
 import { comeBackToTheApp } from './pin-session';
@@ -340,4 +350,93 @@ export function friendshipOf(one = MUSGO, other = BRISA) {
     'SELECT points, level, milestones_granted, version FROM friendships ' +
       `WHERE carogotchi_a_id IN (${ids}) AND carogotchi_b_id IN (${ids})`,
   );
+}
+
+/* ---------- The egg of a friendship (story 7.2) ---------- */
+
+/** The prize of 5.2 with its title (R240). */
+export const friendshipPrize = prizeNamed(LABELS.friendshipEgg);
+
+/** The visit to Brisa by Noa, whose next date gives an egg unless `milestones` were given already. */
+export async function aboutToWin(
+  page: Page,
+  {
+    points = 19,
+    milestones,
+    ...scenario
+  }: Scenario & { points?: number; milestones?: number } = {},
+) {
+  seed(scenario);
+  giveFriendship(MUSGO, BRISA, points, milestones);
+  await atClan(page);
+  await openBrisa(page);
+  await expectDate(page);
+}
+
+/** From that visit until the scene is there, with the fifth heart. */
+export async function haveDate(page: Page, level = 4) {
+  await goOnDate(page, MUSGO, level);
+  await expectScene(page);
+}
+
+/** From the visit to the prize, whose buttons take a touch already. */
+export async function atFriendshipPrize(
+  page: Page,
+  scenario: Parameters<typeof aboutToWin>[1] = {},
+  main: (page: Page) => Locator = friendshipPrize.seeEgg,
+) {
+  await aboutToWin(page, scenario);
+  await haveDate(page);
+  await closeScene(page);
+  await friendshipPrize.prizeReady(page, main);
+}
+
+/** The pair, as if its dates had left it there. Every egg that waits stays. */
+export const setFriendship = (points: number, milestones: number) =>
+  localSql(
+    `UPDATE friendships SET points = ${points}, level = ${Math.min(5, Math.floor(points / 4))}, ` +
+      `milestones_granted = ${milestones}, version = version + 1`,
+  );
+
+/** The icon at the end of the hearts of the card. */
+export const eggIcon = (scope: Page | Locator) => scope.locator('[data-friendship-egg]');
+/** Its drawing, which may be the element itself or be inside it. */
+export const eggDrawing = (scope: Page | Locator) =>
+  eggIcon(scope).locator('xpath=descendant-or-self::*[local-name()="svg"]');
+
+/** What the card has besides its hearts: with one of another Family, or of the same (R233 to R235). */
+export async function expectCardOf(page: Page, family: 'another' | 'the same') {
+  const [line, other] =
+    family === 'another'
+      ? [LABELS.datesToGo, LABELS.onlyAcrossFamilies]
+      : [LABELS.onlyAcrossFamilies, LABELS.datesToGo];
+  await expect(page.getByText(line, { exact: true })).toHaveCount(1);
+  await expect(page.getByText(line, { exact: true })).toBeVisible();
+  await expect(page.getByText(other)).toHaveCount(0);
+  await expect(eggIcon(page)).toHaveCount(family === 'another' ? 1 : 0);
+  if (family !== 'another') return;
+  await expect(eggIcon(meterIn(page)), 'out of the meter').toHaveCount(0);
+  expect(await eggIcon(page).evaluate((one) => !!one.closest('[aria-hidden="true"]'))).toBe(true);
+  expect(await drawingOf(eggDrawing(page), 16)).toEqual(drawnInDesign('friendship-egg'));
+  expect(await eggDrawing(page).boundingBox()).toMatchObject({ width: 32, height: 32 });
+}
+
+/**
+ * Notes, from now on, the title of the screen in each frame that is painted: a screen that is only
+ * there between two of them is not seen by anybody.
+ */
+export async function watchScreens(page: Page) {
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { screensSeen: seen });
+    const look = () => {
+      const main = [...document.querySelectorAll('main')].find((one) => one.checkVisibility());
+      const title = main?.querySelector('h1')?.textContent;
+      if (title && seen.at(-1) !== title) seen.push(title);
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  return () =>
+    page.evaluate(() => (window as unknown as { screensSeen: readonly string[] }).screensSeen);
 }

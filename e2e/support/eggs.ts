@@ -1,4 +1,7 @@
-/** Steps and checks of the browser tests of story 5.2. Screens: `apps/api/test/CONTRACTS-5.2.md`. */
+/**
+ * Steps and checks of the browser tests of story 5.2. Screens: `apps/api/test/CONTRACTS-5.2.md`. Those of
+ * the prize and of «Huevos esperando» are also of story 7.2.
+ */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -133,45 +136,57 @@ export async function enter(page: Page, name = NOA) {
 
 /* ---------- The prize ---------- */
 
-export const prize = (page: Page) => page.getByRole('main', { name: LABELS.newEgg, exact: true });
-export const prizeTitle = (page: Page) =>
-  page.getByRole('heading', { level: 1, name: LABELS.newEgg, exact: true });
-export const prizeEgg = (page: Page) =>
-  prize(page).getByRole('img', { name: LABELS.egg, exact: true });
-export const seeEgg = (page: Page) => button(prize(page), LABELS.seeEgg);
-export const later = (page: Page) => button(prize(page), LABELS.later);
-export const myPets = (page: Page) => button(prize(page), LABELS.myPets);
-
 /** Nothing on the page shows when its buttons begin to take a touch. */
 export const READY_MS = 400;
 
-/** The prize is on the screen, and its buttons take a touch. */
-export async function prizeReady(page: Page, main: (page: Page) => Locator = seeEgg) {
-  await expect(prize(page)).toBeVisible();
-  await expect(main(page)).toBeVisible();
-  await expect(main(page)).not.toHaveAttribute('aria-disabled', 'true');
+/** The screen of an egg that has just been won, whose name is its title: story 7.2 has another one. */
+export function prizeNamed(title: string) {
+  const prize = (page: Page) => page.getByRole('main', { name: title, exact: true });
+  const seeEgg = (page: Page) => button(prize(page), LABELS.seeEgg);
+  return {
+    prize,
+    seeEgg,
+    later: (page: Page) => button(prize(page), LABELS.later),
+    myPets: (page: Page) => button(prize(page), LABELS.myPets),
+    prizeTitle: (page: Page) => page.getByRole('heading', { level: 1, name: title, exact: true }),
+    prizeEgg: (page: Page) => prize(page).getByRole('img', { name: LABELS.egg, exact: true }),
+
+    /** The prize is on the screen, and its buttons take a touch. */
+    async prizeReady(page: Page, main: (page: Page) => Locator = seeEgg) {
+      await expect(prize(page)).toBeVisible();
+      await expect(main(page)).toBeVisible();
+      await expect(main(page)).not.toHaveAttribute('aria-disabled', 'true');
+    },
+
+    /** Notes, from now on, if the prize comes to the page, even for a moment, and when. */
+    async watchPrize(page: Page) {
+      await page.evaluate((wanted) => {
+        const seen = { count: 0, there: false };
+        Object.assign(window, { prizeSeen: seen });
+        const look = () => {
+          const there = [...document.querySelectorAll('h1')].some(
+            (one) => one.textContent === wanted,
+          );
+          if (there && !seen.there) seen.count += 1;
+          seen.there = there;
+        };
+        look();
+        new MutationObserver(look).observe(document.body, {
+          subtree: true,
+          childList: true,
+          characterData: true,
+        });
+      }, title);
+      return () =>
+        page.evaluate(
+          () => (window as unknown as { prizeSeen: { count: number } }).prizeSeen.count,
+        );
+    },
+  };
 }
 
-/** Notes, from now on, if the prize comes to the page, even for a moment, and when. */
-export async function watchPrize(page: Page) {
-  await page.evaluate((title) => {
-    const seen = { count: 0, there: false };
-    Object.assign(window, { prizeSeen: seen });
-    const look = () => {
-      const there = [...document.querySelectorAll('h1')].some((one) => one.textContent === title);
-      if (there && !seen.there) seen.count += 1;
-      seen.there = there;
-    };
-    look();
-    new MutationObserver(look).observe(document.body, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-    });
-  }, LABELS.newEgg);
-  return () =>
-    page.evaluate(() => (window as unknown as { prizeSeen: { count: number } }).prizeSeen.count);
-}
+export const { prize, prizeTitle, prizeEgg, seeEgg, later, myPets, prizeReady, watchPrize } =
+  prizeNamed(LABELS.newEgg);
 
 /* ---------- The mark, and «Huevos esperando» ---------- */
 
