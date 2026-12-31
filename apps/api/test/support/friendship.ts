@@ -1,6 +1,8 @@
-/** Steps and seeds of the API tests of E07: `../CONTRACTS-7.1.md`. */
-import { friendship as rules } from '@caromagotchi/content/data';
+/** Steps and seeds of the API tests of E07: `../CONTRACTS-7.1.md` and `../CONTRACTS-7.2.md`. */
+import { friendship as rules, species } from '@caromagotchi/content/data';
 import { type DateResponse, dateResponseSchema } from '@caromagotchi/contracts/interactions';
+import { milestonesReached } from '@caromagotchi/rules/friendship';
+import { pick } from '@caromagotchi/rules/pick';
 import { expect } from 'vitest';
 import { kept, setUp } from '../collection/setup';
 import { success } from './adoption';
@@ -44,20 +46,24 @@ export const pairOf = (one: { id: string }, other: { id: string }) => {
   return { carogotchi_a_id: a, carogotchi_b_id: b };
 };
 
-/** That pair has had dates before. `cross_family` is 1 unless the test says otherwise. */
+/**
+ * That pair has had dates before, and the eggs of those points were given with them: the next date gives
+ * one only if it reaches another. `cross_family` is 1 unless the test says otherwise.
+ */
 export async function seedFriendship(
   one: { id: string },
   other: { id: string },
   points: number,
   changes: Readonly<Record<string, string | number>> = {},
 ) {
+  const isWithin = changes.cross_family === 0;
   const row = {
     id: crypto.randomUUID(),
     ...pairOf(one, other),
     cross_family: 1,
     points,
     level: Math.min(rules.maxLevel, Math.floor(points / rules.pointsPerLevel)),
-    milestones_granted: 0,
+    milestones_granted: isWithin ? 0 : milestonesReached(points, rules),
     created_at: TEST_NOW,
     last_date_at: TEST_NOW,
     version: 1,
@@ -70,6 +76,27 @@ export async function seedFriendship(
     .bind(...Object.values(row))
     .run();
   return row;
+}
+
+/** The grants of the eggs of friendship of a Member. */
+export const friendshipEggsOf = async (memberId: string) =>
+  (await rows('grants')).filter(
+    (row) => row.member_id === memberId && String(row.grant_key).startsWith('friendship:'),
+  );
+
+/** The Species of friendship of the content, in the order of the catalogue. No test names one. */
+export const FRIENDSHIP_SPECIES = species.flatMap(({ id, origin, retired }) =>
+  origin === 'friendship' && !retired ? [id] : [],
+);
+
+/** The one that a seed gives to somebody who has those already (R208, R209). */
+export function friendshipSpecies(seed: number, held: readonly string[] = []): string {
+  const missing = FRIENDSHIP_SPECIES.filter((id) => !held.includes(id));
+  const drawn = missing.length ? missing : FRIENDSHIP_SPECIES;
+  return pick(
+    drawn.map((value) => ({ value, weight: 1 })),
+    seed,
+  );
 }
 
 /** What a date may write, and what it may not: `kept` with the pairs and the visits. */

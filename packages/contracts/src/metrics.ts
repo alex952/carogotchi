@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * How the Clan is doing, for the clan admin (OKR-1 to OKR-4). Only whole numbers: no
- * percentages, names or ids. E07 adds to them, which an older web ignores (AD-44).
+ * percentages, names or ids. An older web ignores what is added to them (AD-44).
  */
 
 const countSchema = z.int().min(0);
@@ -45,6 +45,11 @@ export const metricsWeekSchema = z.object({
      * 40 % of 5 or more.
      */
     okr3TopMember: z.object({ topCount: countSchema, total: countSchema, alarm: z.boolean() }),
+    /**
+     * Of all the eggs of friendship granted up to the end of the week, or of week 8 if it is earlier,
+     * those of the pair of Families with the most; an alarm if they are more than half of 6 or more.
+     */
+    okr4TopFamilyPair: z.object({ topCount: countSchema, total: countSchema, alarm: z.boolean() }),
   }),
   /** Helps and gifts between different Families, and the active Members at the end of the week. */
   okr3: z.object({ crossFamilyInteractions: countSchema, members: countSchema }),

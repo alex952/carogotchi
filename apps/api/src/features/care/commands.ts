@@ -23,7 +23,7 @@ import { bumpMember } from '../clan/member-version';
 import { passOfSession, recordSecurityEvent } from '../clan/security-log';
 import { dueEggGrant, type EggGrants, NO_EGG } from '../collection/eggs';
 import { NO_STREAK, streakOfCare } from '../collection/streaks';
-import { type EggWinReason, grantAdoption, hasAdopted, listPendingEggs } from '../grants/grants';
+import { grantAdoption, hasAdopted, listPendingEggs, type OwnEggReason } from '../grants/grants';
 import { dueItemGrants, type ItemGrants, spend } from '../items/items';
 import { useCommand } from '../usage/daily-usage';
 import {
@@ -42,6 +42,7 @@ import {
   advanceJudged,
   alone,
   commit,
+  type DrawingServices,
   factsOf,
   invalidItem,
   itemInUse,
@@ -54,11 +55,6 @@ import {
 } from './command-parts';
 import { hasDiscovered } from './queries';
 import { type Owner, transitionFacts } from './transition-facts';
-
-/** For the commands that draw something. */
-interface DrawingServices extends Services {
-  readonly seed: number;
-}
 
 export async function listMine({ store, now }: Services, memberId: string): Promise<MyCarogotchis> {
   const [adopted, carogotchis, pendingEggs] = await Promise.all([
@@ -329,7 +325,7 @@ const winEgg = (
   { store, now }: Services,
   owner: Owner,
   after: Carogotchi,
-  reason: EggWinReason,
+  reason: OwnEggReason,
   { seed }: ItemGrants,
 ): Promise<EggGrants> =>
   dueEggGrant(store, {

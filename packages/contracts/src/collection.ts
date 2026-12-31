@@ -10,9 +10,9 @@ export const speciesIdSchema = z.string().min(1);
 
 /**
  * Why an egg was granted, as its row and its fact keep it. Closed, because a fact can never be
- * corrected (D-E05-17). E07 adds that of a friendship.
+ * corrected (D-E05-17).
  */
-export const eggGrantReasonSchema = z.enum(['adoption', 'streak', 'evolve']);
+export const eggGrantReasonSchema = z.enum(['adoption', 'streak', 'evolve', 'friendship']);
 
 export type EggGrantReason = z.infer<typeof eggGrantReasonSchema>;
 

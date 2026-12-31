@@ -10,7 +10,7 @@ info:
     solo lo que E07 añade. Las peticiones rechazan claves desconocidas; las respuestas las toleran (AD-44). Los ejemplos usan
     datos inventados.'
 x-status: final
-x-updated: '2026-12-30'
+x-updated: '2026-12-31'
 servers:
 - url: /
 paths:
@@ -420,8 +420,8 @@ x-activity:
       level: 5
   egg.granted:
     x-extends: E05 egg.granted
-    x-change: 'Variante de amistad: un hecho por dueño; origin friendship; dueño = quien recibe; autor = el otro dueño y su
-      Familia; sin carogotchi_id.'
+    x-change: 'Variante de amistad de una unión estricta: un hecho por dueño, primero el del actor de la Cita; origin friendship;
+      dueño = quien recibe; autor = el otro dueño y su Familia; sin carogotchi_id. Con otro reason no se admite ningún id de la pareja.'
     x-story: '7.2'
     id: UUID v4
     occurredAt: max(now, last_updated_at de los dos Carogotchis)
@@ -761,7 +761,8 @@ components:
       x-change: Sin cambios de forma; EggReason gana friendship.
     EggReason:
       x-extends: E05 EggReason
-      x-change: Sin cambios; friendship es un valor nuevo de la cadena abierta.
+      x-change: Sin cambios; friendship es un valor nuevo de la cadena abierta. En «Huevos esperando» se lee «Por una amistad»
+        (D-E07-21).
       type: string
       minLength: 1
       description: Texto abierto solo en las respuestas. E07 añade friendship. La web ignora un valor que no conoce. El
@@ -954,7 +955,8 @@ components:
           maxItems: 1
           items:
             $ref: '#/components/schemas/GrantedEgg'
-          description: Solo el Huevo del actor; vacío si no hay hito o si lo concedió otra Cita.
+          description: Solo el Huevo del actor; vacío si no hay hito, si lo concedió otra Cita o en la misma Familia. Nunca dice que
+            el otro dueño ha recibido el suyo. Un hito inserta dos concesiones pending, una por dueño, sin mirar si caben en casa (7.2).
         interactions:
           $ref: '#/components/schemas/Interactions'
     CarogotchiPage:

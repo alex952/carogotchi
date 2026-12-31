@@ -67,6 +67,8 @@ async function figuresOf(store: Store, week: Week, latest: number): Promise<Metr
       okr1SingleMemberFamilies,
       okr2LongSick: await longSick(store, active, week),
       okr3TopMember,
+      // Nothing is counted yet: `okr4FamilyPairs` has no logic.
+      okr4TopFamilyPair: { topCount: 0, total: 0, alarm: false },
     },
     okr3,
     okr4: { friendshipEggsHatched },

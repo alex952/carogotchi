@@ -80,9 +80,12 @@ export async function speciesOfPendingEgg(
 /** Why an egg that waits was won. That of an adoption has a row and a key of its own: `grantAdoption`. */
 export type EggWinReason = Exclude<EggGrantReason, 'adoption'>;
 
+/** What somebody wins by themselves: that of a friendship is won by two, with `friendshipEggKey`. */
+export type OwnEggReason = Exclude<EggWinReason, 'friendship'>;
+
 /** The key of an egg that is won: that of a day for the Member, that of its growth for the pet. */
 export function eggGrantKey(
-  reason: EggWinReason,
+  reason: OwnEggReason,
   of: { readonly memberId: string; readonly carogotchiId: string; readonly clanDay: string },
 ): string {
   switch (reason) {
@@ -92,6 +95,13 @@ export function eggGrantKey(
       return `evolve-egg:${of.carogotchiId}`;
   }
 }
+
+/** That of an egg of friendship: one for each milestone of the pair and each of its owners (AD-103). */
+export const friendshipEggKey = (
+  friendshipId: string,
+  milestone: number,
+  memberId: string,
+): string => `friendship:${friendshipId}:${milestone}:${memberId}`;
 
 /** An egg that waits until its Member brings it home, for ever if need be (AD-73). */
 export function grantEgg({

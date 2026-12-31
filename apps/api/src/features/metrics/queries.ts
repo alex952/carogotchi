@@ -112,6 +112,21 @@ export async function countFriendshipEggsHatched(store: Store, lastDay: string):
   return row?.hatched ?? 0;
 }
 
+/** How many eggs of friendship were granted between two Families, whichever of the two got each. */
+export interface FamilyPairEggs {
+  readonly actorFamilyId: string;
+  readonly ownerFamilyId: string;
+  readonly eggs: number;
+}
+
+/** Of all of them up to that Clan day included. The same two Families come once for each direction. */
+export async function okr4FamilyPairs(
+  _store: Store,
+  _lastDay: string,
+): Promise<readonly FamilyPairEggs[]> {
+  throw new Error('not implemented');
+}
+
 /** A sickness starts or ends. */
 export interface HealthChange {
   /** That of the fact, which is the `transitionId` of the change. */

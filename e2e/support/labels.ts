@@ -588,4 +588,15 @@ export const LABELS = {
       .join(' '),
   /** State Patterns, «Cita rechazada». The others are `isAsleep`, `isEgg` and `comeBackTomorrow`. */
   chooseAnother: 'Elige otro',
+
+  // Story 7.2. The section is of EXPERIENCE.md.
+
+  /** Component Patterns, «Medidor de Amistad»: under the hearts, with one of another Family. */
+  datesToGo: 'Faltan citas para el huevo',
+  /** And with one of the same. */
+  onlyAcrossFamilies: 'Los huevos de amistad nacen entre familias distintas',
+  /** Component Patterns, «¡Huevo de amistad!»: its title, in the place of `newEgg`. */
+  friendshipEgg: '¡Huevo de amistad!',
+  /** PINNED (D-E07-21): why it was won, in «Huevos esperando» only. */
+  becauseFriendship: 'Por una amistad',
 } as const;

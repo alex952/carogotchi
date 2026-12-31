@@ -17,6 +17,11 @@ export interface Services {
   readonly receipt?: ReceiptKey;
 }
 
+/** For the commands that draw something. */
+export interface DrawingServices extends Services {
+  readonly seed: number;
+}
+
 /** The Carogotchi that `authorise` judged. */
 export interface JudgedCarogotchi {
   readonly id: string;

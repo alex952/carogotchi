@@ -2,7 +2,12 @@
 import type { DateResponse } from '@caromagotchi/contracts/interactions';
 import type { Guard, Statement, Store } from '../../store/store';
 import { newFact } from '../activity/facts';
-import { type JudgedCarogotchi, type People, refused, type Services } from '../care/command-parts';
+import {
+  type DrawingServices,
+  type JudgedCarogotchi,
+  type People,
+  refused,
+} from '../care/command-parts';
 import { planDateCare } from '../care/date';
 import { interactionsOf, nextUse, saveInteraction } from '../social/interactions';
 import { summaryOf } from './queries';
@@ -19,7 +24,7 @@ export interface Pair {
  * the one that is visited can, and whether the Member has any date left today. A refusal saves nothing.
  */
 export async function date(
-  services: Services,
+  services: DrawingServices,
   people: People,
   { own, visited }: Pair,
 ): Promise<DateResponse> {
