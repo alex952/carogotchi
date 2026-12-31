@@ -3,8 +3,6 @@ import { careSchema } from './care-schema';
 import clanJson from './clan.json';
 import { clanSchema } from './clan-schema';
 import dropsJson from './drops.json';
-import friendshipJson from './friendship.json';
-import { friendshipSchema } from './friendship-schema';
 import { items } from './items';
 import { dropsSchemaFor } from './items-schema';
 import limitsJson from './limits.json';
@@ -13,6 +11,7 @@ import { findSpecies } from './species';
 import type { Species } from './species-schema';
 
 export { emotes, findEmote } from './emotes';
+export { friendship } from './friendship';
 export { findItem, items } from './items';
 export { species } from './species';
 
@@ -21,8 +20,6 @@ export const care = careSchema.parse(careJson);
 export const clan = clanSchema.parse(clanJson);
 /** What each occasion can give. Which item comes out is for `pick` of `rules` to say. */
 export const drops = dropsSchemaFor(items).parse(dropsJson);
-/** What a date gives, and the points of a friendship. */
-export const friendship = friendshipSchema.parse(friendshipJson);
 /** Of each Member and Clan day. */
 export const limits = limitsSchema.parse(limitsJson);
 

@@ -1,9 +1,9 @@
 # Contracts for the three tracks – story 7.2
 
-What the tracks of story 7.2 share: «La Amistad entre familias distintas concede huevos de amistad», E07-REQ-35 to 56. The design is `arch-epic-amistad-entre-carogotchis.md` (AD-102 to AD-106), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E07-01 to D-E07-23 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-7.1.md](./CONTRACTS-7.1.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
+What the tracks of story 7.2 share: «La Amistad entre familias distintas concede huevos de amistad», E07-REQ-35 to 56. The design is `arch-epic-amistad-entre-carogotchis.md` (AD-102 to AD-106), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E07-01 to D-E07-28 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-7.1.md](./CONTRACTS-7.1.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. The product owner has yet to review it.
-- The rules go on from those of 7.1, **R203** to **R248**, so that a number names one rule in the whole project.
+- The rules go on from those of 7.1, **R203** to **R255**, so that a number names one rule in the whole project.
 - **Actor** is whoever has the date and **the other owner**, that of the visited one. **Own** and **visited** are the two Carogotchis, as in 7.1. A **milestone** is one egg for each of the two owners.
 
 Of E08 and not of this story: «Mientras no estabas», the Muro and any notice to the other owner. Nothing here waits for it. Text at 200 % is not a requirement (D-E05-47).
@@ -17,6 +17,8 @@ By the orchestrator, on 2026-12-31. Each one: Decidido por el orquestador; pendi
 | D-E07-21 | In «Huevos esperando» the row of an egg of friendship says «Por una amistad». The prize says no reason, as `EXPERIENCE.md` asks                           | R240, R244 |
 | D-E07-22 | If the visited one is gone while the scene or the prize is open, the prize is still shown, and only «Luego» goes to Clan with «Ya no está»                | R243       |
 | D-E07-23 | The icon of the egg and its line are only on the card of the visit. Neither the scene nor the sheet «¿Quién va a la cita?» has them, nor says an egg came | R236, R237 |
+
+Three more came as the tracks met: D-E07-24 to D-E07-26, in «What was ruled when the tracks met». D-E07-27 and D-E07-28 are of the product owner, on 2026-12-31: the number of the line of the card (R255) and the approval of the art.
 
 ## Who writes what
 
@@ -197,9 +199,9 @@ With `firstEggAt` and `eggEvery` at 10, from 48 points with the milestone 1, and
 
 R172 no longer holds. The rest of R170, R171 and R173 does.
 
-- **R233. With one of another Family** (`crossFamily` true): after the five hearts, in their same line, the icon `friendship-egg` ×2, with a gap of 8 px; and under them, `datesToGo`. Always, also with no heart, with the five full and with none of one's own at home: a pair wins more eggs.
+- **R233. With one of another Family** (`crossFamily` true): after the five hearts, in their same line, the icon `friendship-egg` ×2, with a gap of 8 px; and under them, `datesToGo` with its number (R255). Always, also with no heart, with the five full and with none of one's own at home: a pair wins more eggs.
 - **R234. With one of the same Family**: no icon, and under the hearts `onlyAcrossFamilies`.
-- **R235.** Only `crossFamily` decides, and never `nextEggAt`. No point, no figure and no countdown is seen. The icon is hidden from a screen reader and out of the `meter`, which is still heard «Amistad, 2 de 5»; the line is read as text. The card cannot be touched. In an egg there is neither the card nor the line.
+- **R235.** Only `crossFamily` decides which line it is and whether there is an icon, and never `nextEggAt`. No figure is seen but the number of dates of R255: neither the points nor `nextEggAt`. The icon is hidden from a screen reader and out of the `meter`, which is still heard «Amistad, 2 de 5»; the line is read as text, with its number. The card cannot be touched. In an egg there is neither the card nor the line.
 - **R236. Only there** (D-E07-23): the five hearts of the scene and those of each row of the sheet have neither the icon nor the line, with either Family.
 
 ### From the scene to the prize (E07-REQ-50)
@@ -247,18 +249,37 @@ After any of them the bar takes no touch for 400 ms and, back in the visit, neit
 
 All of them are in `LABELS`, «Story 7.2».
 
-| Label                | Text                                                 |
-| -------------------- | ---------------------------------------------------- |
-| `datesToGo`          | Faltan citas para el huevo                           |
-| `onlyAcrossFamilies` | Los huevos de amistad nacen entre familias distintas |
-| `friendshipEgg`      | ¡Huevo de amistad!                                   |
-| `becauseFriendship`  | Por una amistad. New: in no document yet (D-E07-21)  |
+| Label                | Text                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| `datesToGo`          | Faltan N citas para el huevo; Falta 1 cita para el huevo. Not that of `EXPERIENCE.md` (D-E07-27) |
+| `onlyAcrossFamilies` | Los huevos de amistad nacen entre familias distintas                                             |
+| `friendshipEgg`      | ¡Huevo de amistad!                                                                               |
+| `becauseFriendship`  | Por una amistad. New: in no document yet (D-E07-21)                                              |
 
 `seeEgg`, `later`, `myPets`, `sendOneToRest`, `waitUntilGrown`, `alreadyClaimed`, `waitingEggs`, `allPetsNews`, `bornOfFriendship` and `gone` are those of before.
 
 ### Art
 
-One icon of 16×16, `friendship-egg`, letter by letter from `DESIGN.md`, «Amistad y Cita (E07)», with 4 colours. In the code it is `FRIENDSHIP_EGG` of `visit-icon-maps.ts`, and on the contact sheet it is the last one of the line of the visit, after that of the date (R196). It is not in this commit. There is no new sprite, sky nor layer: `pnpm art:build` writes nothing new. A person approves it on the contact sheet before the first push.
+One icon of 16×16, `friendship-egg`, letter by letter from `DESIGN.md`, «Amistad y Cita (E07)», with 4 colours. In the code it is `FRIENDSHIP_EGG` of `visit-icon-maps.ts`, and on the contact sheet it is the last one of the line of the visit, after that of the date (R196). It is not in this commit. There is no new sprite, sky nor layer: `pnpm art:build` writes nothing new. The product owner approved it on 2026-12-31, with the rest of the art of E07 (D-E07-28).
+
+### What was ruled when the tracks met
+
+By the orchestrator, on 2026-12-31, where this file said nothing or said it in two ways. Those with a decision: Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- **R249. A list of another Member** (R242), read with the scene or with the prize open: the web does what it already does when the session is of another profile, as in the prize of 5.2. Nothing is sent nor shown for the wrong Member.
+- **R250. Behind the prize** (R243) the visit need not be read again. If it is and the visited one is gone, nothing is seen of it until the prize is left.
+- **R251. A reload with the prize open** (R238, D-E07-25) starts the app as ever, without the prize, and the egg waits in «Huevos esperando».
+- **R252. At 320×480** (R248, D-E07-26) the prize may scroll, as that of 5.2 does. It opens at its top, with its title in view, and both buttons can be reached. At 360×740 and 1280×800 they are in sight as it opens.
+- **R253. The visited one is gone while the date waits for its answer** (D-E07-24): straight to Clan with `gone`, as in 7.1, with neither the scene nor the prize, also if the answer brings an egg. The egg waits in «Huevos esperando», with the mark on «Todos».
+- **R254. Forced colours.** On a dark page the line of the icon of the egg and those of «Regalo» and «Emote» take the colour of the text, as R132 and R202 say of the rest. On a light one, and without forced colours, all of them keep `ink`: «the colour of the text» of R248 is of a dark page. In the face of «Emote» only its outline changes. Its eyes and its mouth stay `ink`, because white on `cream` is not seen.
+
+By the product owner, on 2026-12-31:
+
+- **R255. How many dates are left** (D-E07-27). With one of another Family, the line is `datesToGo(N)`. N is `nextEggAt` less `points`, divided by the least that a date gives and rounded up: the smaller of `pointsWell` and `pointsUnwell` of `friendship.json`, never a copied number. So until the egg it never goes up, and each date of that pair takes one off at least. The pair is the one whose hearts are seen (R171); without any, N is that of a pair without points. After a date it is worked out with the `friendship` of the answer, before the visit is read again. On reaching an egg it starts again for the next one. As `nextEggAt` comes only from the points (R207), a pair whose eggs are overdue reads the dates to the next one all the same. If an answer had no `nextEggAt`, the line would be «Faltan citas para el huevo», without a number: the server never sends that with `crossFamily`. The web takes the figures from `@caromagotchi/content/friendship`, a file like `items.ts`, and never from `content/data`. **No answer of the API changes.** At the three sizes the line takes two lines at most with two digits.
+
+| Points | 0   | 18  | 19  | 20  | 49  | 50  |
+| ------ | --- | --- | --- | --- | --- | --- |
+| N      | 20  | 2   | 1   | 30  | 1   | 30  |
 
 ## Tests to write
 
@@ -276,6 +297,7 @@ E07-REQ-53, with the functions of 7.1: 18 to 19 and 18 to 20, 19 to 21, 48 to 50
 | `eggs-backlog.test.ts`         | With the content replaced: the six dates of R204, a first date that grants, a threshold that goes up, a retired Species of friendship                                                                                                                             | 35, 38, 54           |
 | `eggs-home.test.ts`            | R229 and R230: `pendingEggs` of both, each one brings theirs and not the other’s, days later; it hatches, is counted in `okr4` and is in the Carodex                                                                                                              | 42, 45               |
 | `social/inv7.test.ts`          | A date that reaches a milestone: over R161, the other owner has one row more in `grants`, and nothing else                                                                                                                                                        | 36, 41               |
+| `node/dates-to-egg.test.ts`    | R255: the table; without a pair; with other figures, by the least that a date gives; that each date takes one off; the two texts                                                                                                                                  | 48                   |
 | `metrics/family-pairs.test.ts` | R231 and R232: the table, both directions as one pair, the weeks as in `friendship-eggs.test.ts`, somebody retired; and through the API                                                                                                                           | 46                   |
 
 **Mutations worth trying** once it is built: all that is overdue at once; `>=` in place of `>`; the points before the date; without `cross_family`; the seeds the other way round, or the same twice; without the eggs that wait, or those that rest, among what is held; `not_found` for a full house; both eggs in `granted`; the actor of a fact as its owner; the two Carogotchis of a payload swapped; without `versionIs` of the pair; `milestones_granted` as `milestonesReached`; `members.version` written; the pair of Families in its order; `total > 6`.
@@ -305,17 +327,18 @@ E07-REQ-53, with the functions of 7.1: 18 to 19 and 18 to 20, 19 to 21, 48 to 50
 
 With what is marked «Done» in place, **no earlier acceptance test of the API failed** with the whole implementation; the two unit tests that did are here. The list of the browser and of `node/art` comes from reading them.
 
-| Test                                                                                                                                                                     | Who   | Why                                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | ------------------------------------------------------------------------------------------------------ |
-| `collection.unit.test.ts` and `metrics.unit.test.ts` of the contracts; `metrics/query.test.ts` and `metrics/figures.test.ts`; `inventedWeek` of `e2e/support/metrics.ts` | Done  | A reason, a payload and a counter more                                                                 |
-| `friendship/date.test.ts`, the table of points of R142                                                                                                                   | Done  | Its pairs have had their eggs, so that it is still about the points                                    |
-| `friendship.spec.ts`, «that fills the fifth»                                                                                                                             | Done  | The same: with its first egg given, the scene leads back to the visit                                  |
-| `friendship/date.unit.test.ts`, «R142: two of one Family have no next egg, and 20 points give none yet»                                                                  | API   | 20 points give one now                                                                                 |
-| `metrics/metrics.unit.test.ts`, «reads a week with 6 queries…»                                                                                                           | API   | They are 7, with an index each: `activity_day_type` once more                                          |
-| `node/art/visit-icons.test.ts`, `ICONS_E07`; `node/art/contact-sheet.test.ts`, `REAL_VISIT`                                                                              | Tests | One icon more, once the web track adds it: red with the web, not with the API                          |
-| `friendship.spec.ts`, «under the buttons, its word and its hearts, and neither an egg nor a line nor a figure»                                                           | Tests | R172 no longer holds: six drawings and a line                                                          |
-| `friendship.spec.ts`, the layout at the three sizes                                                                                                                      | Tests | The card is taller. What it checks still has to hold as it is                                          |
-| `prize`, `prizeTitle` and `watchPrize` of `e2e/support/eggs.ts`                                                                                                          | Tests | They look for `newEgg`: another title has to be possible, without changing what the tests of 5.2 check |
+| Test                                                                                                                                                                     | Who   | Why                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----- | -------------------------------------------------------------------------------------------------------------- |
+| `collection.unit.test.ts` and `metrics.unit.test.ts` of the contracts; `metrics/query.test.ts` and `metrics/figures.test.ts`; `inventedWeek` of `e2e/support/metrics.ts` | Done  | A reason, a payload and a counter more                                                                         |
+| `friendship/date.test.ts`, the table of points of R142                                                                                                                   | Done  | Its pairs have had their eggs, so that it is still about the points                                            |
+| `friendship.spec.ts`, «that fills the fifth»                                                                                                                             | Done  | The same: with its first egg given, the scene leads back to the visit                                          |
+| `friendship/date.unit.test.ts`, «R142: two of one Family have no next egg, and 20 points give none yet»                                                                  | API   | 20 points give one now                                                                                         |
+| `metrics/metrics.unit.test.ts`, «reads a week with 6 queries…»                                                                                                           | API   | They are 7, with an index each: `activity_day_type` once more                                                  |
+| `node/art/visit-icons.test.ts`, `ICONS_E07`; `node/art/contact-sheet.test.ts`, `REAL_VISIT`                                                                              | Tests | One icon more, once the web track adds it: red with the web, not with the API                                  |
+| `friendship.spec.ts`, «under the buttons, its word and its hearts, and neither an egg nor a line nor a figure»                                                           | Tests | R172 no longer holds: six drawings and a line                                                                  |
+| `friendship.spec.ts`, the layout at the three sizes                                                                                                                      | Tests | The card is taller. What it checks still has to hold as it is                                                  |
+| `visit.spec.ts`, «nothing says how many are left to heal it»; `clan.spec.ts`, «a sick baby: its head, its drawing and its squares»                                       | Tests | They ban any figure in a visit: the line with the dates that are left is taken out once, by its pattern (R255) |
+| `prize`, `prizeTitle` and `watchPrize` of `e2e/support/eggs.ts`                                                                                                          | Tests | They look for `newEgg`: another title has to be possible, without changing what the tests of 5.2 check         |
 
 One that breaks and is not here is a fault of the track that broke it.
 
@@ -323,6 +346,7 @@ One that breaks and is not here is a fault of the track that broke it.
 
 | What                                                                                                                                      | Which holds                                                        |
 | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `EXPERIENCE.md`, «Medidor de Amistad» and UXQ-109: «Faltan citas para el huevo», without figures                                          | With its number, by the product owner (R255, D-E07-27)             |
 | `EXPERIENCE.md`, «Sheet "Todos"», has only two reasons, and no line for one that the web does not know. From now on it knows `friendship` | A line of its own (R244, D-E07-21)                                 |
 | `EXPERIENCE.md`, «Amistad en la misma Familia», names «Visita y escena de Cita» for the icon and the line; its card row, only the card    | Only the card (R236, D-E07-23)                                     |
 | `EXPERIENCE.md`: `later` of the prize «vuelve a la Visita». D-E07-19: a visited one that is gone leads to Clan as the scene closes        | The prize goes first, and Clan comes with `later` (R243, D-E07-22) |
@@ -333,27 +357,27 @@ One that breaks and is not here is a fault of the track that broke it.
 
 «Browser» is `e2e/specs/friendship.spec.ts`, whose tests carry the number of their requirement.
 
-| E07-REQ | Rules              | Built by             | Tested in                                                  |
-| ------- | ------------------ | -------------------- | ---------------------------------------------------------- |
-| 35      | R203, R204         | API                  | `eggs.test.ts`, `eggs-backlog.test.ts`                     |
-| 36      | R211 to R213       | API                  | `eggs.test.ts`, `social/inv7.test.ts`                      |
-| 37      | R205               | API                  | `eggs.test.ts`; browser                                    |
-| 38      | R207, R230         | API                  | `eggs-backlog.test.ts`, `eggs-home.test.ts`                |
-| 39, 40  | R208 to R210       | API                  | `eggs-species.test.ts`, `packages/rules/test/pick.test.ts` |
-| 41      | R206, R225         | API                  | `eggs.test.ts`, `eggs-races.test.ts`                       |
-| 42      | R229, R244, R245   | Done in 5.2; web     | `eggs-home.test.ts`; browser                               |
-| 43      | R218, R219         | API                  | `eggs.test.ts`                                             |
-| 44      | R214, R215         | API; its shape, done | `eggs.test.ts`, `collection.unit.test.ts` of the contracts |
-| 45      | R229               | Done in 5.3          | `eggs-home.test.ts`                                        |
-| 46      | R231, R232         | API                  | `metrics/family-pairs.test.ts`                             |
-| 47      | R221, R222, R228   | API                  | `eggs-races.test.ts`                                       |
-| 48, 49  | R233 to R236       | Web                  | Browser, `node/art/visit-icons.test.ts`                    |
-| 50, 51  | R237 to R243, R246 | Web                  | Browser                                                    |
-| 52      | R247               | Done in 5.3          | Browser                                                    |
-| 53      | R203, R204         | Tests                | `packages/rules/test/friendship.test.ts`                   |
-| 54      | R203 to R228       | Tests                | Those of the API                                           |
-| 55      | –                  | Tests                | Browser (`@ci`)                                            |
-| 56      | –                  | A person             | The real figures of weeks 2 and 4                          |
+| E07-REQ | Rules              | Built by             | Tested in                                                            |
+| ------- | ------------------ | -------------------- | -------------------------------------------------------------------- |
+| 35      | R203, R204         | API                  | `eggs.test.ts`, `eggs-backlog.test.ts`                               |
+| 36      | R211 to R213       | API                  | `eggs.test.ts`, `social/inv7.test.ts`                                |
+| 37      | R205               | API                  | `eggs.test.ts`; browser                                              |
+| 38      | R207, R230         | API                  | `eggs-backlog.test.ts`, `eggs-home.test.ts`                          |
+| 39, 40  | R208 to R210       | API                  | `eggs-species.test.ts`, `packages/rules/test/pick.test.ts`           |
+| 41      | R206, R225         | API                  | `eggs.test.ts`, `eggs-races.test.ts`                                 |
+| 42      | R229, R244, R245   | Done in 5.2; web     | `eggs-home.test.ts`; browser                                         |
+| 43      | R218, R219         | API                  | `eggs.test.ts`                                                       |
+| 44      | R214, R215         | API; its shape, done | `eggs.test.ts`, `collection.unit.test.ts` of the contracts           |
+| 45      | R229               | Done in 5.3          | `eggs-home.test.ts`                                                  |
+| 46      | R231, R232         | API                  | `metrics/family-pairs.test.ts`                                       |
+| 47      | R221, R222, R228   | API                  | `eggs-races.test.ts`                                                 |
+| 48, 49  | R233 to R236, R255 | Web                  | Browser, `node/art/visit-icons.test.ts`, `node/dates-to-egg.test.ts` |
+| 50, 51  | R237 to R243, R246 | Web                  | Browser                                                              |
+| 52      | R247               | Done in 5.3          | Browser                                                              |
+| 53      | R203, R204         | Tests                | `packages/rules/test/friendship.test.ts`                             |
+| 54      | R203 to R228       | Tests                | Those of the API                                                     |
+| 55      | –                  | Tests                | Browser (`@ci`)                                                      |
+| 56      | –                  | A person             | The real figures of weeks 2 and 4                                    |
 
 ## Not testable here
 
@@ -361,4 +385,4 @@ One that breaks and is not here is a fault of the track that broke it.
 - The CPU of a date with a milestone and the rows that it writes (AD-106).
 - The sixteen hours of warmth of an egg of friendship, on `preview`.
 - What a real screen reader says as the prize takes the place of the scene, and the back of a real phone in both.
-- Whether the pace of the eggs is right, and whether a child understands «Faltan citas para el huevo» with the five hearts full (E07-REQ-56, R-E07-01).
+- Whether the pace of the eggs is right, and whether a child understands «Faltan N citas para el huevo» with the five hearts full, or why it goes down by two with some dates (E07-REQ-56, R-E07-01).

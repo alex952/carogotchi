@@ -33,6 +33,7 @@ import {
 import { button, typePin } from '../support/entry';
 import { expectDisabledStyle, expectOfflineBand } from '../support/entry-notices';
 import { openMe, scrollDown, sidewaysScroll } from '../support/families';
+import { DATES_TO_GO } from '../support/friendship';
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp, expectInSight } from '../support/pin-session';
 import {
@@ -230,8 +231,8 @@ test.describe('a rescue', () => {
       const words = (await visitMain(page, MUSGO).innerText())
         .replaceAll(IRIS, '')
         .replace(LABELS.usesLeft(LABELS.helpsToday, 2 - at, 3), '')
-        // The line of the card «Amistad» (story 7.2, R233), once: it says nothing of the helps.
-        .replace(LABELS.datesToGo, '');
+        // The line of the card «Amistad» (story 7.2, R233, R255), once: it says nothing of the helps.
+        .replace(DATES_TO_GO, '');
       expect(words).not.toMatch(/\d|falta|malito|queda/i);
       await helpsReady(page);
     }

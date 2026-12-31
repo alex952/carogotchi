@@ -404,12 +404,30 @@ export const eggIcon = (scope: Page | Locator) => scope.locator('[data-friendshi
 export const eggDrawing = (scope: Page | Locator) =>
   eggIcon(scope).locator('xpath=descendant-or-self::*[local-name()="svg"]');
 
-/** What the card has besides its hearts: with one of another Family, or of the same (R233 to R235). */
-export async function expectCardOf(page: Page, family: 'another' | 'the same') {
+/** The content is read as a file, as in `eggs.ts`. */
+const RULES: Record<'pointsWell' | 'pointsUnwell' | 'firstEggAt' | 'eggEvery', number> = JSON.parse(
+  readFileSync(
+    path.resolve(import.meta.dirname, '../../packages/content/src/friendship.json'),
+    'utf8',
+  ),
+);
+
+/** The dates that are left with these points if each one gives the least that it can (R255). */
+export function datesLeft(points: number) {
+  let egg = RULES.firstEggAt;
+  while (egg <= points) egg += RULES.eggEvery;
+  return Math.ceil((egg - points) / Math.min(RULES.pointsWell, RULES.pointsUnwell));
+}
+
+/** The line under the hearts, whatever its number is. */
+export const DATES_TO_GO = /Falta 1 cita para el huevo|Faltan \d+ citas para el huevo/;
+
+/** What the card has besides its hearts: with one of another Family and these points, or of the same. */
+export async function expectCardOf(page: Page, family: 'another' | 'the same', points = 0) {
   const [line, other] =
     family === 'another'
-      ? [LABELS.datesToGo, LABELS.onlyAcrossFamilies]
-      : [LABELS.onlyAcrossFamilies, LABELS.datesToGo];
+      ? [LABELS.datesToGo(datesLeft(points)), LABELS.onlyAcrossFamilies]
+      : [LABELS.onlyAcrossFamilies, /Faltan? /];
   await expect(page.getByText(line, { exact: true })).toHaveCount(1);
   await expect(page.getByText(line, { exact: true })).toBeVisible();
   await expect(page.getByText(other)).toHaveCount(0);

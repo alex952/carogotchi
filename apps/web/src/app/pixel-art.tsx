@@ -38,14 +38,21 @@ interface PixelArtProps {
   /**
    * It stands on the background of the page or of a button: with forced colours on a dark one, where
    * `ink` is not seen, its line is of the colour of the text. For a drawing whose `ink` is its line.
+   * With `outline`, only what encloses it: for one with `ink` on a light colour inside, as a face.
    */
-  readonly inTextColour?: boolean;
+  readonly inTextColour?: boolean | 'outline';
   /** Makes the drawing an image with this name. Without it, it is decorative. */
   readonly label?: string;
 }
 
 /** The whole row of a symmetric drawing from its left half. */
 export const mirror = (half: string): string => half + [...half].reverse().join('');
+
+/** Whether a pixel is at the edge of the drawing: next to one that is transparent, also in diagonal. */
+const isOutline = (rows: readonly string[], x: number, y: number): boolean =>
+  [y - 1, y, y + 1].some((row) =>
+    [x - 1, x, x + 1].some((column) => !PALETTE[rows[row]?.[column] ?? '']),
+  );
 
 /** Decorative unless it has a `label`: whatever it illustrates also says it with text. */
 export function PixelArt({
@@ -70,7 +77,9 @@ export function PixelArt({
       {rows.flatMap((row, y) =>
         Array.from(row, (letter, x) => {
           const fill = PALETTE[letter];
-          const isLine = inTextColour && letter.toLowerCase() === 'k';
+          const isLine =
+            letter.toLowerCase() === 'k' &&
+            (inTextColour === 'outline' ? isOutline(rows, x, y) : inTextColour);
           return (
             fill && (
               <rect

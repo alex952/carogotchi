@@ -14,10 +14,13 @@ const SENDS: readonly {
   readonly kind: SendKind;
   readonly word: string;
   readonly art: readonly string[];
+  /** Which part of its `ink` is its line, with forced colours (R132, R202, R254). */
+  readonly line: true | 'outline';
 }[] = [
-  { kind: 'gift', word: 'Regalo', art: fromArtLegend(GIFT_ICON) },
-  { kind: 'date', word: 'Cita', art: fromArtLegend(DATE_ICON) },
-  { kind: 'emote', word: 'Emote', art: fromArtLegend(EMOTE_ICON) },
+  { kind: 'gift', word: 'Regalo', art: fromArtLegend(GIFT_ICON), line: true },
+  { kind: 'date', word: 'Cita', art: fromArtLegend(DATE_ICON), line: true },
+  // Its eyes and its mouth are `ink` on `cream`.
+  { kind: 'emote', word: 'Emote', art: fromArtLegend(EMOTE_ICON), line: 'outline' },
 ];
 
 interface SendButtonsProps {
@@ -37,7 +40,7 @@ export function SendButtons({ uses, isEgg, isAsleep, sending, onSend }: SendButt
     <div class="sends">
       {/* The second touch of a double one would open a sheet (D-E06-80). */}
       <div class="sends-grid" onClickCapture={dropHeld}>
-        {SENDS.filter(({ kind }) => !isEgg || kind === 'emote').map(({ kind, word, art }) => {
+        {SENDS.filter(({ kind }) => !isEgg || kind === 'emote').map(({ kind, word, art, line }) => {
           const today = uses[kind];
           if (!today) return null;
           const left = leftOf(today);
@@ -53,8 +56,7 @@ export function SendButtons({ uses, isEgg, isAsleep, sending, onSend }: SendButt
               unavailable={left === 0 || (kind === 'date' && isAsleep)}
               onClick={(button) => onSend(kind, button)}
             >
-              {/* Its `ink` is only its line, as in the helps (R132, R202). */}
-              <PixelArt rows={art} scale={2} inTextColour={kind === 'date'} />
+              <PixelArt rows={art} scale={2} inTextColour={line} />
               <span>{word}</span>
               {left === 0 ? <Tomorrow /> : <LimitCounter kind={kind} {...today} />}
             </Button>
