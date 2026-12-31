@@ -856,7 +856,8 @@ button.pet-scene {
   max-width: max(12rem, 45dvh);
 }
 
-/* «¡Huevo nuevo!»: what there is to do stays at the bottom, and the reason under its egg. */
+/* «¡Huevo nuevo!» and «¡Huevo de amistad!»: what there is to do stays at the bottom, and the reason,
+   if it says one, under its egg. */
 .screen:has(> .prize-end) > .pet-screen {
   margin-bottom: 0;
 }
@@ -1887,6 +1888,21 @@ button.pet-scene {
   align-items: center;
   justify-content: space-between;
   gap: 4px 8px;
+}
+
+/* The egg does not part from its hearts: if they do not fit beside the word, all go under it. */
+.friendship-line {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.friendship-egg {
+  display: flex;
+}
+
+.friendship-why {
+  flex: 1 0 100%;
 }
 
 /* «¿Quién va a la cita?». */
