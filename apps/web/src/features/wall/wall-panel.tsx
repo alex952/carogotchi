@@ -9,22 +9,24 @@ import type { useOwnRead } from '../../app/use-own-read';
 import { useRefresh } from '../../app/use-refresh';
 import { readWall, refreshWall } from './wall-api';
 import { WallItem } from './wall-item';
-import { appendPage, mergeFirstPage, type WallMemory } from './wall-list';
+import { appendPage, mergeFirstPage, type WallList, type WallMemory } from './wall-list';
 import { tell } from './wall-text';
 
 /** Those that fill a phone. */
 const BOXES = 5;
 
+const entriesIn = (panel: HTMLElement | null) => [
+  ...(panel?.querySelectorAll<HTMLElement>('[data-entry]') ?? []),
+];
+
 /** The entry with that id, if it is on the page. */
 export const entryIn = (panel: HTMLElement | null, id: string | undefined) =>
-  [...(panel?.querySelectorAll<HTMLElement>('[data-entry]') ?? [])].find(
-    ({ dataset }) => dataset.entry === id,
-  );
+  entriesIn(panel).find(({ dataset }) => dataset.entry === id);
 
 /** Where each entry is that has not gone up behind the segments, from the first one in view. */
 function placesIn(panel: HTMLElement | null) {
   const segments = panel?.previousElementSibling?.getBoundingClientRect().bottom ?? 0;
-  return [...(panel?.querySelectorAll<HTMLElement>('[data-entry]') ?? [])]
+  return entriesIn(panel)
     .map((element) => ({ id: element.dataset.entry, box: element.getBoundingClientRect() }))
     .filter(({ box }) => box.bottom > Math.max(0, segments))
     .map(({ id, box }) => ({ id, top: box.top }));
@@ -56,12 +58,16 @@ export function WallPanel({ scope, memory, panel, read, onVisit, onClan }: WallP
   /** «Reintentar» has been touched, and gives the focus back to «Ver más». */
   const retried = useRef(false);
 
+  const keepList = (list: WallList) => {
+    memory.lists[scope] = list;
+    setAnswers((count) => count + 1);
+  };
+
   const keepFirst = (answer: WallResponse) => {
     const shown = memory.lists[scope];
     if (shown && answer.serverNow < shown.serverNow) return;
     places.current = placesIn(panel.current);
-    memory.lists[scope] = mergeFirstPage(shown, answer);
-    setAnswers((count) => count + 1);
+    keepList(mergeFirstPage(shown, answer));
   };
 
   useEffect(() => {
@@ -96,11 +102,10 @@ export function WallPanel({ scope, memory, panel, read, onVisit, onClan }: WallP
           const shown = memory.lists[scope];
           if (signal.aborted || shown?.nextCursor !== cursor) return;
           const next = appendPage(shown, page);
-          memory.lists[scope] = next;
+          keepList(next);
           brought.current = next.entries.slice(shown.entries.length).find(tell)?.id;
           // An entry comes under the finger, where the button was (R306).
           holdTabs();
-          setAnswers((count) => count + 1);
         },
       );
     });
