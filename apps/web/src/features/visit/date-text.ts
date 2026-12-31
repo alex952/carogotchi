@@ -1,11 +1,10 @@
 /** What «Visita» says of a date. */
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
-import { HAS_CHANGED } from '../home/changed-text';
+import { HAS_CHANGED, IS_RESTING } from '../home/changed-text';
 import { FRIENDSHIP, heartsText } from './hearts';
 import { IS_ASLEEP, IS_EGG } from './help-text';
 
-/** Own cannot go any more. */
-export const CHOOSE_ANOTHER = 'Elige otro';
+const CHOOSE_ANOTHER = 'Elige otro';
 
 /** Why one's own cannot go, from what is known of it; nothing if it can. */
 export function stayReason({
@@ -16,6 +15,18 @@ export function stayReason({
   if (stage === 'egg') return IS_EGG;
   if (asleep) return IS_ASLEEP;
   return wellbeing === 'sick' ? 'Está malito' : undefined;
+}
+
+/**
+ * What is said when own could not go: to choose another, if there is one that can, or only why it does
+ * not go (D-E07-32). `pets` are all of whoever asks, also those that rest.
+ */
+export function ownRefusal(pets: readonly CarogotchiView[] | undefined, ownId: string): string {
+  const canGo = (pet: CarogotchiView) => !pet.resting && !stayReason(pet);
+  if (!pets || pets.some((pet) => pet.id !== ownId && canGo(pet))) return CHOOSE_ANOTHER;
+  const own = pets.find(({ id }) => id === ownId);
+  if (own?.resting) return IS_RESTING;
+  return (own && stayReason(own)) ?? HAS_CHANGED;
 }
 
 /** Why the server refused a date because of the one that is visited. */

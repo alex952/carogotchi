@@ -26,11 +26,12 @@ import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
 import { type Message, TOAST_MS } from '../../app/toast-queue';
-import { useAction } from '../../app/use-action';
+import { SLOW_MS, useAction } from '../../app/use-action';
 import { useAlive } from '../../app/use-alive';
 import { type OnCover, useCover } from '../../app/use-cover';
 import { useExpiry } from '../../app/use-expiry';
 import { useHold } from '../../app/use-hold';
+import { useOwnRead } from '../../app/use-own-read';
 import { useRefresh } from '../../app/use-refresh';
 import type { Playing } from '../../scene/look';
 import { PetScene } from '../../scene/pet-scene';
@@ -41,10 +42,11 @@ import { giftQuestionOf } from '../backpack/items';
 import { HAS_CHANGED, refusalReason } from '../home/changed-text';
 import { EggBadge } from '../home/egg-icons';
 import { eggOf, type GrantedEgg } from '../home/eggs';
+import { listMyCarogotchis } from '../home/home-api';
 import { SceneBadge } from '../home/pet-thumb';
 import { DateScreen } from './date-screen';
 import { DateSheet } from './date-sheet';
-import { CHOOSE_ANOTHER, dateQuestionOf, dateRefusal } from './date-text';
+import { dateQuestionOf, dateRefusal, ownRefusal } from './date-text';
 import { EmoteSheet } from './emote-sheet';
 import { FriendshipCard } from './friendship-card';
 import { GiftSheet } from './gift-sheet';
@@ -115,6 +117,8 @@ interface Told {
 /** How a refusal of the server is said, and whether the visit is read again before. */
 interface Refusal {
   readonly reread: boolean;
+  /** What else is read again, at the same time. It does not fail. */
+  readonly also?: () => Promise<void>;
   /** `fresh` is what has been read again, if it could be. */
   readonly text: (fresh?: CarogotchiPage) => string;
 }
@@ -223,6 +227,10 @@ export function VisitScreen({
   /** The same as it is by now, for an answer that comes later. */
   const latestOpen = useRef(open);
   latestOpen.current = open;
+  /** As `latestOpen`, for what is said once they have been read again. */
+  const latestPets = useRef(pets);
+  latestPets.current = pets;
+  const readOwn = useOwnRead({ memberId, onSomebodyElse, onClosed });
   const [scene, setScene] = useState<Scene>();
   /** The button whose sheet was opened last. */
   const opener = useRef<HTMLButtonElement | null>(null);
@@ -371,7 +379,8 @@ export function VisitScreen({
         if (!refusal) throw error;
         if (!refusal.reread) return say({ text: refusal.text() });
         // What has been refused is read again and then said, also if the read fails or never ends.
-        const fresh = await Promise.race([read(readPage).catch(() => undefined), givenUp(signal)]);
+        const reads = Promise.all([read(readPage).catch(() => undefined), refusal.also?.()]);
+        const fresh = await Promise.race([reads.then(([again]) => again), givenUp(signal)]);
         if (!alive.current) return;
         holdTabs();
         // The server has refused: there is nothing to try again.
@@ -536,6 +545,19 @@ export function VisitScreen({
     sentFrom.current?.focus({ preventScroll: true });
   }, [scene]);
 
+  /** What to say of own, which could not go: their list is read again before (D-E07-32). */
+  const readOwnRefusal = async (ownId: string): Promise<string> => {
+    let list = latestPets.current;
+    const reading = readOwn(listMyCarogotchis, (answer) => {
+      list = answer.carogotchis;
+      onPets(answer);
+    });
+    // If it fails, or takes too long, what was known says it.
+    const tooLong = new Promise((resolve) => setTimeout(resolve, SLOW_MS));
+    await Promise.race([reading.catch(() => {}), tooLong]);
+    return ownRefusal(list, ownId);
+  };
+
   const goOnDate = (invited: Invited) => {
     sentFrom.current = opener.current ?? undefined;
     const request = { commandId: crypto.randomUUID(), memberId, withCarogotchiId: invited.id };
@@ -550,12 +572,26 @@ export function VisitScreen({
       refusedInSheet: (error) => {
         // From «Reintentar» there is no sheet, and it is said on the page (R185).
         if (!isOwnUnavailable(error) || latestOpen.current?.sheet !== 'date') return false;
-        setOpen({ sheet: 'date', refusal: { text: CHOOSE_ANOTHER } });
+        const inSheet: Open = { sheet: 'date' };
+        setOpen(inSheet);
         read(readPage).catch(() => {});
+        readOwnRefusal(invited.id).then((text) =>
+          // Not if something else has been opened or closed meanwhile.
+          setOpen((now) => (now === inSheet ? { ...inSheet, refusal: { text } } : now)),
+        );
         return true;
       },
       refused: (error) => {
-        if (isOwnUnavailable(error)) return { reread: true, text: () => CHOOSE_ANOTHER };
+        if (isOwnUnavailable(error)) {
+          let why: string | undefined;
+          return {
+            reread: true,
+            also: async () => {
+              why = await readOwnRefusal(invited.id);
+            },
+            text: () => why ?? ownRefusal(latestPets.current, invited.id),
+          };
+        }
         return isApiError(error, 'state_changed')
           ? { reread: true, text: () => dateRefusal(refusalReason(error)) }
           : undefined;
