@@ -39,6 +39,8 @@ import { ConfirmPinScreen } from '../me/confirm-pin-screen';
 import { changePin } from '../me/me-api';
 import { MeScreen } from '../me/me-screen';
 import { VisitScreen } from '../visit/visit-screen';
+import { newWallMemory, type WallMemory } from '../wall/wall-list';
+import { type WallArrival, WallScreen } from '../wall/wall-screen';
 import { isSessionConfirmed, onSessionChanged } from './browser-session';
 import { ChoosePinScreen } from './choose-pin-screen';
 import { CodeScreen } from './code-screen';
@@ -55,6 +57,9 @@ import { LoadingScreen } from './loading-screen';
 import { NewProfileScreen, type ProfileRefusal } from './new-profile-screen';
 import { PinScreen } from './pin-screen';
 import { ProfilesScreen } from './profiles-screen';
+
+/** The tabs that open a visit. */
+type VisitOpener = 'clan' | 'wall';
 
 type Step =
   | { readonly name: 'code' }
@@ -84,8 +89,15 @@ type Step =
   | { readonly name: 'carodex'; readonly me: Me }
   /** «Clan», on top of `home`, as `backpack`. */
   | { readonly name: 'clan'; readonly me: Me }
-  /** «Visita», on top of `clan`. */
-  | { readonly name: 'visit'; readonly me: Me; readonly id: string }
+  /** «Muro», on top of `home`, as `backpack`. */
+  | { readonly name: 'wall'; readonly me: Me }
+  /** «Visita», on top of the tab that opened it, which is the one that it goes back to (R305). */
+  | {
+      readonly name: 'visit';
+      readonly me: Me;
+      readonly id: string;
+      readonly from: VisitOpener;
+    }
   /** «¡Nueva especie!», in the place of `hatch`. */
   | {
       readonly name: 'new-species';
@@ -101,7 +113,7 @@ type Step =
     }
   /** Its PIN, twice. */
   | { readonly name: 'new-profile-pin'; readonly draft: ProfileDraft; readonly repeat: boolean }
-  /** «Yo», from `home`, `backpack`, `carodex` or `clan`. */
+  /** «Yo», from any of the tabs. */
   | { readonly name: 'me'; readonly me: Me }
   /** «Cambiar PIN», from `me`: the current PIN and then the new one, twice. */
   | { readonly name: 'change-pin'; readonly me: Me; readonly wrong?: boolean }
@@ -133,6 +145,7 @@ const RETURNS: readonly Step['name'][] = [
   'backpack',
   'carodex',
   'clan',
+  'wall',
   'visit',
   'me',
   'admin-clan',
@@ -231,8 +244,14 @@ export function Entry() {
           // Also forward, with the browser: it is left again from where it is now.
           clanSpot.current = { ...clanSpot.current, y: window.scrollY };
         }
-        if (step.name === 'visit' && next.name === 'clan') {
-          clanArrival.current = leavingVisit.current;
+        if (step.name === 'wall' && !loading) {
+          // A scroll that no event has told yet, such as that of the touch that leaves it.
+          const wall = wallOf(step.me.id);
+          wall.scrolls[wall.segment] = window.scrollY;
+        }
+        if (step.name === 'visit' && next.name === step.from) {
+          if (step.from === 'clan') clanArrival.current = leavingVisit.current;
+          else wallArrival.current = leavingVisit.current;
           leavingVisit.current = 'card';
         }
       },
@@ -286,7 +305,19 @@ export function Entry() {
   const clanSpot = useRef<ClanSpot | undefined>(undefined);
   /** How Clan opens next: at its top, unless a visit has just been left. */
   const clanArrival = useRef<ClanArrival>('top');
-  /** And how it opens after the visit on the screen: with «Atrás» it is as it was left. */
+  /** What the Muro keeps of each Member, while the page is open. */
+  const walls = useRef(new Map<string, WallMemory>());
+  const wallOf = (memberId: string) => {
+    const known = walls.current.get(memberId) ?? newWallMemory();
+    walls.current.set(memberId, known);
+    return known;
+  };
+  /** How the Muro opens next: as it was left, unless a visit that it opened has just been left. */
+  const wallArrival = useRef<WallArrival>('as-it-was');
+  /**
+   * And how the one that opened the visit on the screen opens after it: with «Atrás» it is as it was
+   * left.
+   */
   const leavingVisit = useRef<ClanArrival>('card');
 
   const isBackpack = step.name === 'backpack';
@@ -571,16 +602,26 @@ export function Entry() {
 
   /**
    * From one of the tabs beside Casa to another it takes its place: back goes to Casa. From a visit
-   * it goes through Casa, because in its place it would leave Clan underneath.
+   * it goes through Casa, because in its place it would leave underneath the tab that opened it.
    */
-  const toTab = (name: 'backpack' | 'clan' | 'carodex', me: Me) => {
+  const toTab = (name: 'backpack' | VisitOpener | 'carodex', me: Me) => {
     if (step.name === name) return;
     if (step.name === 'visit') toHome(me);
     if (step.name === 'home' || step.name === 'visit') push({ name, me });
     else replace({ name, me });
   };
 
-  /** The four of the bar. */
+  /** From a visit that it opened, back to it at its top. */
+  const toOpener = (name: VisitOpener, me: Me) => {
+    if (step.name !== 'visit' || step.from !== name) return toTab(name, me);
+    leavingVisit.current = 'top';
+    rewind({ name, me });
+  };
+
+  /** The tab of what is on the screen. */
+  const currentTab = step.name === 'visit' ? step.from : step.name;
+
+  /** The five of the bar. */
   const tabsFor = (me: Me): readonly Tab[] => [
     {
       label: 'Casa',
@@ -600,12 +641,14 @@ export function Entry() {
     {
       label: 'Clan',
       icon: 'tab-clan',
-      current: step.name === 'clan' || step.name === 'visit',
-      onSelect: () => {
-        if (step.name !== 'visit') return toTab('clan', me);
-        leavingVisit.current = 'top';
-        rewind({ name: 'clan', me });
-      },
+      current: currentTab === 'clan',
+      onSelect: () => toOpener('clan', me),
+    },
+    {
+      label: 'Muro',
+      icon: 'tab-wall',
+      current: currentTab === 'wall',
+      onSelect: () => toOpener('wall', me),
     },
     {
       label: 'Carodex',
@@ -820,7 +863,7 @@ export function Entry() {
           onMe={() => toMe(me)}
           onVisit={(id, card) => {
             clanSpot.current = { memberId: me.id, card, y: window.scrollY };
-            push({ name: 'visit', me, id });
+            push({ name: 'visit', me, id, from: 'clan' });
           }}
           onOwn={(id) => {
             choice.choose(id);
@@ -831,8 +874,28 @@ export function Entry() {
         />
       );
     }
+    case 'wall': {
+      const { me } = step;
+      return (
+        <WallScreen
+          key={me.id}
+          me={me}
+          tabs={tabsFor(me)}
+          memory={wallOf(me.id)}
+          arrival={wallArrival.current}
+          onArrived={() => {
+            wallArrival.current = 'as-it-was';
+          }}
+          onMe={() => toMe(me)}
+          onVisit={(id) => push({ name: 'visit', me, id, from: 'wall' })}
+          onClan={() => toTab('clan', me)}
+          onSomebodyElse={startAgain}
+          onClosed={closed}
+        />
+      );
+    }
     case 'visit': {
-      const { me, id } = step;
+      const { me, id, from } = step;
       return (
         <VisitScreen
           key={id}
@@ -850,7 +913,7 @@ export function Entry() {
           onCover={cover}
           onGone={() => {
             leavingVisit.current = 'gone';
-            rewind({ name: 'clan', me });
+            rewind({ name: from, me });
           }}
           onSomebodyElse={startAgain}
           onClosed={closed}

@@ -1433,7 +1433,7 @@ button.pet-scene {
   }
 }
 
-/* The two segments of the Carodex: half the width each. */
+/* The two segments of the Carodex and of the Muro: half the width each. */
 .segments {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1452,7 +1452,8 @@ button.pet-scene {
     background: var(--paper);
   }
 
-  .species-card {
+  .species-card,
+  .wall-list {
     --over-top: calc(var(--touch-min) + 16px);
   }
 }
@@ -2011,4 +2012,121 @@ button.pet-scene {
 
 .date-level {
   font-weight: 700;
+}
+
+/* The Muro keeps what is being looked at in its place by itself, in every browser. */
+html:has(.wall-list) {
+  overflow-anchor: none;
+}
+
+.wall-list {
+  gap: 8px;
+}
+
+/* A `card` in columns: who did what, the words and the Carogotchi. The margins are what the segments
+   take, and the shadow and the focus ring. */
+.wall-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  box-shadow: 0 2px 0 var(--ink);
+  text-align: start;
+  scroll-margin-block: calc(8px + var(--over-top, 0px)) 8px;
+}
+
+.wall-flat {
+  box-shadow: none;
+}
+
+.wall-card:active:not(.wall-flat) {
+  box-shadow: none;
+  transform: translateY(2px);
+}
+
+.wall-who {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wall-avatar,
+.wall-icon,
+.wall-pet {
+  display: flex;
+  flex: none;
+}
+
+/* At 32 px, as the icon under it, and without the frame. */
+.wall-avatar > .avatar {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.wall-avatar svg {
+  width: 32px;
+  height: 32px;
+}
+
+/* The drawing goes under the words where they would have less than 9rem, or a name would break. */
+.wall-told {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wall-words {
+  display: flex;
+  flex: 1 1 9rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: min-content;
+  max-width: 100%;
+}
+
+.wall-sentence {
+  font: 700 1rem / 1.5rem var(--font-text);
+}
+
+.wall-day {
+  color: var(--stone);
+  font: 700 0.875rem / 1rem var(--font-text);
+}
+
+/* It takes the touch of its whole entry, which is what sinks: with a `transform` of its own what covers
+   the entry would shrink to the button before the touch ends. */
+.wall-visit {
+  margin-block: 4px;
+  scroll-margin-block: calc(8px + var(--over-top, 0px)) 8px;
+}
+
+.wall-visit::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.wall-visit:active {
+  transform: none;
+}
+
+/* As tall as an entry with its sentence in two lines. */
+.wall-box {
+  height: 88px;
+}
+
+.wall-empty {
+  text-align: center;
 }

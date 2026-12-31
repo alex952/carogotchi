@@ -58,7 +58,8 @@ export function useSteps<Step extends { readonly name: string }>(
 
   // Like any page that opens, a step starts at its top and not where the one before was scrolled to.
   // This comes before the step renders, so that its message can still bring itself into view. Only
-  // Clan, after a visit, goes back to where it was (D-E06-27): it does so once it has rendered.
+  // Clan, after a visit, and the Muro go back to where they were (D-E06-27, R296): they do so once they
+  // have rendered.
   const show = useCallback((next: Step) => {
     latest.current.onShow?.(next);
     window.scrollTo(0, 0);
