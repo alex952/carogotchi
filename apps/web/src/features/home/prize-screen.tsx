@@ -19,6 +19,8 @@ interface PrizeScreenProps {
   readonly egg: GrantedEgg;
   /** What is known of the house, to say whether there is room. */
   readonly known: Known | undefined;
+  /** For how long its buttons take nothing as it opens. */
+  readonly holdMs?: number;
   /**
    * Reads the list again. `left` if another screen is taking the place of this one, and nothing if
    * the read failed.
@@ -42,6 +44,7 @@ export function PrizeScreen({
   memberId,
   egg,
   known,
+  holdMs = DOUBLE_TOUCH_MS,
   onReread,
   onClaimed,
   onRefused,
@@ -58,11 +61,13 @@ export function PrizeScreen({
   const full = refusedFull || isHomeFull(known);
   /**
    * The buttons come where a child was touching: for a moment none takes a touch, also when the
-   * screen changes to that of a full house (D-E05-31).
+   * screen changes to that of a full house (D-E05-31). That change does not cut `holdMs`.
    */
   const [readyFor, setReadyFor] = useState<boolean>();
+  const [openedAt] = useState(() => performance.now());
   useEffect(() => {
-    const timer = setTimeout(() => setReadyFor(full), DOUBLE_TOUCH_MS);
+    const left = openedAt + holdMs - performance.now();
+    const timer = setTimeout(() => setReadyFor(full), Math.max(DOUBLE_TOUCH_MS, left));
     return () => clearTimeout(timer);
   }, [full]);
   const settling = readyFor !== full;

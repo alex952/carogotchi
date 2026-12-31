@@ -357,6 +357,9 @@ export function friendshipOf(one = MUSGO, other = BRISA) {
 /** The prize of 5.2 with its title (R240). */
 export const friendshipPrize = prizeNamed(LABELS.friendshipEgg);
 
+/** For how long its buttons take nothing: more than those of 5.2, because it comes after a scene (R256). */
+export const PRIZE_HOLD_MS = 1000;
+
 /** The visit to Brisa by Noa, whose next date gives an egg unless `milestones` were given already. */
 export async function aboutToWin(
   page: Page,
