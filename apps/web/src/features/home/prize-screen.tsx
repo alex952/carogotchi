@@ -8,7 +8,7 @@ import { useAction } from '../../app/use-action';
 import { useHold } from '../../app/use-hold';
 import { useLeaveOnce } from '../../app/use-leave-once';
 import { DOUBLE_TOUCH_MS } from '../../app/use-settled';
-import { PetScene } from '../../scene/pet-scene';
+import { PetScene, unclaimedEgg } from '../../scene/pet-scene';
 import { HAS_CHANGED, refusalReason } from './changed-text';
 import { ALREADY_CLAIMED, becauseOf, fullHomeText, type GrantedEgg, isHomeFull } from './eggs';
 import type { Known } from './freshness';
@@ -131,16 +131,7 @@ export function PrizeScreen({
   const because = isOfFriendship ? undefined : becauseOf(egg.reason);
   return (
     <Screen title={isOfFriendship ? '¡Huevo de amistad!' : '¡Huevo nuevo!'}>
-      <PetScene
-        carogotchi={{
-          speciesId: egg.speciesId,
-          stage: 'egg',
-          egg: null,
-          asleep: false,
-          wellbeing: 'well',
-          hatchReady: false,
-        }}
-      />
+      <PetScene carogotchi={unclaimedEgg(egg.speciesId)} />
       {because && <p class="hint">{because}</p>}
       <div ref={end} class="stack prize-end">
         {full && <p class="card hint">{fullHomeText(known)}</p>}

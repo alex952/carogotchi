@@ -110,6 +110,15 @@ export const TIMELINES: Readonly<
 /** Null is «Sin Carogotchi»: an egg in a nest. */
 type Seen = Pick<CarogotchiView, 'stage' | 'asleep' | 'wellbeing' | 'hatchReady'> | null;
 
+/**
+ * Over the state of one that was given something, once its owner has been told (D-E08-39). The layer of
+ * what is played takes its place.
+ */
+export const GIFTED_LAYER = {
+  name: 'gift',
+  still: true,
+} as const satisfies Look['stateLayers'][number];
+
 type Rest = Omit<Look, 'stage'>;
 
 const EGG: Rest = { scene: 'sky-day', animation: 'wobble', stateLayers: [] };

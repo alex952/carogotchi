@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { holdTabs } from './tab-hold';
 
 /**
@@ -15,7 +15,8 @@ export function useLeaveOnce(close: () => void, held = false): (to: () => void) 
   };
   const latest = useRef(() => {});
   latest.current = () => leave(close);
-  useEffect(() => {
+  // Before the screen is painted, so that Esc works from the start (R352).
+  useLayoutEffect(() => {
     const onEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.repeat) latest.current();
     };

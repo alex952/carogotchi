@@ -2130,3 +2130,82 @@ html:has(.wall-list) {
 .wall-empty {
   text-align: center;
 }
+
+/* «Mientras no estabas»: what one person did. «Responder» goes under the words where they would have
+   less than 9rem. */
+.away-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.away-words {
+  display: flex;
+  flex: 1 1 9rem;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.away-name {
+  font-size: 1.25rem;
+  line-height: 2rem;
+  overflow-wrap: anywhere;
+}
+
+.away-counts,
+.away-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.away-counts:empty {
+  display: none;
+}
+
+.away-count {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.away-reply {
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 100%;
+  margin: 0 0 4px auto;
+  scroll-margin-block: 8px;
+}
+
+/* «Así están ahora»: as the strip of Casa, but nothing scrolls and nothing is a button. */
+.away-pets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.away-pets > li {
+  display: flex;
+}
+
+.away-pet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 76px;
+  min-height: 96px;
+  padding: 4px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+}
+
+/* Nothing scrolls here, so a long name has the whole width before it breaks. */
+.away-pet > .pet-choice-name {
+  max-width: 100%;
+}

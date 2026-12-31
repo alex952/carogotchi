@@ -2,7 +2,7 @@ import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import { useState } from 'preact/hooks';
 import { SheetLayer, Sprite } from './sprite';
 
-type Dated = Pick<CarogotchiView, 'speciesId' | 'stage' | 'name'>;
+export type Dated = Pick<CarogotchiView, 'speciesId' | 'stage' | 'name'>;
 
 /** One of the two over its shadow, with nothing of how it is. */
 function Happy({ pet }: { readonly pet: Dated }) {

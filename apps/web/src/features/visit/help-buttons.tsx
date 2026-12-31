@@ -5,7 +5,8 @@ import { PixelArt } from '../../app/pixel-art';
 import { dropHeld } from '../../app/tab-hold';
 import { HELP_ICONS } from '../../app/visit-icon-maps';
 import { HELPS } from './help-text';
-import { leftOf, leftText, Tomorrow } from './limit-row';
+import { Tomorrow } from './limit-row';
+import { leftOf, leftText } from './limits';
 import type { Sender } from './send-buttons';
 
 const ART: Record<HelpKind, readonly string[]> = {
