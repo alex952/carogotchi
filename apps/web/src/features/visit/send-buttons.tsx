@@ -4,7 +4,8 @@ import { Button } from '../../app/button';
 import { PixelArt } from '../../app/pixel-art';
 import { dropHeld } from '../../app/tab-hold';
 import { DATE_ICON, EMOTE_ICON, GIFT_ICON } from '../../app/visit-icon-maps';
-import { LimitCounter, leftOf, leftText, Tomorrow } from './limit-row';
+import { LimitCounter, Tomorrow } from './limit-row';
+import { leftOf, leftText } from './limits';
 
 export type SendKind = 'gift' | 'date' | 'emote';
 /** Which of the six buttons of a visit sends something. */

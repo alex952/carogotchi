@@ -16,8 +16,11 @@ import type { ClanArrival } from '../clan/clan-screen';
 import type { WallMemory } from './wall-list';
 import { entryIn, WallPanel } from './wall-panel';
 
-/** How the Muro opens: as Clan after a visit that it opened, or as it was left for anything else. */
-export type WallArrival = ClanArrival | 'as-it-was';
+/**
+ * How the Muro opens: as Clan after a visit that it opened, at the top of `segment` from «Mientras no
+ * estabas», or as it was left for anything else.
+ */
+export type WallArrival = ClanArrival | 'segment' | 'as-it-was';
 
 const SEGMENTS: readonly { readonly segment: WallScope; readonly word: string }[] = [
   { segment: 'family', word: 'Familia' },
@@ -74,7 +77,7 @@ export function WallScreen({
   useLayoutEffect(() => {
     onArrived();
     if (arrived === 'as-it-was') return;
-    // From a visit: the second touch of a double one would open «Yo» or an entry (R306).
+    // From another screen: the second touch of a double one would open «Yo» or an entry (R306).
     holdTabs();
     if (arrived !== 'card') memory.scrolls[segment] = 0;
   }, []);
@@ -92,7 +95,7 @@ export function WallScreen({
 
   // After the focus that `Screen` takes. The tab «Muro» leaves it there.
   useLayoutEffect(() => {
-    if (arrived !== 'card' && arrived !== 'gone') return;
+    if (arrived === 'as-it-was' || arrived === 'top') return;
     const opener = arrived === 'card' ? entryIn(panel.current, memory.opened) : undefined;
     const target =
       opener?.querySelector('button') ?? document.getElementById(segmentId(tabId, segment));

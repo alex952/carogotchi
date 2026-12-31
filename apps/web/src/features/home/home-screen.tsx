@@ -25,7 +25,8 @@ import { useAction } from '../../app/use-action';
 import { useAlive } from '../../app/use-alive';
 import { type OnCover, useCover } from '../../app/use-cover';
 import { useRefresh } from '../../app/use-refresh';
-import { useSettled } from '../../app/use-settled';
+import { useReturn } from '../../app/use-return';
+import { DOUBLE_TOUCH_MS, useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
 import { PetScene } from '../../scene/pet-scene';
 import { sceneOf } from '../../scene/state';
@@ -87,8 +88,17 @@ interface HomeScreenProps {
   readonly onPrize: (prize: Prize) => void;
   /** Casa opens with «Todos» open, from the prize. */
   readonly startWithAll: boolean;
-  /** Casa opens with the focus on its pet, from the prize or from «¡Nueva especie!». */
+  /** Casa opens with the focus on its pet, from the prize, «¡Nueva especie!» or «Mientras no estabas». */
   readonly startOnPet: boolean;
+  /** What is in Casa takes no touch as it opens, as the bar (`holdTabs`), from «Mientras no estabas». */
+  readonly startHeld: boolean;
+  /** Those that have been given something, as «Mientras no estabas» has just told. */
+  readonly gifted: readonly string[];
+  /**
+   * The person has come back to the app with Casa on the screen. `isFree` says, also later, whether
+   * nothing covers it and nothing waits for an answer.
+   */
+  readonly onReturn: (isFree: () => boolean) => void;
   /** Whether what covers Casa waits for an answer: leaving has to wait too. */
   readonly onHold: (held: boolean) => void;
   /** What back closes before it leaves Casa, while there is something. */
@@ -118,6 +128,9 @@ export function HomeScreen({
   onPrize,
   startWithAll,
   startOnPet,
+  startHeld,
+  gifted,
+  onReturn,
   onHold,
   onCover,
   onSomebodyElse,
@@ -149,12 +162,17 @@ export function HomeScreen({
   const eggsShown = useRef(initial?.pendingEggs);
   const allButton = useRef<HTMLButtonElement>(null);
   const wantsAll = useRef(startWithAll);
+  const wantsPet = useRef(startOnPet);
   // After the focus that `Screen` takes, and without scrolling as there. An egg is not a control: the
   // screen keeps it.
   useLayoutEffect(() => {
-    if (!startOnPet) return;
+    if (!known || !wantsPet.current) return;
+    wantsPet.current = false;
     document.querySelector<HTMLElement>('button.pet-scene')?.focus({ preventScroll: true });
-  }, []);
+  });
+  /** As it opened: whoever says it forgets it at once. */
+  const opensHeld = useRef(startHeld).current;
+  const canBeTouched = useSettled(DOUBLE_TOUCH_MS);
   useCover(!!renaming || !!choosing, renaming ? stopRenaming : stopChoosing, onCover);
   const settled = useSettled(undefined, !!renaming || !!choosing || !!allOpener);
   const action = useAction({ givesUp: true });
@@ -165,6 +183,10 @@ export function HomeScreen({
   /** An answer can come when Casa is no longer on the screen. */
   const alive = useAlive();
   const attempts = useRef(0);
+
+  const isFree = useRef(false);
+  isFree.current = !!known && !renaming && !choosing && !allOpener && !action.busy && !prize;
+  useReturn(() => onReturn(() => alive.current && isFree.current));
 
   /** False if the answer is of another profile. */
   const take = (answer: MyCarogotchis | CarogotchiResponse): boolean => {
@@ -457,7 +479,7 @@ export function HomeScreen({
 
   return (
     <Shell tabs={tabs}>
-      <Screen title="Casa" hideTitle>
+      <Screen title="Casa" hideTitle holdsWithTabs={opensHeld && !canBeTouched}>
         <div class="device-frame">
           <header class="row">
             <MeButton avatarId={me.avatarId} onClick={onMe} />
@@ -483,6 +505,7 @@ export function HomeScreen({
             carogotchi={pet ?? null}
             playing={pet?.resting ? undefined : playing}
             still={pet?.resting}
+            gifted={!!pet && gifted.includes(pet.id)}
             onTouch={pet?.resting ? undefined : touchDrawing}
           >
             {egg && <EggBadge />}
