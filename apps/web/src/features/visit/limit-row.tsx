@@ -24,7 +24,7 @@ export const Tomorrow = () => (
 
 interface LimitCounterProps extends Uses {
   /** Written as `data-limit`, when nothing around it says which limit this is. */
-  readonly kind?: 'gift' | 'emote';
+  readonly kind?: 'gift' | 'date' | 'emote';
 }
 
 /** A square for each use of the day, the ones that are left first. Not heard: words say it. */

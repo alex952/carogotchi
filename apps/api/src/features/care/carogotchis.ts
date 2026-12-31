@@ -285,8 +285,10 @@ export const renameStatement = (id: string, name: string): Statement => ({
   params: [name, id],
 });
 
+export type OwnerView = CarogotchiView & Required<Pick<CarogotchiView, 'actions'>>;
+
 /** As it is at `now`, for its owner: with what they can do. Nothing is saved (AD-45). */
-export function viewForOwner(carogotchi: Carogotchi, now: number): CarogotchiView {
+export function viewForOwner(carogotchi: Carogotchi, now: number): OwnerView {
   const advanced = advanceTo(carogotchi, now);
   const species = speciesById(carogotchi.speciesId);
   return {

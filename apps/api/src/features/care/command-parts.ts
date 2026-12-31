@@ -2,10 +2,9 @@
 
 import { findItem, speciesById } from '@caromagotchi/content/data';
 import type { StateChangedDetails, StateChangedReason } from '@caromagotchi/contracts/carogotchi';
-import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import { type ReceiptKey, receiptStatement } from '../../store/receipts';
 import { type Batch, RetryableStoreError, type Store } from '../../store/store';
-import { ApiError } from '../api-error';
+import { ApiError, invalidInput } from '../api-error';
 import { quantityOf } from '../items/items';
 import { type Use, useCommand } from '../usage/daily-usage';
 import { advanceTo, type Carogotchi, findCarogotchi } from './carogotchis';
@@ -15,6 +14,11 @@ export interface Services {
   readonly store: Store;
   readonly now: number;
   readonly receipt?: ReceiptKey;
+}
+
+/** For the commands that draw something. */
+export interface DrawingServices extends Services {
+  readonly seed: number;
 }
 
 /** The Carogotchi that `authorise` judged. */
@@ -35,8 +39,7 @@ export function requireProfile({ memberId }: Pick<Owner, 'memberId'>, shownId: s
 }
 
 /** An item that is not for that action, that is retired or that does not exist (D-E04-30). */
-export const invalidItem = () =>
-  new ApiError('validation_failed', { fields: ['itemId'] } satisfies ValidationFailedDetails);
+export const invalidItem = () => invalidInput('itemId');
 
 export function itemInUse(itemId: string) {
   const item = findItem(itemId);

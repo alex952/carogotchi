@@ -1,5 +1,9 @@
 import type { LoginRequest, Me, Profile } from '@caromagotchi/contracts/auth';
-import type { CarogotchiView, MyCarogotchis } from '@caromagotchi/contracts/carogotchi';
+import type {
+  CarogotchiResponse,
+  CarogotchiView,
+  MyCarogotchis,
+} from '@caromagotchi/contracts/carogotchi';
 import type { ClanView } from '@caromagotchi/contracts/clan-view';
 import type { FamilyCarodex, MyCarodex } from '@caromagotchi/contracts/collection';
 import type { Granted, ItemsResponse } from '@caromagotchi/contracts/items';
@@ -11,6 +15,7 @@ import type { Tab } from '../../app/shell';
 import { type Message, NOTHING_TO_SAY, say, type ToastQueue, win } from '../../app/toast-queue';
 import { useOnline } from '../../app/use-online';
 import { useReturn } from '../../app/use-return';
+import { AFTER_SCENE_MS } from '../../app/use-settled';
 import { useSteps } from '../../app/use-steps';
 import { AdminClanScreen } from '../admin-clan/admin-clan-screen';
 import { ClanProgressScreen } from '../admin-clan/clan-progress-screen';
@@ -303,6 +308,13 @@ export function Entry() {
     if (shownId && (isBackpack || shownId !== winnerId)) setWinnerId(undefined);
   }, [shownId, isBackpack, winnerId]);
 
+  /** Keeps what an answer says of the Carogotchis of that Member, for the screen that is open too. */
+  const keepAnswer = (memberId: string, answer: MyCarogotchis | CarogotchiResponse) => {
+    const before = pets.current?.memberId === memberId ? pets.current.known : undefined;
+    pets.current = { memberId, known: keepNewest(before, answer) };
+    setListed((count) => count + 1);
+  };
+
   /** How many answers have had an egg, for a Casa that is already open. */
   const [eggsWon, setEggsWon] = useState(0);
   /** A list read here, which a screen without a list of its own has to paint. */
@@ -330,9 +342,7 @@ export function Entry() {
       startAgain();
       return 'left';
     }
-    const before = pets.current?.memberId === memberId ? pets.current.known : undefined;
-    pets.current = { memberId, known: keepNewest(before, answer) };
-    setListed((count) => count + 1);
+    keepAnswer(memberId, answer);
     return answer;
   };
 
@@ -605,6 +615,30 @@ export function Entry() {
     },
   ];
 
+  /** The prize of an egg, as a step or over a visit: `onLater` goes back to what is under it. */
+  const prizeOf = (me: Me, egg: GrantedEgg, onLater: () => void, holdMs?: number) => (
+    <PrizeScreen
+      key={egg.grantId}
+      memberId={me.id}
+      egg={egg}
+      known={knownHere}
+      holdMs={holdMs}
+      onReread={() => readPets(me.id)}
+      onClaimed={(answer) => {
+        keepPets(keepClaimed(pets.current?.known, egg.grantId, answer));
+        choice.choose(answer.carogotchi.id);
+        readPets(me.id);
+        leavePrize(me);
+      }}
+      onRefused={(text) => leavePrize(me, { text })}
+      onLater={onLater}
+      onMyPets={() => leavePrize(me, undefined, true)}
+      onHold={hold}
+      onSomebodyElse={startAgain}
+      onClosed={closed}
+    />
+  );
+
   if (loading) {
     return (
       <LoadingScreen
@@ -807,6 +841,10 @@ export function Entry() {
           tabs={tabsFor(me)}
           items={backpack}
           onItems={keepBackpack}
+          pets={knownHere?.carogotchis}
+          onPets={(answer) => keepAnswer(me.id, answer)}
+          onEgg={() => haveAnEgg(me)}
+          prizeOf={(egg, onLater) => prizeOf(me, egg, onLater, AFTER_SCENE_MS)}
           onBack={back}
           onHold={hold}
           onCover={cover}
@@ -844,30 +882,8 @@ export function Entry() {
         />
       );
     }
-    case 'prize': {
-      const { me, egg } = step;
-      return (
-        <PrizeScreen
-          key={egg.grantId}
-          memberId={me.id}
-          egg={egg}
-          known={knownHere}
-          onReread={() => readPets(me.id)}
-          onClaimed={(answer) => {
-            keepPets(keepClaimed(pets.current?.known, egg.grantId, answer));
-            choice.choose(answer.carogotchi.id);
-            readPets(me.id);
-            leavePrize(me);
-          }}
-          onRefused={(text) => leavePrize(me, { text })}
-          onLater={back}
-          onMyPets={() => leavePrize(me, undefined, true)}
-          onHold={hold}
-          onSomebodyElse={startAgain}
-          onClosed={closed}
-        />
-      );
-    }
+    case 'prize':
+      return prizeOf(step.me, step.egg, back);
     case 'new-profile':
       return (
         <NewProfileScreen

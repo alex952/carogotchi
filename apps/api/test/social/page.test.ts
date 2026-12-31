@@ -74,7 +74,11 @@ describe('what goes out', () => {
         help: { used: 0, max: 3, kinds: kinds('ok') },
         gift: { used: 0, max: 1 },
         emote: { used: 0, max: 5 },
+        date: { used: 0, max: 1 },
       },
+      // Who looks has none at home.
+      friendships: [],
+      crossFamily: true,
     });
   });
 
@@ -139,7 +143,7 @@ describe('one’s own', () => {
 
     const page = await pageOf(await phoneOf('kid'), pet.id);
 
-    expect(page.interactions).toBeNull();
+    expect(page).toMatchObject({ interactions: null, friendships: [], crossFamily: false });
     expect(page.carogotchi).toMatchObject({ id: pet.id, resting });
     expect(page.carogotchi).not.toHaveProperty('actions');
     expect(page.owner).toEqual({
@@ -184,7 +188,8 @@ describe('the uses of today', () => {
     expect(interactions?.help.max).toBe(LIMITS.help);
     expect(interactions?.gift.max).toBe(LIMITS.gift);
     expect(interactions?.emote.max).toBe(LIMITS.emote);
-    expect(Object.keys(interactions ?? {}).sort()).toEqual(['emote', 'gift', 'help']);
+    expect(interactions?.date?.max).toBe(LIMITS.date);
+    expect(Object.keys(interactions ?? {}).sort()).toEqual(['date', 'emote', 'gift', 'help']);
   });
 
   it('E06-REQ-08: only those of the Clan day, which changes at midnight in Madrid', async () => {
@@ -210,7 +215,7 @@ describe('the uses of today', () => {
     });
   });
 
-  it('E06-REQ-08: `dailyUsage` has the four, 0 without a row', async () => {
+  it('E06-REQ-08: `dailyUsage` has the five, 0 without a row', async () => {
     const { world } = await setUp();
     const store = createD1Store(testEnv.DB);
     const day = '2026-01-15';
@@ -219,6 +224,7 @@ describe('the uses of today', () => {
       gift: 0,
       emote: 0,
       visit: 0,
+      date: 0,
     });
 
     await seedUsage(world.kid.id, 7, NOW, 'visit');
@@ -228,6 +234,7 @@ describe('the uses of today', () => {
       gift: 0,
       emote: 0,
       visit: 7,
+      date: 0,
     });
   });
 });

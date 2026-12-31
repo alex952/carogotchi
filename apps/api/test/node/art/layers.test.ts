@@ -1,12 +1,15 @@
 /**
  * Story 3.2: the layers of the state and of the actions, on the art of this repository.
- * Contracts: `apps/api/test/CONTRACTS-3.2.md`, «The art to draw».
+ * Contracts: `apps/api/test/CONTRACTS-3.2.md`, «The art to draw». `date-hearts`, of story 7.1:
+ * `CONTRACTS-7.1.md`, «Art», and DESIGN.md, «Escena de Cita».
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { type Grid, loadSources } from '../../../../web/scripts/art/index.ts';
-import { blank, decodePng, paint, WEB } from './support';
+import { read } from '../../support/repo';
+import { blank, cell, decodePng, paint, WEB } from './support';
 
 const layers = () => loadSources(path.join(WEB, 'art')).layers;
 
@@ -245,6 +248,7 @@ describe('the layers of story 3.2', () => {
       [
         ...ART.map(([name]) => name),
         'crack',
+        'date-hearts',
         'gift',
         'nest',
         'sky-day',
@@ -309,6 +313,93 @@ describe('the layers of story 3.2', () => {
   });
 });
 
+/** The heart is drawn in DESIGN.md, as frame 0 has it. Where each one is: R195. */
+const DRAWN_HEART =
+  /\*\*`date-hearts`, fotograma 0\*\*\n\n```text\n([\s\S]*?)\n```/
+    .exec(read('_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md'))?.[1]
+    ?.split('\n') ?? [];
+
+/**
+ * The frames of `date-hearts` (R195): the heart of DESIGN.md, moved, by its first row and column. The
+ * one of the middle comes first, at rows 3 to 8, and makes room as the others come under it.
+ */
+const dateHearts = (): string[][] => {
+  const heartAt = (top: number, left: number) =>
+    opaque(DRAWN_HEART).map(
+      ({ row, column, letter }) => [row - 3 + top, column - 14 + left, letter] as const,
+    );
+  const [left, right] = [heartAt(6, 10), heartAt(6, 18)];
+  return [
+    heartAt(3, 14),
+    [...heartAt(1, 14), ...left],
+    [...heartAt(1, 14), ...left, ...right],
+    [...heartAt(0, 14), ...left, ...right],
+  ].map((pixels) => paint(blank(), ...pixels));
+};
+
+describe('the layer of story 7.1', () => {
+  it('E07-REQ-31 (control): the drawing of DESIGN.md is one heart of 7×6', () => {
+    const pixels = opaque(DRAWN_HEART);
+    const rows = pixels.map(({ row }) => row);
+    const columns = pixels.map(({ column }) => column);
+
+    expect([Math.min(...rows), Math.max(...rows)]).toEqual([3, 8]);
+    expect([Math.min(...columns), Math.max(...columns)]).toEqual([14, 20]);
+  });
+
+  it('E07-REQ-31: `date-hearts` has 4 frames of 400 ms, with `K`, `H` and `C`, on rows 0 to 11', () => {
+    const { ms, frames } = layer('date-hearts');
+
+    expect([frames.length, ms]).toEqual([4, 400]);
+    expect(lettersOf(frames)).toEqual(['C', 'H', 'K']);
+    for (const [at, frame] of frames.entries()) {
+      expect(
+        opaque(frame).filter(({ row }) => row > 11),
+        `frame ${at}`,
+      ).toEqual([]);
+    }
+  });
+
+  it('E07-REQ-31, R195: its frames are the heart of DESIGN.md, one more each time up to three', () => {
+    expect(layer('date-hearts').frames).toEqual(dateHearts());
+    const shines = layer('date-hearts').frames.map(
+      (frame) => opaque(frame).filter(({ letter }) => letter === 'C').length,
+    );
+    expect(shines, 'one shine for each heart').toEqual([1, 2, 3, 3]);
+  });
+
+  it.each([
+    ['sky-day', 'Y'],
+    ['sky-night', 'C'],
+    ['sky-rain', undefined],
+  ])('E07-REQ-31, R195: no heart covers nor touches the sun or the moon of `%s`', (sky, letter) => {
+    const lit = opaque(layer(sky).frames[0] as Grid).filter((pixel) => pixel.letter === letter);
+    expect(lit.length > 0).toBe(letter !== undefined);
+
+    for (const [at, frame] of layer('date-hearts').frames.entries()) {
+      const near = opaque(frame).filter((heart) =>
+        lit.some(
+          ({ row, column }) =>
+            Math.abs(row - heart.row) <= 1 && Math.abs(column - heart.column) <= 1,
+        ),
+      );
+      expect(near, `frame ${at}`).toEqual([]);
+    }
+  });
+
+  // PINNED: a new row goes after the others, which stay where they are.
+  it('E07-REQ-31: it has row 11 of `layers.png`, the last one, and of the manifest', async () => {
+    const sheet = decodePng(readFileSync(path.join(WEB, 'public/sprites/layers.png')));
+    const file = pathToFileURL(path.join(WEB, 'src/scene/manifest.ts')).href;
+    const { manifest } = (await import(/* @vite-ignore */ file)) as {
+      manifest: { layers: { rows: Record<string, unknown> } };
+    };
+
+    expect(manifest.layers.rows['date-hearts']).toEqual({ row: 11, frames: 4, msPerFrame: 400 });
+    expect([0, 1, 2, 3].map((column) => cell(sheet.grid, 11, column))).toEqual(dateHearts());
+  });
+});
+
 describe('no flashing and no frame twice', () => {
   it('E03-REQ-53: no pixel of a layer turns on more than 3 times a second, counting its loop', () => {
     const fast: string[] = [];
@@ -341,10 +432,10 @@ describe('what is generated', () => {
     const sheet = png('layers.png');
     const skies = png('scenes.png');
 
-    expect([sheet.width, sheet.height]).toEqual([128, 352]);
+    expect([sheet.width, sheet.height]).toEqual([128, 384]);
     expect([skies.width, skies.height]).toEqual([96, 32]);
     expect(readdirSync(path.join(WEB, 'public/sprites'))).toHaveLength(54);
-    const rows = Array.from({ length: 11 }, (_, row) =>
+    const rows = Array.from({ length: 12 }, (_, row) =>
       opaque(sheet.grid.slice(row * 32, row * 32 + 32)).length > 0 ? 'drawn' : 'empty',
     );
     expect(rows.filter((row) => row === 'empty')).toHaveLength(0);

@@ -36,7 +36,11 @@ export const LAYERS = [
   ['crack', 3, 300],
   ['nest', 1, 200],
   ['gift', 1, 200],
+  ['date-hearts', 4, 400],
 ] as const;
+
+/** The layers that play once and stay on their last frame. Any other goes on for ever. */
+export const PLAYED_ONCE: readonly string[] = ['date-hearts'];
 
 /** The columns of `scenes.png`, in order. */
 export const SCENES = ['sky-day', 'sky-rain', 'sky-night'] as const;

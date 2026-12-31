@@ -76,7 +76,7 @@ export const listDeeds = (store: Store, { days }: Week): Promise<Deed[]> =>
   );
 
 /** What OKR-3 counts. */
-const CROSS_FAMILY_TYPES = ['interaction.help', 'interaction.gift'];
+const CROSS_FAMILY_TYPES = ['interaction.help', 'interaction.gift', 'interaction.date'];
 
 /** How many times a Member did something for the Carogotchi of another Family. */
 export interface CrossFamily {
@@ -85,7 +85,7 @@ export interface CrossFamily {
 }
 
 /**
- * The helps and gifts of the week whose author and owner were of different Families when they were
+ * The helps, gifts and dates of the week whose author and owner were of different Families when they were
  * saved, by author, whatever became of them (OKR-3). Neither Emotes nor visits.
  */
 export const okr3CrossFamily = (store: Store, { days }: Week): Promise<CrossFamily[]> =>
@@ -111,6 +111,27 @@ export async function countFriendshipEggsHatched(store: Store, lastDay: string):
   );
   return row?.hatched ?? 0;
 }
+
+/** How many eggs of friendship were granted between two Families, whichever of the two got each. */
+export interface FamilyPairEggs {
+  readonly actorFamilyId: string;
+  readonly ownerFamilyId: string;
+  readonly eggs: number;
+}
+
+/** Of all of them up to that Clan day included. The same two Families come once for each direction. */
+export const okr4FamilyPairs = (
+  store: Store,
+  lastDay: string,
+): Promise<readonly FamilyPairEggs[]> =>
+  readWhole<FamilyPairEggs>(
+    store,
+    `SELECT actor_family_id AS "actorFamilyId", owner_family_id AS "ownerFamilyId", COUNT(*) AS eggs
+     FROM activity
+     WHERE type = ? AND origin = ? AND clan_day <= ?
+     GROUP BY actor_family_id, owner_family_id`,
+    ['egg.granted', 'friendship', lastDay],
+  );
 
 /** A sickness starts or ends. */
 export interface HealthChange {

@@ -100,7 +100,7 @@ export async function lookAtRelative(
 }
 
 /** With what time has done to it, which nobody may have saved. */
-function lookAt(carogotchi: Carogotchi, people: People, now: number): RelativeLook {
+export function lookAt(carogotchi: Carogotchi, people: People, now: number): RelativeLook {
   const advanced = advanceTo(carogotchi, now);
   return {
     fact: factsOf(carogotchi, people, now),

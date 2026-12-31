@@ -11,6 +11,7 @@ import { findSpecies } from './species';
 import type { Species } from './species-schema';
 
 export { emotes, findEmote } from './emotes';
+export { friendship } from './friendship';
 export { findItem, items } from './items';
 export { species } from './species';
 

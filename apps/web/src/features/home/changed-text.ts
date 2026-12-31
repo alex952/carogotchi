@@ -7,8 +7,8 @@ import { ApiError, isApiError } from '../../app/api-client';
 import { DAILY_LIMIT } from '../../app/notice';
 
 const ALREADY_WARM = 'Ya está calentito';
-const IS_ASLEEP = 'Está dormido';
-const IS_RESTING = 'Está descansando';
+export const IS_ASLEEP = 'Está dormido';
+export const IS_RESTING = 'Está descansando';
 export const ONLY_ADULTS_REST = 'Solo descansan los adultos';
 
 export const HAS_CHANGED = 'Ha cambiado. Mira otra vez';

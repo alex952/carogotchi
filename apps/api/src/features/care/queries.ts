@@ -48,6 +48,18 @@ export async function listCarogotchisOf(
 }
 
 /**
+ * The ids of those that an active Member has at home and that are not eggs, in the order of
+ * `listCarogotchisOf`. One whose Species the content does not know is left out, as in the Clan
+ * (D-E06-46). Time never makes one of these an egg, so nothing is advanced.
+ */
+export async function listGrownIdsOf(store: Store, memberId: string): Promise<readonly string[]> {
+  const found = await listVisibleCarogotchis(store, memberId, MAX_READ);
+  return found
+    .filter(({ speciesId, state }) => state.stage !== 'egg' && findSpecies(speciesId))
+    .map(({ id }) => id);
+}
+
+/**
  * What `askerId` is told about those of a Member: only those at home, or all of them when they ask
  * about themselves. Never with `actions`.
  */

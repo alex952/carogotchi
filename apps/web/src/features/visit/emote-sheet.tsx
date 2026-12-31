@@ -46,7 +46,8 @@ export function EmoteSheet({ opener, onSend, onClose }: EmoteSheetProps) {
               focusHome
               onClick={() => onSend(id)}
             >
-              <PixelArt rows={art} scale={3} />
+              {/* What is inside them is `ink` on a light colour, as the eyes of a face. */}
+              <PixelArt rows={art} scale={3} inTextColour="outline" />
               <span>{name}</span>
             </Button>
           </li>

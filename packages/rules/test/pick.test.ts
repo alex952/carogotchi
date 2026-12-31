@@ -1,6 +1,6 @@
 /**
- * The draw of the items (story 4.1, AD-63) and of the eggs (story 5.2, AD-73): the tables of «Sorteo»
- * of each design are the examples.
+ * The draw of the items (story 4.1, AD-63), of the eggs (story 5.2, AD-73) and of those of friendship
+ * (story 7.2, AD-104): the tables of «Sorteo» of each design are the examples.
  */
 import { drops, species } from '@caromagotchi/content/data';
 import { describe, expect, it } from 'vitest';
@@ -224,4 +224,54 @@ describe('the Species of an egg (E05-REQ-28, E05-REQ-29)', () => {
       }
     }
   });
+});
+
+/** Those that a friendship can bring to somebody who has `held`, each of them as likely (R208). */
+const friendshipEntries = (held: readonly string[] = []) => {
+  const all = species.flatMap(({ id, origin, retired }) =>
+    origin === 'friendship' && !retired ? [id] : [],
+  );
+  const missing = all.filter((id) => !held.includes(id));
+  return (missing.length ? missing : all).map((value) => ({ value, weight: 1 }));
+};
+
+describe('the Species of the two eggs of a friendship (R208 to R210)', () => {
+  const TABLE = [
+    [0, 1013904223, 'trenzo', 'farolete'],
+    [1, 1015568748, 'farolete', 'trenzo'],
+    [2, 1017233273, 'trenzo', 'farolete'],
+    [7, 1025555898, 'farolete', 'trenzo'],
+    [MOST, 1012239698, 'farolete', 'trenzo'],
+  ] as const;
+
+  it.each(TABLE)(
+    'E07-REQ-40 (R209): the seed %i, then %i: `%s` for whoever has the date and `%s` for the other',
+    (seed, next, ofActor, ofOther) => {
+      expect(nextSeed(seed)).toBe(next);
+      expect(pick(friendshipEntries(), seed)).toBe(ofActor);
+      expect(pick(friendshipEntries(), next)).toBe(ofOther);
+    },
+  );
+
+  it.each(TABLE)('E07-REQ-39 (R210): with one left it is that one, with the seed %i', (seed) => {
+    const all = friendshipEntries().map(({ value }) => value);
+    for (const missing of all) {
+      const held = all.filter((id) => id !== missing);
+      expect(pick(friendshipEntries(held), seed)).toBe(missing);
+    }
+    // With all of them, any of them again.
+    expect(friendshipEntries(all)).toEqual(friendshipEntries());
+  });
+
+  it.each(SEEDS)(
+    'E07-REQ-40 (R210): with both to choose from, always two different ones (%i)',
+    (start) => {
+      const random = seeded(start);
+      for (let i = 0; i < 1000; i += 1) {
+        const seed = random.int(0, MOST);
+        const [one, other] = [seed, nextSeed(seed)].map((each) => pick(friendshipEntries(), each));
+        expect(one, `seed ${seed}`).not.toBe(other);
+      }
+    },
+  );
 });

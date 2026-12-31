@@ -21,8 +21,24 @@ Las fases 4 y 5 forman un bucle interior: cada arreglo de la fase 5 vuelve a pas
 - **Las decisiones de producto son del product owner.** Los agentes no fijan respuestas provisionales a preguntas de producto: se reúnen y se le plantean en un solo lote.
 - **Un solo agente a la vez sobre documentos acoplados.** PRD, sistema UX, arquitectura base y diseño de épica se editan en serie, nunca en paralelo.
 - **Los documentos de planificación mandan.** Si lo construido no encaja con ellos, se escala; no se adapta el documento en silencio.
-- **Evidencia, no afirmaciones.** Las puertas (lint, tipos, tests, navegador) las repite un agente independiente después de cada ronda de cambios, incluidos los cambios de documentación.
+- **Evidencia, no afirmaciones.** Las puertas (lint, tipos, tests, navegador) las repite un agente independiente después de cada ronda de cambios, incluidos los cambios de documentación. Qué pruebas de navegador se ejecutan en cada momento está en «Cuándo se ejecutan las pruebas de navegador».
 - **El orquestador es dueño del estado.** Actualiza el estado de cada ticket y su archivo de resultado al cambiar de fase.
+- **Ningún agente espera con un bucle.** No se espera a otro proceso con un bucle de shell sobre `pgrep` o `grep`: el bucle coincide con su propia línea de órdenes o espera una línea que nunca llega. Una orden larga se ejecuta en primer plano con un tiempo límite generoso, o en segundo plano confiando en el aviso de que ha terminado.
+- **Una pull request puede llevar una sola historia** cuando así es más rápido que esperar al bloque.
+
+## Cuándo se ejecutan las pruebas de navegador
+
+La suite completa (`pnpm e2e`) es lenta. Se ejecuta así:
+
+| Momento | Pruebas de navegador |
+|---|---|
+| Commit de contratos (3a) | Solo `pnpm e2e:ci`, con `pnpm lint`, `pnpm typecheck`, `pnpm test` y `pnpm art:check` |
+| Pista de tests (3b) | Ninguna: sus archivos pasan la comprobación de tipos y `playwright test --list` |
+| Convergencia (3c) | Mientras se itera, solo los archivos afectados. Al final, `pnpm e2e` una vez: es la ejecución completa de la historia |
+| Ronda de arreglos y ronda de simplificación (fase 5) | Mientras se itera, solo los archivos afectados. Al final de cada ronda, `pnpm e2e` una vez |
+| Antes del push | La doble ejecución completa contra tests inestables, una vez por épica |
+
+- Decision: 2026-12-31 – Acordado con el responsable de producto. Vale desde E08.
 
 ## Fase 1 – Clarificación de arquitectura
 
@@ -53,21 +69,23 @@ Esta fase es una puerta dura: ninguna historia de la épica empieza antes de que
 
 Cada historia sigue tres pasos.
 
-**3a. Contratos primero.** El implementador deja en un commit lo que ambas pistas necesitan: migraciones, esquemas en `packages/contracts`, rutas registradas con manejadores vacíos, puertos, dependencias instaladas, scripts y la forma en que los tests controlan el tiempo. Las puertas deben pasar en ese commit.
+**3a. Contratos primero.** El implementador deja en un commit lo que ambas pistas necesitan: migraciones, esquemas en `packages/contracts`, rutas registradas con manejadores vacíos, puertos, dependencias instaladas, scripts y la forma en que los tests controlan el tiempo. En ese commit deben pasar `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm art:check` y `pnpm e2e:ci`; la suite completa de navegador no se ejecuta.
 
 **3b. Dos pistas aisladas.** A partir del commit de contratos:
 
 - **Worktrees.** Todos deben verse en la interfaz de Orca (skill `orca-cli`). Se crean con `orca worktree create --name <tarea> --base-branch <commit o rama> --branch <rama> --parent-worktree active --json` desde el checkout principal, o en cualquier ruta con `git worktree add` y después se nombran y enlazan con `orca worktree set --worktree path:<ruta> --display-name <tarea> --parent-worktree id:<repoId>::<ruta del checkout principal> --json`. El repositorio muestra en Orca los worktrees que no creó Orca.
-- **Pista de tests.** Trabaja en su propio worktree, creado desde ese commit. Escribe los tests de aceptación desde los requisitos y el `contract.yaml`, citando el identificador de cada requisito. No lee el código de implementación ni comparte carpeta con él. Lo que no se puede probar en local se lista como tal, sin simularlo.
+- **Pista de tests.** Trabaja en su propio worktree, creado desde ese commit. Escribe los tests de aceptación desde los requisitos y el `contract.yaml`, citando el identificador de cada requisito. No lee el código de implementación ni comparte carpeta con él. Lo que no se puede probar en local se lista como tal, sin simularlo. No ejecuta las pruebas de navegador, que no pueden pasar sin la web: sus archivos deben pasar la comprobación de tipos y `playwright test --list`, y se ejecutan por primera vez en la convergencia.
 - **Pista de implementación.** Trabaja en el worktree de la épica. Las historias de riesgo alto (autenticación, permisos, concurrencia, migraciones, estado compartido) van a Opus; el resto a Sonnet. Solo formatea sus propios archivos.
 
-**3c. Convergencia.** Se une la rama de tests y se ejecutan contra la implementación. Si un test falla se decide con el requisito en la mano cuál de los dos se equivoca; nunca se relaja un test para que pase ni se adapta el código a un test que lee mal el requisito.
+**3c. Convergencia.** Se une la rama de tests y se ejecutan contra la implementación. Si un test falla se decide con el requisito en la mano cuál de los dos se equivoca; nunca se relaja un test para que pase ni se adapta el código a un test que lee mal el requisito. Mientras se itera se ejecutan solo los archivos de navegador afectados; la suite completa, una vez al final.
+
+Las comprobaciones por mutación no se repiten: la pista de tests y las de implementación conservan las suyas, y la convergencia inyecta fallos solo en la web y en las uniones entre capas (unos 40), no en las capas ya cubiertas.
 
 **Salida.** Lint, tipos y tests en verde, y un archivo de resultado con la prueba de cada requisito.
 
 ## Fase 4 – QA en navegador
 
-1. **Suite automatizada.** Playwright ejecuta los recorridos de la historia y la regresión anterior. Las puertas de cada pull request son dos: en la CI, los tests etiquetados `@ci` contra el build; en local, `pnpm e2e` contra el servidor de desarrollo, con todos los tests en vista móvil (360 px) y en escritorio solo los de plataforma y los etiquetados `@desktop`, repartidos entre varios procesos. La suite completa en las dos vistas (`pnpm e2e:all`) ya no es una puerta de cada pull request: es obligatoria antes de publicar en `production` (historia 1.6). Contra el build se puede lanzar en local (`E2E_ALL=1 pnpm e2e:preview`) o a mano en la CI (opción `full`). Cada test nuevo que cumpla los criterios de `apps/api/test/README.md` se etiqueta `@ci`, `@desktop` o ambas.
+1. **Suite automatizada.** Playwright ejecuta los recorridos de la historia y la regresión anterior. Las puertas de cada pull request son dos: en la CI, los tests etiquetados `@ci` contra el build; en local, `pnpm e2e` contra el servidor de desarrollo (cuándo, en «Cuándo se ejecutan las pruebas de navegador»), con todos los tests en vista móvil (360 px) y en escritorio solo los de plataforma y los etiquetados `@desktop`, repartidos entre varios procesos. La suite completa en las dos vistas (`pnpm e2e:all`) ya no es una puerta de cada pull request: es obligatoria antes de publicar en `production` (historia 1.6). Contra el build se puede lanzar en local (`E2E_ALL=1 pnpm e2e:preview`) o a mano en la CI (opción `full`). Cada test nuevo que cumpla los criterios de `apps/api/test/README.md` se etiqueta `@ci`, `@desktop` o ambas.
    - Decision: 2026-12-29 – Decidido por el orquestador a petición del responsable de producto: la suite completa en las dos vistas deja de ser una puerta de cada pull request y pasa a serlo de cada publicación en `production`. Motivo: tardaba unas tres horas y casi todos los tests comprueban lo mismo en las dos vistas.
 2. **Recorrido exploratorio.** Solo en historias con pantallas: un agente conduce un navegador real contra el build, sigue los recorridos del PRD y compara cada pantalla con `DESIGN.md`, `EXPERIENCE.md` y los mockups. La especificación manda sobre los mockups.
 3. **Auditoría UX.** En historias con pantallas nuevas, Sally hace un `ux-audit`.
@@ -80,7 +98,7 @@ Cada historia sigue tres pasos.
 1. **Revisión de código por historia.** `bmad-code-review` independiente sobre el diff de la historia, en modo solo informe; profundidad alta en las historias de riesgo alto. Cada hallazgo se reproduce antes de informarlo.
 2. **Arreglos.** Cada hallazgo y cada defecto de la fase 4 se arregla con un test que falle contra el comportamiento anterior; la prueba se obtiene revirtiendo el arreglo y viendo fallar el test.
 3. **Simplificación y reuso.** `/simplify` sobre el diff. Las mejoras fuera del alcance de la historia se anotan para la siguiente, no se aplican.
-4. **Puertas repetidas.** Un agente independiente repite todas las puertas tras la última ronda de cambios.
+4. **Puertas repetidas.** Un agente independiente repite todas las puertas tras la última ronda de cambios. Durante los arreglos y la simplificación solo se ejecutan los archivos de navegador afectados; la suite completa, una vez al final de cada una de las dos rondas.
 **Salida.** Sin hallazgos abiertos de severidad alta o media. Lo aplazado queda apuntado con su motivo.
 
 ## Fase 6 – Deriva documental
@@ -118,3 +136,7 @@ El mapa del PRD permite solapar épicas una vez cerrada E02: E03, E04 y E05 no d
 ## Puertas humanas
 
 El product owner interviene en cuatro puntos: responde el lote de preguntas en la fase 1, completa los pasos humanos cuando se alcanza el tope, decide cuando el bucle 4–5 se corta sin converger y aprueba el cierre en la fase 7.
+
+## Tareas de herramientas previstas
+
+- **Después de E09 y antes de la historia 1.6:** bajar a pruebas de componentes en Vitest las pruebas de navegador que solo comprueban textos, estados y rechazos. El navegador se queda para la disposición, el foco, los recorridos completos y los colores forzados.

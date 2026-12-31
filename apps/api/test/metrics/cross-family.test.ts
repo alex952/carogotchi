@@ -1,7 +1,12 @@
-/** OKR-3: helps and gifts between different Families, and who gives too many (R41 to R43, story 6.2; R110, story 6.3). */
+/**
+ * OKR-3: helps, gifts and dates between different Families, and who gives too many (R41 to R43, story 6.2;
+ * R110, story 6.3; «Metrics» of CONTRACTS-7.1.md).
+ */
 import { beforeEach, describe, expect, it } from 'vitest';
+import { seedBaby } from '../support/carogotchis';
 import { resetDatabase } from '../support/database';
 import { testEnv } from '../support/env';
+import { dated, levelUpFacts, seedFriendship, sendDate } from '../support/friendship';
 import { seedStack } from '../support/items';
 import {
   clanOf,
@@ -64,7 +69,6 @@ describe('what counts', () => {
     await seedFact({ type: 'interaction.gift', at: during(1, 2), actor: own[0], owner: own[1] });
     for (const type of [
       'interaction.emote',
-      'interaction.date',
       'visit.made',
       'care.performed',
       'carogotchi.recovered',
@@ -257,6 +261,92 @@ describe('gifts and Emotes that were really made (R110)', () => {
     for (let sent = 0; sent < 5; sent += 1) await emoted(await sendEmote(phone, pet.id));
 
     expect(await figuresOf(world)).toMatchObject({ crossFamilyInteractions: 0, topCount: 0 });
+    expect((await readWeek(world, 1)).okr1.activeFamilies).toBe(1);
+  });
+});
+
+describe('dates', () => {
+  it('E07-REQ-20: count between two Families, by whoever goes, with the helps and the gifts', async () => {
+    const { world, own, other, third } = await threeFamilies();
+    await helps(own[0], other[0], 1);
+    for (const [actor, owner, day] of [
+      [own[0], other[0], 1],
+      [own[0], third[0], 2],
+      [other[1], own[0], 2],
+    ] as const) {
+      await seedFact({ type: 'interaction.date', at: during(1, day), actor, owner });
+    }
+
+    expect(await figuresOf(world)).toEqual({
+      crossFamilyInteractions: 4,
+      members: 9,
+      topCount: 3,
+      total: 4,
+      alarm: false,
+    });
+  });
+
+  it('E07-REQ-20: none within a Family, and a heart counts for nothing', async () => {
+    const { world, own, other } = await threeFamilies();
+    for (let day = 0; day < 6; day += 1) {
+      const at = during(1, day);
+      await seedFact({ type: 'interaction.date', at, actor: own[0], owner: own[1] });
+      await seedFact({ type: 'friendship.level_up', at, actor: own[0], owner: other[0] });
+    }
+
+    expect(await figuresOf(world)).toEqual({
+      crossFamilyInteractions: 0,
+      members: 9,
+      topCount: 0,
+      total: 0,
+      alarm: false,
+    });
+    // The control: one of the same week, between two Families.
+    await seedFact({ type: 'interaction.date', at: during(1, 6), actor: own[0], owner: other[0] });
+    expect(await figuresOf(world)).toMatchObject({ crossFamilyInteractions: 1, total: 1 });
+  });
+
+  it('E07-REQ-20: five of one Member set the alarm off, and only those of its week count', async () => {
+    const { world, own, other } = await threeFamilies();
+    const [actor, owner] = [own[0], other[0]];
+    for (const at of [startOf(2) - 1, startOf(2), during(2, 2), during(2, 3), during(2, 4)]) {
+      await seedFact({ type: 'interaction.date', at, actor, owner });
+    }
+    await seedFact({ type: 'interaction.date', at: endOf(2) - 1, actor, owner });
+    await seedFact({ type: 'interaction.date', at: endOf(2), actor, owner });
+    const read = during(4, 0);
+
+    expect(await figuresOf(world, 1, read)).toMatchObject({ total: 1, alarm: false });
+    expect(await figuresOf(world, 2, read)).toMatchObject({ topCount: 5, total: 5, alarm: true });
+    expect(await figuresOf(world, 3, read)).toMatchObject({ total: 1, alarm: false });
+  });
+
+  it('E07-REQ-20, E07-REQ-32: really had: between Families, and not within one', async () => {
+    const { world, own, other } = await threeFamilies();
+    const at = during(1, 3);
+    const [goer, brother, cousin, far] = [own[0], own[1], own[2], other[0]];
+    if (!goer || !brother || !cousin || !far) throw new Error('four Members are needed');
+    const seed = { happiness: 2000, last_updated_at: at };
+    const [mine, his, near, theirs] = [
+      await seedBaby(goer.id, seed),
+      await seedBaby(brother.id, seed),
+      await seedBaby(cousin.id, seed),
+      await seedBaby(far.id, seed),
+    ];
+    // Both fill a heart too.
+    await seedFriendship(mine, theirs, 3);
+    await seedFriendship(his, near, 3, { cross_family: 0 });
+
+    await dated(await sendDate(await phoneAt(at, goer, world.codeId), theirs.id, mine.id));
+    await dated(await sendDate(await phoneAt(at, brother, world.codeId), near.id, his.id));
+
+    expect(await levelUpFacts()).toHaveLength(2);
+    expect(await figuresOf(world)).toMatchObject({
+      crossFamilyInteractions: 1,
+      topCount: 1,
+      total: 1,
+    });
+    // Of whoever goes, and not of the owner of the visited one (R160).
     expect((await readWeek(world, 1)).okr1.activeFamilies).toBe(1);
   });
 });

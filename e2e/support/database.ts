@@ -18,6 +18,14 @@ const content = <Shape>(file: string): Shape =>
 
 const CLAN = content<{ timeZone: string; adoptionSpeciesIds: [string, ...string[]] }>('clan.json');
 const CARE = content<{ dailyCommandMax: number }>('care.json');
+export const FRIENDSHIP = content<{
+  pointsWell: number;
+  pointsUnwell: number;
+  pointsPerLevel: number;
+  maxLevel: number;
+  firstEggAt: number;
+  eggEvery: number;
+}>('friendship.json');
 
 /** The first Species that can be adopted. No test names it. */
 export const SPECIES = content<{
@@ -184,6 +192,13 @@ function forgetGame(members: string): string {
     'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
     `DELETE FROM activity WHERE owner_member_id IN (${members}) ` +
     `OR actor_member_id IN (${members}); ` +
+    ['a', 'b']
+      .map(
+        (side) =>
+          `DELETE FROM friendships WHERE carogotchi_${side}_id IN ` +
+          `(SELECT id FROM carogotchis WHERE member_id IN (${members})); `,
+      )
+      .join('') +
     `DELETE FROM visits WHERE visitor_member_id IN (${members}) ` +
     `OR carogotchi_id IN (SELECT id FROM carogotchis WHERE member_id IN (${members})); ` +
     own.map((table) => `DELETE FROM ${table} WHERE member_id IN (${members}); `).join('') +
@@ -419,7 +434,7 @@ export function reachDailyLimit(displayName: string): void {
 /** The Member has already done that `count` times today, for the squares of a visit and its limit. */
 export function giveUses(
   displayName: string,
-  type: 'help' | 'gift' | 'emote' | 'visit',
+  type: 'help' | 'gift' | 'emote' | 'visit' | 'date',
   count: number,
 ): void {
   const member = `(SELECT id FROM members WHERE display_name = '${displayName}')`;
@@ -427,6 +442,54 @@ export function giveUses(
     'INSERT INTO daily_usage (member_id, usage_type, clan_day, count) ' +
       `VALUES (${member}, '${type}', '${clanDay(Date.now())}', ${count}) ` +
       `ON CONFLICT (member_id, usage_type, clan_day) DO UPDATE SET count = ${count}`,
+  );
+}
+
+/**
+ * Those two have had dates before, and have `points` between them. Both are found by their names, which
+ * have to be of one Carogotchi only. After `givePet`, which forgets it. The eggs of those points were
+ * given with them, unless `milestones` says how many: with 19, the next date gives the first one.
+ */
+export function giveFriendship(
+  one: string,
+  other: string,
+  points: number,
+  milestones = milestonesOf(points),
+): void {
+  const pair = [one, other].map((name) => `(SELECT id FROM carogotchis WHERE name = '${name}')`);
+  const familyOf = (name: string) =>
+    '(SELECT members.family_id FROM members JOIN carogotchis ON carogotchis.member_id = members.id ' +
+    `WHERE carogotchis.name = '${name}')`;
+  const now = Date.now();
+  localSql(
+    'INSERT INTO friendships (id, carogotchi_a_id, carogotchi_b_id, cross_family, points, level, ' +
+      'milestones_granted, created_at, last_date_at, version) ' +
+      `VALUES ('${crypto.randomUUID()}', MIN(${pair}), MAX(${pair}), ` +
+      `${familyOf(one)} <> ${familyOf(other)}, ${points}, ${levelOf(points)}, ` +
+      // Two of one Family never have any.
+      `CASE WHEN ${familyOf(one)} <> ${familyOf(other)} THEN ${milestones} ELSE 0 END, ` +
+      `${now}, ${now}, 1)`,
+  );
+}
+
+/** The hearts of those points. */
+export const levelOf = (points: number): number =>
+  Math.min(FRIENDSHIP.maxLevel, Math.floor(points / FRIENDSHIP.pointsPerLevel));
+
+export const milestonesOf = (points: number): number => {
+  const { firstEggAt, eggEvery } = FRIENDSHIP;
+  return points < firstEggAt ? 0 : 1 + Math.floor((points - firstEggAt) / eggEvery);
+};
+
+/**
+ * Every egg at home of the only Member of that name needs one touch of warmth more, and takes it now:
+ * those of friendship wait four hours from one to the next. The page reads it on its next read.
+ */
+export function almostHatch(displayName: string): void {
+  localSql(
+    `UPDATE carogotchis SET warmth = ${SPECIES.egg.warmthToHatch - 1}, last_warmed_at = NULL, ` +
+      "version = version + 1 WHERE stage = 'egg' AND resting = 0 AND member_id = " +
+      `(SELECT id FROM members WHERE display_name = '${displayName}')`,
   );
 }
 

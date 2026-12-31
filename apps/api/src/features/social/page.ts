@@ -3,8 +3,9 @@ import type { CarogotchiPage } from '@caromagotchi/contracts/clan-view';
 import { clanDay } from '../activity/clan-day';
 import { ApiError } from '../api-error';
 import type { Services } from '../care/command-parts';
-import { readForVisit } from '../care/queries';
+import { listGrownIdsOf, readForVisit } from '../care/queries';
 import { readRosterMember } from '../clan/roster';
+import { readFriendships } from '../friendship/queries';
 import { dailyUsage } from '../usage/daily-usage';
 import type { Reader } from './clan';
 import { interactionsOf } from './interactions';
@@ -15,21 +16,23 @@ import { interactionsOf } from './interactions';
  */
 export async function readPage(
   { store, now }: Services,
-  { memberId }: Reader,
+  { memberId, familyId }: Reader,
   carogotchiId: string,
 ): Promise<CarogotchiPage> {
   const found = await readForVisit(store, carogotchiId, memberId, now);
   const owner = found && (await readRosterMember(store, found.carogotchi.ownerId));
   if (!owner) throw new ApiError('not_found');
   const { carogotchi, helps } = found;
+  const crossFamily = owner.family.id !== familyId;
+  const page = { serverNow: now, memberId, carogotchi, owner, crossFamily };
+  if (owner.id === memberId) return { ...page, interactions: null, friendships: [] };
+  const [used, myIds] = await Promise.all([
+    dailyUsage(store, memberId, clanDay(now)),
+    listGrownIdsOf(store, memberId),
+  ]);
   return {
-    serverNow: now,
-    memberId,
-    carogotchi,
-    owner,
-    interactions:
-      owner.id === memberId
-        ? null
-        : interactionsOf(await dailyUsage(store, memberId, clanDay(now)), helps),
+    ...page,
+    interactions: interactionsOf(used, helps),
+    friendships: await readFriendships(store, carogotchiId, myIds, crossFamily),
   };
 }

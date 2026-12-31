@@ -1,5 +1,5 @@
 import type { HelpKind, HelpState } from '@caromagotchi/contracts/interactions';
-import { HAS_CHANGED } from '../home/changed-text';
+import { HAS_CHANGED, IS_ASLEEP } from '../home/changed-text';
 
 /** In the order of the screen. */
 export const HELPS: readonly { readonly kind: HelpKind; readonly word: string }[] = [
@@ -20,7 +20,7 @@ export const cured = (name: string): string => `¡${name} ya está bien!`;
 export const ALREADY_CURED = '¡Ya está curado!';
 export const COME_BACK_TOMORROW = 'Vuelve mañana';
 
-export const IS_ASLEEP = 'Está dormido';
+export const IS_EGG = 'Es un huevo';
 export const NOT_HUNGRY = 'No tiene hambre';
 
 const NOT_NEEDED: Record<HelpKind, string> = {
@@ -29,10 +29,12 @@ const NOT_NEEDED: Record<HelpKind, string> = {
   cheer: 'Ya está contento',
 };
 
-/** Why a help cannot be given, both without sending it and when the server refuses it. */
-export function helpRefusal(kind: HelpKind, reason: HelpState | string | undefined): string {
-  if (reason === 'not_needed') return NOT_NEEDED[kind];
+/** Why the server refused a help, a gift or a date because of how the one that is visited is. */
+export function visitedRefusal(reason: string | undefined): string {
   if (reason === 'asleep') return IS_ASLEEP;
-  if (reason === 'egg') return 'Es un huevo';
-  return HAS_CHANGED;
+  return reason === 'egg' ? IS_EGG : HAS_CHANGED;
 }
+
+/** Why a help cannot be given, both without sending it and when the server refuses it. */
+export const helpRefusal = (kind: HelpKind, reason: HelpState | string | undefined): string =>
+  reason === 'not_needed' ? NOT_NEEDED[kind] : visitedRefusal(reason);

@@ -524,7 +524,7 @@ export const LABELS = {
   // Story 6.3. The section is of EXPERIENCE.md. The two buttons are seen as `giftRow` and `emoteRow`.
 
   /** Accessibility Floor, «E06 – Visita»: how each one is heard, with `left` uses today. */
-  sendButton: (word: 'Regalo' | 'Emote', left: number) =>
+  sendButton: (word: 'Regalo' | 'Emote' | 'Cita', left: number) =>
     left === 0
       ? `${word}: vuelve mañana`
       : `${word}, ${left === 1 ? 'queda' : 'quedan'} ${left} hoy`,
@@ -549,4 +549,55 @@ export const LABELS = {
   /** Component Patterns, «Regalar un Objeto desde la Mochila». */
   visitToGive: 'Visita a alguien para regalar',
   goToClan: 'Ir al Clan',
+
+  // Story 7.1. The section is of EXPERIENCE.md. «Cita» is heard as `sendButton`.
+
+  /** Component Patterns, «Medidor de Amistad». */
+  friendship: 'Amistad',
+  /** Component Patterns, «Botón "Cita"». */
+  dateRow: 'Cita',
+  /** Accessibility Floor, «E07 – movimiento reducido»: what the hearts are heard as, after the word. */
+  hearts: (level: number) => `${level} de 5`,
+  /** Component Patterns, «Hoja "¿Quién va a la cita?"». An empty one says `noPetYet`. */
+  dateSheet: '¿Quién va a la cita?',
+  /** Accessibility Floor, «E07 – nombres y semántica»: a row, with `isAsleep` or `unwell` if it cannot
+   * go. */
+  dateOption: (name: string, level: number, reason?: string) =>
+    `${name}, Amistad ${level} de 5${reason ? `. ${reason}` : ''}`,
+  dateEgg: 'Huevo. Es un huevo',
+  /** Of one that is sick: not `isSick`, which asks for a cure. */
+  unwell: 'Está malito',
+  nobodyCanGo: 'Ahora no puede ir ninguno',
+  /** Component Patterns, «Confirmar la Cita». Its other button is `no`. */
+  dateQuestion: (mine: string, visited: string) => `¿${mine} queda con ${visited}?`,
+  goOnDate: '¡A la cita!',
+  /** Component Patterns, «Escena de Cita». It is closed with `okay`. */
+  dateScene: '¡Cita!',
+  onADate: (mine: string, visited: string) => `${mine} y ${visited} en una cita`,
+  closerFriends: (mine: string, visited: string) => `${mine} y ${visited} son más amigos`,
+  leveledUp: (level: number) =>
+    level === 1 ? '¡Ya tienen 1 corazón!' : `¡Ya tienen ${level} corazones!`,
+  /** PINNED: what a screen reader hears once as it opens (CONTRACTS-7.1.md, R191). */
+  dateHeard: (mine: string, visited: string, level: number, up = false) =>
+    [
+      `¡Cita! ${mine} y ${visited} son más amigos.`,
+      up && (level === 1 ? '¡Ya tienen 1 corazón!' : `¡Ya tienen ${level} corazones!`),
+      `Amistad, ${level} de 5`,
+    ]
+      .filter(Boolean)
+      .join(' '),
+  /** State Patterns, «Cita rechazada». The others are `isAsleep`, `isEgg` and `comeBackTomorrow`. */
+  chooseAnother: 'Elige otro',
+
+  // Story 7.2. The section is of EXPERIENCE.md.
+
+  /** Under the hearts, with one of another Family. Not as in EXPERIENCE.md: with its number (D-E07-29). */
+  datesToGo: (count: number) =>
+    count === 1 ? 'Falta 1 cita para el huevo' : `Faltan ${count} citas para el huevo`,
+  /** And with one of the same. */
+  onlyAcrossFamilies: 'Los huevos de amistad nacen entre familias distintas',
+  /** Component Patterns, «¡Huevo de amistad!»: its title, in the place of `newEgg`. */
+  friendshipEgg: '¡Huevo de amistad!',
+  /** PINNED (D-E07-21): why it was won, in «Huevos esperando» only. */
+  becauseFriendship: 'Por una amistad',
 } as const;

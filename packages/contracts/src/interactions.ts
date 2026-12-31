@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { carogotchiViewSchema, commandIdSchema, transitionSchema } from './carogotchi';
 import { emptySchema, idSchema } from './clan';
+import { grantedEggSchema } from './collection';
 import { itemIdSchema } from './items';
 
 export const helpKindSchema = z.enum(['feed', 'clean', 'cheer']);
@@ -32,6 +33,8 @@ export const interactionsSchema = z.object({
   help: usesSchema.extend({ kinds: z.record(helpKindSchema, helpStateSchema) }),
   gift: usesSchema,
   emote: usesSchema,
+  /** Always sent. Absent only in a receipt older than E07: whoever reads one keeps what it had. */
+  date: usesSchema.optional(),
 });
 
 export type Interactions = z.infer<typeof interactionsSchema>;
@@ -120,3 +123,50 @@ export const emoteResponseSchema = z.object({
 });
 
 export type EmoteResponse = z.infer<typeof emoteResponseSchema>;
+
+/** `POST /api/carogotchis/{id}/date`. The `{id}` is of the one that is visited. */
+export const dateRequestSchema = z.strictObject({
+  commandId: commandIdSchema,
+  /** As in `helpRequestSchema`. */
+  memberId: idSchema,
+  /** The one of theirs that goes. */
+  withCarogotchiId: idSchema,
+});
+
+export type DateRequest = z.infer<typeof dateRequestSchema>;
+
+/** 5 in the content, and in the table of friendships. */
+const levelSchema = z.int().min(0).max(5);
+
+const friendshipSchema = z.object({
+  /** Hearts, worked out as it is read: the web never does it. */
+  level: levelSchema,
+  points: z.int().min(0),
+  /** The points of the next egg. Null for two of one Family, who get none (D-E07-07). */
+  nextEggAt: z.int().min(1).nullable(),
+});
+
+/** The friendship of one of whoever asks with the one that is visited. */
+export const friendshipSummarySchema = friendshipSchema.extend({ myCarogotchiId: idSchema });
+
+export type FriendshipSummary = z.infer<typeof friendshipSummarySchema>;
+
+export const dateResponseSchema = z.object({
+  serverNow: z.int(),
+  /** The one that is visited, as the date leaves it. Never with `actions`. */
+  carogotchi: carogotchiViewSchema.omit({ actions: true }),
+  /** The one that went, as the date leaves it, with what its owner can do. */
+  own: carogotchiViewSchema.required({ actions: true }),
+  /** With this date counted. */
+  friendship: friendshipSchema.extend({
+    crossFamily: z.boolean(),
+    /** This date has filled a heart. */
+    leveledUp: z.boolean(),
+  }),
+  /** Only the egg of whoever asks, also when their friend gets one: nobody is told of that of another. */
+  granted: z.array(grantedEggSchema).max(1),
+  /** With this date counted, and the `kinds` of the one that is visited as it is left. */
+  interactions: interactionsSchema,
+});
+
+export type DateResponse = z.infer<typeof dateResponseSchema>;

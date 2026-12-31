@@ -148,6 +148,7 @@ describe('a help', () => {
         help: { used: 2, max: limits.help, kinds: { feed: 'ok', clean: 'ok', cheer: 'ok' } },
         gift: { used: 1, max: limits.gift },
         emote: { used: 2, max: limits.emote },
+        date: { used: 0, max: limits.date },
       },
     });
     const { carogotchis, daily_usage, activity, command_receipts, ...rest } =

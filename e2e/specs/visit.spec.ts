@@ -33,6 +33,7 @@ import {
 import { button, typePin } from '../support/entry';
 import { expectDisabledStyle, expectOfflineBand } from '../support/entry-notices';
 import { openMe, scrollDown, sidewaysScroll } from '../support/families';
+import { DATES_TO_GO } from '../support/friendship';
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp, expectInSight } from '../support/pin-session';
 import {
@@ -92,6 +93,7 @@ import {
   refuseHelp,
   requestsOf,
   row,
+  SEND_KEYS,
   SIZES,
   sendAway,
   sendKey,
@@ -228,7 +230,9 @@ test.describe('a rescue', () => {
       await expectHelps(page, 2 - at);
       const words = (await visitMain(page, MUSGO).innerText())
         .replaceAll(IRIS, '')
-        .replace(LABELS.usesLeft(LABELS.helpsToday, 2 - at, 3), '');
+        .replace(LABELS.usesLeft(LABELS.helpsToday, 2 - at, 3), '')
+        // The line of the card «Amistad» (story 7.2, R233, R255), once: it says nothing of the helps.
+        .replace(DATES_TO_GO, '');
       expect(words).not.toMatch(/\d|falta|malito|queda/i);
       await helpsReady(page);
     }
@@ -528,6 +532,7 @@ test.describe('without uses left', () => {
       interactions: {
         help: { used: 1, max: 5, kinds: { feed: 'ok', clean: 'ok', cheer: 'ok' } },
         gift: { used: 0, max: 1 },
+        date: { used: 0, max: 1 },
         emote: { used: 0, max: 5 },
       },
     }));
@@ -1522,11 +1527,14 @@ test.describe('layout', () => {
         ]);
         await expectApart(helpKey(page, 'clean', left), [helpKey(page, 'cheer', left)]);
 
-        // Under «Ayudas de hoy», which has none inside, and over the other two buttons.
+        // Under «Ayudas de hoy», which has none inside, and over the other three buttons.
         const bottom = Math.max(...places.map(({ y, height: its }) => y + its));
         const uses = await boxOf(row(page, 'help'));
         expect(uses.y + uses.height).toBeLessThanOrEqual(places[0]?.y as number);
-        expect((await boxOf(sendOf(page, 'gift'))).y).toBeGreaterThanOrEqual(bottom);
+        for (const kind of SEND_KEYS) {
+          await expect(sendOf(page, kind)).toBeVisible();
+          expect((await boxOf(sendOf(page, kind))).y).toBeGreaterThanOrEqual(bottom);
+        }
         // What is said goes between them, and moves no button (R64).
         await helpsReady(page);
         await touch(helpKey(page, 'clean', left));
@@ -1536,8 +1544,9 @@ test.describe('layout', () => {
         const its = await boxOf(told);
         const end = await boxOf(helpKey(page, 'cheer', left));
         expect(its.y).toBeGreaterThanOrEqual(end.y + end.height);
-        const gift = await boxOf(sendOf(page, 'gift'));
-        expect(gift.y).toBeGreaterThanOrEqual(its.y + its.height);
+        for (const kind of SEND_KEYS) {
+          expect((await boxOf(sendOf(page, kind))).y).toBeGreaterThanOrEqual(its.y + its.height);
+        }
         const pet = await boxOf(page.locator('.pet-screen'));
         expect(top.y - pet.y, 'nothing has moved').toBeCloseTo(
           (places[0]?.y as number) - petTop,
@@ -1548,6 +1557,8 @@ test.describe('layout', () => {
       await scrollDown(page);
       await expectInSight(sendOf(page, 'emote'));
       await expectApart(tabBar(page), [sendOf(page, 'emote')]);
+      await expectInSight(sendOf(page, 'date'));
+      await expectApart(tabBar(page), [sendOf(page, 'date')]);
     });
   }
 
@@ -1647,6 +1658,7 @@ test.describe('focus', () => {
       button(page, drawing('está bien')),
       ...HELPS.map((help) => helpKey(page, help)),
       sendKey(page, 'gift'),
+      sendKey(page, 'date'),
       sendKey(page, 'emote'),
       homeTab(page),
     ];

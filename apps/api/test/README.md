@@ -132,6 +132,26 @@ Written from the requirements, without reading the implementation.
   What the review and the QA of the epic changed is at the end of `CONTRACTS-6.3.md` (R127 to R132): that
   a relative never fills a meter is tested with the rules, `help.test.ts` and `gift.test.ts`, and the rest
   in `e2e/specs/visit-defects.spec.ts`.
+- `friendship/` is for the tests of E07. The contracts of story 7.1 are in
+  [CONTRACTS-7.1.md](./CONTRACTS-7.1.md), whose rules go on from those of E06, with the map from
+  requirement to test. Its steps and seeds are in `support/friendship.ts`, and its browser tests in
+  `e2e/specs/friendship.spec.ts`, with the Families of `e2e/support/social.ts`; `giveFriendship` of
+  `e2e/support/database.ts` stands for the dates that a pair has had, and its steps in
+  `e2e/support/friendship.ts`. The rules of a date are in `packages/rules/test/friendship.test.ts`.
+  `date-access.test.ts` has who may have a date and with whom, `date.test.ts` the answer and the batch,
+  `date-limit.test.ts` the one of the day and the order of the refusals, `date-races.test.ts` what happens
+  at once and `page.test.ts` what a visit tells. `kept` does not read the pairs: a refusal of a date is
+  checked with `expectRefusedAs`.
+  The contracts of story 7.2, the eggs of friendship, are in [CONTRACTS-7.2.md](./CONTRACTS-7.2.md), whose
+  rules go on from those of 7.1. A pair of `seedFriendship`, or of `giveFriendship` in the browser, has had
+  the eggs of its points: a test about one that is behind says `milestones_granted`, or `milestones`.
+  `eggs.test.ts` has when there is one, the batch, the facts and the answer; `eggs-species.test.ts` which
+  Species, `eggs-races.test.ts` what happens at once, `eggs-backlog.test.ts` other figures of the content,
+  which it replaces before it loads the app, and `eggs-home.test.ts` what comes after. `milestoneOf` of the
+  support gives both rows and both facts of a milestone, whole. The pairs of Families are in
+  `metrics/family-pairs.test.ts`. The schema of `friendships` is in `friendship/schema.test.ts` and the
+  number of dates that the card says, in `node/dates-to-egg.test.ts`. In the browser, `prizeNamed` of
+  `e2e/support/eggs.ts` gives the steps of a prize by its title.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.

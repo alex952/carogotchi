@@ -6,7 +6,7 @@ import { pick, type Weighted } from '@caromagotchi/rules/pick';
 import type { NewFact, Statement, Store } from '../../store/store';
 import { clanDay } from '../activity/clan-day';
 import { newFact } from '../activity/facts';
-import { type EggWinReason, eggGrantKey, grantEgg, grantedKeys } from '../grants/grants';
+import { eggGrantKey, grantEgg, grantedKeys, type OwnEggReason } from '../grants/grants';
 
 /** Those that an egg can bring, in the order of the catalogue. */
 const DRAW: readonly Weighted<string>[] = species.flatMap((one) =>
@@ -19,7 +19,7 @@ export interface EggGrantInput {
   readonly familyId: string;
   /** The one that has been cared for or has grown. */
   readonly carogotchiId: string;
-  readonly reason: EggWinReason;
+  readonly reason: OwnEggReason;
   /** The one that is left after the draws of the items: `seed` of `ItemGrants`. */
   readonly seed: number;
   /** That of the request: its Clan day is the one that counts. */
@@ -65,4 +65,19 @@ export async function dueEggGrant(store: Store, input: EggGrantInput): Promise<E
     ],
     granted: [{ kind: 'egg', grantId, speciesId, reason }],
   };
+}
+
+/**
+ * The Species that the Member has in any form: hatched, at home or resting; an egg that has not hatched;
+ * or one that waits to be brought home (D-E07-06). One query for all of them, so that an egg that is
+ * being brought home meanwhile is always seen on one side or the other.
+ */
+export async function speciesHeld(store: Store, memberId: string): Promise<ReadonlySet<string>> {
+  const found = await store.query<{ species_id: string }>(
+    `SELECT species_id FROM carogotchis WHERE member_id = ?
+     UNION
+     SELECT content_id FROM grants WHERE member_id = ? AND kind = 'egg' AND status = 'pending'`,
+    [memberId, memberId],
+  );
+  return new Set(found.map(({ species_id: speciesId }) => speciesId));
 }

@@ -39,6 +39,12 @@ it('is of no Carogotchi when it is about an egg that waits', () => {
   expect(fact).toMatchObject({ carogotchiId: null, ownerMemberId: 'owner', payload });
 });
 
+it('names both of a date, and only of a date', () => {
+  const payload = { points: 2, level: 0 };
+  const fact = newFact({ ...common, type: 'interaction.date', otherCarogotchiId: 'mine', payload });
+  expect(fact).toMatchObject({ carogotchiId: 'pet', otherCarogotchiId: 'mine', payload });
+});
+
 it('refuses a payload that is not of its type, such as one with a name', () => {
   const payload = { speciesId: 'invented', name: 'Brote' };
   expect(() => newFact({ ...common, type: 'carogotchi.hatched', payload })).toThrow('name');

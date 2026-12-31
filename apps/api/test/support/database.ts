@@ -9,6 +9,7 @@ export const TABLES = [
   'item_stacks',
   'activity',
   'visits',
+  'friendships',
   'carogotchis',
   'security_events',
   'device_pass_members',

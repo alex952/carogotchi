@@ -190,41 +190,44 @@
   display: block;
   image-rendering: pixelated;
   background-repeat: no-repeat;
-  background-image: url("/sprites/layers.png?v=79e2b03d");
-  background-size: 400% 1100%;
+  background-image: url("/sprites/layers.png?v=08d3bf3b");
+  background-size: 400% 1200%;
   background-position: 0% 0%;
 }
 .layer-rain {
   background-position-y: 0%;
 }
 .layer-blanket {
-  background-position-y: 10%;
+  background-position-y: 9.0909%;
 }
 .layer-thermometer {
-  background-position-y: 20%;
+  background-position-y: 18.1818%;
 }
 .layer-zzz {
-  background-position-y: 30%;
+  background-position-y: 27.2727%;
 }
 .layer-bubbles {
-  background-position-y: 40%;
+  background-position-y: 36.3636%;
 }
 .layer-bandage {
-  background-position-y: 50%;
+  background-position-y: 45.4545%;
 }
 .layer-crumbs {
-  background-position-y: 60%;
+  background-position-y: 54.5455%;
 }
 .layer-sparkle {
-  background-position-y: 70%;
+  background-position-y: 63.6364%;
 }
 .layer-crack {
-  background-position-y: 80%;
+  background-position-y: 72.7273%;
 }
 .layer-nest {
-  background-position-y: 90%;
+  background-position-y: 81.8182%;
 }
 .layer-gift {
+  background-position-y: 90.9091%;
+}
+.layer-date-hearts {
   background-position-y: 100%;
 }
 .scene {
@@ -357,6 +360,9 @@
   }
   html:not(.less-motion) .layer-crack:not(.sprite-still) {
     animation: frames-3 900ms steps(3, jump-none) infinite;
+  }
+  html:not(.less-motion) .layer-date-hearts:not(.sprite-still) {
+    animation: frames-4 1600ms steps(4, jump-none) 1 forwards;
   }
 }
 @keyframes frames-2 {

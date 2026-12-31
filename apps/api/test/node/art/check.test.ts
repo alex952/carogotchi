@@ -138,8 +138,14 @@ describe('two runs with the same sources', () => {
   });
 });
 
+/**
+ * Each one generates all the real art up to three times: less than a second alone, but all of it work of
+ * the processor, which on a busy machine has gone over the 5 s of Vitest.
+ */
+const WHOLE_ART_MS = 20_000;
+
 /** The committed files of the real `apps/web`, broken in a copy. */
-describe('what is committed is what is generated', () => {
+describe('what is committed is what is generated', { timeout: WHOLE_ART_MS }, () => {
   it('E03-REQ-13: a copy of the real folder passes and has nothing to write', () => {
     const web = realWebCopy();
 

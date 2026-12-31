@@ -20,6 +20,7 @@ const quietWeek = (week: number, latestClosedWeek: number) => ({
     okr1SingleMemberFamilies: { count: 0, activeFamilies: 0, alarm: false },
     okr2LongSick: { count: 0, carogotchis: 0, alarm: false },
     okr3TopMember: { topCount: 0, total: 0, alarm: false },
+    okr4TopFamilyPair: { topCount: 0, total: 0, alarm: false },
   },
   okr3: { crossFamilyInteractions: 0, members: 1 },
   okr4: { friendshipEggsHatched: 0 },

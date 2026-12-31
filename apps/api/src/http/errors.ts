@@ -1,6 +1,6 @@
 import { type ErrorCode, type ErrorEnvelope, errorStatus } from '@caromagotchi/contracts/errors';
 
-export { ApiError } from '../features/api-error';
+export { ApiError, invalidInput } from '../features/api-error';
 
 export function errorResponse(
   code: ErrorCode,
