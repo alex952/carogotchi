@@ -243,7 +243,7 @@ describe('a date', () => {
     expect([await datesOf(kid.id), await datesOf(other.id)]).toEqual([1, undefined]);
   });
 
-  it('R142: two of one Family have no next egg, and 20 points give none yet', async () => {
+  it('R142: two of one Family have no next egg, and 20 points give the first one', async () => {
     const { world, phoneOf } = await setUp();
     const { kid, tutor, other } = world;
     const own = await seedBaby(kid.id, fine);
@@ -264,10 +264,10 @@ describe('a date', () => {
     );
     expect(far).toMatchObject({
       friendship: { level: 5, points: 20, nextEggAt: 50, leveledUp: true },
-      granted: [],
+      granted: [{ kind: 'egg', reason: 'friendship' }],
     });
-    expect(await onlyPairOf(own, stranger)).toMatchObject({ milestones_granted: 0 });
-    expect((await rows('activity')).filter(({ type }) => type === 'egg.granted')).toEqual([]);
+    expect(await onlyPairOf(own, stranger)).toMatchObject({ milestones_granted: 1 });
+    expect((await rows('activity')).filter(({ type }) => type === 'egg.granted')).toHaveLength(2);
   });
 
   it('R159: no fact is dated before what either has lived', async () => {

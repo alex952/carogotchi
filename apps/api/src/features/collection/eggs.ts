@@ -72,6 +72,12 @@ export async function dueEggGrant(store: Store, input: EggGrantInput): Promise<E
  * or one that waits to be brought home (D-E07-06). One query for all of them, so that an egg that is
  * being brought home meanwhile is always seen on one side or the other.
  */
-export async function speciesHeld(_store: Store, _memberId: string): Promise<ReadonlySet<string>> {
-  throw new Error('not implemented');
+export async function speciesHeld(store: Store, memberId: string): Promise<ReadonlySet<string>> {
+  const found = await store.query<{ species_id: string }>(
+    `SELECT species_id FROM carogotchis WHERE member_id = ?
+     UNION
+     SELECT content_id FROM grants WHERE member_id = ? AND kind = 'egg' AND status = 'pending'`,
+    [memberId, memberId],
+  );
+  return new Set(found.map(({ species_id: speciesId }) => speciesId));
 }
