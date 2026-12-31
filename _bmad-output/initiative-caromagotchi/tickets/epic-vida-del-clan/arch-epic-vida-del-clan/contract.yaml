@@ -532,7 +532,7 @@ components:
           $ref: '#/components/schemas/Stage'
     WallDetail:
       type: object
-      description: 'Sin ninguna otra clave: un interaction.gift lleva {}, sin decir el Objeto (D-E08-26).'
+      description: 'Sin ninguna otra clave: un interaction.gift lleva {}, sin decir el Objeto (D-E08-26). La web deja fuera una que no conoce (AD-44).'
       required: []
       additionalProperties: false
       properties:

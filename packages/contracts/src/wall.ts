@@ -66,8 +66,8 @@ const wallCarogotchiSchema = miniSchema.pick({
 /** As it is now, also one that rests or whose owner is retired. */
 export type WallCarogotchi = z.infer<typeof wallCarogotchiSchema>;
 
-/** Strict, so that nothing else of a fact goes out by mistake, such as the item of a gift (D-E08-26). */
-const wallDetailSchema = z.strictObject({
+/** An unknown key is left out, not refused: a newer server may send it to an open page (AD-44). */
+const wallDetailSchema = z.object({
   /** Of a help. Not `helpKindSchema`: the web has words for one that it does not know. */
   kind: z.string().optional(),
   level: z.int().min(0).optional(),

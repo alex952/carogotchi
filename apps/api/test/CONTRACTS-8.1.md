@@ -3,7 +3,7 @@
 What the tracks of story 8.1 share: «El Muro cuenta lo que pasa en la Familia y en el Clan», E08-REQ-01 to 29. The design is `arch-epic-vida-del-clan.md` (AD-110 to AD-112 and AD-115 to AD-117), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E08-01 to D-E08-20 of the epic and of its design hold here. The contracts of earlier stories, up to [CONTRACTS-7.2.md](./CONTRACTS-7.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. The product owner has yet to review it.
-- The rules go on from those of 7.2, **R260** to **R319**, so that a number names one rule in the whole project.
+- The rules go on from those of 7.2, **R260** to **R326**, so that a number names one rule in the whole project.
 - An **entry** is one line of the Muro. The **actor** of an entry is who did it, and the **owner**, that of its Carogotchi. **Who reads** is the Member of the session.
 - The invented names of the examples: Noa, Gil and Iris are Members, Brisa and Musgo, Carogotchis.
 
@@ -292,11 +292,23 @@ So a sickness of the first page goes as soon as it is healed. One that is furthe
 
 `ofFamily`, `clanTab`, `loading`, `actionFailed`, `retry`, `gone` and `offline` are those of before.
 
-- **R319. The entry of a gift carries no item**: its `detail` is `{}`. The payload of the fact keeps its `itemId`, which never goes out, and the schema of the answer refuses one. By ruling of the orchestrator (D-E08-26): Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **R319. The entry of a gift carries no item**: its `detail` is `{}`. The payload of the fact keeps its `itemId`, which never goes out, and the tests of the API prove it on the JSON as it was sent. The schema with which the web reads the answer does not refuse one: it leaves out any key of `detail` that it does not know (R320). By ruling of the orchestrator (D-E08-26): Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ### Art
 
-Five icons of 16×16, letter by letter from `DESIGN.md`, «Iconos del Muro (16×16)»: `wall-visit`, `wall-hatch`, `wall-evolve`, `wall-egg` and `wall-sick`. They go on the contact sheet. `tab-wall`, the three of the helps, `gift`, `date`, `emote` and the six Emotes are built. There is no new sprite, sky nor layer. **The product owner approves the five before the push** (UXQ-131).
+Five icons of 16×16, letter by letter from `DESIGN.md`, «Iconos del Muro (16×16)»: `wall-visit`, `wall-hatch`, `wall-evolve`, `wall-egg` and `wall-sick`. They go on the contact sheet. `tab-wall`, the three of the helps, `gift`, `date`, `emote` and the six Emotes are built. There is no new sprite, sky nor layer. The product owner approved the five on 2026-12-31, as drawn in commit `84c7c9b` (D-E08-27, UXQ-131).
+
+## Rulings of the convergence
+
+By the orchestrator, on 2026-12-31. The decisions are in the design; each one: Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- **R320. The web tolerates what it does not know** (AD-44): an unknown key in the `detail` of an entry is left out and the answer is read all the same, so that an open page of an older web takes the answer of a newer server. The query stays strict (R262).
+- **R321. A refresh with the page at its very top** shows the new entries under the segments and pushes the list down. Anywhere further down nothing moves (R307, D-E08-28).
+- **R322. The 400 ms of R306** on coming back to the Muro from a visit also cover «Yo» and the segments, as in Clan (D-E08-29).
+- **R323. An entry deeper than the first page keeps its `visitable`** until its segment is loaded again (R308). If it cannot be visited any more, its visit ends in `gone` (D-E08-30).
+- **R324. A payload that is not JSON at all** is one that cannot be read (R268): its entry is there, with `detail` `{}` or `{ origin }`.
+- **R325. One that has been sick for more than 30 Clan days has no entry**, although Clan shows it sick (R269, R273, D-E08-31). It is a point for the product owner.
+- **R326. What a refresh lacks is gone** (R308). Settled by the convergence, because R308 said both things. If the first page comes without a `nextCursor`, or goes further down than the only page that was loaded, it takes the place of everything, with its cursor: a sickness that was the last one of the page goes as the others do.
 
 ## Seeds and time
 

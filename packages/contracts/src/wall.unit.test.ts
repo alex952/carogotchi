@@ -75,9 +75,10 @@ describe('the answer of the Muro', () => {
   it.each([
     ['itemId', 'tirita'],
     ['points', 19],
-  ])('R267, R319: refuses %s in a detail', (key, value) => {
-    const entries = [{ ...sick, type: 'interaction.gift', detail: { [key]: value } }];
-    expect(wallResponseSchema.safeParse({ ...response, entries }).success).toBe(false);
+  ])('AD-44, R320: leaves out %s of a detail and reads the rest', (key, value) => {
+    const entries = [{ ...sick, type: 'interaction.help', detail: { kind: 'feed', [key]: value } }];
+    const read = wallResponseSchema.parse({ ...response, entries });
+    expect(read.entries).toEqual([{ ...entries[0], detail: { kind: 'feed' } }]);
   });
 
   it('E08-REQ-07: has 20 entries at most', () => {

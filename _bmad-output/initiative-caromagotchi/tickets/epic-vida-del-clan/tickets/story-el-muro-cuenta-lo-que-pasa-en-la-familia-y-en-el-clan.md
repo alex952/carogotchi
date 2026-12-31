@@ -97,6 +97,6 @@ Verify: En local, con un Carogotchi enfermo de otra Familia sin transición guar
 - Choca en `apps/web/src/app/shell.tsx`, `apps/api/src/http/policy.ts`, la tabla de rutas, `packages/contracts`, `e2e/support/labels.ts` y el número de migración de los índices, que toma el siguiente libre al fusionarse (AD-19).
 - La barra pasa de cuatro a cinco pestañas: cambian `expectBar` de `e2e/support/backpack.ts` y las pruebas de cuatro pestañas de `backpack.spec.ts` y `clan.spec.ts`.
 - Antes de esta historia se arregla el defecto de la Visita descrito en «Defecto conocido» del diseño de la épica.
-- Los cinco iconos `wall-*` los aprueba el responsable de producto antes del push.
+- Los cinco iconos `wall-*` los aprobó el responsable de producto el 2026-12-31 (D-E08-27).
 - Medir en `preview` la primera página del Muro del Clan: debe caber en 10 ms de CPU; `GET /api/clan` ya hace la misma lectura de Carogotchis, así que se comparan las dos.
 - Pasos de persona: ninguno.

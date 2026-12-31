@@ -273,9 +273,7 @@ export const drawnBadge = (name: Badge): string[] =>
 
 /** That of any other drawing, whose letters are already those of `drawingOf`. */
 export function drawnInDesign(name: string): string[] {
-  const art = new RegExp(`\\*\\*\`${name}\`\\*\\*[^\\n]*\\n+\`\`\`text\\n([^\`]+)\`\`\``).exec(
-    DESIGN,
-  );
+  const art = new RegExp(`\\*\\*\`${name}\`[^\\n]*\\n+\`\`\`text\\n([^\`]+)\`\`\``).exec(DESIGN);
   if (!art?.[1]) throw new Error(`DESIGN.md has no «${name}»`);
   return art[1].trim().split('\n');
 }

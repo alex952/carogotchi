@@ -1,6 +1,6 @@
 /**
  * Story 8.1: the Muro tells what happens in the Family and in the Clan. Screens and the list of tests in
- * `apps/api/test/CONTRACTS-8.1.md`, whose rules go from R260 to R318; steps in `support/wall.ts`; texts in
+ * `apps/api/test/CONTRACTS-8.1.md`, whose rules go from R260 to R326; steps in `support/wall.ts`; texts in
  * `support/labels.ts`.
  */
 import { dayLabel } from '../../packages/contracts/src/wall';
@@ -22,7 +22,7 @@ import { careKey, tokenColour } from '../support/care';
 import { everyWord, reading, setAvatar } from '../support/carodex';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
-import { bringIntoView, resting, touch } from '../support/collection';
+import { bringIntoView, drawnInDesign, resting, touch } from '../support/collection';
 import {
   addFamily,
   addMembers,
@@ -436,6 +436,8 @@ test.describe('what an entry says', () => {
       expect(await sprite(one).boundingBox(), icon).toMatchObject({ width: 64, height: 64 });
       expect(await whose(one).boundingBox(), icon).toMatchObject({ width: 32, height: 32 });
     }
+    const ofTheTab = await drawingOf(wallTab(page).locator('svg'), 16);
+    expect(ofTheTab, 'that of the tab').toEqual(drawnInDesign('tab-wall'));
   });
 
   test('E08-REQ-27 (R302, R312): what is heard of each: a list, the name of its button and no drawing', async ({
@@ -556,6 +558,25 @@ test.describe('what an entry says', () => {
 
     await expect(nothingYet(page)).toBeVisible();
     await expect(entries(page)).toHaveCount(0);
+  });
+
+  test('E08-REQ-24 (R298, R310): with nothing to paint in the first page and more after it, only «Ver más»', async ({
+    page,
+  }) => {
+    givePet(IRIS, well(BRISA));
+    const ids = giveFacts(visitsTo(BRISA, 22));
+    const unknown = ids.slice(0, 20);
+    await enter(page);
+    await alterEntries(page, (one) =>
+      unknown.includes(one.id) ? { ...one, type: 'carogotchi.flew' } : one,
+    );
+    await openWall(page);
+
+    await expect(seeMore(page)).toBeVisible();
+    await expect(entries(page)).toHaveCount(0);
+    await expect(nothingYet(page)).toHaveCount(0);
+    await seeMore(page).click();
+    await expectIds(page, ids.slice(20));
   });
 
   test('E08-REQ-17 (R301): the avatar, the icon under it, the words and the drawing', async ({
@@ -750,13 +771,31 @@ test.describe('the segments', () => {
       ['Casa', homeTab],
       ['Clan', clanTab],
     ] as const) {
-      await tab(page).click();
+      // By the page itself: Playwright would scroll to the end of the page to touch the bar.
+      await tab(page).evaluate((element: HTMLElement) => element.click());
       await expectBar(page, name);
       await readingWall(page, () => wallTab(page).click(), firstPageOf('clan'));
       await expectSegment(page, 'clan');
       await expectIds(page, ids);
       await expect.poll(async () => Math.abs((await scrollTop(page)) - top)).toBeLessThanOrEqual(1);
     }
+  });
+
+  test('E08-REQ-16 (R296): the scroll stays also if the touch that leaves comes before any event of it', async ({
+    page,
+  }) => {
+    givePet(IRIS, well(BRISA));
+    giveFacts(visitsTo(BRISA, 20));
+    await atWall(page);
+    await homeTab(page).evaluate((tab: HTMLElement) => {
+      window.scrollTo(0, 300);
+      tab.click();
+    });
+    await expectBar(page, 'Casa');
+
+    await readingWall(page, () => wallTab(page).click(), firstPageOf('clan'));
+
+    await expect.poll(() => scrollTop(page)).toBe(300);
   });
 
   test('E08-REQ-16 (R296): each segment keeps its own scroll', async ({ page }) => {
@@ -964,9 +1003,29 @@ test.describe('«Ver más»', () => {
       ['family', ids[39]],
     ]);
     // The other segment has only its first page.
+    await wallReady(page);
     await choose(page, 'clan');
     await expectIds(page, ids.slice(0, 20));
     await expect(seeMore(page)).toBeVisible();
+  });
+
+  test('E08-REQ-23 (R309): one that is already on the screen is not painted twice', async ({
+    page,
+  }) => {
+    givePet(IRIS, well(BRISA));
+    const ids = giveFacts(visitsTo(BRISA, 25));
+    const { entries: first } = await atWall(page);
+    await page.route(NEXT_PAGE, async (route) => {
+      const response = await route.fetch();
+      const body = (await response.json()) as { entries: WallEntry[] };
+      const [shown] = first.slice(-1);
+      await route.fulfill({ response, json: { ...body, entries: [shown, ...body.entries] } });
+    });
+
+    await seeMore(page).click();
+
+    await expectIds(page, ids);
+    await expect(entryButton(page, at(ids, 20))).toBeFocused();
   });
 
   test('E08-REQ-23 (R309): the focus goes to the first new entry, also if it cannot be touched', async ({
@@ -1338,6 +1397,63 @@ test.describe('reading again', () => {
     expect(await ever()).toEqual([]);
   });
 
+  test('E08-REQ-25 (R321): with the page at its very top, what is new comes under the segments', async ({
+    page,
+  }) => {
+    givePet(IRIS, well(BRISA));
+    const before = giveFacts(visitsTo(BRISA, 12));
+    await atWall(page);
+    await wallReady(page);
+    expect(await scrollTop(page), 'control').toBe(0);
+    const { y } = await boxOf(entry(page, at(before, 0)));
+    const added = giveFacts([toBrisaVisit()]);
+
+    await readingWall(page, () => comeBackToTheApp(page));
+
+    await expectIds(page, [...added, ...before]);
+    expect(await scrollTop(page)).toBe(0);
+    expect(Math.abs((await boxOf(entry(page, at(added, 0)))).y - y)).toBeLessThanOrEqual(1);
+  });
+
+  test('AD-44 (R320): an answer that says more of an entry is read all the same', async ({
+    page,
+  }) => {
+    givePet(IRIS, well(BRISA));
+    const ids = giveFacts([toBrisaVisit()]);
+    await alterEntries(page, (one) => ({
+      ...one,
+      later: true,
+      detail: { ...one.detail, itemId: 'tirita', later: { deep: 1 } },
+    }));
+
+    await atWall(page);
+
+    await expectIds(page, ids);
+    await expect(panel(page)).not.toContainText('tirita');
+    await expect(retry(page)).toHaveCount(0);
+  });
+
+  test('E08-REQ-14, E08-REQ-25 (R323): one of a later page that cannot be visited any more ends in «Ya no está»', async ({
+    page,
+  }) => {
+    givePet(NOA, well(MUSGO));
+    givePets(IRIS, [well(BRISA), well(NUBE)]);
+    const ids = giveFacts([...visitsTo(BRISA, 20), ...visitsTo(NUBE, 2)]);
+    await atWall(page);
+    await seeMore(page).click();
+    await expectIds(page, ids);
+    await wallReady(page);
+    sendAway(NUBE);
+    await readingWall(page, () => comeBackToTheApp(page));
+    await expect(entryButton(page, at(ids, 21))).toBeVisible();
+
+    await readingWall(page, () => entryButton(page, at(ids, 21)).click());
+
+    await expectSegment(page, 'clan');
+    await expect(said(page, LABELS.gone)).toBeVisible();
+    await expect(segment(page, 'clan')).toBeFocused();
+  });
+
   test('E08-REQ-10, E08-REQ-25: a sickness that is healed goes, and its focus to the tab of the segment', async ({
     page,
   }) => {
@@ -1354,6 +1470,27 @@ test.describe('reading again', () => {
 
     await expectIds(page, [ids.visit]);
     await expect(segment(page, 'clan')).toBeFocused();
+  });
+
+  test('E08-REQ-10, E08-REQ-25 (R326): a sickness that was the last one of the first page goes too', async ({
+    page,
+  }) => {
+    givePet(IRIS, sick(BRISA));
+    const visits = visitsTo(BRISA, 21);
+    const ids = giveFacts([
+      ...visits.slice(0, 19),
+      { type: 'carogotchi.became_sick', owner: IRIS, pet: BRISA },
+      ...visits.slice(19),
+    ]);
+    await atWall(page);
+    await expectIds(page, ids.slice(0, 20));
+    changeNamed(BRISA, "food = 5000, wellbeing = 'well'");
+
+    await readingWall(page, () => comeBackToTheApp(page));
+
+    await expectIds(page, [...ids.slice(0, 19), at(ids, 20)]);
+    await seeMore(page).click();
+    await expectIds(page, [...ids.slice(0, 19), ...ids.slice(20)]);
   });
 
   test('E08-REQ-12, E08-REQ-25: a new name is in every entry', async ({ page }) => {
@@ -1721,8 +1858,12 @@ test.describe('a visit from the Muro (R305)', () => {
       await untilThere(page, entryButton(page, id as string));
       await touch(entryButton(page, id as string));
       await homeTab(page).click();
+      // Nor «Yo» nor the segments (R322).
+      await touch(meButton(page));
+      await touch(segment(page, 'family'));
       await page.clock.runFor(150);
 
+      await expectSegment(page, 'clan');
       await expectBar(page, 'Muro');
       await expect(entryButton(page, id as string)).toBeVisible();
       expect(pages()).toEqual([]);
@@ -2167,25 +2308,38 @@ test.describe('forced colours (R315)', () => {
     );
   }
 
-  /** The colours of the outline of a drawing, and those of the pixels that are not `K`. */
+  /** The `K` that touch nothing empty, not even in a corner: a window, or the eyes of a face. */
+  const innerInkOf = (map: readonly string[]): boolean[][] =>
+    map.map((line, row) =>
+      [...line].map(
+        (letter, column) =>
+          letter === 'K' &&
+          [-1, 0, 1].every((down) =>
+            [-1, 0, 1].every((right) => (map[row + down]?.[column + right] ?? '.') !== '.'),
+          ),
+      ),
+    );
+
+  /** The colours of the outline of a drawing, those of the pixels that are not `K`, and of its inner ink. */
   const coloursIn = (drawing: Locator, map: readonly string[]) =>
     drawing.evaluate(
-      (svg, [rows, outline]) => {
-        const [line, inside] = [new Set<string>(), new Set<string>()];
+      (svg, [rows, outline, inner]) => {
+        const [line, inside, ink] = [new Set<string>(), new Set<string>(), new Set<string>()];
         for (const pixel of svg.querySelectorAll('rect')) {
           const read = (name: string, other: number) => Number(pixel.getAttribute(name) ?? other);
           const [x, y] = [read('x', 0), read('y', 0)];
           for (let row = y; row < y + read('height', 1); row += 1) {
             for (let column = x; column < x + read('width', 1); column += 1) {
               const { fill } = getComputedStyle(pixel);
+              if (inner[row]?.[column]) ink.add(fill);
               if (outline[row]?.[column]) line.add(fill);
               else if (rows[row]?.[column] !== 'K') inside.add(fill);
             }
           }
         }
-        return { line: [...line], inside: [...inside].sort() };
+        return { line: [...line], inside: [...inside].sort(), ink: [...ink] };
       },
-      [map, outlineOf(map)] as const,
+      [map, outlineOf(map), innerInkOf(map)] as const,
     );
 
   for (const [what, media, isText] of [
@@ -2254,6 +2408,19 @@ test.describe('forced colours (R315)', () => {
         expect(found.line, icon).toEqual([isText ? text : 'rgb(43, 34, 51)']);
         expect(found.inside, `inside ${icon}`).toEqual(insideOf.get(icon));
       }
+      // What is drawn with ink inside stays as it is, also in the faces of the Emotes (R259).
+      let withInk = 0;
+      for (const [place, { icon }] of TOLD.entries()) {
+        if (!/^(wall|emote)-/.test(icon)) continue;
+        const { ink } = await coloursIn(
+          wallIconDrawing(entry(page, at(ids, place))),
+          wallDrawing(icon),
+        );
+        if (!ink.length) continue;
+        withInk += 1;
+        expect(ink, `the ink inside ${icon}`).toEqual(['rgb(43, 34, 51)']);
+      }
+      expect(withInk, 'control').toBeGreaterThan(5);
       // All the kinds of icon are different drawings, whatever their colours are.
       const drawings = new Map<string, string>();
       for (const [place, { icon }] of TOLD.entries()) {

@@ -153,16 +153,23 @@ async function entriesOf(
   }));
 }
 
-/** What an entry says besides its owner and their Carogotchi, still by id. */
+/** What an entry says besides its owner, still by id. */
 function whoIsIn(
   one: WallFact | SickFact,
-): Pick<WallFact, 'actorMemberId' | 'otherCarogotchiId'> & Pick<WallEntry, 'detail'> {
-  if (one.type === SICK_TYPE) return { actorMemberId: null, otherCarogotchiId: null, detail: {} };
+): Pick<WallFact, 'actorMemberId' | 'carogotchiId' | 'otherCarogotchiId'> &
+  Pick<WallEntry, 'detail'> {
+  const { carogotchiId } = one;
+  if (one.type === SICK_TYPE) {
+    return { actorMemberId: null, carogotchiId, otherCarogotchiId: null, detail: {} };
+  }
   const { type, origin, payload, actorMemberId, otherCarogotchiId } = one;
+  // The fact of an egg of friendship has the friend as its actor, whom nobody is told of, nor of which
+  // two it came (D-E08-13).
+  const isOfFriendship = type === 'egg.granted' && origin === 'friendship';
   return {
-    // The fact of an egg of friendship has the friend as its actor, whom nobody is told of (D-E08-13).
-    actorMemberId: type === 'egg.granted' && origin === 'friendship' ? null : actorMemberId,
-    otherCarogotchiId,
+    ...(isOfFriendship
+      ? { actorMemberId: null, carogotchiId: null, otherCarogotchiId: null }
+      : { actorMemberId, carogotchiId, otherCarogotchiId }),
     detail: {
       ...(origin !== null && { origin }),
       ...wallPayloadSchemas[type].safeParse(payload).data,

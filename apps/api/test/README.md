@@ -491,6 +491,6 @@ on `mobile` cannot. In doubt, tag it:
 | -------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
 | E08-REQ-15     | The CPU of the first page of the Clan with 120 Carogotchis, and the rows it reads (AD-116) | Only the panel of Cloudflare says it                  |
 | E08-REQ-15     | `0014` is applied to a D1 that already has facts                                           | A remote D1 needs a real deploy                       |
-| E08-REQ-21     | The five icons are understood (UXQ-131)                                                    | A person judges them on the contact sheet             |
+| E08-REQ-21     | The five icons are understood (UXQ-131)                                                    | The product owner approved them (D-E08-27)            |
 | E08-REQ-22, 27 | A screen reader says the list, and the back of a real phone from a visit                   | Only roles, names and the back of Chromium are tested |
 | E08-REQ-10     | Whether a family misses a sickness that is gone once it is healed (D-E08-16)               | People tell, in the first weeks                       |
