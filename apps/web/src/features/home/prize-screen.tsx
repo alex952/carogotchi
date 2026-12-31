@@ -37,7 +37,7 @@ interface PrizeScreenProps {
   readonly onClosed: (error: unknown) => void;
 }
 
-/** «¡Huevo nuevo!» */
+/** «¡Huevo nuevo!», or «¡Huevo de amistad!» */
 export function PrizeScreen({
   memberId,
   egg,
@@ -121,9 +121,11 @@ export function PrizeScreen({
     action.retry();
   };
 
-  const because = becauseOf(egg.reason);
+  // The title of one of friendship already says why.
+  const isOfFriendship = egg.reason === 'friendship';
+  const because = isOfFriendship ? undefined : becauseOf(egg.reason);
   return (
-    <Screen title="¡Huevo nuevo!">
+    <Screen title={isOfFriendship ? '¡Huevo de amistad!' : '¡Huevo nuevo!'}>
       <PetScene
         carogotchi={{
           speciesId: egg.speciesId,

@@ -296,3 +296,23 @@ export const DATE_ICON: readonly string[] = [
   '..........KK....',
   '................',
 ];
+
+/** After the five hearts of two of different Families: what their friendship leads to. */
+export const FRIENDSHIP_EGG: readonly string[] = [
+  '......KKKK......',
+  '.....KCCCCK.....',
+  '....KCCCCCCK....',
+  '...KCCCCCCCCK...',
+  '...KCCCCCCCCK...',
+  '..KCCCCCCCCCCK..',
+  '..KCKKCCCKKCCK..',
+  '.KCKHHKCKHHKCCK.',
+  '.KCKHHHKHHBKCCK.',
+  '.KCKHHHHHBBKCCK.',
+  '.KCCKHHHBBKCCCK.',
+  '.KCCCKHBBKCCCCK.',
+  '..KCCCKBKCCCCK..',
+  '..KCCCCKCCCCCK..',
+  '...KKCCCCCCKK...',
+  '.....KKKKKK.....',
+];

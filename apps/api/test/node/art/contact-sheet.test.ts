@@ -46,6 +46,7 @@ import {
   DATE_ICON,
   EMOTE_ICON,
   EMOTE_ICONS,
+  FRIENDSHIP_EGG,
   GIFT_ICON,
   HEART_EMPTY,
   HEART_FULL,
@@ -212,7 +213,7 @@ const REAL_ITEMS: Grid[] = [
   ...Object.values(RARITY_STARS),
   FRIENDSHIP_HEARTS,
 ];
-/** Those of a visit, in the order of DESIGN.md: those of E06 and then those of a date. */
+/** Those of a visit, in the order of DESIGN.md: those of E06 and then those of E07. */
 const REAL_VISIT: Grid[] = [
   ...Object.values(HELP_ICONS),
   GIFT_ICON,
@@ -222,6 +223,7 @@ const REAL_VISIT: Grid[] = [
   HEART_FULL,
   HEART_EMPTY,
   DATE_ICON,
+  FRIENDSHIP_EGG,
 ];
 
 /** Items of the two sizes that there are, told apart by their marks. */
@@ -653,8 +655,8 @@ describe('the sheet of the repository', () => {
     expectGrid(grid.slice(4 * from, 4 * (from + 34)), enlarged(wanted.slice(from, from + 34)));
   });
 
-  it('D-E06-44, E07-REQ-31: is up to date with the fifteen icons of a visit, which are all different', () => {
-    expect(new Set(REAL_VISIT.map((icon) => icon.join('\n'))).size).toBe(15);
+  it('D-E06-44, E07-REQ-31: is up to date with the sixteen icons of a visit, which are all different', () => {
+    expect(new Set(REAL_VISIT.map((icon) => icon.join('\n'))).size).toBe(16);
     const { grid } = decodePng(readFileSync(path.join(ROOT, SHEET)));
     const wanted = expected(loadSources(path.join(WEB, 'art')), REAL_ICONS, REAL_ITEMS, REAL_VISIT);
 
