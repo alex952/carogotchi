@@ -1,4 +1,3 @@
-import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import {
   type DateRequest,
   dateRequestSchema,
@@ -16,7 +15,7 @@ import { gift } from '../features/social/gift';
 import { help } from '../features/social/help';
 import { readPage } from '../features/social/page';
 import { visit } from '../features/social/visit';
-import { ApiError } from './errors';
+import { ApiError, invalidInput } from './errors';
 import type { Call, Route } from './pipeline';
 import { denialReason } from './policy';
 import { judged, memberOf, ownerOf, route } from './route-parts';
@@ -109,11 +108,7 @@ async function joining({ actor, input, store }: Call<DateRequest>): Promise<Judg
   requireProfile(memberOf(actor), input.memberId);
   const own = await loadClanCarogotchi(store, input.withCarogotchiId);
   const denial = denialReason(actor, 'carogotchi.joinDate', own);
-  if (denial === 'not_found') {
-    throw new ApiError('validation_failed', {
-      fields: ['withCarogotchiId'],
-    } satisfies ValidationFailedDetails);
-  }
+  if (denial === 'not_found') throw invalidInput('withCarogotchiId');
   if (denial) throw new ApiError(denial);
   return judged(own);
 }

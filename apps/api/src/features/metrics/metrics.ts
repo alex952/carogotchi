@@ -1,9 +1,8 @@
 /** How the Clan is doing. This module only reads. */
-import type { ValidationFailedDetails } from '@caromagotchi/contracts/errors';
 import type { MetricsResponse, MetricsWeek } from '@caromagotchi/contracts/metrics';
 import { transitionId } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
-import { ApiError } from '../api-error';
+import { invalidInput } from '../api-error';
 import { listCarogotchisForMetrics } from '../care/queries';
 import {
   constancyFigures,
@@ -42,9 +41,7 @@ export async function readMetrics(
   const latest = latestClosedWeek(now);
   if (week === undefined && latest === 0) return { week: null, latestClosedWeek: null };
   const number = week ?? latest;
-  if (number > latest) {
-    throw new ApiError('validation_failed', { fields: ['week'] } satisfies ValidationFailedDetails);
-  }
+  if (number > latest) throw invalidInput('week');
   return figuresOf(store, weekOf(number), latest);
 }
 
