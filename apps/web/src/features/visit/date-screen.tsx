@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { BackRow, Button } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
 import { Screen } from '../../app/screen';
-import { useLeaveOnce } from '../../app/use-leave-once';
+import { useInterlude } from '../../app/use-interlude';
 import { AFTER_SCENE_MS, DOUBLE_TOUCH_MS, useSettled } from '../../app/use-settled';
 import { type Dated, DateScene } from '../../scene/date-scene';
 import { closerText, dateHeard, leveledUpText } from './date-text';
@@ -49,16 +49,15 @@ export function DateScreen({
     return () => clearTimeout(timer);
   }, [full, level]);
 
-  const main = useRef<HTMLButtonElement>(null);
   /**
    * It comes where a child was touching (D-E07-14). With `told`, «Saltar» is where «Ver huevo» was: a slow
    * second touch would leave out every date (D-E08-50).
    */
-  const settling = !useSettled(told ? AFTER_SCENE_MS : DOUBLE_TOUCH_MS);
+  const { main, settling, leave } = useInterlude(
+    told?.onBack ?? onClose,
+    told ? AFTER_SCENE_MS : DOUBLE_TOUCH_MS,
+  );
   const canBeHeard = useSettled();
-  const leave = useLeaveOnce(told?.onBack ?? onClose);
-  // Without scrolling: it opens with its title in view. After the focus that `Screen` takes.
-  useLayoutEffect(() => main.current?.focus({ preventScroll: true }), []);
 
   const names = [own.name ?? '', other.name ?? ''] as const;
   return (

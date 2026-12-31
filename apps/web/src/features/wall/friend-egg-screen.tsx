@@ -1,9 +1,7 @@
 import type { WaitingEgg } from '@caromagotchi/contracts/wall';
-import { useLayoutEffect, useRef } from 'preact/hooks';
 import { BackRow, Button } from '../../app/button';
 import { Screen } from '../../app/screen';
-import { useLeaveOnce } from '../../app/use-leave-once';
-import { DOUBLE_TOUCH_MS, useSettled } from '../../app/use-settled';
+import { useInterlude } from '../../app/use-interlude';
 import { PetScene, unclaimedEgg } from '../../scene/pet-scene';
 import { friendsText } from './while-away';
 
@@ -17,13 +15,8 @@ interface FriendEggScreenProps {
 
 /** «¡Huevo de amistad!», of a date that somebody else had. It brings nothing home. */
 export function FriendEggScreen({ egg, onNext, onBack }: FriendEggScreenProps) {
-  const main = useRef<HTMLButtonElement>(null);
-  /** The buttons come where a child was touching (D-E08-38). */
-  const settling = !useSettled(DOUBLE_TOUCH_MS);
-  const leave = useLeaveOnce(onBack);
-  // Without scrolling: it opens with its title in view. After the focus that `Screen` takes.
-  useLayoutEffect(() => main.current?.focus({ preventScroll: true }), []);
-
+  // Its buttons wait (D-E08-38).
+  const { main, settling, leave } = useInterlude(onBack);
   const friends = friendsText(egg);
   return (
     <Screen
