@@ -36,9 +36,15 @@ interface Reply {
   readonly button: HTMLButtonElement;
 }
 
+interface SummaryScreenProps extends WhileAwayScreenProps {
+  /** How long it takes no touch as it opens. */
+  readonly holdMs: number;
+}
+
 /** The last screen of «Mientras no estabas»: who did what, how one's own are now, and «¡Vale!». */
 export function SummaryScreen({
   answer: first,
+  holdMs,
   onRead,
   onBack,
   onSeen,
@@ -47,7 +53,7 @@ export function SummaryScreen({
   onCover,
   onSomebodyElse,
   onClosed,
-}: WhileAwayScreenProps) {
+}: SummaryScreenProps) {
   const { memberId, upToSeq } = first;
   /** As last read. «¡Vale!» still marks up to what the screens have shown (D-E08-33). */
   const [shown, setShown] = useState(first);
@@ -76,8 +82,9 @@ export function SummaryScreen({
 
   const content = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    // It opens under the finger. After the focus that `Screen` takes.
-    holdTabs();
+    // It opens under the finger. After the focus that `Screen` takes, and after what the screen before
+    // holds as it goes away.
+    holdTabs(holdMs);
     content.current?.closest('main')?.querySelector('h1')?.focus({ preventScroll: true });
   }, []);
 

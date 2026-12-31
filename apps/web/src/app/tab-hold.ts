@@ -7,8 +7,8 @@ let until = 0;
  * double one could fall on the bar of the tabs, which was under it. What else could be under the
  * finger takes no touch for the same time with `HELD_WITH_TABS`.
  */
-export function holdTabs(): void {
-  until = performance.now() + DOUBLE_TOUCH_MS;
+export function holdTabs(ms = DOUBLE_TOUCH_MS): void {
+  until = performance.now() + ms;
 }
 
 /** `clicks` is the `detail` of the click: 0 from the keyboard, which is never held. */

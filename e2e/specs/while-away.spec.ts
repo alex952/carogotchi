@@ -758,7 +758,7 @@ test.describe('the steps (R351 to R354)', () => {
     await expect(replyOf(page, NOA)).toHaveCount(0);
   });
 
-  test('E08-REQ-43, E08-REQ-44, E08-REQ-48 (R352, D-E08-38): a second touch does nothing in any step, nor in Casa after them', async ({
+  test('E08-REQ-43, E08-REQ-44, E08-REQ-48 (R352, D-E08-38, R386): a second touch does nothing in any step, nor in Casa after them', async ({
     page,
   }) => {
     await page.clock.install();
@@ -796,7 +796,7 @@ test.describe('the steps (R351 to R354)', () => {
     await replyKey(page, NOA).press('Enter');
     await untilThere(page, emoteSheet(page));
     await page.keyboard.press('Escape');
-    await page.clock.runFor(500);
+    await page.clock.runFor(PRIZE_HOLD_MS);
     await expect(emoteSheet(page)).toHaveCount(0);
 
     await okayAway(page).click();
@@ -843,7 +843,7 @@ test.describe('the steps (R351 to R354)', () => {
     await expect(summaryTitle(page)).toBeFocused();
     await touchesInVain(page, [okayAway(page), replyKey(page, NOA), backAway(page)]);
     await page.keyboard.press('Enter');
-    await page.clock.runFor(HOLD_MS);
+    await page.clock.runFor(PRIZE_HOLD_MS);
     await expect(summary(page)).toBeVisible();
     expect(marks).toEqual([]);
 
@@ -881,6 +881,42 @@ test.describe('the steps (R351 to R354)', () => {
     await page.clock.runFor(100);
     await page.mouse.click(...finger);
     await untilThere(page, summary(page));
+  });
+
+  test('E08-REQ-48 (R352, R386): whoever touches again where «Saltar» was, slowly, marks nothing', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    eggAndDates(1, 2);
+    const marks = marksSent(page);
+    await atPin(page);
+    await stopTheClock(page);
+    await typePin(page, PIN);
+    await untilThere(page, eggStep(page));
+    await page.clock.runFor(HOLD_MS);
+    await seeEggKey(page).click();
+    await untilThere(page, dateStep(page));
+    await page.clock.runFor(PRIZE_HOLD_MS);
+    const { x, y, width, height } = await boxOf(skipKey(page));
+    const finger = [x + width / 2, y + height / 2] as const;
+    await page.mouse.click(...finger);
+    await untilThere(page, summary(page));
+    const under = await boxOf(okayAway(page));
+    expect(finger[1], 'control: «¡Vale!» is there').toBeGreaterThan(under.y);
+    expect(finger[1]).toBeLessThan(under.y + under.height);
+
+    for (const wait of [450, 450]) {
+      await page.clock.runFor(wait);
+      await page.mouse.click(...finger);
+      await page.clock.runFor(20);
+      await expect(summary(page)).toBeVisible();
+      expect(marks).toEqual([]);
+    }
+
+    await page.clock.runFor(100);
+    await page.mouse.click(...finger);
+    await untilThere(page, shown(page, petNamed(BRISA)));
+    expect(marks).toHaveLength(1);
   });
 
   test('E08-REQ-48 (R352, D-E08-38): with nothing before it, the summary takes no touch for its first 400 ms either', async ({
@@ -928,7 +964,7 @@ test.describe('the steps (R351 to R354)', () => {
           await goOnKey(page).click();
         }
         await expect(step(page)).toBeVisible();
-        if (step === summary) await awayReady(page);
+        if (step === summary) await awayReady(page, { afterStep: true });
         else if (how === '«Atrás»') await settled(backAway(page));
 
         await leave(page);

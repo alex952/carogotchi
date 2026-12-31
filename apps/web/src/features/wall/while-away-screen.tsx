@@ -1,6 +1,7 @@
 import type { WhileAwayResponse } from '@caromagotchi/contracts/wall';
 import { useState } from 'preact/hooks';
 import type { OnCover } from '../../app/use-cover';
+import { AFTER_SCENE_MS, DOUBLE_TOUCH_MS } from '../../app/use-settled';
 import { DateScreen } from '../visit/date-screen';
 import { FriendEggScreen } from './friend-egg-screen';
 import { SummaryScreen } from './summary-screen';
@@ -57,6 +58,7 @@ export function WhileAwayScreen(props: WhileAwayScreenProps) {
       );
     }
     default:
-      return <SummaryScreen {...props} />;
+      // After another step «¡Vale!» is where «Saltar» was: a slow second touch would mark it all (D-E08-55).
+      return <SummaryScreen {...props} holdMs={at > 0 ? AFTER_SCENE_MS : DOUBLE_TOUCH_MS} />;
   }
 }

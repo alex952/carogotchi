@@ -8,7 +8,7 @@ import type { WhileAwayCounts, WhileAwayResponse } from '../../packages/contract
 import { home } from './adoption';
 import { expectNoBar } from './backpack';
 import { button, profile, redeemCode, typePin } from './entry';
-import { sceneMain } from './friendship';
+import { PRIZE_HOLD_MS, sceneMain } from './friendship';
 import { LABELS } from './labels';
 import { HOLD_MS, IRIS, memberIdOf, OTHER_FAMILY, PIN } from './social';
 
@@ -78,13 +78,18 @@ export const summaryTitle = (page: Page) =>
 
 /** The button of an egg or of a date takes a touch and a key (R352). */
 export const settled = (key: Locator) => expect(key).not.toHaveAttribute('aria-disabled', 'true');
-/** Until the summary, or Casa after it, takes a touch. Nothing on the page shows it. */
-export const awayReady = (page: Page) => page.waitForTimeout(HOLD_MS + 100);
+/**
+ * Until the summary, or Casa after it, takes a touch. Nothing on the page shows it. After an egg or a
+ * date the summary waits longer (R386).
+ */
+export const awayReady = (page: Page, { afterStep = false } = {}) =>
+  page.waitForTimeout((afterStep ? PRIZE_HOLD_MS : HOLD_MS) + 100);
 
 /** From the first step to the summary, which takes a touch: every egg and every date, one by one. */
 export async function goThrough(page: Page) {
   await expect(anyStep(page)).toBeVisible();
-  for (let steps = 0; (await summary(page).count()) === 0; steps += 1) {
+  let steps = 0;
+  for (; (await summary(page).count()) === 0; steps += 1) {
     expect(steps, 'the steps come to an end').toBeLessThan(20);
     const key = seeEggKey(page).or(goOnKey(page));
     await settled(key);
@@ -93,7 +98,7 @@ export async function goThrough(page: Page) {
     await expect(summary(page).or(key.and(page.locator('[aria-disabled="true"]')))).toBeVisible();
   }
   await expect(summary(page)).toBeVisible();
-  await awayReady(page);
+  await awayReady(page, { afterStep: steps > 0 });
 }
 
 /** Casa, without any step of this over it. */
