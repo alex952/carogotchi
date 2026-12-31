@@ -2,11 +2,11 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.12
+version: 1.5.13
 category: delivery
 status: final
 created: "2026-12-26"
-updated: "2026-12-30"
+updated: "2026-12-31"
 sources:
   - ../initiative-caromagotchi.md
   - ../prd-caromagotchi/prd-caromagotchi.md
@@ -178,6 +178,8 @@ rebase(state, deltaMs): state                               // solo al reactivar
 
 **Enmienda de E06** ([AD-91 y AD-92 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): `applyCare` admite además `ctx.by = 'relative'` con `ctx.help` (dar comida, limpiar o animar) o `ctx.item` (comida o medicina), y el estado gana `sickHelpCount`, que a las 3 Ayudas cura y que toda cura pone a 0. `rules` exporta también `availableHelps`. Lo que hace un familiar nunca llena un medidor: una Ayuda y una comida regalada suben cada estadística como mucho hasta el último valor que no lo llena, que se deduce de la regla del medidor lleno. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E06-03 y D-E06-93).**
 
+**Enmienda de E07** ([AD-101, AD-103 y AD-104 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#invariants-and-decisions)): `rules` exporta también, en `packages/rules/src/friendship.ts`, `datePoints`, `levelOf`, `milestonesReached`, `nextEggAt` y `applyDate`. «Lo que hace un familiar nunca llena un medidor» vale también para lo que una Cita da a los dos Carogotchis, el visitado y el propio: la Alegría de cada uno sube un segmento como mucho hasta el mismo tope, deducido de la misma regla. Una Cita no se rechaza porque un medidor esté en el tope o por encima. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E07-02 y D-E07-12).**
+
 ### AD-3 – Decaimiento perezoso sin escrituras de lectura
 
 - **Binds:** E02, E05, E06, E07, E08
@@ -239,6 +241,8 @@ sequenceDiagram
 
 **Enmienda de E05** ([AD-75 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): se añaden las guardas `carogotchisAtHomeBelow` y `nonEggAtHomeAtLeast`, siempre con la subida de `members.version` como fila ancla; `versionIs` admite `streaks`, por `member_id`, y `statusIs`, `grants`. La primera fila de `streaks` se inserta sin guarda: la clave primaria decide.
 
+**Enmienda de E07** ([AD-102 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#invariants-and-decisions)): `versionIs` admite `friendships`. El lote de una Cita guarda las versiones de los dos Carogotchis y, si la fila de la pareja existe, la suya; la primera Cita de una pareja la inserta sin guarda ni `ON CONFLICT`: decide la clave única de la pareja y el comando se repite desde la lectura.
+
 ### AD-6 – Comandos idempotentes y límites dentro del lote
 
 - **Binds:** E02, E04, E05, E06, E07
@@ -256,6 +260,8 @@ sequenceDiagram
 
 **Enmienda de E06** ([AD-90 y AD-94 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): en `daily_usage`, `usage_type` admite `help`, `gift`, `emote` y `visit`, que no cuentan para el tope de 400. Lo que todo comando de juego guarda se parte en `save`, que recibe el uso del día que le den, y `commit`, que es `save` con uno de los 400. `help`, `gift` y `emote` llevan `memberId`, el perfil que la pantalla enseña, que se comprueba y nunca sustituye al actor de la sesión (D-E06-12 y D-E06-19).
 
+**Enmienda de E07** ([AD-101 y AD-102 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#invariants-and-decisions)): `usage_type` admite `date`, con Límite 1 por Miembro y Día del Clan, que tampoco cuenta para el tope de 400. Las `interactions` de una respuesta ganan `date`, y `social/interactions.ts` sirve también al comando `carogotchi.date`, que es de `friendship`. La Cita lleva `memberId` como las demás Interacciones y entra en la lista cerrada de lo que un Miembro puede cambiar de un Carogotchi ajeno (INV-7). **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E07-03).**
+
 ### AD-7 – Concesiones y Amistad con clave única
 
 - **Binds:** E02, E04, E05, E07
@@ -269,7 +275,7 @@ sequenceDiagram
 
 **Enmienda de E05** ([AD-70 a AD-75 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): un Miembro tiene como mucho 3 Carogotchis «en casa», Huevos incluidos; los demás descansan congelados. Todo Huevo posterior a la adopción se concede como fila `pending` en `grants` y su dueño lo trae a casa cuando tiene sitio. Solo descansan los adultos y siempre queda en casa al menos uno que no sea Huevo. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E05-01, D-E05-07 y D-E05-11).**
 
-**Enmienda de E07** ([AD-100 a AD-104 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#invariants-and-decisions)): la Amistad solo crece con Citas (1 por Miembro y Día del Clan): 2 puntos si el visitado está bien y 1 si no; 4 puntos por corazón; con 20 puntos, y después cada 30 más, cada dueño de una pareja de Familias distintas recibe un huevo de amistad `pending`. Cada Cita concede como mucho un hito, el siguiente al último concedido, para que ninguno se pierda si cambian los umbrales. La Especie se sortea entre las de amistad que ese dueño no tiene en ninguna forma. Los valores viven en `packages/content`. **Decidido por el orquestador; pendiente de revisión del responsable de producto; es la apuesta menos segura del producto (R-E07-01).**
+**Enmienda de E07** ([AD-100 a AD-104 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#invariants-and-decisions)): la Amistad solo crece con Citas (1 por Miembro y Día del Clan): 2 puntos si el visitado está bien y 1 si no; 4 puntos por corazón; con 20 puntos, y después cada 30 más, cada dueño de una pareja de Familias distintas recibe un huevo de amistad `pending`. Cada Cita concede como mucho un hito, el siguiente al último concedido (`milestones_granted + 1`), para que ninguno se pierda si cambian los umbrales. Las dos concesiones las compone `friendship/eggs.ts` con `grantEgg`, una por dueño y con su `grant_key`: solo `features/grants` escribe `grants`. Cada dueño tiene su propio sorteo, el del actor con la semilla de la petición y el del otro con `nextSeed`, entre las Especies de amistad que ese dueño no tiene en ninguna forma o, si las tiene todas, entre todas. Los valores viven en `packages/content`. **Decidido por el orquestador; pendiente de revisión del responsable de producto; es la apuesta menos segura del producto (D-E07-01 a D-E07-10 y R-E07-01).**
 
 **Enmienda de E06** ([AD-93 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): un Regalo no concede nada, transfiere: no crea fila en `grants`. Un juguete suma a la pila del dueño y comida y medicina se aplican al momento.
 
@@ -304,13 +310,15 @@ sequenceDiagram
 
 **Enmienda de E06** ([AD-96 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): `visit.made` lleva `{}`, `interaction.help` `{ kind }`, `interaction.gift` `{ itemId, applied }` e `interaction.emote` `{ emoteId }`. `carogotchi.recovered` distingue `by` `owner`, `help` y `gift`, y su autor es quien ha curado. `okr3CrossFamily` cuenta las Ayudas y los Regalos entre Familias; E07 le sumará las Citas.
 
+**Enmienda de E07** ([AD-105 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#invariants-and-decisions)): `interaction.date` lleva `{ points, level }`, el total y los corazones después de la Cita, y `friendship.level_up`, `{ level }`; los dos rellenan `other_carogotchi_id` con el Carogotchi propio. `egg.granted` admite `reason` `friendship`, con `friendshipId`, `milestone`, `ownCarogotchiId` y `otherCarogotchiId` en su `payload`, sin `carogotchi_id` y con el otro dueño como autor, de modo que la pareja de Familias se lee de la propia fila. `okr3CrossFamily` suma ya las Citas entre Familias. La contramétrica de OKR-4 es `counters.okr4TopFamilyPair` `{ topCount, total, alarm }`: cuenta los Huevos de amistad concedidos por pareja no ordenada de Familias, hasta el final de la semana pedida o de la semana 8, lo que ocurra antes, y `alarm` salta si hay 6 o más y una pareja tiene más de la mitad.
+
 | Consulta en `metrics` | Regla de cálculo |
 |---|---|
 | `okr1ActiveFamilies` | Familias con `care.performed` o `interaction.*` en la semana, entre las Familias con Miembros activos |
 | `okr2CareConstancy` | Miembros con `care.performed` en 3 o más `clan_day` de la semana, entre los Miembros activos |
 | `okr3CrossFamily` | `interaction.help`, `interaction.gift` e `interaction.date` con Familias distintas, por Miembro activo |
 | `okr4FriendshipEggs` | `carogotchi.hatched` con `origin = friendship` hasta el final de la semana pedida o de la semana 8, lo que ocurra antes; en la respuesta, `okr4.friendshipEggsHatched` (E05) |
-| `counterMetrics` | Las contramétricas de OKR-1 a OKR-4; la de enfermedad aplica antes `advance` a los Carogotchis de los Miembros activos en la semana y descuenta el tiempo de retirada; no cuenta a quien descansa la semana entera y corta en el inicio del descanso el tramo de quien aún descansa (E05) |
+| `counterMetrics` | Las contramétricas de OKR-1 a OKR-4; la de enfermedad aplica antes `advance` a los Carogotchis de los Miembros activos en la semana y descuenta el tiempo de retirada; no cuenta a quien descansa la semana entera y corta en el inicio del descanso el tramo de quien aún descansa (E05); la de OKR-4 es `okr4TopFamilyPair` (E07) |
 
 ### AD-9 – Un solo Día del Clan
 
@@ -483,6 +491,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 
 **Enmienda de E06** ([AD-95 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): el resumen de un Carogotchi ajeno en las listas (`Mini`) lleva `version` y ni estadísticas, ni medidores, ni acciones.
 
+**Enmienda de E07** ([AD-102 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#invariants-and-decisions)): una respuesta puede llevar dos Carogotchis, como la de una Cita (`carogotchi`, el visitado, y `own`, el propio), cada uno con su `version`. La web aplica a cada uno por separado la regla de no enseñar una versión más antigua.
+
 ### AD-19 – Migraciones que solo añaden
 
 - **Binds:** all
@@ -612,7 +622,7 @@ Un corte puntual de Cloudflare no es motivo: migrar tarda más que casi cualquie
 | Rutas | `GET` para consultas, `POST` para comandos: `/api/carogotchis/{id}/care`. Ningún `GET` escribe datos de juego |
 | Errores | `{ "error": { "code", "requestId", "details?" } }`. Códigos comunes: `unauthenticated` 401, `forbidden` 403, `pin_required` 403, `not_found` 404, `validation_failed` 422, `conflict` 409, `daily_limit_reached` 409, `state_changed` 409, `pin_locked` 423, `rate_limited` 429, `internal` 500. De acceso y membresía: `pin_incorrect` 401, `pin_too_weak` 422, `family_full` 409, `name_taken` 409, `family_code_invalid` 401. `details` de `pin_incorrect`, `pin_locked` y `rate_limited`, en AD-13; el de `unauthenticated`, en AD-14. Un cuerpo de más de 4 KiB responde `validation_failed`; `details.fields` nombra 10 campos como máximo. La web traduce el código a texto |
 | Acceso a datos | SQL parametrizado, sin ORM. Toda consulta de lista usa índice y `LIMIT` |
-| Respuestas | Los esquemas de respuesta creados desde E02 ignoran las claves que no conocen, para que añadir un campo no rompa una pestaña abierta con la web anterior (AD-19 aplicado a los contratos); las peticiones siguen siendo estrictas y `Me` no cambia. `state_changed` lleva `details` `{ "reason" }` con una lista cerrada que amplía cada épica |
+| Respuestas | Los esquemas de respuesta creados desde E02 ignoran las claves que no conocen, para que añadir un campo no rompa una pestaña abierta con la web anterior (AD-19 aplicado a los contratos); las peticiones siguen siendo estrictas y `Me` no cambia. `state_changed` lleva `details` `{ "reason" }` con una lista cerrada que amplía cada épica; E07 añade `own_unavailable`, el Carogotchi propio que ya no puede ir a la Cita |
 | Paginación | Cursor opaco, 20 elementos por página |
 | Límite por IP | Clave: IPv4 completa o prefijo IPv6 /64; 60 peticiones cada 60 s; si el limitador falla, `internal` 500 (AD-13) |
 | Seguridad web | CSP con `default-src 'self'`, sin scripts en línea ni terceros; fuentes autoalojadas; sin HTML inyectado |
@@ -768,7 +778,7 @@ La dirección es `*.workers.dev`, sin coste. Un dominio propio es opcional y no 
 | Filas leídas (300 por petición) | 2,4 millones | 5 millones | 48 % |
 | Crecimiento de D1 (unos 3 000 hechos de 400 bytes con índices) | 1,2 MB | 500 MB en total | Más de un año |
 
-- **Filas por comando:** el diseño de E02 estima unas 21 filas escritas por comando de cuidado (recibo, tope diario e índices de `activity`), no 12: con las mismas 1 600 acciones son unas 33 600 filas, un 34 % del límite. Un Miembro en el tope diario de 400 comandos escribe unas 8 400.
+- **Filas por comando:** el diseño de E02 estima unas 21 filas escritas por comando de cuidado (recibo, tope diario e índices de `activity`), no 12: con las mismas 1 600 acciones son unas 33 600 filas, un 34 % del límite. Un Miembro en el tope diario de 400 comandos escribe unas 8 400. **Enmienda de E07** ([AD-106 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#ad-106--presupuesto-de-cpu-y-de-filas)): la primera Cita de una pareja escribe 33 filas y una que concede el primer hito, 64, según midió la revisión independiente de la E07; AD-106 estimaba 30 y 58. Con 40 Citas al día son unas 1 300 filas, algo más del 1 % del límite.
 - **Tope de gasto:** el plan gratuito rechaza el exceso y no lo factura. Un abuso puede parar el juego hasta las 00:00 UTC, no generar una factura.
 - **Presupuesto de CPU:** E01 y E02 miden en producción que el percentil 95 no pase de 5 ms. Si se supera de forma sostenida, se simplifica la ruta antes de pagar.
 - **Salida de pago:** Workers Paid cuesta 5 USD al mes. Con impuestos puede rozar o superar los 5 € de Passable, así que la decide el product owner.
@@ -870,7 +880,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Efecto de los Objetos y frecuencia con que se ganan | E04 | Decidido en el refinamiento de E04 (D-E04-01 a D-E04-10 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Número máximo de Carogotchis (OQ-7), rachas y rareza | E05 | Decidido en el refinamiento de E05 (D-E05-01 a D-E05-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Efecto de la Ayuda y la medicina (OQ-6) y Límites diarios (OQ-8) | E06 | Decidido en el refinamiento de E06 (D-E06-01 a D-E06-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
-| Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Decidido en el refinamiento de E07 (D-E07-01 a D-E07-10 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
+| Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Decidido en el refinamiento de E07 (D-E07-01 a D-E07-10 de su épica) y cerrado en AD-100 y AD-103 de su diseño. Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Fórmula del ranking (OQ-10) y archivo de Actividad | E08 | Fórmula decidida en el refinamiento de E08 (D-E08-06 y D-E08-07); el archivo no se construye en el MVP y se revisa cuando D1 llegue a 300 MB (D-E08-08). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Caché de la aplicación, actualización e instalación | E09 | Decidido en el refinamiento de E09 (AD-80 a AD-87 de su diseño y D-E09-01 a D-E09-08 de su épica); se construye cuando el MVP esté en uso. Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Protocolo de avisos, presencia y cierre de conexiones al revocar una sesión | E10 | Decidido a nivel de decisión en el refinamiento de E10; las medidas del plan gratuito y los valores de trabajo los fija su spike 10.1, que empieza cuando OKR-3 alcanza Good y el clan lo pide |
