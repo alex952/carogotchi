@@ -1,6 +1,7 @@
 /**
  * The rules of a date and of the friendship that it feeds (story 7.1): R133 to R141 of
- * `apps/api/test/CONTRACTS-7.1.md` and the examples of the design of E07.
+ * `apps/api/test/CONTRACTS-7.1.md` and the examples of the design of E07. At the end, when an egg is
+ * due (story 7.2): R203 and R204 of `CONTRACTS-7.2.md`.
  */
 import { friendship } from '@caromagotchi/content/data';
 import { describe, expect, it } from 'vitest';
@@ -144,6 +145,84 @@ describe('hearts, milestones and the next egg (R134)', () => {
         }
       }
     }
+  });
+});
+
+/**
+ * One date after another, as the server counts them (R203, R204): the points that each leaves and the
+ * milestone that it gives, which is the next one and never more than one.
+ */
+function datesOf(points: number, granted: number, visited: readonly Wellbeing[], of = rules) {
+  let [total, milestones] = [points, granted];
+  return visited.map((wellbeing) => {
+    total += datePoints(wellbeing, of);
+    const reached = milestonesReached(total, of);
+    const isDue = reached > milestones;
+    if (isDue) milestones += 1;
+    return { points: total, reached, milestone: isDue ? milestones : null };
+  });
+}
+
+describe('when an egg is due (R203, R204)', () => {
+  it.each<[number, number, Wellbeing, number, number, number, number]>([
+    // points, milestones granted, the visited one; points, level, milestones reached and the next egg
+    [18, 0, 'sad', 19, 4, 0, 20],
+    [18, 0, 'sick', 19, 4, 0, 20],
+    [18, 0, 'well', 20, 5, 1, 50],
+    [19, 0, 'sad', 20, 5, 1, 50],
+    [19, 0, 'well', 21, 5, 1, 50],
+    [21, 1, 'well', 23, 5, 1, 50],
+    [48, 1, 'well', 50, 5, 2, 80],
+    [49, 1, 'sick', 50, 5, 2, 80],
+    [30, 0, 'well', 32, 5, 1, 50],
+    [56, 0, 'well', 58, 5, 2, 80],
+  ])(
+    'E07-REQ-53: from %i with %i given, and one that is `%s`: %i points',
+    (before, granted, visited, points, level, reached, next) => {
+      const [date] = datesOf(before, granted, [visited]);
+
+      expect(date).toEqual({
+        points,
+        reached,
+        milestone: reached > granted ? granted + 1 : null,
+      });
+      expect(levelOf(points, rules)).toBe(level);
+      expect(milestonesReached(points, rules)).toBe(reached);
+      expect(nextEggAt(points, rules)).toBe(next);
+    },
+  );
+
+  it('E07-REQ-53: the example of the design: 18, a sad one, and a day later one that is well', () => {
+    expect(datesOf(18, 0, ['sad', 'well', 'well'])).toEqual([
+      { points: 19, reached: 0, milestone: null },
+      { points: 21, reached: 1, milestone: 1 },
+      { points: 23, reached: 1, milestone: null },
+    ]);
+  });
+
+  it('E07-REQ-53: with the content of today no date passes two milestones, from any points', () => {
+    for (let points = 0; points <= 5000; points += 1) {
+      const before = milestonesReached(points, rules);
+      for (const visited of ['well', 'sad', 'sick'] as const) {
+        const [date] = datesOf(points, before, [visited]);
+        // So nothing is ever overdue: what has been given is what has been reached.
+        expect(date?.milestone ?? before, `from ${points}`).toBe(date?.reached);
+      }
+    }
+  });
+
+  it('E07-REQ-54 (R204): with both thresholds at 10, what is overdue comes one by one', () => {
+    const tens = { ...rules, firstEggAt: 10, eggEvery: 10 };
+    expect(milestonesReached(48, tens)).toBe(4);
+
+    expect(datesOf(48, 1, Array(6).fill('well'), tens)).toEqual([
+      { points: 50, reached: 5, milestone: 2 },
+      { points: 52, reached: 5, milestone: 3 },
+      { points: 54, reached: 5, milestone: 4 },
+      { points: 56, reached: 5, milestone: 5 },
+      { points: 58, reached: 5, milestone: null },
+      { points: 60, reached: 6, milestone: 6 },
+    ]);
   });
 });
 

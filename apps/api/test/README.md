@@ -145,6 +145,12 @@ Written from the requirements, without reading the implementation.
   The contracts of story 7.2, the eggs of friendship, are in [CONTRACTS-7.2.md](./CONTRACTS-7.2.md), whose
   rules go on from those of 7.1. A pair of `seedFriendship`, or of `giveFriendship` in the browser, has had
   the eggs of its points: a test about one that is behind says `milestones_granted`, or `milestones`.
+  `eggs.test.ts` has when there is one, the batch, the facts and the answer; `eggs-species.test.ts` which
+  Species, `eggs-races.test.ts` what happens at once, `eggs-backlog.test.ts` other figures of the content,
+  which it replaces before it loads the app, and `eggs-home.test.ts` what comes after. `milestoneOf` of the
+  support gives both rows and both facts of a milestone, whole. The pairs of Families are in
+  `metrics/family-pairs.test.ts`. In the browser, `prizeNamed` of `e2e/support/eggs.ts` gives the steps of
+  a prize by its title.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.
