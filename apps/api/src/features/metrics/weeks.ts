@@ -1,5 +1,6 @@
 /** The weeks of the Clan: 7 Clan days from Monday to Sunday (AD-9). */
 import { clan } from '@caromagotchi/content/data';
+import type { RankingWeek } from '@caromagotchi/contracts/wall';
 import { clanDay, startOfClanDay } from '../activity/clan-day';
 
 export interface Week {
@@ -39,4 +40,9 @@ export function weekOf(number: number, openingDay: string = clan.openingDay): We
     start: startOfClanDay(dayFrom(monday)),
     end: startOfClanDay(dayFrom(monday + 7)),
   };
+}
+
+/** The week, from Monday to Sunday, that has that Clan day in it, also before the opening day (R392). */
+export function currentWeek(_today: string): RankingWeek {
+  throw new Error('not implemented');
 }

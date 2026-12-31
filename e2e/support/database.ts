@@ -640,6 +640,26 @@ export function giveDateWithEgg(
   return grantId;
 }
 
+/** How many days of this week there have been, with today: 1 on Monday and 7 on Sunday, in the Clan. */
+export const daysElapsed = (): number =>
+  ((new Date(`${clanDay(Date.now())}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+
+/**
+ * That Member has cared for theirs on the last `days` days of this week, today included, or on all those
+ * that there have been. None of it is of last week, which the ranking does not count.
+ */
+export function givePlayedDays(displayName: string, days = daysElapsed()): void {
+  const elapsed = daysElapsed();
+  if (days > elapsed) throw new Error(`This week has had ${elapsed} days, not ${days}`);
+  giveFacts(
+    Array.from({ length: days }, (_, daysAgo) => ({
+      type: 'care.performed',
+      actor: displayName,
+      daysAgo,
+    })),
+  );
+}
+
 /**
  * Nothing has ever happened in the Clan: the Muro is empty in both segments, also when other spec files
  * have used this database (`pnpm e2e:ci` and a whole run against the built output).

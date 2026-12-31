@@ -2,7 +2,7 @@
 title: "Vida del clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.2.1
+version: 1.2.2
 category: delivery
 status: final
 created: "2026-12-27"
@@ -34,7 +34,7 @@ companions:
 - [Test strategy](#test-strategy) – qué prueba cada capa y qué no se puede probar en local
 - [Portability](#portability) – qué cambia en la reserva de AWS
 - [Spine impact and deferred](#spine-impact-and-deferred) – enmiendas a la columna y dependencias
-- [Antes de construir](#antes-de-construir) – inventario de hechos, desajustes corregidos, dependencias, privacidad, coste, arte, paso 0 de 8.1 y de 8.2 y un defecto conocido
+- [Antes de construir](#antes-de-construir) – inventario de hechos, desajustes corregidos, dependencias, privacidad, coste, arte, paso 0 de cada historia y un defecto conocido
 - [Open questions](#open-questions) – lote de preguntas y decisiones pendientes de revisión
 - [Decisiones al empezar a construir](#decisiones-al-empezar-a-construir) – D-E08-15 en adelante
 - [Assumptions](#assumptions) – lo que nadie había fijado
@@ -858,6 +858,18 @@ Un commit, con las puertas de contratos del loop. Lo que fija está en `apps/api
 4. Firmas sin lógica: `readMark`, `listReceivedFacts`, `lastSeq` y `advanceMark` (`activity/seen.ts`), `listPendingEggKeys` (`grants/grants.ts`), `summariseWhileAway`, `readWhileAway` y `markSeen` (`wall/while-away.ts`) y, en la web, las funciones puras de `apps/web/src/features/wall/while-away.ts`.
 5. Siembras en `test/support/wall.ts` y `e2e/support/database.ts`, etiquetas en `e2e/support/labels.ts`, `activity_seen` en los dos soportes de vaciado y las filas de los recorridos de rutas.
 
+### Paso 0 de la 8.3
+
+Un commit, con las puertas de contratos del loop. Lo que fija está en `apps/api/test/CONTRACTS-8.3.md` (R387 a R419), comprobado contra una implementación entera de la API que después se tiró:
+
+1. `0016_activity_actor_day.sql`.
+2. En `packages/contracts/src/wall.ts`, `rankingResponseSchema` y `RANKING_STEP`, con sus pruebas de unidad.
+3. Acción `ranking.read`, sus filas en `policy.unit.test.ts` y en el recorrido de rutas, y la ruta en `http/wall-routes.ts`, que responde `internal`.
+4. Firmas sin lógica: `currentWeek` (`metrics/weeks.ts`), `listPlayedDays` (`metrics/queries.ts`), `scoreOf`, `rankFamilies` y `readRanking` (`metrics/ranking.ts`) y, en la web, las funciones puras de `apps/web/src/features/wall/ranking.ts`.
+5. Siembras en `test/support/wall.ts` y `e2e/support/database.ts` y etiquetas en `e2e/support/labels.ts`.
+
+Filas leídas, medidas en el D1 local un domingo con 40 Miembros en 6 Familias: 691 si nadie ha jugado y 971 si todos han jugado a diario, las mismas antes y después de 10 000 hechos de semanas anteriores. Son más que las 600 y pico estimadas en AD-116 y no crecen con la historia.
+
 ### Defecto conocido
 
 Arreglado al empezar la rama, antes del paso 0 de la 8.1 (D-E08-15). A 360×740, con las 3 Ayudas gastadas y una cabecera de 80 px o más (dueño en dos líneas), la barra cortaba «Regalo», «Cita» y «Emote» al abrir la Visita: 8 px del botón y 12 con su sombra, y 12 del botón si también estaban gastados. Lo mismo pasaba a 1280×800. Incumplía D-E06-94, R173 y R257.
@@ -885,11 +897,11 @@ Además, el responsable de producto aprobó los cinco iconos `wall-*` el 2026-12
 
 Para el siguiente lote: un Carogotchi enfermo desde hace más de 30 Días del Clan sale malito en Clan y no tiene entrada en el Muro (D-E08-31); y las lecturas crecen con los hechos que se leen y se descartan, sin límite de peticiones, hasta que las cifras de D1 pidan el índice con `type` (AD-116).
 
-Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25, D-E08-26 y D-E08-28 a D-E08-55.
+Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25, D-E08-26 y D-E08-28 a D-E08-61.
 
 ## Decisiones al empezar a construir
 
-Tomadas el 2026-12-31, al empezar la rama. Cada una dice si el responsable de producto la ha aprobado.
+Tomadas el 2026-12-31, al empezar la rama, y D-E08-56 a D-E08-61 el 2027-01-01, al fijar los contratos de la 8.3. Cada una dice si el responsable de producto la ha aprobado.
 
 - **D-E08-15 – La Visita reserva siempre la fila de Ayudas gastadas:** los botones de Ayuda miden siempre 92 px, lo que ocupan con «Mañana», la fila «Ayudas de hoy», que no se toca, 40 px y no 48, y el cielo de la mascota deja siempre ese sitio (`27.5rem` en lugar de `26.75rem`). Así «Regalo», «Cita» y «Emote» se ven enteros al abrir la Visita con cabeceras de una, dos y tres líneas de dueño, con Ayudas o sin ellas y con los envíos gastados, y nada se mueve al gastar la tercera. A 360×740 el cielo mide 232 px y no 244 con una cabecera de hasta 80 px, 208 y no 220 con tres líneas de dueño y 200 y no 212 con dos líneas de nombre y dos de dueño. Los botones de enviar quedan donde estaban con Ayudas sin gastar. La fila «Ayudas de hoy» es D-E08-25. Revisa D-E07-31 (R257) y las cifras de D-E06-94. Alternativas: encoger el cielo solo cuando se gastan, que mueve los botones bajo el dedo, o quitar «Mañana» de los botones de Ayuda. Aprobado por el responsable de producto el 2026-12-31.
 - **D-E08-16 – «Ha enfermado», solo mientras sigue enfermo (Q-E08-1):** el Muro enseña una entrada por cada Carogotchi que está enfermo ahora y que el Clan ve, con el instante en que enfermó, guardado o no; al curarse, desaparece. No hay historial. Alternativas: dejarla para siempre. Motivo: Clan ya enseña quién está malito ahora, un historial diría a todo el clan cuántas veces un niño ha dejado de cuidar al suyo y UJ-3 solo necesita el caso actual. Aprobado por el responsable de producto el 2026-12-31.
@@ -932,6 +944,12 @@ Tomadas el 2026-12-31, al empezar la rama. Cada una dice si el responsable de pr
 - **D-E08-53 – Un toque que no cuenta no mueve el foco (historia 8.2 y todas las esperas anteriores):** el foco sigue donde lo puso la pantalla. Alternativas: devolverlo al acabar la espera. Motivo: con teclado o pulsador, el siguiente Intro saltaba las Citas o las daba por vistas. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E08-54 – El anillo de foco de la mascota rodea todo el cielo (historia 8.2, en Casa y en la Visita):** en `ink` y por fuera del borde; de noche, en `sun` como hasta ahora y justo por dentro, porque sobre el marco no se distingue; con colores forzados, el de fuera lleva el color del texto. Alternativas: dejarlo en el botón, más estrecho que el cielo. Motivo: parecía un marco suelto dentro de la escena. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E08-55 – El resumen espera 1000 ms tras un huevo o una Cita (historia 8.2):** no toma un toque durante ese tiempo si viene de otro paso, como cada Cita (D-E08-50); si es la primera pantalla, siguen siendo 400 ms. El teclado no espera. Precisa D-E08-38 y D-E08-50. Alternativas: 400 ms siempre. Motivo: «¡Vale!» sale donde estaba «Saltar», y un segundo toque a los 450 ms lo marcaba todo como visto. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-56 – La pantalla sigue llamándose «Muro» en «Ranking» (historia 8.3):** el título de la pantalla es «Muro», como en «Familia», y «Esta semana» es el título del segmento, debajo. Alternativas: que «Esta semana» sea el título de la pantalla. Motivo: E08-REQ-61 le da ese título al segmento, `DESIGN.md` lo dibuja en `title` y no en `display`, y quien usa lector sigue sabiendo dónde está. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-57 – El nombre se ve como en Clan y se oye con «Familia» (historia 8.3):** se ve «Olivo Uno» y el lector dice «1. Familia Olivo Uno»; si el nombre guardado ya empieza por «Familia», no se repite. Alternativas: escribir también «Familia» en la tarjeta. Motivo: Clan enseña el nombre solo, así caben mejor los de 24 letras, y al oído hace falta la palabra (UXQ-122). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-58 – La última respuesta se queda hasta que llega otra (historia 8.3):** también si ha cambiado la semana y no hay conexión o la lectura falla: «Esta semana» puede enseñar la anterior hasta que se lea. Alternativas: que la respuesta diga cuándo acaba la semana y la web la retire. Motivo: es lo que hacen los otros segmentos sin red, dura hasta que vuelve la conexión y nadie pierde nada. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-59 – Un nombre largo ocupa las líneas que necesite (historia 8.3):** también más de dos. `DESIGN.md` dice «hasta dos líneas» y `EXPERIENCE.md`, que los nombres parten y no se recortan. Alternativas: cortar en la segunda con puntos suspensivos. Motivo: con un nombre normal son dos o menos, y uno cortado podría confundir dos Familias. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-60 – El ranking deja saber cuándo juega quien está solo en su Familia (historia 8.3, completa R-E08-02):** hoy cuenta desde su primer minuto, así que quien lo mire a menudo ve moverse la barra de una Familia de un solo Miembro cuando juega por primera vez en el día, también con un cuidado propio, que el Muro nunca cuenta. Se acepta. Alternativas: contar solo los días terminados, que lo evita y además no baja a nadie a medianoche, pero deja el lunes sin ranking y cambia E08-REQ-56. Motivo: es la semana en curso que ya se decidió (D-E08-06) y lo mismo que se aceptó para el Muro en R-E08-01. **Para decidir con UXQ-132, antes de abrir el juego.** Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-61 – La fórmula, sin excepciones (historia 8.3):** quien llega a mitad de semana cuenta desde el lunes, así que la barra de su Familia puede bajar; y con el redondeo, 1 día jugado de 70 deja la barra vacía y 69 de 70, llena. Alternativas: contar a cada uno desde el día en que llegó, o que quien ha jugado tenga siempre algo de barra. Motivo: es la fórmula de D-E08-06, con sus ejemplos, y dura como mucho una semana; las dos alternativas cambian E08-REQ-58. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ## Assumptions
 

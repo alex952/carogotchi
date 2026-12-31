@@ -4,6 +4,7 @@ import {
   dayLabel,
   markSeenRequestSchema,
   markSeenResponseSchema,
+  rankingResponseSchema,
   SICK_TYPE,
   WALL_FACT_TYPES,
   type WallFactType,
@@ -313,5 +314,63 @@ describe('what «Mientras no estabas» takes from a fact', () => {
     expect(activityPayloadSchemas['egg.granted'].safeParse(saved).success).toBe(true);
     expect(schema.parse(saved)).toEqual(pair);
     expect(schema.safeParse({ speciesId: 'invented', reason: 'streak' }).success).toBe(false);
+  });
+});
+
+describe('the ranking', () => {
+  const FIRST = { id: ID, name: 'Olivo Dos', own: false, score: 100, position: 1 };
+  const ranking = {
+    serverNow: 1799236800000,
+    memberId: LEO.id,
+    week: { firstDay: '2027-01-04', lastDay: '2027-01-10', daysElapsed: 3 },
+    families: [
+      FIRST,
+      { ...FIRST, id: LEO.id, name: 'Olivo Uno', own: true, score: 85, position: 2 },
+    ],
+  };
+  const withFamily = (changes: object) => ({ ...ranking, families: [{ ...FIRST, ...changes }] });
+  const withWeek = (changes: object) => ({ ...ranking, week: { ...ranking.week, ...changes } });
+  const pathOf = (answer: object) =>
+    rankingResponseSchema.safeParse(answer).error?.issues[0]?.path.join('.');
+
+  it('E08-REQ-54: is the week and its Families', () => {
+    expect(rankingResponseSchema.parse(ranking)).toEqual(ranking);
+  });
+
+  it('E08-REQ-54 (AD-44): leaves out what a newer server may add, at any depth', () => {
+    const newer = {
+      ...ranking,
+      prize: null,
+      week: { ...ranking.week, number: 1 },
+      families: ranking.families.map((family) => ({ ...family, streak: 2 })),
+    };
+    expect(rankingResponseSchema.parse(newer)).toEqual(ranking);
+  });
+
+  it.each(['serverNow', 'memberId', 'week', 'families'])('E08-REQ-54: has always `%s`', (key) => {
+    expect(pathOf({ ...ranking, [key]: undefined })).toBe(key);
+  });
+
+  it.each([0, 5, 50, 95, 100])('E08-REQ-58: a score can be %i', (score) => {
+    expect(pathOf(withFamily({ score }))).toBeUndefined();
+  });
+
+  it.each([-5, 1, 83, 83.3, 105])(
+    'E08-REQ-58 (R-E08-02): nor over 100 nor finer than 5: not %d',
+    (score) => {
+      expect(pathOf(withFamily({ score }))).toBe('families.0.score');
+    },
+  );
+
+  it.each([0, 1.5])('E08-REQ-60: no position is %d', (position) => {
+    expect(pathOf(withFamily({ position }))).toBe('families.0.position');
+  });
+
+  it.each([1, 7])('E08-REQ-56: %i days of the week can have gone by', (daysElapsed) => {
+    expect(pathOf(withWeek({ daysElapsed }))).toBeUndefined();
+  });
+
+  it.each([0, 8])('E08-REQ-56: and never %i', (daysElapsed) => {
+    expect(pathOf(withWeek({ daysElapsed }))).toBe('week.daysElapsed');
   });
 });

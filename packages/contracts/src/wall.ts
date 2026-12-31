@@ -1,10 +1,10 @@
 /**
  * What has happened to the Carogotchis of a Family or of the whole Clan (the Muro), and to those of
- * whoever comes back («Mientras no estabas») (E08).
+ * whoever comes back («Mientras no estabas»), and the friendly ranking of the Families (E08).
  */
 import { z } from 'zod';
 import type { ActivityType } from './activity';
-import { idSchema } from './clan';
+import { groupNameSchema, idSchema } from './clan';
 import { miniSchema, personSchema } from './clan-view';
 import { speciesIdSchema } from './collection';
 import { levelSchema, usesSchema } from './interactions';
@@ -242,6 +242,46 @@ export type MarkSeenRequest = z.infer<typeof markSeenRequestSchema>;
 
 /** It says nothing, whether or not the mark has moved. */
 export const markSeenResponseSchema = z.object({});
+
+/** What `score` goes up by: nobody is told a finer figure (R-E08-02). */
+export const RANKING_STEP = 5;
+
+const rankingWeekSchema = z.object({
+  /** Its Monday and its Sunday, which are Clan days. */
+  firstDay: z.iso.date(),
+  lastDay: z.iso.date(),
+  /** With today: 1 on Monday and 7 on Sunday. */
+  daysElapsed: z.int().min(1).max(7),
+});
+
+export type RankingWeek = z.infer<typeof rankingWeekSchema>;
+
+const rankingFamilySchema = z.object({
+  id: idSchema,
+  /** The one of now. */
+  name: groupNameSchema,
+  /** That of whoever asks. */
+  own: z.boolean(),
+  /** How long its bar is, in per cent. No screen writes it or says it (E08-REQ-63). */
+  score: z.int().min(0).max(100).multipleOf(RANKING_STEP),
+  /** Shared by those with the same `score`, and the next one is not skipped: 1, 1, 2. */
+  position: z.int().min(1),
+});
+
+export type RankingFamily = z.infer<typeof rankingFamilySchema>;
+
+/** `GET /api/ranking` */
+export const rankingResponseSchema = z.object({
+  serverNow: z.int(),
+  /** The Member of the session, as in `wallResponseSchema`. */
+  memberId: idSchema,
+  /** The one that has `serverNow` in it. There is no other to ask for. */
+  week: rankingWeekSchema,
+  /** Those with an active Member, in the order in which they are shown. */
+  families: z.array(rankingFamilySchema),
+});
+
+export type RankingResponse = z.infer<typeof rankingResponseSchema>;
 
 const WEEKDAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MONTHS = 'ene feb mar abr may jun jul ago sep oct nov dic'.split(' ');

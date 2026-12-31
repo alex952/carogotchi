@@ -1,5 +1,6 @@
 /** What the figures are worked out from: one query with a name per measure (AD-8). */
 
+import type { RankingWeek } from '@caromagotchi/contracts/wall';
 import { marksFor, readWhole, readWholeByIds } from '../../store/read-whole';
 import type { Store } from '../../store/store';
 import type { Week } from './weeks';
@@ -74,6 +75,20 @@ export const listDeeds = (store: Store, { days }: Week): Promise<Deed[]> =>
        AND actor_member_id IS NOT NULL AND actor_family_id IS NOT NULL`,
     [...days, ...ACTIVE_TYPES],
   );
+
+/** That a Member played on a Clan day, however much. */
+export interface PlayedDay {
+  readonly memberId: string;
+  readonly day: string;
+}
+
+/**
+ * The days of that week, up to today, on which each active Member did something of `ACTIVE_TYPES`, each
+ * once. It looks for each Member and day by `activity_actor_day`: it does not grow with the history (R399).
+ */
+export function listPlayedDays(_store: Store, _week: RankingWeek): Promise<readonly PlayedDay[]> {
+  throw new Error('not implemented');
+}
 
 /** What OKR-3 counts. */
 const CROSS_FAMILY_TYPES = ['interaction.help', 'interaction.gift', 'interaction.date'];
