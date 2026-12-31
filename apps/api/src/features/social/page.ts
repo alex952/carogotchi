@@ -23,26 +23,16 @@ export async function readPage(
   const owner = found && (await readRosterMember(store, found.carogotchi.ownerId));
   if (!owner) throw new ApiError('not_found');
   const { carogotchi, helps } = found;
-  const isOwn = owner.id === memberId;
   const crossFamily = owner.family.id !== familyId;
+  const page = { serverNow: now, memberId, carogotchi, owner, crossFamily };
+  if (owner.id === memberId) return { ...page, interactions: null, friendships: [] };
+  const [used, myIds] = await Promise.all([
+    dailyUsage(store, memberId, clanDay(now)),
+    listGrownIdsOf(store, memberId),
+  ]);
   return {
-    serverNow: now,
-    memberId,
-    carogotchi,
-    owner,
-    interactions: isOwn
-      ? null
-      : interactionsOf(await dailyUsage(store, memberId, clanDay(now)), helps),
-    friendships: isOwn
-      ? []
-      : [
-          ...(await readFriendships(
-            store,
-            carogotchiId,
-            await listGrownIdsOf(store, memberId),
-            crossFamily,
-          )),
-        ],
-    crossFamily,
+    ...page,
+    interactions: interactionsOf(used, helps),
+    friendships: await readFriendships(store, carogotchiId, myIds, crossFamily),
   };
 }
