@@ -3,7 +3,7 @@ import { PixelArt } from '../../app/pixel-art';
 import { HEART_EMPTY, HEART_FULL } from '../../app/visit-icon-maps';
 
 /** The hearts of a friendship, full or not. */
-export const HEARTS = 5;
+const HEARTS = 5;
 
 export const FRIENDSHIP = 'Amistad';
 export const heartsText = (level: number): string => `${level} de ${HEARTS}`;

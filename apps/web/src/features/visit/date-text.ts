@@ -1,8 +1,8 @@
 /** What «Visita» says of a date. */
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
-import { HAS_CHANGED, IS_RESTING } from '../home/changed-text';
+import { HAS_CHANGED, IS_ASLEEP, IS_RESTING } from '../home/changed-text';
 import { FRIENDSHIP, heartsText } from './hearts';
-import { IS_ASLEEP, IS_EGG } from './help-text';
+import { IS_EGG } from './help-text';
 
 const CHOOSE_ANOTHER = 'Elige otro';
 
@@ -27,12 +27,6 @@ export function ownRefusal(pets: readonly CarogotchiView[] | undefined, ownId: s
   const own = pets.find(({ id }) => id === ownId);
   if (own?.resting) return IS_RESTING;
   return (own && stayReason(own)) ?? HAS_CHANGED;
-}
-
-/** Why the server refused a date because of the one that is visited. */
-export function dateRefusal(reason: string | undefined): string {
-  if (reason === 'asleep') return IS_ASLEEP;
-  return reason === 'egg' ? IS_EGG : HAS_CHANGED;
 }
 
 export const dateQuestionOf = (own: string, visited: string): string =>

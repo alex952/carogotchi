@@ -2,7 +2,8 @@
 import type { Item } from '@caromagotchi/content/items-schema';
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import type { HelpState } from '@caromagotchi/contracts/interactions';
-import { ALREADY_CURED, helpRefusal, IS_ASLEEP, NOT_HUNGRY } from './help-text';
+import { IS_ASLEEP } from '../home/changed-text';
+import { ALREADY_CURED, helpRefusal, NOT_HUNGRY } from './help-text';
 
 export const GIFT_SENT = 'Regalo enviado';
 
