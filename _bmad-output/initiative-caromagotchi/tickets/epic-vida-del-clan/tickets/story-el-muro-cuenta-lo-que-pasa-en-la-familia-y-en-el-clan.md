@@ -30,7 +30,7 @@ Cada Miembro ve en la pestaña Muro, por Familia o por Clan, quién visitó y ay
 - **E08-REQ-07 – Orden y página:** El Sistema deberá ordenar las entradas por `occurred_at` descendente y, a igualdad, por `id` descendente, en páginas de 20.
 - **E08-REQ-08 – Cursor:** WHEN quedan entradas más antiguas, el Sistema deberá devolver en `nextCursor` el `id` de la última entrada servida, firmado por el servidor (D-E08-48), de modo que la página siguiente empiece justo después sin repetir ni saltar hechos con el mismo instante, y `null` cuando no quedan en los últimos 30 Días del Clan.
 - **E08-REQ-09 – Cursor o ámbito no válidos:** IF `cursor` no es uno que el servidor haya dado, o `scope` no es `family` ni `clan`, THEN el Sistema deberá responder `validation_failed` con el campo no válido en `details.fields`.
-- **E08-REQ-10 – Enfermo ahora:** WHILE un Carogotchi visible en casa del ámbito pedido está enfermo según `advance`, el Sistema deberá incluir en el Muro su último `carogotchi.became_sick`, esté o no guardado, unido a los demás hechos por `occurred_at` e `id` antes de paginar, y ninguno de quien ya no está enfermo (D-E08-16).
+- **E08-REQ-10 – Enfermo ahora:** WHILE un Carogotchi visible en casa del ámbito pedido está enfermo según `advance`, el Sistema deberá incluir en el Muro su último `carogotchi.became_sick`, esté o no guardado, unido a los demás hechos por `occurred_at` e `id` antes de paginar, ninguno de quien ya no está enfermo (D-E08-16) ni de quien enfermó antes de los últimos 30 Días del Clan (D-E08-31).
 - **E08-REQ-11 – Sin duplicados:** WHEN una transición pendiente se guarda entre dos lecturas del Muro, el Sistema deberá mostrarla una sola vez, por su id determinista y su mismo `occurred_at`.
 - **E08-REQ-12 – Nombres al leer:** El Sistema deberá resolver al leer los nombres y avatares de cada entrada a partir de los ids guardados, de modo que un renombrado se vea en todas las entradas del Carogotchi.
 - **E08-REQ-13 – Miembro retirado:** WHILE un Miembro está retirado, el Sistema deberá conservar sus entradas del Muro con su nombre y avatar, con `visitable` falso en sus Carogotchis.
@@ -45,7 +45,7 @@ Cada Miembro ve en la pestaña Muro, por Familia o por Clan, quién visitó y ay
 - **E08-REQ-22 (OKR-3) – Abrir la Visita:** WHEN alguien toca una entrada con `visitable` verdadero, incluido el botón «Visitar» de «{nombre} ha enfermado», la web deberá abrir la Visita de ese Carogotchi.
 - **E08-REQ-23 – Ver más:** WHEN alguien toca «Ver más», la web deberá añadir las 20 entradas siguientes con `nextCursor`, ocultando el botón cuando es `null`.
 - **E08-REQ-24 – Muro vacío:** IF el Muro no tiene entradas, THEN la web deberá mostrar «Aún no ha pasado nada» y el botón «Visitar», que lleva a Clan.
-- **E08-REQ-25 – Refresco del Muro:** WHEN el Muro recupera el foco o pasan 60 segundos con la pestaña visible, la web deberá volver a leer solo la primera página con `X-Refresh: auto` y formar la lista con toda esa página seguida de las entradas ya cargadas que van después del `id` compartido más profundo y no están en ella, conservando el `nextCursor` anterior, o sustituir lista y cursor si no comparten ningún `id`.
+- **E08-REQ-25 – Refresco del Muro:** WHEN el Muro recupera el foco o pasan 60 segundos con la pestaña visible, la web deberá volver a leer solo la primera página con `X-Refresh: auto` y formar la lista con toda esa página seguida de las entradas ya cargadas que van después del `id` compartido más profundo y no están en ella, conservando el `nextCursor` anterior, o sustituir lista y cursor si no comparten ningún `id`, si la primera página llega sin `nextCursor` o si baja más que la única página cargada, moviendo la lista solo con la página arriba del todo (D-E08-28).
 - **E08-REQ-26 – Sin contadores:** La web deberá presentar el Muro sin contadores de no leídos, sin contadores por persona, sin «última conexión» y sin texto escrito por Miembros salvo los nombres.
 - **E08-REQ-27 – Muro para el lector de pantalla:** La web deberá exponer cada entrada como un elemento de lista con su frase y su día.
 - **E08-REQ-28 – Pruebas del Muro:** Las pruebas de API deberán cubrir la política de la ruta, el orden y el cursor con dos hechos del mismo `occurred_at`, un cursor desconocido, la página de 20, el Muro de Familia, los 30 Días del Clan, la enfermedad antes y después de guardarse y tras curarse, los retirados, los nombres resueltos al leer, que ninguna respuesta lleva `occurredAt` y que ningún `GET` escribe.
@@ -92,11 +92,11 @@ Verify: En local, con un Carogotchi enfermo de otra Familia sin transición guar
 
 - Orden de construcción: primera historia; empieza cuando la 6.3 está `built` y bloquea a la 8.2 y la 8.3.
 - No se ejecuta en paralelo con otra historia de E08. E07 ya está construida: el icono `date` (`DATE_ICON`) y los hechos de Cita y de huevo de amistad existen (E07-REQ-57).
-- Los contratos de las tres pistas están en `apps/api/test/CONTRACTS-8.1.md` (R260 a R318).
+- Los contratos de las tres pistas están en `apps/api/test/CONTRACTS-8.1.md` (R260 a R326 y R378, R380, R382 y R383).
 - El paso 0 añade la carpeta `wall` a `apps/api/vitest.config.ts` y fija `packages/contracts/src/wall.ts`.
 - Choca en `apps/web/src/app/shell.tsx`, `apps/api/src/http/policy.ts`, la tabla de rutas, `packages/contracts`, `e2e/support/labels.ts` y el número de migración de los índices, que toma el siguiente libre al fusionarse (AD-19).
 - La barra pasa de cuatro a cinco pestañas: cambian `expectBar` de `e2e/support/backpack.ts` y las pruebas de cuatro pestañas de `backpack.spec.ts` y `clan.spec.ts`.
 - Antes de esta historia se arregla el defecto de la Visita descrito en «Defecto conocido» del diseño de la épica.
 - Los cinco iconos `wall-*` los aprobó el responsable de producto el 2026-12-31 (D-E08-27).
 - Medir en `preview` la primera página del Muro del Clan: debe caber en 10 ms de CPU; `GET /api/clan` ya hace la misma lectura de Carogotchis, así que se comparan las dos.
-- Pasos de persona: ninguno.
+- Pasos de persona: los de `docs/process/pasos-humanos.md`, «Épica E08» (CPU y filas en `preview`, lector de pantalla y Safari).

@@ -401,6 +401,58 @@ Puntos que el responsable de producto aceptó el 2026-12-31, tal como está cons
 - Si la conexión se pierde o va lenta con la escena abierta, el premio sale con el cielo sin huevo hasta que vuelve.
 - En horizontal, «¡Vale!» empieza fuera de la vista; con zoom al 200 %, los corazones se salen de su caja.
 
+## Épica E08 – Vida del clan
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/epic-vida-del-clan.md`. Las historias 8.1 y 8.2 van juntas en una pull request y la 8.3, el ranking, sin construir, en otra (D-E08-24). El push vacía la D1 de `preview`: antes de probar, arrancar de nuevo el Clan (pasos 1 a 3 de la historia 1.5), crear una segunda Familia y borrar después el secreto de operador. En los móviles, solo datos inventados.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Aprobar el arte: los cinco iconos `wall-*` (D-E08-27) | `docs/art/hoja-de-contacto.png` | El push | hecho: aprobado el 2026-12-31 |
+| 2. **Después del push.** Comprobar que el job `preview` aplica las migraciones `0014_activity_wall_indexes.sql` y `0015_activity_seen.sql` | El registro del despliegue | Las migraciones en real | pendiente |
+| 3. Con dos móviles de Familias distintas, uno con Safari: uno ayuda al Carogotchi del otro y este, al volver al día siguiente, ve quién le ayudó antes de Casa, responde con un Emote, toca «¡Vale!» y no vuelve a salir. Sin ningún push en medio | La URL de `preview` | E08-REQ-53; la historia 8.2 pasa de `built` a `done` | pendiente |
+| 4. Dejar la aplicación abierta en Casa, con el móvil dormido, hasta otro Día del Clan, mientras el otro móvil actúa sobre su Carogotchi: al volver sale «Mientras no estabas» (D-E08-34) | La URL de `preview` | E08-REQ-70 en real | pendiente |
+| 5. En un móvil, con Safari y con Chrome: el Muro, sus segmentos, «Ver más», abrir una Visita y volver con «Atrás» del botón y del sistema; en «Mientras no estabas», el gesto de atrás en el huevo, en una Cita y en el resumen, y los toques dobles en «Ver huevo», «Seguir» y «¡Vale!» | La URL de `preview` | La verificación real de las dos historias | pendiente |
+| 6. Con un lector de pantalla real: la lista del Muro, cada paso de «Mientras no estabas», «Responder» y su hoja y el anillo de foco de la mascota | La URL de `preview` | La accesibilidad de la épica | pendiente |
+| 7. Tocar «¡Vale!» a la vez en dos dispositivos del mismo Miembro y comprobar que los dos van a Casa y el resumen no vuelve a salir. D1 local es un solo proceso y no lo prueba | La URL de `preview` | Las marcas simultáneas en una D1 desplegada | pendiente |
+| 8. `0014` sobre una D1 desplegada que ya tiene hechos. `preview` se vacía con cada pull request, así que ahí se crea sobre una base vacía: comprobarlo antes de aplicarla a cualquier base cuyos datos se conserven | El registro del despliegue | La migración con datos | pendiente; `production` aún no existe (historia 1.6) |
+| 9. Tras el despliegue: mirar la CPU y las filas leídas de `GET /api/wall?scope=clan` junto a las de `GET /api/clan`, con el Muro y la pestaña refrescando (AD-116) | El panel de Cloudflare | El presupuesto de CPU y de filas | pendiente |
+| 10. Revisar las decisiones de debajo, y con ellas lo marcado como PINNED o «Decidido por el orquestador» en `apps/api/test/CONTRACTS-8.1.md` y `CONTRACTS-8.2.md` | `epic-vida-del-clan.md`, «Decisiones del orquestador pendientes de revisión», y su diseño, «Decisiones al empezar a construir» | Cerrar las decisiones provisionales | pendiente |
+| 11. **Antes de abrir en `production`** (historia 1.6): decidir UXQ-132 (R-E08-01 y R-E08-02) y si el ranking sale en el primer lanzamiento (D-E08-24, OQ-1) | `EXPERIENCE.md`, «Open Questions» | Condición de salida a uso real | pendiente |
+| 12. En las primeras semanas: si alguna familia echa de menos el «ha enfermado» de quien ya se ha curado (D-E08-16) | El juego en uso | Cambiar o no la decisión | pendiente |
+
+Decisiones de la E08 pendientes de revisión del responsable de producto, además de D-E08-01 a D-E08-08, R-E08-01 y R-E08-02, tomadas al refinar:
+
+- **D-E08-25:** la fila «Ayudas de hoy» mide 40 px.
+- **D-E08-26:** el Muro no dice ni manda qué Objeto se regaló.
+- **D-E08-28:** lo nuevo empuja la lista solo con la página arriba del todo.
+- **D-E08-29:** la espera de 400 ms al volver al Muro, y tras «Ver más», cubre «Yo» y los segmentos.
+- **D-E08-30:** las entradas de más abajo guardan su «visitable» hasta recargar su segmento.
+- **D-E08-31:** quien lleva enfermo más de 30 días no tiene entrada en el Muro.
+- **D-E08-32:** «Atrás», Esc y atrás van a Casa sin marcar desde cualquier paso del resumen.
+- **D-E08-33:** «¡Vale!» marca hasta lo que enseñaron los pasos.
+- **D-E08-34:** el resumen se vuelve a pedir en Casa otro día, o si no hay ninguna respuesta.
+- **D-E08-35:** un huevo separado de su Cita por el tope de 200 no sale en el resumen.
+- **D-E08-36:** en «Así están ahora», un huevo se llama «Huevo», sin su calor.
+- **D-E08-37:** en el resumen se hace una sola cosa a la vez.
+- **D-E08-38:** cada paso del resumen espera 400 ms.
+- **D-E08-39:** la capa de regalo sale en Casa solo tras «¡Vale!».
+- **D-E08-40:** toda entrada pide el resumen, salvo las dos excepciones ya previstas.
+- **D-E08-41:** una Cita que no se puede leer se cuenta, no se enseña y su huevo sí sale.
+- **D-E08-42:** si «Responder» desaparece, el foco se queda en su fila o va al título.
+- **D-E08-43:** al salir del resumen, el foco va a la mascota, se salga como se salga.
+- **D-E08-44:** más Emotes usados que el tope es «Vuelve mañana».
+- **D-E08-45:** al volver, una respuesta sin novedades cuenta como leída.
+- **D-E08-46:** un límite de peticiones en el resumen dice «Vas muy deprisa. Espera un minuto.».
+- **D-E08-47:** los huevos de las Citas propias no se leen.
+- **D-E08-48:** el cursor del Muro va firmado por el servidor.
+- **D-E08-49:** «¡Vale!» no puede marcar más allá de lo que se le puede contar a quien pregunta.
+- **D-E08-50:** cada Cita del resumen espera 1000 ms.
+- **D-E08-51:** «Salir», u otro perfil, olvida el Muro guardado en la página.
+- **D-E08-52:** la banda «No hay conexión» se ve entera sobre los segmentos fijos.
+- **D-E08-53:** un toque que no cuenta no mueve el foco.
+- **D-E08-54:** el anillo de foco de la mascota rodea todo el cielo.
+- **D-E08-55:** el resumen que sigue a un huevo o a una Cita espera 1000 ms.
+
 ## Historial del repositorio
 
 El 2026-12-31, a petición del responsable de producto, se reescribió el historial de `main` para que la dirección de correo de autor y de quien confirma cada commit sea su dirección personal. Los ids de commit que citan los documentos se actualizaron a los nuevos y se borraron las once ramas remotas ya fusionadas. Las referencias de las pull requests cerradas en GitHub todavía guardan los commits antiguos y solo el soporte de GitHub puede purgarlas.

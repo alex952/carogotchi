@@ -509,3 +509,13 @@ on `mobile` cannot. In doubt, tag it:
 | E08-REQ-21     | The five icons are understood (UXQ-131)                                                    | The product owner approved them (D-E08-27)            |
 | E08-REQ-22, 27 | A screen reader says the list, and the back of a real phone from a visit                   | Only roles, names and the back of Chromium are tested |
 | E08-REQ-10     | Whether a family misses a sickness that is gone once it is healed (D-E08-16)               | People tell, in the first weeks                       |
+
+## Not automatable locally – story 8.2
+
+| Requirement    | What a person or a deployed environment must check                                    | Reason                                         |
+| -------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| E08-REQ-53     | With two phones, one helps and the other sees it on coming back the next day          | A person                                       |
+| E08-REQ-30     | `0015` is applied to a deployed D1                                                    | A remote D1 needs a real deploy                |
+| E08-REQ-39     | Two marks at the same instant on a deployed D1                                        | Local D1 is one process                        |
+| E08-REQ-70     | An app left open for days, with the phone asleep, asks for the summary                | The tests move the clock of the page           |
+| E08-REQ-43, 48 | What a real screen reader says of each step, and the back of a real phone, Safari too | Only roles, names, focus and Chromium are read |

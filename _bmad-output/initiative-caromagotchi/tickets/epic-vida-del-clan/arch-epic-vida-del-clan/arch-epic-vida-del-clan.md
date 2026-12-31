@@ -2,11 +2,11 @@
 title: "Vida del clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.2.0
+version: 1.2.1
 category: delivery
 status: final
 created: "2026-12-27"
-updated: "2026-12-31"
+updated: "2027-01-01"
 sources:
   - ../epic-vida-del-clan.md
   - ../tickets/story-el-muro-cuenta-lo-que-pasa-en-la-familia-y-en-el-clan.md
@@ -501,13 +501,13 @@ Textos y aspecto son de `EXPERIENCE.md` y `DESIGN.md`; aquí, lo que condiciona 
 
 - Tocar una entrada visitable abre la Visita de E06; las demás no responden al toque.
 - «Ver más» pide con `nextCursor` y añade; sin él no se muestra. Vacío: «Aún no ha pasado nada» y «Visitar», que lleva a Clan.
-- **Refresco:** al recuperar el foco y cada 60 s con la pestaña visible, solo la primera página, con `X-Refresh: auto`. Lista nueva: toda la primera página recién leída, seguida de las entradas antiguas que van después del `id` compartido más profundo y que no están ya en ella; se conserva el `nextCursor` antiguo. Sin ningún `id` en común, la lista y su cursor se sustituyen por la página nueva. La web no necesita instantes para ordenar. `today` es siempre el de la última respuesta. Ejemplo: se muestran `[a, b, c, d]` y llega `[x, a, c]`: queda `[x, a, c, d]` (`b` ya no estaba).
+- **Refresco:** al recuperar el foco y cada 60 s con la pestaña visible, solo la primera página, con `X-Refresh: auto`. Lista nueva: toda la primera página recién leída, seguida de las entradas antiguas que van después del `id` compartido más profundo y que no están ya en ella; se conserva el `nextCursor` antiguo. Sin ningún `id` en común, la lista y su cursor se sustituyen por la página nueva, y también si la primera página llega sin `nextCursor` o baja más que la única página cargada (R326). Con la página arriba del todo, lo nuevo empuja la lista; en otro punto nada se mueve (D-E08-28). Las entradas de más abajo guardan su `visitable` hasta que el segmento se vuelve a cargar (D-E08-30). La web no necesita instantes para ordenar. `today` es siempre el de la última respuesta. Ejemplo: se muestran `[a, b, c, d]` y llega `[x, a, c]`: queda `[x, a, c, d]` (`b` ya no estaba).
 - Un `type` desconocido se ignora; un `kind`, `emoteId` o `speciesId` desconocidos usan «{autor} ayudó a {nombre}», el icono `emote` y el dibujo de huevo.
 - Sin contadores de no leídos ni punto de novedad.
 
-**Mientras no estabas** (dentro de `features/wall/`, abierta por `features/entry`): paso nuevo `{ name: 'while-away', me, summary }` de la máquina de entrada. Tras el PIN o en un arranque con sesión, el resumen se pide bajo la pantalla de carga existente, antes de pintar Casa; con novedades se deja Casa debajo y el paso encima, así «Atrás» lleva a Casa sin marcar. Una vez por entrada o arranque. No se pide si la entrada restaura pasos anteriores (vuelta a «Yo» o a la administración tras una sesión caducada) ni tras «Aquí no se puede pasar». Si la lectura falla o viene vacía, Casa sin marcar.
+**Mientras no estabas** (dentro de `features/wall/`, abierta por `features/entry`): paso nuevo `{ name: 'while-away', me, summary }` de la máquina de entrada. Tras el PIN o en un arranque con sesión, el resumen se pide bajo la pantalla de carga existente, antes de pintar Casa; con novedades se deja Casa debajo y el paso encima, así «Atrás» lleva a Casa sin marcar. Una vez por entrada o arranque. Toda entrada lo pide (D-E08-40), salvo dos: no se pide si la entrada restaura pasos anteriores (vuelta a otra pestaña, a una Visita, a «Yo» o a la administración tras una sesión caducada) ni tras «Aquí no se puede pasar». Si la lectura falla o viene vacía, Casa sin marcar.
 
-**Al volver** (`useReturn`): estando en Casa y sin nada en curso, si `serverNow` más el tiempo transcurrido desde la última respuesta ha llegado a `nextDayAt`, la web pide el resumen otra vez y muestra el paso si hay novedades. Así una aplicación instalada que pasa días abierta no se lo salta.
+**Al volver** (`useReturn`): estando en Casa y sin nada en curso, si `serverNow` más el tiempo transcurrido desde la última respuesta ha llegado a `nextDayAt`, o si no tiene ninguna respuesta de ese Miembro (D-E08-34), la web pide el resumen otra vez y muestra el paso si hay novedades; una respuesta sin ellas cuenta como leída (D-E08-45). Así una aplicación instalada que pasa días abierta no se lo salta.
 
 ```mermaid
 flowchart LR
@@ -522,10 +522,10 @@ flowchart LR
 ```
 
 - Huevo: «¡Huevo de amistad!», «{mío} y {otro} son amigos» (sin `own` u `other`, solo el título) y «Ver huevo», que pasa al paso siguiente; el Huevo queda entre los pendientes de Casa.
-- Cita: `DateScreen` de E07 con `own`, `other` y `level`, «Seguir» en lugar de «¡Vale!» y «Saltar», sin `leveledUp` (D-E08-14, E07-REQ-57). Con movimiento reducido, su imagen fija.
-- Fila: avatar, nombre, iconos con cantidad («2 ayudas», «1 regalo», corazón) y «Responder» si hay `replyTo`: abre la hoja de Emotes de E06 sobre ese Carogotchi, con los usos de `emotes` y, sin usos, la luna con «Mañana»; `daily_limit_reached` dice «Vuelve mañana» y `not_found`, «Ha cambiado. Mira otra vez».
+- Cita: `DateScreen` de E07 con `own`, `other` y `level`, «Seguir» en lugar de «¡Vale!» y «Saltar», sin `leveledUp` (D-E08-14, E07-REQ-57). Con movimiento reducido, su imagen fija. Sus botones esperan 1000 ms (D-E08-50); los del huevo, 400 ms (D-E08-38), y el resumen no toma un toque durante 400 ms, o 1000 ms si sigue a otro paso (D-E08-55). Cada paso lleva «Atrás» (D-E08-32).
+- Fila: avatar, nombre, iconos con cantidad («2 ayudas», «1 regalo», corazón) y «Responder» si hay `replyTo`: abre la hoja de Emotes de E06 sobre ese Carogotchi, con los usos de `emotes` y, sin usos, la luna con «Mañana»; `daily_limit_reached` dice «Vuelve mañana» y `not_found`, `validation_failed` o `state_changed`, «Ha cambiado. Mira otra vez».
 - «Ver todo en el Muro» (si `more`) abre el Muro de la Familia sin marcar: la pantalla volverá a salir en la siguiente entrada.
-- Si `seen` falla, «No ha podido ser» y se sigue en la pantalla. Tras marcar, Casa pinta durante esa sesión (estado en memoria) la capa de regalo en los `gifted`.
+- Si `seen` falla, «No ha podido ser» (con `rate_limited`, «Vas muy deprisa. Espera un minuto.», D-E08-46) y se sigue en la pantalla. «¡Vale!» envía el `upToSeq` de la primera respuesta (D-E08-33). Tras marcar, Casa pinta durante esa sesión (estado en memoria) la capa de regalo en los `gifted`.
 
 **Ranking:** «Esta semana», lista ordenada con una tarjeta por Familia: posición en Atkinson Hyperlegible negrita, nombre y barra `forest` sobre `cream` de ancho `score` %; la propia con fondo `sun` y «tu familia»; pie «Gana la familia donde más gente juega cada día». Sin cifras de puntuación, rojo ni último puesto señalado. Se lee al abrir el segmento y al recuperar el foco (con `X-Refresh: auto`), no cada 60 s, y cada respuesta sustituye entera a la anterior.
 
@@ -703,7 +703,7 @@ No hay comparación de tuplas, `MAX` de dos valores, funciones de fecha o JSON n
 
 ## Spine impact and deferred
 
-**Cambios que necesita la columna.** Este documento no la edita.
+**Cambios que necesita la columna.** Este documento no la edita. Aplicados el 2027-01-01 a la columna (1.5.14), a `EXPERIENCE.md` y a `DESIGN.md`; el PRD no cambia.
 
 | Dónde | Qué |
 |---|---|
@@ -885,7 +885,7 @@ Además, el responsable de producto aprobó los cinco iconos `wall-*` el 2026-12
 
 Para el siguiente lote: un Carogotchi enfermo desde hace más de 30 Días del Clan sale malito en Clan y no tiene entrada en el Muro (D-E08-31); y las lecturas crecen con los hechos que se leen y se descartan, sin límite de peticiones, hasta que las cifras de D1 pidan el índice con `type` (AD-116).
 
-Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25, D-E08-26 y D-E08-28 a D-E08-54.
+Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25, D-E08-26 y D-E08-28 a D-E08-55.
 
 ## Decisiones al empezar a construir
 
