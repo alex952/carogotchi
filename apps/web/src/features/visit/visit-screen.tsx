@@ -14,6 +14,7 @@ import type {
   HelpResponse,
 } from '@caromagotchi/contracts/interactions';
 import type { ItemsResponse } from '@caromagotchi/contracts/items';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
@@ -39,6 +40,7 @@ import { rereadItems } from '../backpack/backpack-api';
 import { giftQuestionOf } from '../backpack/items';
 import { HAS_CHANGED, refusalReason } from '../home/changed-text';
 import { EggBadge } from '../home/egg-icons';
+import { eggOf, type GrantedEgg } from '../home/eggs';
 import { SceneBadge } from '../home/pet-thumb';
 import { DateScreen } from './date-screen';
 import { DateSheet } from './date-sheet';
@@ -99,6 +101,8 @@ type Open =
 interface Scene {
   readonly date: DateResponse;
   readonly y: number;
+  /** «¡Huevo de amistad!», which has taken the place of the scene. */
+  readonly prize?: GrantedEgg;
 }
 
 /** What is said, and what takes its place a moment later. */
@@ -143,9 +147,13 @@ interface VisitScreenProps {
   readonly pets: readonly CarogotchiView[] | undefined;
   /** What an answer says of them, also of one alone. */
   readonly onPets: (answer: MyCarogotchis | CarogotchiResponse) => void;
+  /** A date has given an egg, whether or not somebody is waiting for its answer. */
+  readonly onEgg: () => void;
+  /** «¡Huevo de amistad!», over the visit. `onLater` leaves it without going to Casa. */
+  readonly prizeOf: (egg: GrantedEgg, onLater: () => void) => ComponentChildren;
   /** Whether a question waits for its answer over the screen: leaving has to wait too. */
   readonly onHold: (held: boolean) => void;
-  /** What back closes before it leaves the visit: a sheet, its question or the scene of a date. */
+  /** What back closes before it leaves the visit: a sheet, its question, a scene or its prize. */
   readonly onCover: OnCover;
   /** «Atrás». */
   readonly onBack: () => void;
@@ -187,6 +195,8 @@ export function VisitScreen({
   onItems,
   pets,
   onPets,
+  onEgg,
+  prizeOf,
   onHold,
   onCover,
   onBack,
@@ -217,7 +227,7 @@ export function VisitScreen({
   const opener = useRef<HTMLButtonElement | null>(null);
   /** What was asked, has no answer yet and has not been given up. */
   const waiting = useRef<{ readonly from: 'gift' | 'date' } | undefined>(undefined);
-  /** It is on the screen, or about to be. */
+  /** It, or its prize, is on the screen, or about to be. */
   const hasScene = useRef(false);
   /** A read has said that it is not there, while something waits or in a scene (D-E06-25). */
   const goneMeanwhile = useRef(false);
@@ -500,13 +510,17 @@ export function VisitScreen({
     read(refreshPage).catch(() => {});
   };
 
+  /** The scene leads to the egg that the date has given, also if the visited one is gone (D-E07-22). */
   const closeScene = () => {
+    const egg = scene && !scene.prize && eggOf(scene.date.granted);
+    if (egg) return setScene({ ...scene, prize: egg });
     hasScene.current = false;
     if (goneMeanwhile.current) return gone();
     setScene(undefined);
   };
 
-  // The scene opens at its top. Closed, the visit is where it was, with the focus on «Cita».
+  // The scene and its prize open at their top. Closed, the visit is where it was, with the focus on
+  // «Cita».
   const leftAt = useRef<number | undefined>(undefined);
   useLayoutEffect(() => {
     if (scene) {
@@ -524,7 +538,11 @@ export function VisitScreen({
     const request = { commandId: crypto.randomUUID(), memberId, withCarogotchiId: invited.id };
     deliver({
       from: 'date',
-      post: () => awaited('date', () => sendDate(id, request)),
+      post: async () => {
+        const answer = await awaited('date', () => sendDate(id, request));
+        if (eggOf(answer.granted)) onEgg();
+        return answer;
+      },
       accepted: dated,
       refusedInSheet: (error) => {
         // From «Reintentar» there is no sheet, and it is said on the page (R185).
@@ -652,7 +670,9 @@ export function VisitScreen({
               sending={sending}
               onSend={openSheet}
             />
-            {!isEgg && <FriendshipCard friendships={page.friendships} />}
+            {!isEgg && (
+              <FriendshipCard friendships={page.friendships} crossFamily={page.crossFamily} />
+            )}
           </>
         )}
       </Screen>
@@ -728,7 +748,12 @@ export function VisitScreen({
       <div class="visit-behind" hidden={!!scene}>
         {visit}
       </div>
-      {scene && <DateScreen date={scene.date} onClose={closeScene} />}
+      {scene &&
+        (scene.prize ? (
+          prizeOf(scene.prize, closeScene)
+        ) : (
+          <DateScreen date={scene.date} onClose={closeScene} />
+        ))}
     </>
   );
 }

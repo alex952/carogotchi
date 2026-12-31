@@ -60,11 +60,12 @@ describe('the icons of a visit', () => {
   });
 });
 
-/** The three of story 7.1. `friendship-egg`, of the same section, is of story 7.2. */
+/** The three of story 7.1, and that of story 7.2. */
 const ICONS_E07 = [
   ['heart-full', 'HEART_FULL'],
   ['heart-empty', 'HEART_EMPTY'],
   ['date', 'DATE_ICON'],
+  ['friendship-egg', 'FRIENDSHIP_EGG'],
 ] as const;
 
 describe('the icons of the friendship and the date', () => {
