@@ -42,6 +42,7 @@ import {
 } from '../../../../web/src/app/provisional-art.ts';
 import { FRIENDSHIP_HEARTS, RARITY_STARS } from '../../../../web/src/app/rarity-icon-maps.ts';
 import { TAB_ICONS } from '../../../../web/src/app/tab-icon-maps.ts';
+import * as visitMaps from '../../../../web/src/app/visit-icon-maps.ts';
 import {
   DATE_ICON,
   EMOTE_ICON,
@@ -212,7 +213,9 @@ const REAL_ITEMS: Grid[] = [
   ...Object.values(RARITY_STARS),
   FRIENDSHIP_HEARTS,
 ];
-/** Those of a visit, in the order of DESIGN.md: those of E06 and then those of a date. */
+/** Empty until the web track of story 7.2 has drawn it, so that what fails is the sheet. */
+const { FRIENDSHIP_EGG = blank(16, 16) } = visitMaps as { FRIENDSHIP_EGG?: Grid };
+/** Those of a visit, in the order of DESIGN.md: those of E06, those of a date and that of its egg (7.2). */
 const REAL_VISIT: Grid[] = [
   ...Object.values(HELP_ICONS),
   GIFT_ICON,
@@ -222,6 +225,7 @@ const REAL_VISIT: Grid[] = [
   HEART_FULL,
   HEART_EMPTY,
   DATE_ICON,
+  FRIENDSHIP_EGG,
 ];
 
 /** Items of the two sizes that there are, told apart by their marks. */
@@ -653,8 +657,9 @@ describe('the sheet of the repository', () => {
     expectGrid(grid.slice(4 * from, 4 * (from + 34)), enlarged(wanted.slice(from, from + 34)));
   });
 
-  it('D-E06-44, E07-REQ-31: is up to date with the fifteen icons of a visit, which are all different', () => {
-    expect(new Set(REAL_VISIT.map((icon) => icon.join('\n'))).size).toBe(15);
+  it('D-E06-44, E07-REQ-31, E07-REQ-48: is up to date with the sixteen icons of a visit, which are all different', () => {
+    expect(REAL_VISIT.at(-1)?.join(''), 'the egg is drawn').toContain('K');
+    expect(new Set(REAL_VISIT.map((icon) => icon.join('\n'))).size).toBe(16);
     const { grid } = decodePng(readFileSync(path.join(ROOT, SHEET)));
     const wanted = expected(loadSources(path.join(WEB, 'art')), REAL_ICONS, REAL_ITEMS, REAL_VISIT);
 
