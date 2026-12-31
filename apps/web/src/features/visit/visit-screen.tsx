@@ -60,6 +60,7 @@ import {
 } from './help-text';
 import { LimitRow } from './limit-row';
 import { SendButtons, type Sender, type SendKind } from './send-buttons';
+import { useHeaderHeight } from './use-header-height';
 import {
   readPage,
   refreshPage,
@@ -232,6 +233,8 @@ export function VisitScreen({
   /** A read has said that it is not there, while something waits or in a scene (D-E06-25). */
   const goneMeanwhile = useRef(false);
   const back = useRef<HTMLButtonElement>(null);
+  const header = useRef<HTMLElement>(null);
+  useHeaderHeight(header);
   /** An answer can come when the visit is no longer on the screen. */
   const alive = useAlive();
 
@@ -606,7 +609,7 @@ export function VisitScreen({
         hideTitle={!pet}
         frame={(title) => (
           <div class="device-frame">
-            <header class="row">
+            <header ref={header} class="row">
               <Button control={back} worksOffline focusHome onClick={onBack}>
                 <Icon name="back" />
                 Atrás
