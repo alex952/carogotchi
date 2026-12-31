@@ -39,14 +39,14 @@ import { sceneOf } from '../../scene/state';
 import { usePlayed } from '../../scene/use-playing';
 import { rereadItems } from '../backpack/backpack-api';
 import { giftQuestionOf } from '../backpack/items';
-import { HAS_CHANGED, refusalReason } from '../home/changed-text';
+import { HAS_CHANGED, IS_ASLEEP, refusalReason } from '../home/changed-text';
 import { EggBadge } from '../home/egg-icons';
 import { eggOf, type GrantedEgg } from '../home/eggs';
 import { listMyCarogotchis } from '../home/home-api';
 import { SceneBadge } from '../home/pet-thumb';
 import { DateScreen } from './date-screen';
 import { DateSheet } from './date-sheet';
-import { dateQuestionOf, dateRefusal, ownRefusal } from './date-text';
+import { dateQuestionOf, ownRefusal } from './date-text';
 import { EmoteSheet } from './emote-sheet';
 import { FriendshipCard } from './friendship-card';
 import { GiftSheet } from './gift-sheet';
@@ -58,7 +58,7 @@ import {
   cured,
   HELPED,
   helpRefusal,
-  IS_ASLEEP,
+  visitedRefusal,
 } from './help-text';
 import { LimitRow } from './limit-row';
 import { SendButtons, type Sender, type SendKind } from './send-buttons';
@@ -593,7 +593,7 @@ export function VisitScreen({
           };
         }
         return isApiError(error, 'state_changed')
-          ? { reread: true, text: () => dateRefusal(refusalReason(error)) }
+          ? { reread: true, text: () => visitedRefusal(refusalReason(error)) }
           : undefined;
       },
     });
