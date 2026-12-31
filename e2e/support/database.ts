@@ -18,7 +18,9 @@ const content = <Shape>(file: string): Shape =>
 
 const CLAN = content<{ timeZone: string; adoptionSpeciesIds: [string, ...string[]] }>('clan.json');
 const CARE = content<{ dailyCommandMax: number }>('care.json');
-const FRIENDSHIP = content<{
+export const FRIENDSHIP = content<{
+  pointsWell: number;
+  pointsUnwell: number;
   pointsPerLevel: number;
   maxLevel: number;
   firstEggAt: number;
@@ -458,20 +460,23 @@ export function giveFriendship(
   const familyOf = (name: string) =>
     '(SELECT members.family_id FROM members JOIN carogotchis ON carogotchis.member_id = members.id ' +
     `WHERE carogotchis.name = '${name}')`;
-  const level = Math.min(FRIENDSHIP.maxLevel, Math.floor(points / FRIENDSHIP.pointsPerLevel));
   const now = Date.now();
   localSql(
     'INSERT INTO friendships (id, carogotchi_a_id, carogotchi_b_id, cross_family, points, level, ' +
       'milestones_granted, created_at, last_date_at, version) ' +
       `VALUES ('${crypto.randomUUID()}', MIN(${pair}), MAX(${pair}), ` +
-      `${familyOf(one)} <> ${familyOf(other)}, ${points}, ${level}, ` +
+      `${familyOf(one)} <> ${familyOf(other)}, ${points}, ${levelOf(points)}, ` +
       // Two of one Family never have any.
       `CASE WHEN ${familyOf(one)} <> ${familyOf(other)} THEN ${milestones} ELSE 0 END, ` +
       `${now}, ${now}, 1)`,
   );
 }
 
-const milestonesOf = (points: number): number => {
+/** The hearts of those points. */
+export const levelOf = (points: number): number =>
+  Math.min(FRIENDSHIP.maxLevel, Math.floor(points / FRIENDSHIP.pointsPerLevel));
+
+export const milestonesOf = (points: number): number => {
   const { firstEggAt, eggEvery } = FRIENDSHIP;
   return points < firstEggAt ? 0 : 1 + Math.floor((points - firstEggAt) / eggEvery);
 };
