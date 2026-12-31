@@ -1716,13 +1716,15 @@ button.pet-scene {
 }
 
 /* The sky gives the room for «Regalo», «Cita» and «Emote» to be whole over the bar as the visit
-   opens: 26.75rem is all the rest, with a header of two lines. The scene keeps its size. In a lower
-   window they do not fit anyway. */
+   opens: 26.75rem is all the rest, with a header of 5rem, that of a name and a Family of two lines.
+   What a taller one has more, the sky gives too (`useHeaderHeight`). The scene keeps its size. In a
+   lower window they do not fit anyway. */
 @media (min-height: 560px) {
   .screen:has(> .helps) .pet-screen,
   .visit-pet-box {
     --scene: 200px;
-    max-height: max(var(--scene), 100dvh - var(--tab-bar) - 26.75rem);
+    --more: max(0px, var(--visit-header, 0px) - 5rem);
+    max-height: max(var(--scene), 100dvh - var(--tab-bar) - 26.75rem - var(--more));
   }
 }
 

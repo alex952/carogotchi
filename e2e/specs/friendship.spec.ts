@@ -423,6 +423,77 @@ test.describe('layout', () => {
   }
 });
 
+/** The three buttons are whole over the bar, with their squares, before anybody scrolls (R173, R257). */
+async function expectWholeAsItOpens(page: Page) {
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const bar = (await boxOf(tabBar(page))).y;
+  for (const kind of ['gift', 'date', 'emote'] as const) {
+    await expectInSight(sendOf(page, kind));
+    const { y, height } = await boxOf(sendOf(page, kind));
+    // Its shadow is 4 px more.
+    expect(y + height + 4, `«${kind}» over the bar`).toBeLessThanOrEqual(bar);
+  }
+}
+
+test.describe('a header of more than one line', () => {
+  const lineCount = (one: Locator) =>
+    one.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+    });
+  const skyHeight = async (page: Page) => (await boxOf(page.locator('main .pet-screen'))).height;
+
+  /** At 360×740: the lines of the name and of whose it is, and the height of the sky. */
+  for (const [what, name, owner, family, lines, sky] of [
+    ['one line each', BRISA, 'Iris', 'Olivo Dos', [1, 1], 244],
+    ['a long Family', BRISA, 'Iris', 'Olivo Cincuenta y Dos', [1, 2], 244],
+    ['a long name and a long Family', 'WWWWWWWWWWWW', 'Iris', 'Olivo Cuatro', [2, 2], 212],
+    [
+      'a long owner and a long Family',
+      BRISA,
+      'Abuela Olivo',
+      'Olivo Uno y el Olivo Dos',
+      [1, 3],
+      220,
+    ],
+  ] as const) {
+    test(`E07-REQ-26 (R173, R257): ${what}: the three buttons are whole as the visit opens`, async ({
+      page,
+    }) => {
+      removeFamily(OTHER_FAMILY.name);
+      addFamily(family, OTHER_FAMILY.code);
+      addMembers(family, [owner], PIN);
+      try {
+        givePet(owner, well(name));
+        givePet(NOA, well(MUSGO));
+        await atClan(page);
+        await unfold(page, family, owner);
+        await openVisit(page, listed(page, petNamed(name)), name);
+
+        const main = visitMain(page, name);
+        expect(await lineCount(main.getByRole('heading', { level: 1 }))).toBe(lines[0]);
+        expect(await lineCount(main.getByText(`de ${owner} – ${family}`))).toBe(lines[1]);
+        await expectWholeAsItOpens(page);
+        expect(await skyHeight(page)).toBe(sky);
+        await expectRoom(page);
+
+        // Nor does a date change it: the visit is hidden meanwhile.
+        await openDate(page);
+        await dateRow(page).click();
+        await letGo(page);
+        await button(page, LABELS.goOnDate).click();
+        await expectScene(page, MUSGO, name);
+        await closeScene(page);
+        await expectWholeAsItOpens(page);
+        expect(await skyHeight(page)).toBe(sky);
+      } finally {
+        removeFamily(family);
+      }
+    });
+  }
+});
+
 test('E07-REQ-27 to E07-REQ-29 (R181, R182, R192, R193): with the keyboard: the order, the sheet, the question, the scene, Esc and the focus after each one', {
   tag: '@desktop',
 }, async ({ page }) => {
