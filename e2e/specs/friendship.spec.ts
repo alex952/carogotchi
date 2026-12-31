@@ -668,6 +668,40 @@ for (const [what, media, isText] of [
   });
 }
 
+for (const [what, media, isText] of [
+  ['forced, on a dark system', { forcedColors: 'active', colorScheme: 'dark' }, true],
+  ['forced, on a light system', { forcedColors: 'active', colorScheme: 'light' }, false],
+  ['none, on a dark system', { forcedColors: 'none', colorScheme: 'dark' }, false],
+] as const) {
+  test(`E06-REQ-86 (R259): colours ${what}: the outline of each icon of the sheet of Emotes is ${isText ? 'of the colour of the text, and what is inside it is ink' : 'ink'}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia(media);
+    await visiting(page);
+    await sendOf(page, 'emote').click();
+    await expect(emoteSheet(page)).toBeVisible();
+    const ink = 'rgb(43, 34, 51)';
+
+    for (const { id, name } of EMOTES) {
+      const option = emoteOption(page, name);
+      const text = await option.evaluate((button) => getComputedStyle(button).color);
+      if (isText) expect(text).toBe('rgb(255, 255, 255)');
+      const fills = (places: readonly string[]) =>
+        option.evaluate((button, wanted) => {
+          const pixels = [...button.querySelectorAll('svg rect')].filter((pixel) =>
+            wanted.includes(`${pixel.getAttribute('x')},${pixel.getAttribute('y')}`),
+          );
+          return [...new Set(pixels.map((pixel) => getComputedStyle(pixel).fill))];
+        }, places);
+      const line = lineOf(drawnInDesign(`emote-${id}`));
+      expect(await fills(line.outline), `the outline of «${name}»`).toEqual([isText ? text : ink]);
+      if (line.inside.length) {
+        expect(await fills(line.inside), `inside «${name}»`).toEqual([ink]);
+      }
+    }
+  });
+}
+
 // The server always sends them (R144): only an answer that is written by hand has none.
 test('E07-REQ-26 (R201): a visit without the uses of the date has no «Cita», and the other two stay', async ({
   page,
