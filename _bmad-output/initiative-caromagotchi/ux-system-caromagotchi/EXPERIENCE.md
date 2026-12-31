@@ -775,7 +775,7 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 
 **Épica E07.** UXQ-107 a UXQ-115 son decisiones de diseño de la épica: «Decidido por el orquestador; pendiente de revisión del responsable de producto». Lo aprobado o decidido por el responsable de producto el 2026-12-31 lo dice en su fila. En el resto de este documento, «pendiente de revisión» junto a una decisión D-E07 es esa misma fórmula.
 
-**Aprobación del 2026-12-31.** Las decisiones D-E06 y D-E07 que este documento marca como «pendiente de revisión», con la fórmula completa o la corta, las aprobó el responsable de producto el 2026-12-31. Las marcas se conservan como registro de quién tomó cada decisión.
+**Aprobación del 2026-12-31.** Las decisiones D-E06 y D-E07 que este documento marca como «pendiente de revisión», con la fórmula completa o la corta, y las preguntas de UX de las épicas E06 y E07 (UXQ-96 a UXQ-115), aunque su fila no cite un número de decisión, las aprobó el responsable de producto el 2026-12-31. Las marcas se conservan como registro de quién tomó cada decisión.
 
 | ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
 |---|---|---|---|
