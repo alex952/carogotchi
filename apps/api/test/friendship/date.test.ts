@@ -283,16 +283,16 @@ describe('a later date', () => {
     'E07-REQ-02 to E07-REQ-05, E07-REQ-19 (R142): from %i with one that is %s, to %i',
     async (before, wellbeing, points, level, leveledUp, nextEggAt) => {
       const { mine, pet, phone } = await neighbours({}, { wellbeing });
-      await seedFriendship(mine, pet, before);
+      // With its eggs given for long: those that a date gives are of story 7.2.
+      await seedFriendship(mine, pet, before, { milestones_granted: 9 });
       const grants = await rows('grants');
 
       const answer = await dated(await sendDate(phone, pet.id, mine.id));
 
       expect(answer.friendship).toEqual({ level, points, crossFamily: true, nextEggAt, leveledUp });
-      // Every egg of friendship is of story 7.2.
       expect(answer.granted).toEqual([]);
       expect(await rows('grants')).toEqual(grants);
-      expect(await friendships()).toMatchObject([{ points, level, milestones_granted: 0 }]);
+      expect(await friendships()).toMatchObject([{ points, level, milestones_granted: 9 }]);
       expect((await dateFacts()).map(({ payload }) => payload)).toStrictEqual([{ points, level }]);
       expect((await levelUpFacts()).map(({ payload }) => payload)).toStrictEqual(
         leveledUp ? [{ level }] : [],

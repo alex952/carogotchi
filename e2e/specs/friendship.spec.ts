@@ -1151,7 +1151,8 @@ test.describe('a date, from the first touch to the visit', () => {
       page,
     }) => {
       seed();
-      if (before) giveFriendship(MUSGO, BRISA, before);
+      // With its first egg given: the one that the fifth heart brings is of story 7.2.
+      if (before) giveFriendship(MUSGO, BRISA, before, 1);
       await atClan(page);
       await openBrisa(page);
       await expectDate(page);

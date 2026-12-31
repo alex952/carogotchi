@@ -142,6 +142,9 @@ Written from the requirements, without reading the implementation.
   `date-limit.test.ts` the one of the day and the order of the refusals, `date-races.test.ts` what happens
   at once and `page.test.ts` what a visit tells. `kept` does not read the pairs: a refusal of a date is
   checked with `expectRefusedAs`.
+  The contracts of story 7.2, the eggs of friendship, are in [CONTRACTS-7.2.md](./CONTRACTS-7.2.md), whose
+  rules go on from those of 7.1. A pair of `seedFriendship`, or of `giveFriendship` in the browser, has had
+  the eggs of its points: a test about one that is behind says `milestones_granted`, or `milestones`.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.

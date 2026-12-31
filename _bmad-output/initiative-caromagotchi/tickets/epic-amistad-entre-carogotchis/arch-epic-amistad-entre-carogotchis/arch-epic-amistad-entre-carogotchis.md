@@ -6,7 +6,7 @@ version: 1.0.0
 category: delivery
 status: final
 created: "2026-12-27"
-updated: "2026-12-30"
+updated: "2026-12-31"
 sources:
   - ../epic-amistad-entre-carogotchis.md
   - ../tickets/story-dos-carogotchis-tienen-una-cita-y-su-amistad-sube.md
@@ -67,7 +67,7 @@ Este documento fija lo que comparten las historias 7.1 y 7.2 de [E07](../epic-am
 
 ## Codebase grounding
 
-Leído en este worktree el 2026-12-30, con E01 a E06 construidas y antes del paso 0 de la 7.1. Los nombres son los del código. Lo que fija el paso 0, regla a regla, está en `apps/api/test/CONTRACTS-7.1.md` (R133 a R194).
+Leído en este worktree el 2026-12-30, con E01 a E06 construidas y antes del paso 0 de la 7.1. Los nombres son los del código. Lo que fija el paso 0, regla a regla, está en `apps/api/test/CONTRACTS-7.1.md` (R133 a R202) y, para la 7.2, en `apps/api/test/CONTRACTS-7.2.md` (R203 a R248).
 
 | Costura | Qué hay hoy | Qué amplía esta épica |
 |---|---|---|
@@ -79,7 +79,7 @@ Leído en este worktree el 2026-12-30, con E01 a E06 construidas y antes del pas
 | `apps/api/src/features/care/` | `advanceJudged`, `readJudged`, `requireProfile`, `save` y `factsOf` en `command-parts.ts`; `planRelativeCare` y `lookAtRelative` en `relative.ts`; `listCarogotchisOf` en `queries.ts` | Un archivo nuevo, `date.ts`, con `planDateCare` |
 | `apps/api/src/features/usage/daily-usage.ts` | `dailyUsage` (con la lista de tipos en su SQL) y `consumeDaily` | El tipo `date` en los dos |
 | `apps/api/src/features/social/` | `interactions.ts` (`interactionsOf`, `nextUse`, `saveInteraction`), `page.ts` (`readPage`) | `interactions.date` y, en la Visita, `friendships` y `crossFamily` |
-| `apps/api/src/features/grants/grants.ts` | `EggWinReason = Exclude<EggGrantReason, 'adoption'>`, `eggGrantKey` (con un `switch` exhaustivo), `grantEgg` y `listPendingEggs` | 7.2: clave de amistad y `grantEgg` con `reason` `friendship` |
+| `apps/api/src/features/grants/grants.ts` | `EggWinReason = Exclude<EggGrantReason, 'adoption'>`, `eggGrantKey` (con un `switch` exhaustivo), `grantEgg` y `listPendingEggs` | 7.2: `friendshipEggKey` y `grantEgg` con `reason` `friendship`. `eggGrantKey` y `dueEggGrant` siguen siendo solo de lo que gana uno mismo (`OwnEggReason`) |
 | `apps/api/src/features/collection/eggs.ts` | `dueEggGrant`, solo para el dueño que actúa y con `origin` `normal` fijo | 7.2: `speciesHeld`. `dueEggGrant` no sirve para la Cita |
 | `apps/api/src/features/metrics/queries.ts` | `ACTIVE_TYPES` ya cuenta `interaction.date`; `CROSS_FAMILY_TYPES` no | 7.1: `CROSS_FAMILY_TYPES`. 7.2: la contramétrica |
 | `packages/rules/src/` | `care.ts` (el tope de un familiar, `relativeCap` y `raisedByRelative`, y `settled` no se exportan) y `pick.ts` (`pick` y `nextSeed`) | `friendship.ts`; `care.ts` exporta lo que `applyDate` necesita, sin copiar el tope |
@@ -168,7 +168,7 @@ El «paso 0» se confirma antes de abrir las pistas de pruebas y de implementaci
 | Historia | Migración | Esquemas y contenido | Paso 0 |
 |---|---|---|---|
 | 7.1 | `0013_friendships` | `packages/content`: `friendship.json`, `friendship-schema.ts`, `date: 1` en `limits.json` y `limits-schema.ts`; `interactions.ts` (petición, respuesta y vista), `clan-view.ts`, `activity.ts` (`payload` de `interaction.date` y `friendship.level_up`) y `carogotchi.ts` (`own_unavailable`) | Migración; esquemas y contenido; ruta y 2 acciones, con su fila en `CALLS` (`all-routes.test.ts`), en `support/examples.ts`, en `PENDING` (`support/pending.ts`) y en `test/social/inv7.test.ts`, donde la Cita entra en la lista cerrada con las columnas `happiness` y `version`; firmas de todo `rules/src/friendship.ts`; módulo `friendship`; `friendships` en `VersionedTable` y `date` en `SocialUse`; `otherCarogotchiId` en `newFact`; `friendships` en `TABLES` de `apps/api/test/support/database.ts` y en el borrado por Miembro de `e2e/support/database.ts` (antes que `carogotchis`; `emptyDatabase` ya vacía cualquier tabla); carpeta `friendship` en `apps/api/vitest.config.ts`; `data.unit.test.ts` de `content`, que hoy exige que `date` se rechace; etiquetas en `e2e/support/labels.ts` |
-| 7.2 | Ninguna | `metrics.ts` (`okr4TopFamilyPair`); `friendship` en `eggGrantReasonSchema`; variante de amistad de `egg.granted` | Firmas de `collection.speciesHeld(memberId)`, de la clave `friendship:…` y `grantEgg` en `grants` y de `okr4TopFamilyPair`; `collection.unit.test.ts` de `contracts`, que hoy exige que `friendship` se rechace. La carpeta `friendship` ya existe |
+| 7.2 | Ninguna | `metrics.ts` (`okr4TopFamilyPair`); `friendship` en `eggGrantReasonSchema`; variante de amistad de `egg.granted` | Firmas de `speciesHeld(store, memberId)` en `collection/eggs.ts`, de `friendshipEggKey` y `grantEgg` en `grants`, de `milestoneEggs(store, milestone)` en `friendship/eggs.ts` y de `okr4FamilyPairs(store, lastDay)` en `metrics`; `date` recibe la semilla de la petición; `collection.unit.test.ts` de `contracts`, que exigía que `friendship` se rechazara; `seedFriendship` y `giveFriendship`, que dejan ya concedidos los hitos de sus puntos. La Cita sigue respondiendo `granted: []` y la contramétrica, ceros. La carpeta `friendship` ya existe |
 
 - Los números de migración son orientativos: la prueba existente exige numeración sin huecos, así que cada migración toma el siguiente número libre en el momento de fusionarse y quien fusiona segundo renumera (AD-19).
 - 7.1 implementa todas las funciones de `rules`, `nextEggAt` incluida, porque la vista la devuelve. La respuesta de 7.1 lleva `granted: []`. Una pareja que ya pase de 20 puntos cuando llegue 7.2 recibe su Huevo en su siguiente Cita (AD-103).
@@ -292,7 +292,7 @@ El sorteo usa `pick` y `nextSeed(seed) = (seed × 1664525 + 1013904223) mod 2^32
 
 Para cada dueño: la lista son las Especies de amistad que **ese** dueño no tiene en ninguna forma, ni un Carogotchi nacido, ni un Huevo sin nacer, ni una concesión `egg` `pending`; si las tiene todas, la lista son todas. `pick(lista.map((value) => ({ value, weight: 1 })), seed)`.
 
-`collection` expone `speciesHeld(memberId)`, que lee las dos fuentes en una sola consulta para que un `egg.claim` simultáneo no esconda una Especie entre dos lecturas:
+`collection` expone `speciesHeld(store, memberId)`, que lee las dos fuentes en una sola consulta para que un `egg.claim` simultáneo no esconda una Especie entre dos lecturas:
 
 ```sql
 SELECT species_id FROM carogotchis WHERE member_id = ?
@@ -468,8 +468,8 @@ sequenceDiagram
 |---|---|---|
 | `care` | `planDateCare(services, own, visited, people)` en `care/date.ts`, con los dos `JudgedCarogotchi` | Estados avanzados, `applyDate`, guardas `versionIs`, sentencias, transiciones pendientes, vistas y `helps` del visitado |
 | `social` | `nextUse`, `interactionsOf` y `saveInteraction` de `social/interactions.ts` | Límite, guarda `usageBelow`, `memberActive` de los dos, recibo y la parte `interactions` de la respuesta. `dailyUsage` y `consumeDaily` son de `usage` |
-| `collection` | `speciesHeld(memberId)`, una llamada por dueño | Sorteo (7.2) |
-| `grants` | `grantEgg` con `reason` `friendship` y la clave de amistad, una por dueño. Solo `features/grants` escribe `grants` | Huevos (7.2) |
+| `collection` | `speciesHeld(store, memberId)`, una llamada por dueño | Sorteo (7.2) |
+| `grants` | `grantEgg` con `reason` `friendship` y `friendshipEggKey`, una por dueño, desde `friendship/eggs.ts`. Solo `features/grants` escribe `grants` | Huevos (7.2) |
 | `activity` | `newFact` | Hechos |
 
 `social` compone `GET /api/carogotchis/{id}` y pide a `friendship` `readFriendships(store, visitedId, myIds, crossFamily)`, que devuelve una entrada por id, en su orden; `crossFamily` decide `nextEggAt` también cuando no hay fila. El archivo de esa lectura (`friendship/queries.ts`) solo importa `store`, contenido y `rules`: nada de `social`, `care` ni `collection`. El comando (`friendship/date.ts`) importa `social/interactions.ts`, que no importa `friendship`. Así no hay ciclo entre archivos. `care` y `collection` no importan `friendship`, y `collection` sigue importando de `care` solo `queries.ts`.
@@ -492,6 +492,8 @@ El adaptador ejecuta guardas, sentencias en su orden, hechos y vacía `batch_gua
 | Cita siguiente | Propio; visitado; `UPDATE friendships SET points = ?, level = ?, milestones_granted = ?, last_date_at = ?, version = friendships.version + 1 WHERE id = ?`; uso; recibo | Los anteriores y, si sube de corazón, `friendship.level_up` |
 | Cita que cruza un hito entre Familias distintas | Las anteriores y, antes del uso del día, dos `INSERT` en `grants` (`save` pone siempre al final el uso y el recibo) | Los anteriores y dos `egg.granted` |
 
+- La primera Cita escribe también `milestones_granted`: 0 con el contenido actual, y 1 si `firstEggAt` no pasa de lo que da una Cita. El `id` de la pareja se genera antes del lote, porque está en la clave de los Huevos.
+- Los dos `INSERT` en `grants` y los dos `egg.granted` van en el mismo orden: el del actor y el del otro dueño.
 - El `INSERT` de la Amistad es simple a propósito: el choque con la clave única de la pareja debe repetir el comando desde la lectura, no sumar puntos a ciegas.
 - El único *upsert* es el del uso: `INSERT INTO daily_usage (member_id, usage_type, clan_day, count) VALUES (?, ?, ?, 1) ON CONFLICT (member_id, usage_type, clan_day) DO UPDATE SET count = daily_usage.count + 1`. La columna va calificada: en PostgreSQL, `count = count + 1` es ambiguo. Todo incremento de `friendships` califica la columna (`SET points = friendships.points + ?`).
 - Nunca se comprueba el tope de casa ni se toca `members`: los Huevos quedan `pending` (AD-7) y cada dueño los trae con `egg.claim`.
@@ -549,11 +551,11 @@ La carrera 1 con 18 puntos y el visitado de cada uno `sad` muestra que el hito p
 
 Textos y aspecto son de `EXPERIENCE.md` y `DESIGN.md`; aquí, lo que condiciona el código. La web no decide resultados. Lo decidido sobre ellas está en [Open questions](#open-questions).
 
-- **Visita** (`features/visit/`): debajo de la fila de «Regalo», «Cita» y «Emote» (D-E07-13), tarjeta «Amistad» con 5 corazones `blush` (llenos con relleno, vacíos solo contorno) de la **mejor** Amistad entre el visitado y mis Carogotchis (más puntos; a igualdad, el primero de la lista). Entre Familias distintas termina en el icono de Huevo y bajo ella «Faltan citas para el huevo», sin cifras ni cuenta atrás; misma Familia, sin Huevo y «Los huevos de amistad nacen entre familias distintas». Sobre un Huevo no se muestran la tarjeta ni el botón.
+- **Visita** (`features/visit/`): debajo de la fila de «Regalo», «Cita» y «Emote» (D-E07-13), tarjeta «Amistad» con 5 corazones `blush` (llenos con relleno, vacíos solo contorno) de la **mejor** Amistad entre el visitado y mis Carogotchis (más puntos; a igualdad, el primero de la lista). Entre Familias distintas termina en el icono de Huevo y bajo ella «Faltan citas para el huevo», sin cifras ni cuenta atrás; misma Familia, sin Huevo y «Los huevos de amistad nacen entre familias distintas». Solo la tarjeta los lleva (D-E07-23). Sobre un Huevo no se muestran la tarjeta ni el botón.
 - **Botón «Cita»** con su cuadrito de Límite; agotado, luna y «Mañana»; al tocarlo «Vuelve mañana». Entra en «una Interacción cada vez», con un solo «Reintentar» para los seis botones que repite el `commandId` (D-E07-15).
 - **Hoja** «¿Quién va a la cita?»: mis Carogotchis de casa (de `GET /api/carogotchis`), con los corazones de cada uno con el visitado (de `friendships`). Los no disponibles, desactivados con motivo: «Es un huevo», «Está dormido», «Está malito». El servidor vuelve a comprobarlo todo. Al elegir, diálogo «¿{mío} queda con {visitado}?» con «¡A la cita!» y «No».
 - **Escena** a pantalla completa tras la respuesta: los dos en `happy`, corazones subiendo uno a uno (con movimiento reducido, imagen fija y el número de corazones), título «¡Cita!», texto «{mío} y {visitado} son más amigos» y «¡Vale!». Si `leveledUp`, «¡Ya tienen {n} corazones!». No dice nada de la Alegría (D-E07-16) y «¡Vale!» no admite toques ni teclas durante los primeros 400 ms (D-E07-14).
-- **Huevo:** si `granted` trae un `egg`, pantalla «¡Huevo de amistad!»; es la pantalla de premio de E05 con ese título: «Ver huevo» (hace `egg.claim` y lo muestra en Casa) y «Luego»; con la casa llena, «Mis Carogotchis» en lugar de «Ver huevo» y «No caben más en casa. Manda uno a descansar.» solo si un descanso es posible o, si no, «No caben más en casa. Espera a que crezcan.». Un `home_full` al traerlo muestra el mismo texto. El Huevo de quien hace la Cita puede volver a salirle en «Mientras no estabas» de E08 mientras siga `pending`: se acepta.
+- **Huevo:** si `granted` trae un `egg`, pantalla «¡Huevo de amistad!»; es la pantalla de premio de E05 con ese título: «Ver huevo» (hace `egg.claim` y lo muestra en Casa) y «Luego»; con la casa llena, «Mis Carogotchis» en lugar de «Ver huevo» y «No caben más en casa. Manda uno a descansar.» solo si un descanso es posible o, si no, «No caben más en casa. Espera a que crezcan.». Un `home_full` al traerlo muestra el mismo texto. Se abre al cerrar la escena, de cualquiera de las tres maneras, también si el visitado ya no está (D-E07-22); «Luego» vuelve a la Visita. En «Huevos esperando» su fila dice «Por una amistad» (D-E07-21). El Huevo de quien hace la Cita puede volver a salirle en «Mientras no estabas» de E08 mientras siga `pending`: se acepta.
 - **Otro perfil:** `forbidden` por `memberId` se trata como en E06: la web empieza de nuevo con quien ha entrado (D-E06-12).
 - **Rechazos:** `asleep` «Está dormido», `egg` «Es un huevo», `daily_limit_reached` «Vuelve mañana», `own_unavailable` «Elige otro». Tras un `state_changed` se relee; ante `not_found`, se vuelve a Clan.
 - **Lector de pantalla:** «Amistad, 2 de 5»; «Cita, queda 1 hoy».
@@ -671,7 +673,7 @@ E07 no recoge ningún dato nuevo de la persona ni añade texto entre Miembros (I
 - La ruta entra en la prueba que recorre todas las rutas y en la lista blanca de INV-7 de E06.
 - Atraso: `firstEggAt` y `eggEvery` en 10, 48 puntos e hito 1 concedido: seis Citas conceden los hitos 2 a 6, como mucho uno por Cita.
 - Misma Familia sin Huevo a 20 y a 50 puntos.
-- Recorrido de INV-7 de E06 ampliado: con `:id` ajeno, la Cita solo cambia Alegría, bienestar, estado avanzado y `version` del visitado.
+- Recorrido de INV-7 de E06 ampliado: con `:id` ajeno, la Cita solo cambia Alegría, bienestar, estado avanzado y `version` del visitado y, si alcanza un hito, añade a su dueño una concesión `pending`.
 - Sorteo de los dos dueños con semilla fija teniendo cero, una (nacida, sin nacer o `pending`) o las dos Especies.
 - `payload` de `egg.granted` con `ownCarogotchiId` y `otherCarogotchiId` cruzados entre los dos dueños.
 - Huevos `pending` con las dos casas llenas y entrega posterior con `egg.claim`.
@@ -722,7 +724,7 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 | AD-2 | `rules` gana `datePoints`, `levelOf`, `milestonesReached`, `nextEggAt` y `applyDate`. «Lo que hace un familiar nunca llena un medidor» vale también para lo que una Cita da a los dos, también al propio (D-E07-12) |
 | AD-5 | `versionIs` admite `friendships` |
 | AD-6 | `usage_type` `date`, Límite 1 |
-| AD-7 | El hito se concede de uno en uno (`milestones_granted + 1`); cada dueño tiene su sorteo |
+| AD-7 | El hito se concede de uno en uno (`milestones_granted + 1`); cada dueño tiene su sorteo. `friendship/eggs.ts` compone las dos concesiones con `grantEgg` de `grants` |
 | AD-8 | `interaction.date` rellena `other_carogotchi_id`; `egg.granted` admite `reason` `friendship` con `friendshipId`, `milestone`, `ownCarogotchiId` y `otherCarogotchiId`, sin `carogotchi_id` y con el otro dueño como autor; contramétrica `okr4TopFamilyPair` |
 | AD-18 | Una respuesta puede llevar dos Carogotchis, cada uno con su `version` |
 | Consistency conventions, Errores | `reason` `own_unavailable` |
@@ -744,6 +746,10 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 | `EXPERIENCE.md`, Component Patterns, «Medidor de Amistad (E07)» | Icono de huevo y línea bajo los corazones, sin separar historias | Los dos llegan con la 7.2 (E07-REQ-48 y 49); la 7.1 enseña solo los corazones |
 | `DESIGN.md`, «Escena de Cita», capa `date-hearts` | El corazón de la izquierda, en las columnas 3 a 9 y las filas 5 a 10, tapa la parte baja del sol de `sky-day`; el del centro, en las columnas 12 a 18, y el de la derecha, en las 22 a 28 | En triángulo, sin tapar el sol ni la luna: centro en las columnas 14 a 20 (filas 3 a 8, 1 a 6, 1 a 6 y 0 a 5 en cada fotograma), izquierda en las columnas 10 a 16 y derecha en las 18 a 24, las dos en las filas 6 a 11, con al menos un píxel de cielo hasta el sol y la luna. El dibujo de cada corazón no cambia (D-E07-17) |
 | `DESIGN.md`, «Amistad y Cita (E07)», icono `date` | Dos caras redondas, verde y azul, con un corazón encima; «no son dos corazones, para no confundirlo con `friendship-hearts`» | Dos corazones solapados, azul y rosa, con el dibujo de R202 de `apps/api/test/CONTRACTS-7.1.md`. Hay que quitar también esa frase y comprobar que no se confunde con `friendship-hearts` (D-E07-20) |
+| `EXPERIENCE.md`, Component Patterns, «Sheet "Todos"», y UXQ-83 | Los motivos de «Huevos esperando» son «Por tu racha» y «Por crecer» | También «Por una amistad», texto nuevo (D-E07-21) |
+| `EXPERIENCE.md`, Component Patterns, «Escena de Cita (E07)» y «¡Huevo de amistad!» | No dicen qué pasa si el visitado se va con la escena o el premio abiertos | El premio sale igual; «Luego» y «Atrás» llevan entonces a Clan con «Ya no está» (D-E07-19 y D-E07-22) |
+| `EXPERIENCE.md`, State Patterns, «Amistad en la misma Familia (E07)» | «Visita y escena de Cita», con el icono y la línea en la misma fila | El icono y las dos líneas, solo en la tarjeta de la Visita (D-E07-23) |
+| `EXPERIENCE.md`, Component Patterns, «¡Huevo de amistad! (E07)» | «Luego» y «Atrás» vuelven a la Visita | Además, la barra y los seis botones no admiten toques durante 400 ms, como al cerrar la escena (D-E07-14) |
 
 **Aplazado**
 
@@ -755,7 +761,7 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 
 ## Open questions
 
-No queda ninguna abierta. Decididas al preparar la construcción, el 2026-12-30:
+No queda ninguna abierta. Decididas al preparar la construcción, el 2026-12-30 y, desde D-E07-20, el 2026-12-31:
 
 - **D-E07-11 – Una Cita nunca llena la Alegría del visitado:** lo que una Cita da al Carogotchi de otro dueño, de otra Familia o de la misma, sube su Alegría como mucho hasta el último valor en el que el cuidado de su dueño aún se acepta (5760, 4 segmentos), el mismo tope de D-E06-93. Si ya está ahí o por encima, no sube ni baja. La Cita no se rechaza por eso: da los mismos puntos, gasta el Límite y concede el Huevo si toca. El Carogotchi de quien hace la Cita sigue ganando 1 segmento con tope 7200. El tope se deduce de la regla del medidor lleno y no es una cifra nueva. Revisa D-E07-02, que daba 1 segmento a los dos. Alternativas: rechazar la Cita con `not_needed`, o dejarla sin tope. Motivo: sin tope, un familiar podría dejar al dueño sin un cuidado que se acepte y hacerle perder la racha del día; rechazarla impediría quedar justo con los que mejor se cuidan y la Amistad es lo que se busca. Decidido por el orquestador; pendiente de revisión del responsable de producto. **Revisada el mismo día por D-E07-12:** el propio tiene el mismo tope que el visitado.
 - **D-E07-12 – La Alegría de los dos para en el tope de un familiar:** en una Cita los dos Carogotchis, el propio y el visitado, ganan 1 segmento de Alegría como mucho hasta el último valor en el que el cuidado de su dueño aún se acepta (5760, 4 segmentos), nunca hasta 7200. El tope se deduce de la regla del medidor lleno, como en D-E06-93, y no es una cifra nueva. Una Cita no se rechaza porque un medidor esté en el tope o por encima: da menos Alegría o ninguna y nada baja; los puntos, el uso del día, los hechos y los huevos no cambian. Revisa D-E07-02 y D-E07-11, que daban al propio un tope de 7200. Alternativas: dejar que la Cita llene la Alegría del propio. Motivo: una Cita no cuenta como cuidado, así que un medidor lleno por ella quitaría a su dueño un cuidado que se acepte y podría costarle la racha; y una sola regla para los dos se explica mejor. Decidido por el orquestador; pendiente de revisión del responsable de producto.
@@ -767,8 +773,11 @@ No queda ninguna abierta. Decididas al preparar la construcción, el 2026-12-30:
 - **D-E07-18 – Sin conexión con la pregunta abierta:** si se va la conexión con «¿Quién va a la cita?» o con la pregunta abiertas, no se cierra nada ni se envía nada; «No» y «Cerrar» siguen funcionando. Alternativas: cerrar las dos al perder la conexión. Motivo: es lo que ya hacen el Regalo y las demás hojas, y nadie se queda encerrado. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E07-19 – El visitado se va con la escena abierta:** si el visitado deja de estar en casa, o su dueño se retira, mientras se ve «¡Cita!», la escena sigue igual y al cerrarla se va a Clan con «Ya no está». Alternativas: cortar la escena. Motivo: la Cita ya ha ocurrido y es lo que se celebra. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E07-20 – Icono de «Cita»: dos corazones solapados, aprobado por el responsable de producto:** el icono `date` de 16×16 son dos corazones, uno azul y otro rosa delante, en lugar de las dos caras con un corazón encima de `DESIGN.md`. Alternativas: las dos caras de `DESIGN.md`, que el responsable de producto rechazó, y otras cinco propuestas. Decidido por el responsable de producto el 2026-12-31.
+- **D-E07-21 – «Por una amistad» en «Huevos esperando»:** en «Huevos esperando», la fila de un huevo de amistad dice «Por una amistad», donde las demás dicen «Por tu racha» o «Por crecer». La pantalla «¡Huevo de amistad!» sigue sin línea de motivo. Alternativas: no decir ningún motivo. Motivo: cada fila dice por qué se ganó su huevo y la línea solo falta si la web no conoce el motivo, que ahora sí conoce; además, sin E08 es lo único que explica su huevo al dueño que no estaba. El texto es nuevo. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E07-22 – El huevo se enseña aunque el visitado se haya ido:** si el visitado deja de estar en casa, o su dueño se retira, con la escena «¡Cita!» o el premio abiertos, al cerrar la escena sale igual «¡Huevo de amistad!»; después, «Luego» y «Atrás» llevan a Clan con «Ya no está», y «Ver huevo» y «Mis Carogotchis», a Casa. Completa D-E07-19. Alternativas: ir a Clan al cerrar la escena y dejar el huevo esperando sin enseñarlo. Motivo: el huevo ya es de quien hizo la Cita y no depende de que el otro siga en casa. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E07-23 – El icono de huevo y su línea, solo en la tarjeta:** el icono `friendship-egg`, «Faltan citas para el huevo» y «Los huevos de amistad nacen entre familias distintas» están solo en la tarjeta «Amistad» de la Visita. Ni la escena «¡Cita!» ni la hoja «¿Quién va a la cita?» los llevan, y la escena no avisa de que viene un huevo. Alternativas: terminar también en huevo los corazones de la escena. Motivo: es lo que piden E07-REQ-48 y E07-REQ-49; la escena celebra la Cita y el huevo tiene su propia pantalla justo después. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
-Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, con sus alternativas en la [épica](../epic-amistad-entre-carogotchis.md): D-E07-01 (solo las Citas suman), D-E07-02 (la Cita y sus puntos), D-E07-03 (una al día), D-E07-04 (niveles y Huevo, OQ-9), D-E07-05 (repetición, OQ-9), D-E07-06 (Especie), D-E07-07 (misma Familia), D-E07-08 (no baja), D-E07-09 (Huevo que espera), D-E07-10 (un hito por Cita), D-E07-11 y D-E07-12 (tope de la Alegría), D-E07-13 a D-E07-19 (pantallas) y las de riesgo R-E07-01 (ritmo) y R-E07-02 (irreversible).
+Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, con sus alternativas en la [épica](../epic-amistad-entre-carogotchis.md): D-E07-01 (solo las Citas suman), D-E07-02 (la Cita y sus puntos), D-E07-03 (una al día), D-E07-04 (niveles y Huevo, OQ-9), D-E07-05 (repetición, OQ-9), D-E07-06 (Especie), D-E07-07 (misma Familia), D-E07-08 (no baja), D-E07-09 (Huevo que espera), D-E07-10 (un hito por Cita), D-E07-11 y D-E07-12 (tope de la Alegría), D-E07-13 a D-E07-19 y D-E07-21 a D-E07-23 (pantallas) y las de riesgo R-E07-01 (ritmo) y R-E07-02 (irreversible).
 
 ## Assumptions
 

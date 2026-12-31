@@ -28,7 +28,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
   - No provisional answers to product questions: batch them for the product owner. Only one agent at a time edits the coupled planning documents (PRD, UX system, architecture spine, epic design).
 - Pixel art, sprite sheets or the pet scene (E03): `_bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/`; what was pinned during the build is in `apps/api/test/CONTRACTS-3.1.md` to `CONTRACTS-3.4.md`.
 - Visits, helps, gifts and Emotes (E06): `_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/`; what was pinned during the build is in `apps/api/test/CONTRACTS-6.1.md` to `CONTRACTS-6.3.md`.
-- Friendship and dates (E07): `_bmad-output/initiative-caromagotchi/tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/`; what was pinned for story 7.1 is in `apps/api/test/CONTRACTS-7.1.md`.
+- Friendship and dates (E07): `_bmad-output/initiative-caromagotchi/tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/`; what was pinned during the build is in `apps/api/test/CONTRACTS-7.1.md` and `CONTRACTS-7.2.md`.
 - Writing API tests: `apps/api/test/README.md`.
 - Care rules or game content (E02): `_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/`.
 - Several Carogotchis, resting, streaks, eggs, rarity or the Carodex (E05): `_bmad-output/initiative-caromagotchi/tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/`; what was pinned and ruled during the build is in `apps/api/test/CONTRACTS-5.1.md` to `CONTRACTS-5.3.md`.

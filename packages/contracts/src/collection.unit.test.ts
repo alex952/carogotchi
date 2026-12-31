@@ -28,7 +28,23 @@ describe('the reason of an egg (D-E05-17)', () => {
     const parses = (reason: string) =>
       activityPayloadSchemas['egg.granted'].safeParse({ speciesId: 'invented', reason }).success;
     expect(['adoption', 'streak', 'evolve'].map(parses)).toEqual([true, true, true]);
-    expect(['friendship', ''].map(parses)).toEqual([false, false]);
+    expect(['hatch', ''].map(parses)).toEqual([false, false]);
+  });
+
+  it('E07-REQ-44: that of a friendship says of which pair and which egg, and no other does', () => {
+    const success = (payload: object) =>
+      activityPayloadSchemas['egg.granted'].safeParse(payload).success;
+    const ofPair = { friendshipId: ID, milestone: 1, ownCarogotchiId: ID, otherCarogotchiId: ID };
+    const egg = { speciesId: 'invented', reason: 'friendship', ...ofPair };
+    expect(activityPayloadSchemas['egg.granted'].parse(egg)).toEqual(egg);
+    expect(success({ ...egg, milestone: 0 })).toBe(false);
+    expect(success({ ...egg, name: 'Musgo' })).toBe(false);
+    for (const key of Object.keys(ofPair)) {
+      expect(success({ ...egg, [key]: undefined }), key).toBe(false);
+    }
+    for (const reason of ['adoption', 'streak', 'evolve']) {
+      expect(success({ ...egg, reason }), reason).toBe(false);
+    }
   });
 });
 

@@ -337,7 +337,7 @@ export const friendshipRows = () => count('SELECT COUNT(*) AS n FROM friendships
 export function friendshipOf(one = MUSGO, other = BRISA) {
   const ids = [petIdNamed(one), petIdNamed(other)].map((id) => `'${id}'`).join(', ');
   return localRow(
-    'SELECT points, level, version FROM friendships ' +
+    'SELECT points, level, milestones_granted, version FROM friendships ' +
       `WHERE carogotchi_a_id IN (${ids}) AND carogotchi_b_id IN (${ids})`,
   );
 }

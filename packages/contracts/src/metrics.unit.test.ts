@@ -12,6 +12,7 @@ const WEEK = {
     okr1SingleMemberFamilies: { count: 1, activeFamilies: 2, alarm: false },
     okr2LongSick: { count: 0, carogotchis: 4, alarm: false },
     okr3TopMember: { topCount: 3, total: 5, alarm: true },
+    okr4TopFamilyPair: { topCount: 4, total: 6, alarm: true },
   },
   okr3: { crossFamilyInteractions: 5, members: 5 },
   okr4: { friendshipEggsHatched: 0 },

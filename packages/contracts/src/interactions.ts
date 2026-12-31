@@ -163,7 +163,7 @@ export const dateResponseSchema = z.object({
     /** This date has filled a heart. */
     leveledUp: z.boolean(),
   }),
-  /** Only the egg of whoever asks. Empty until story 7.2. */
+  /** Only the egg of whoever asks, also when their friend gets one: nobody is told of that of another. */
   granted: z.array(grantedEggSchema).max(1),
   /** With this date counted, and the `kinds` of the one that is visited as it is left. */
   interactions: interactionsSchema,

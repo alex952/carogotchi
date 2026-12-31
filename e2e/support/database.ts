@@ -18,7 +18,12 @@ const content = <Shape>(file: string): Shape =>
 
 const CLAN = content<{ timeZone: string; adoptionSpeciesIds: [string, ...string[]] }>('clan.json');
 const CARE = content<{ dailyCommandMax: number }>('care.json');
-const FRIENDSHIP = content<{ pointsPerLevel: number; maxLevel: number }>('friendship.json');
+const FRIENDSHIP = content<{
+  pointsPerLevel: number;
+  maxLevel: number;
+  firstEggAt: number;
+  eggEvery: number;
+}>('friendship.json');
 
 /** The first Species that can be adopted. No test names it. */
 export const SPECIES = content<{
@@ -440,9 +445,15 @@ export function giveUses(
 
 /**
  * Those two have had dates before, and have `points` between them. Both are found by their names, which
- * have to be of one Carogotchi only. After `givePet`, which forgets it.
+ * have to be of one Carogotchi only. After `givePet`, which forgets it. The eggs of those points were
+ * given with them, unless `milestones` says how many: with 19, the next date gives the first one.
  */
-export function giveFriendship(one: string, other: string, points: number): void {
+export function giveFriendship(
+  one: string,
+  other: string,
+  points: number,
+  milestones = milestonesOf(points),
+): void {
   const pair = [one, other].map((name) => `(SELECT id FROM carogotchis WHERE name = '${name}')`);
   const familyOf = (name: string) =>
     '(SELECT members.family_id FROM members JOIN carogotchis ON carogotchis.member_id = members.id ' +
@@ -453,7 +464,27 @@ export function giveFriendship(one: string, other: string, points: number): void
     'INSERT INTO friendships (id, carogotchi_a_id, carogotchi_b_id, cross_family, points, level, ' +
       'milestones_granted, created_at, last_date_at, version) ' +
       `VALUES ('${crypto.randomUUID()}', MIN(${pair}), MAX(${pair}), ` +
-      `${familyOf(one)} <> ${familyOf(other)}, ${points}, ${level}, 0, ${now}, ${now}, 1)`,
+      `${familyOf(one)} <> ${familyOf(other)}, ${points}, ${level}, ` +
+      // Two of one Family never have any.
+      `CASE WHEN ${familyOf(one)} <> ${familyOf(other)} THEN ${milestones} ELSE 0 END, ` +
+      `${now}, ${now}, 1)`,
+  );
+}
+
+const milestonesOf = (points: number): number => {
+  const { firstEggAt, eggEvery } = FRIENDSHIP;
+  return points < firstEggAt ? 0 : 1 + Math.floor((points - firstEggAt) / eggEvery);
+};
+
+/**
+ * Every egg at home of the only Member of that name needs one touch of warmth more, and takes it now:
+ * those of friendship wait four hours from one to the next. The page reads it on its next read.
+ */
+export function almostHatch(displayName: string): void {
+  localSql(
+    `UPDATE carogotchis SET warmth = ${SPECIES.egg.warmthToHatch - 1}, last_warmed_at = NULL, ` +
+      "version = version + 1 WHERE stage = 'egg' AND resting = 0 AND member_id = " +
+      `(SELECT id FROM members WHERE display_name = '${displayName}')`,
   );
 }
 
