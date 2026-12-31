@@ -756,30 +756,35 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   forced-color-adjust: none;
 }
 
-/* Beside the background of the scene, down from the top of its row 29: 3 pixels of the drawing. */
+/* What the ground takes, down from the top of row 29 of the scene: 3 pixels of the drawing. */
+.pet-screen > * {
+  --ground: 12px;
+}
+
+/* Beside the background of the scene. */
 .pet-screen__ground {
   position: absolute;
   inset: auto 0 0;
-  height: 12px;
+  height: var(--ground);
   background: var(--leaf);
 }
 
 @container pet (min-width: 240px) {
-  .pet-screen__ground {
-    height: 15px;
+  .pet-screen > * {
+    --ground: 15px;
   }
 }
 
 @container pet (min-width: 288px) {
-  .pet-screen__ground {
-    height: 18px;
+  .pet-screen > * {
+    --ground: 18px;
   }
 }
 
 @media (min-width: 600px) {
   @container pet (min-width: 320px) {
-    .pet-screen__ground {
-      height: 24px;
+    .pet-screen > * {
+      --ground: 24px;
     }
   }
 }
@@ -1963,9 +1968,8 @@ button.pet-scene {
 }
 
 /* Each in the middle of its half, at the largest whole scale that fits there, with the feet where the
-   ground starts: `--ground` is the height of `pet-screen__ground`. */
+   ground starts. */
 .date-pair {
-  --ground: 12px;
   --scale: 2;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1985,29 +1989,9 @@ button.pet-scene {
   }
 }
 
-@container pet (min-width: 240px) {
-  .date-pair {
-    --ground: 15px;
-  }
-}
-
 @container pet (min-width: 256px) {
   .date-pair {
     --scale: 4;
-  }
-}
-
-@container pet (min-width: 288px) {
-  .date-pair {
-    --ground: 18px;
-  }
-}
-
-@media (min-width: 600px) {
-  @container pet (min-width: 320px) {
-    .date-pair {
-      --ground: 24px;
-    }
   }
 }
 
