@@ -38,6 +38,7 @@ import {
   giveItems,
   givePet,
   giveUses,
+  markAsSeen,
   type PetSeed,
   removeFamily,
   retireProfile,
@@ -2255,6 +2256,8 @@ test('E06-REQ-84 (R91, D-E06-37, D-E06-82): its owner has the toy without a news
     await expect(tile(owner, TOY, 1)).toBeVisible();
     expect(await ever()).toEqual([]);
     expect(await everyWord(owner)).not.toContain(NOA);
+    // «Mientras no estabas» does tell who it was (E08), and a reload asks for it.
+    markAsSeen(IRIS);
     await owner.reload();
     await expect(newsTab(owner)).toHaveCount(0);
     expect(await everyWord(owner)).not.toContain(NOA);

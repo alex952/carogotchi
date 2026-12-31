@@ -9,7 +9,7 @@ import { back, home, LIST } from './adoption';
 import { clanTab, ITEMS_PATH, type Item } from './backpack';
 import { MIDDLE } from './care';
 import { reading, taken } from './carodex';
-import { localRow, localSql, type PetSeed } from './database';
+import { localRow, localSql, markAsSeen, type PetSeed } from './database';
 import { button, profile, redeemCode, typePin } from './entry';
 import { headingOne } from './families';
 import { INVENTED_CLAN_NAME } from './invented-names';
@@ -94,9 +94,11 @@ export const visitsWritten = (member: string) => {
 
 /**
  * From a first visit to Casa of that Member, with its two reads answered: what a test changes in the
- * database after it does not reach them.
+ * database after it does not reach them. What others have done to theirs up to now is seen already, so
+ * that «Mientras no estabas» does not open: `comeIn` of `while-away.ts` goes as far as the PIN and no more.
  */
 export async function enter(page: Page, name = NOA, code = FAMILY.code) {
+  markAsSeen(name);
   await page.goto('/');
   await redeemCode(page, code);
   await profile(page, name).click();

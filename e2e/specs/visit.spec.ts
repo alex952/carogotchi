@@ -26,6 +26,7 @@ import {
   givePets,
   giveUses,
   localRow,
+  markAsSeen,
   type PetSeed,
   removeFamily,
   retireProfile,
@@ -259,6 +260,8 @@ test.describe('a rescue', () => {
       await expectMeters(owner, { food: 2, hygiene: 3, happiness: 2, energy: 2 });
       await owner.waitForTimeout(300);
       expect(await ever()).toEqual([]);
+      // «Mientras no estabas» does tell who it was (E08), and a reload asks for it.
+      markAsSeen(IRIS);
       await owner.reload();
       await expect(shown(owner, petNamed(MUSGO, 'está bien'))).toBeVisible();
       expect(await everyWord(owner)).not.toContain(NOA);
