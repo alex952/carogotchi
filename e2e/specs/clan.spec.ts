@@ -70,6 +70,7 @@ import {
   scrollTop,
   sidewaysScroll,
 } from '../support/families';
+import { DATES_TO_GO } from '../support/friendship';
 import { INVENTED_CLAN_NAME } from '../support/invented-names';
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp, expectInSight } from '../support/pin-session';
@@ -537,7 +538,9 @@ test.describe('the visit', () => {
     const words = (await screen.innerText())
       .replaceAll(IRIS, '')
       // How a screen reader has the squares.
-      .replace(LABELS.usesLeft(LABELS.helpsToday, 3, 3), '');
+      .replace(LABELS.usesLeft(LABELS.helpsToday, 3, 3), '')
+      // The dates that are left for the egg, once: the only figure of the card (story 7.2, R255).
+      .replace(DATES_TO_GO, '');
     expect(words).not.toMatch(/\d/);
   });
 

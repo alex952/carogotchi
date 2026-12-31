@@ -300,7 +300,7 @@ It has a receipt.
 
 By the orchestrator, on 2026-12-30, where this file said nothing or said it in two ways. Those with a decision: Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
-- **R195. Where the hearts of the scene are** (D-E07-17). The scene has a sun at its top left, and the heart of the left of `DESIGN.md` covered its lower half. In no frame does a heart cover or touch the sun of `sky-day` or the moon of `sky-night`: there is a pixel of sky between them at least, also in diagonal. The scene is always of day. The three are over the two and between them, in a triangle, each the heart of 7×6 of `DESIGN.md`. They come one by one, the last frame stays, and all is on rows 0 to 11:
+- **R195. Where the hearts of the scene are** (D-E07-17, approved by the product owner on 2026-12-31, D-E07-28). The scene has a sun at its top left, and the heart of the left of `DESIGN.md` covered its lower half. In no frame does a heart cover or touch the sun of `sky-day` or the moon of `sky-night`: there is a pixel of sky between them at least, also in diagonal. The scene is always of day. The three are over the two and between them, in a triangle, each the heart of 7×6 of `DESIGN.md`. They come one by one, the last frame stays, and all is on rows 0 to 11:
 
 | Frame | The one of the middle, columns 14 to 20 | Left, columns 10 to 16 | Right, columns 18 to 24 |
 | ----- | --------------------------------------- | ---------------------- | ----------------------- |
@@ -360,7 +360,7 @@ All of them are in `LABELS`, «Story 7.1», each with its section of `EXPERIENCE
 
 ### Art
 
-Three icons of 16×16, `heart-full`, `heart-empty` and `date`, and the layer `date-hearts`, letter by letter from `DESIGN.md`, «Amistad y Cita (E07)», but for the drawing of `date` (R202) and for where the hearts of the layer are (R195). `friendship-egg` is of 7.2. The names in the code: `HEART_FULL`, `HEART_EMPTY` and `DATE_ICON` of `visit-icon-maps.ts`. None is in this commit. A person approves them on the contact sheet before the first push.
+Three icons of 16×16, `heart-full`, `heart-empty` and `date`, and the layer `date-hearts`, letter by letter from `DESIGN.md`, «Amistad y Cita (E07)», but for the drawing of `date` (R202) and for where the hearts of the layer are (R195). `friendship-egg` is of 7.2. The names in the code: `HEART_FULL`, `HEART_EMPTY` and `DATE_ICON` of `visit-icon-maps.ts`. None is in this commit. The product owner approved them on 2026-12-31 (D-E07-28).
 
 ## Tests to write
 

@@ -591,8 +591,9 @@ export const LABELS = {
 
   // Story 7.2. The section is of EXPERIENCE.md.
 
-  /** Component Patterns, «Medidor de Amistad»: under the hearts, with one of another Family. */
-  datesToGo: 'Faltan citas para el huevo',
+  /** Under the hearts, with one of another Family. Not as in EXPERIENCE.md: with its number (D-E07-27). */
+  datesToGo: (count: number) =>
+    count === 1 ? 'Falta 1 cita para el huevo' : `Faltan ${count} citas para el huevo`,
   /** And with one of the same. */
   onlyAcrossFamilies: 'Los huevos de amistad nacen entre familias distintas',
   /** Component Patterns, «¡Huevo de amistad!»: its title, in the place of `newEgg`. */
