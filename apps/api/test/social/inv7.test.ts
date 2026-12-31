@@ -100,6 +100,8 @@ const WAYS: Record<string, Way> = {
   '/api/carogotchis/adopt': { kind: 'harmless' },
   '/api/carogotchis/:id/visit': { kind: 'harmless', target: sickPet },
   '/api/carogotchis/:id/emote': { kind: 'harmless', target: sickPet },
+  // Only the mark of whoever sends it.
+  '/api/while-away/seen': { kind: 'harmless' },
 
   '/api/carogotchis/:id/care': {
     kind: 'owner',

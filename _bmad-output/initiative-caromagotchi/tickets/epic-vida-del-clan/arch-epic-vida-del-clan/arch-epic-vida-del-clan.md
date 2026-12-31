@@ -34,7 +34,7 @@ companions:
 - [Test strategy](#test-strategy) – qué prueba cada capa y qué no se puede probar en local
 - [Portability](#portability) – qué cambia en la reserva de AWS
 - [Spine impact and deferred](#spine-impact-and-deferred) – enmiendas a la columna y dependencias
-- [Antes de construir](#antes-de-construir) – inventario de hechos, desajustes corregidos, dependencias, privacidad, coste, arte, paso 0 de 8.1 y un defecto conocido
+- [Antes de construir](#antes-de-construir) – inventario de hechos, desajustes corregidos, dependencias, privacidad, coste, arte, paso 0 de 8.1 y de 8.2 y un defecto conocido
 - [Open questions](#open-questions) – lote de preguntas y decisiones pendientes de revisión
 - [Decisiones al empezar a construir](#decisiones-al-empezar-a-construir) – D-E08-15 en adelante
 - [Assumptions](#assumptions) – lo que nadie había fijado
@@ -142,7 +142,7 @@ En `egg.granted` de amistad, `carogotchi` y `other` van a `null` aunque el `payl
 - **`people`:** un elemento por autor de `visit.made` e `interaction.*` (los huevos no crean fila), con `counts` de `visit`, `help`, `gift`, `date` y `emote` y el `clanDay` de su hecho más reciente. Orden por el `seq` más alto de cada autor, descendente. Se corta en 5 y `more` es cierto si había más.
 - **`replyTo`:** el `other_carogotchi_id` de la Cita más reciente de esa persona, si sigue visible; si no, su primer Carogotchi visible en casa (`created_at`, `id`); si no tiene, `null`. Un autor retirado no tiene ninguno visible.
 - **`dates`:** las 5 `interaction.date` leídas de mayor `seq`, en orden de `seq`: `own` es `carogotchi_id`, `other` es `other_carogotchi_id`, `level` sale del `payload` y `clanDay` del hecho. Si alguno de los dos no está visible, se omite antes de cortar en 5.
-- **`eggs`:** las concesiones `pending` de tipo `egg` del actor se leen de una vez por `member_id` (índice `grants_member`) y se cruzan en código con las claves `friendship:{friendshipId}:{milestone}:{memberId}` de los `egg.granted` leídos: `{ grantId, speciesId, own, other }`. `own` y `other` son `Mini` o `null`. Un huevo sale solo si entre los hechos leídos está la `interaction.date` de ese instante sobre un Carogotchi del actor: quien propuso la Cita ya lo vio (D-E08-21).
+- **`eggs`:** las concesiones `pending` de tipo `egg` del actor se leen de una vez por `member_id` (índice `grants_member`) y se cruzan en código con las claves `friendship:{friendshipId}:{milestone}:{memberId}` de los `egg.granted` leídos: `{ grantId, speciesId, own, other }`. `own` y `other` son `Mini` o `null`. Un huevo sale solo si entre los hechos leídos está la `interaction.date` de ese instante y de esa misma pareja, sobre un Carogotchi del actor: quien propuso la Cita ya lo vio (D-E08-21).
 - **`carogotchis`:** mis Carogotchis de casa como están ahora (`advance`), cada uno un `Mini` (con `version`) más `gifted`, cierto si entre los hechos leídos hay un `interaction.gift` sobre él.
 - **`emotes`:** `{ used, max }`: el uso `emote` del actor hoy (`dailyUsage`) y `limits.emote` del contenido (D-E08-12).
 - **Vacío:** `people` y `eggs` vacíos: la web no muestra la pantalla ni marca.
@@ -282,8 +282,8 @@ WHERE a.type = 'carogotchi.became_sick' AND a.clan_day IN (?, …);   -- 30 día
 **Mientras no estabas:**
 
 ```sql
-SELECT a.seq, a.id, a.type, a.actor_member_id, a.carogotchi_id, a.other_carogotchi_id,
-       a.origin, a.occurred_at, a.payload
+SELECT a.seq, a.type, a.actor_member_id, a.carogotchi_id, a.other_carogotchi_id,
+       a.clan_day, a.occurred_at, a.payload
 FROM activity a
 WHERE a.owner_member_id = ? AND a.seq > ? AND a.actor_member_id <> ?
   AND (a.type IN ('visit.made', 'interaction.help', 'interaction.gift',
@@ -330,7 +330,7 @@ Lee unas 600 filas con 40 Miembros y 7 días y no crece con la historia. La cons
 
 ## Reglas del Muro, del regreso y del ranking
 
-No son reglas de juego: viven en la API (`features/activity` y `features/metrics`) salvo `dayLabel`, que está en `packages/contracts/src/wall.ts` porque la usa la web y ahí hay pruebas de unidad. Ninguna usa reloj, E/S ni azar. No hay contenido JSON nuevo.
+No son reglas de juego: viven en la API (`features/activity`, `features/wall` y `features/metrics`) salvo `dayLabel`, que está en `packages/contracts/src/wall.ts` porque la usa la web y ahí hay pruebas de unidad. Ninguna usa reloj, E/S ni azar. No hay contenido JSON nuevo.
 
 ```ts
 type Cursor = { occurredAt: number; id: string };
@@ -344,9 +344,8 @@ mergePage<Row extends Cursor>(stored: Row[][], sick: Row[], cursor: Cursor | nul
   // filtra los enfermos con isAfterCursor, une, elimina por id,
   // ordena por (occurredAt, id) descendente, corta en 20; nextCursor = la fila 20 si había 21 (sale su id)
 mergeFirstPage(shown, fresh): { entries: Entry[]; nextCursor: string | null }   // en la web
-summariseWhileAway(facts, visible, actorId, mark):
-  { upToSeq: number; people: PersonRow[]; more: boolean; dates: DateRow[];
-    eggKeys: string[]; gifted: Set<string> }
+summariseWhileAway(facts, visible, memberId, mark): WhileAwaySummary   // features/wall/while-away.ts
+  // { upToSeq, people, more, dates, eggs, gifted }: people por id, sin nombre; eggs con su clave
 scoreOf(memberDays: number, activeMembers: number, daysElapsed: number): number
 currentWeek(today: string): { firstDay: string; lastDay: string; daysElapsed: number }
 rankFamilies(roster, playedDays, daysElapsed, ownFamilyId): RankingFamily[]
@@ -478,7 +477,7 @@ sequenceDiagram
 
 El orden importa: **primero los Carogotchis y después `activity`**. Si un comando guarda la transición en medio, aparece en las dos lecturas y `mergePage` la deja una vez. Al revés, no estaría en ninguna.
 
-Consultas por petición, además de las del acceso: Muro del Clan 5 como mucho (una más en las páginas con cursor de un hecho guardado), Muro de la Familia 7 y la misma de más (una es `listRoster`), «Mientras no estabas» hasta 7 (marca, hechos, Carogotchis, uso de Emotes, Miembros, concesiones y sus nombres), ranking 2 (`listRoster` y días jugados). Ninguna crece con los Miembros ni con el tiempo.
+Consultas por petición, además de las del acceso: Muro del Clan 5 como mucho (una más en las páginas con cursor de un hecho guardado), Muro de la Familia 7 y la misma de más (una es `listRoster`), «Mientras no estabas» 6 (marca, hechos, Carogotchis, uso de Emotes, concesiones y Miembros; los nombres de los Carogotchis vienen en los suyos), ranking 2 (`listRoster` y días jugados). Ninguna crece con los Miembros ni con el tiempo.
 
 ### Pantallas
 
@@ -717,6 +716,8 @@ No hay comparación de tuplas, `MAX` de dos valores, funciones de fecha o JSON n
 | `EXPERIENCE.md`, «Entrada del Muro» | En un huevo de amistad, el avatar es el del dueño (D-E08-13). «Ha enfermado» sale solo mientras sigue enfermo (D-E08-16) y un huevo nunca nombra su Especie (D-E08-18) |
 | `EXPERIENCE.md`, «Ver más» | Llega a 30 Días del Clan; al llegar al final desaparece sin decir nada (D-E08-17) |
 | `EXPERIENCE.md`, «Mientras no estabas» | El huevo de quien hizo la Cita no vuelve a salirle (D-E08-21); hoy dice que puede |
+| `EXPERIENCE.md`, «Mientras no estabas», paso 2 | «Con solo un huevo de amistad y nadie más» ya no puede pasar: desde D-E08-21 un huevo sale solo con su Cita, y quien la hizo tiene fila |
+| `EXPERIENCE.md`, «E08 – nombres y semántica» | Un huevo de «Así están ahora» se llama «Huevo», sin su calor (D-E08-36) |
 | `DESIGN.md`, `pet-screen`, y D-E06-94 en la épica de E06 | El cielo de la Visita a 360×740 mide 232 px (244 hoy en el texto) y, con dos y dos líneas, 200 (212); deja de ceder desde 112 px de cabecera (124) (D-E08-15) |
 | `DESIGN.md`, botones de Ayuda y «Ayudas de hoy» | Los botones miden siempre 92 px, también con usos, y la fila, 40 (D-E08-15 y D-E08-25) |
 | PRD, «E08» | Sin cambios: su lista corta (visitas, eclosiones y evoluciones) la amplía D-E08-01 |
@@ -844,6 +845,16 @@ Un commit, con las puertas de contratos del loop (`lint`, `typecheck`, `test`, `
 
 La quinta pestaña no entra en el paso 0: la añade la pista web, y la de pruebas cambia `expectBar`. Las pistas son API, web y pruebas; ningún archivo está en dos.
 
+### Paso 0 de la 8.2
+
+Un commit, con las puertas de contratos del loop. Lo que fija está en `apps/api/test/CONTRACTS-8.2.md` (R327 a R367), comprobado contra una implementación entera de la API que después se tiró:
+
+1. `0015_activity_seen.sql`.
+2. En `packages/contracts/src/wall.ts`, `whileAwayResponseSchema`, `markSeenRequestSchema`, `markSeenResponseSchema`, `whileAwayPayloadSchemas`, `WHILE_AWAY_COUNTS`, `WHILE_AWAY_FACTS` y `WHILE_AWAY_ROWS`, con sus pruebas de unidad. `interactions.ts` exporta `usesSchema` y `levelSchema`.
+3. Acciones `whileAway.read` y `whileAway.markSeen`, sus filas en `policy.unit.test.ts` y las dos rutas en `http/wall-routes.ts`, que responden `internal`.
+4. Firmas sin lógica: `readMark`, `listReceivedFacts`, `lastSeq` y `advanceMark` (`activity/seen.ts`), `listPendingEggKeys` (`grants/grants.ts`), `summariseWhileAway`, `readWhileAway` y `markSeen` (`wall/while-away.ts`) y, en la web, las funciones puras de `apps/web/src/features/wall/while-away.ts`.
+5. Siembras en `test/support/wall.ts` y `e2e/support/database.ts`, etiquetas en `e2e/support/labels.ts`, `activity_seen` en los dos soportes de vaciado y las filas de los recorridos de rutas.
+
 ### Defecto conocido
 
 Arreglado al empezar la rama, antes del paso 0 de la 8.1 (D-E08-15). A 360×740, con las 3 Ayudas gastadas y una cabecera de 80 px o más (dueño en dos líneas), la barra cortaba «Regalo», «Cita» y «Emote» al abrir la Visita: 8 px del botón y 12 con su sombra, y 12 del botón si también estaban gastados. Lo mismo pasaba a 1280×800. Incumplía D-E06-94, R173 y R257.
@@ -871,7 +882,7 @@ Además, el responsable de producto aprobó los cinco iconos `wall-*` el 2026-12
 
 Para el siguiente lote: un Carogotchi enfermo desde hace más de 30 Días del Clan sale malito en Clan y no tiene entrada en el Muro (D-E08-31).
 
-Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25, D-E08-26 y D-E08-28 a D-E08-31.
+Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25, D-E08-26 y D-E08-28 a D-E08-40.
 
 ## Decisiones al empezar a construir
 
@@ -891,9 +902,18 @@ Tomadas el 2026-12-31, al empezar la rama. Cada una dice si el responsable de pr
 - **D-E08-26 – La entrada de un regalo no lleva el Objeto (historia 8.1):** el `detail` de `interaction.gift` es `{}`. Lo garantiza la API, y sus pruebas miran el JSON tal como sale; el esquema con el que lee la web deja fuera una clave que no conoce y no la rechaza (AD-44). El hecho lo sigue guardando en su `payload`. Alternativas: mandarlo aunque la frase no lo diga. Motivo: la frase es «{autor} hizo un regalo a {nombre}» y ninguna pantalla lo usa, así que mandarlo solo enseñaría a todo el Clan algo que el Muro no cuenta. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E08-27 – Arte de la 8.1, aprobado:** el responsable de producto aprobó el 2026-12-31 los cinco iconos del Muro, `wall-visit`, `wall-hatch`, `wall-evolve`, `wall-egg` y `wall-sick`, tal como están dibujados en el commit `84c7c9b` (UXQ-131). Aprobado por el responsable de producto el 2026-12-31.
 - **D-E08-28 – Lo nuevo empuja la lista solo arriba del todo (historia 8.1):** si quien lee está en lo más alto de la página, un refresco enseña las entradas nuevas bajo los segmentos y la lista baja; en cualquier otro punto, nada se mueve. Alternativas: no mover nunca nada, y que lo nuevo quede escondido encima, o un aviso de que hay novedades. Motivo: arriba del todo se está mirando lo último, y el Muro no lleva avisos ni contadores (E08-REQ-26). Decidido por el orquestador; pendiente de revisión del responsable de producto.
-- **D-E08-29 – La espera de 400 ms al volver al Muro cubre también «Yo» y los segmentos (historia 8.1):** igual que en Clan (D-E06-95), al volver de una Visita no toman un toque ni las entradas, ni la barra, ni «Yo», ni los segmentos. El teclado nunca espera. Alternativas: solo las entradas y la barra. Motivo: el segundo toque de uno doble sobre «Atrás» cae donde está «Yo». Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-29 – La espera de 400 ms al volver al Muro cubre también «Yo» y los segmentos (historia 8.1):** igual que en Clan (D-E06-95), al volver de una Visita no toman un toque ni las entradas, ni la barra, ni «Yo», ni los segmentos. Lo mismo vale durante los 400 ms que siguen a la página que trae «Ver más» (R306). El teclado nunca espera. Alternativas: solo las entradas y la barra. Motivo: el segundo toque de uno doble sobre «Atrás» cae donde está «Yo», y tras «Ver más» es la misma espera. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E08-30 – Las entradas de más abajo guardan su «visitable» (historia 8.1):** el refresco lee solo la primera página, así que las que trajo «Ver más» siguen como estaban, también si ya no se pueden visitar, hasta que su segmento se vuelve a cargar. Tocar una de ellas lleva a «Ya no está», como en cualquier Visita. Alternativas: volver a leer todas las páginas en cada refresco. Motivo: cuesta una lectura por página cada 60 s y el caso es raro. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E08-31 – Enfermo desde hace más de 30 días, sin entrada (historia 8.1):** el tope de D-E08-17 vale también para «ha enfermado», así que ese Carogotchi sale malito en Clan y no en el Muro. Alternativas: enseñar siempre a los que siguen enfermos, con su día. Motivo: el Muro cuenta lo reciente y Clan enseña quién necesita ayuda ahora. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-32 – «Atrás», Esc y el botón atrás del navegador, a Casa desde cualquier paso (historia 8.2):** el huevo, cada Cita y el resumen llevan «Atrás», y las tres maneras van a Casa sin marcar. Los pasos no son niveles del historial: no se vuelve al anterior, y adelante no reabre nada. Alternativas: que Esc en una Cita siga, como cierra la escena de E07, o que «Atrás» vuelva al paso anterior. Motivo: «Mientras no estabas» es un solo paso de la entrada (E08-REQ-69) y salir no pierde nada, porque vuelve a salir. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-33 – «¡Vale!» marca hasta lo que enseñaron los pasos (historia 8.2):** si tras un `not_found` el resumen se vuelve a leer, las filas, los usos y «Así están ahora» son los nuevos, no se repiten ni se añaden huevos ni Citas, y «¡Vale!» sigue enviando el `upToSeq` de la primera respuesta. Alternativas: enviar el último, que daría por vistos una Cita o un huevo que nadie ha enseñado, o empezar otra vez desde el huevo. Motivo: es mejor ver dos veces una visita que perder una Cita. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-34 – Cuándo toca pedirlo al volver (historia 8.2):** en Casa, sin hoja ni pregunta abierta y sin nada en curso, si ha llegado `nextDayAt` o si la web no tiene ninguna respuesta de ese Miembro, porque falló, tardó más de 10 s o no se pidió al restaurar pasos. El tiempo transcurrido se mide con la hora del dispositivo entre las dos veces y no con un contador que se para con el móvil dormido. Alternativas: no volver a pedirlo ese día tras un fallo. Motivo: quien entra sin cobertura lo ve al recuperarla, y no sale dos veces en un día porque una respuesta leída ya cuenta. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-35 – Una Cita y su huevo separados por el tope de 200 (historia 8.2):** si el hecho 200 es la Cita y el huevo queda para la lectura siguiente, el huevo no sale en el resumen. Alternativas: leer hasta completar el instante. Motivo: hacen falta 200 hechos sin ver, y el huevo espera igualmente en «Huevos esperando». Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-36 – En «Así están ahora», un huevo se llama «Huevo» (historia 8.2):** también para el lector, sin su calor. `EXPERIENCE.md` pide el texto alternativo de la mascota, que en un huevo dice «calor 3 de 5», pero la respuesta lleva `Mini`, que no tiene el calor (AD-46). Sin ningún Carogotchi en casa que se pueda enseñar, la sección no sale. Alternativas: añadir el calor al resumen. Motivo: el calor se ve en Casa, un toque después. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-37 – Una sola cosa a la vez en el resumen (historia 8.2):** mientras un Emote espera respuesta no actúan otro «Responder», «Ver todo en el Muro» ni «¡Vale!», y «Atrás» sí. Mientras espera «¡Vale!» no actúa nada, tampoco «Atrás», 10 s como mucho. Alternativas: dejar enviar varios a la vez. Motivo: es la regla de la Visita (D-E07-15) y la del premio, y evita que Casa se abra con la marca a medias. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-38 – Cada paso espera 400 ms (historia 8.2):** al abrirse, los botones del huevo y de la Cita no toman ni toque ni tecla, y los del resumen no toman un toque. Tras cualquiera de las salidas, Casa y el Muro tampoco lo toman durante 400 ms. Alternativas: sin espera. Motivo: «Seguir» sale donde estaba «Seguir» y un toque doble se saltaría una Cita (D-E07-14). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-39 – La capa de regalo, solo tras «¡Vale!» (historia 8.2):** la llevan en Casa los `gifted` de lo que se marcó, encima de su estado y quieta. Cede su sitio a la capa de una acción y vuelve al acabar. Se guarda en memoria por Miembro hasta recargar o hasta que termina la sesión. «Atrás» y «Ver todo en el Muro» no la ponen. Alternativas: ponerla en cuanto se lee el resumen. Motivo: E08-REQ-49 la ata a cerrar la pantalla y así el regalo se ve después de saber de quién es. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-40 – Toda entrada pide el resumen (historia 8.2):** también tras elegir un PIN nuevo, tras crear un perfil y cuando la web empieza otra vez con otro perfil, aunque a un Miembro nuevo le llegue vacío. Solo se salta en los dos casos de E08-REQ-69. Alternativas: no pedirlo al crear un perfil. Motivo: una regla sin excepciones cuesta una lectura una vez por persona. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ## Assumptions
 

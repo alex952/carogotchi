@@ -235,7 +235,7 @@ A gift does not say which item. A date says neither hearts nor points, nor its a
 
 A visit from Clan changes in nothing. If the button that opened it is not there any more, the focus goes to the tab of the segment.
 
-- **R306. Double touches**: on coming back to the Muro from a visit, for 400 ms neither the entries nor the bar take a touch (D-E06-95). Nor do they after «Ver más» has brought its page, because an entry comes under the finger (PINNED). It is `holdTabs` and `dropHeld`: the keyboard never waits, and nothing says `aria-disabled`.
+- **R306. Double touches**: on coming back to the Muro from a visit, for 400 ms neither the entries nor the bar take a touch (D-E06-95). Nor do they after «Ver más» has brought its page, because an entry comes under the finger (PINNED). Both times the wait also covers «Yo» and the segments (R322, D-E08-29: Decidido por el orquestador; pendiente de revisión del responsable de producto). It is `holdTabs` and `dropHeld`: the keyboard never waits, and nothing says `aria-disabled`.
 
 ### Reading, and «Ver más»
 
@@ -304,7 +304,7 @@ By the orchestrator, on 2026-12-31. The decisions are in the design; each one: D
 
 - **R320. The web tolerates what it does not know** (AD-44): an unknown key in the `detail` of an entry is left out and the answer is read all the same, so that an open page of an older web takes the answer of a newer server. The query stays strict (R262).
 - **R321. A refresh with the page at its very top** shows the new entries under the segments and pushes the list down. Anywhere further down nothing moves (R307, D-E08-28).
-- **R322. The 400 ms of R306** on coming back to the Muro from a visit also cover «Yo» and the segments, as in Clan (D-E08-29).
+- **R322. The 400 ms of R306** on coming back to the Muro from a visit, and after «Ver más» has brought its page, also cover «Yo» and the segments, as in Clan (D-E08-29).
 - **R323. An entry deeper than the first page keeps its `visitable`** until its segment is loaded again (R308). If it cannot be visited any more, its visit ends in `gone` (D-E08-30).
 - **R324. A payload that is not JSON at all** is one that cannot be read (R268): its entry is there, with `detail` `{}` or `{ origin }`.
 - **R325. One that has been sick for more than 30 Clan days has no entry**, although Clan shows it sick (R269, R273, D-E08-31). It is a point for the product owner.

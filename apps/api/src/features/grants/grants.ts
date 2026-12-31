@@ -103,6 +103,24 @@ export const friendshipEggKey = (
   memberId: string,
 ): string => `friendship:${friendshipId}:${milestone}:${memberId}`;
 
+/** An egg that waits, with the key that says what it was won for. */
+export interface KeyedEgg {
+  readonly grantId: string;
+  readonly key: string;
+  readonly speciesId: string;
+}
+
+/**
+ * Every egg of the Member that waits, whatever it was won for, in no order: whoever asks looks for the
+ * keys of `friendshipEggKey` among them. One query by `grants_member`.
+ */
+export async function listPendingEggKeys(
+  _store: Store,
+  _memberId: string,
+): Promise<readonly KeyedEgg[]> {
+  throw new Error('not implemented');
+}
+
 /** An egg that waits until its Member brings it home, for ever if need be (AD-73). */
 export function grantEgg({
   id,

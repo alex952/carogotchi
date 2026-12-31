@@ -1,4 +1,4 @@
-/** Seeds and reads of the API tests of E08: `../CONTRACTS-8.1.md`. */
+/** Seeds and reads of the API tests of E08: `../CONTRACTS-8.1.md` and `../CONTRACTS-8.2.md`. */
 import {
   type ActivityType,
   activityPayloadSchemas,
@@ -9,14 +9,17 @@ import {
   type WallEntry,
   type WallResponse,
   type WallScope,
+  type WhileAwayResponse,
   wallResponseSchema,
+  whileAwayResponseSchema,
 } from '@caromagotchi/contracts/wall';
 import { expect } from 'vitest';
 import { success } from './adoption';
 import type { Browser } from './browser';
-import { SPECIES } from './carogotchis';
+import { SPECIES, seedPendingEgg } from './carogotchis';
 import { TEST_NOW } from './clock';
 import { testEnv } from './env';
+import { rows } from './inspect';
 import { clanDay } from './seams';
 
 export const WALL = '/api/wall';
@@ -117,11 +120,13 @@ export async function seedWallFact(type: ActivityType, seed: WallFactSeed) {
   const id =
     seed.id ?? (type === SICK_TYPE && pet ? `${type}:${pet.id}:${at}` : crypto.randomUUID());
   const payload = 'payload' in seed ? seed.payload : activityPayloadSchemas[type].parse(usual);
-  await testEnv.DB.prepare(
+  const saved = await testEnv.DB.prepare(
     `INSERT INTO activity (seq, id, type, actor_member_id, actor_family_id, carogotchi_id,
        other_carogotchi_id, owner_member_id, owner_family_id, origin, clan_day, occurred_at,
        recorded_at, payload)
-     SELECT COALESCE(MAX(seq), 0) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM activity`,
+     SELECT COALESCE(MAX(seq), 0) + 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM activity
+     WHERE true
+     RETURNING seq`,
   )
     .bind(
       id,
@@ -138,8 +143,8 @@ export async function seedWallFact(type: ActivityType, seed: WallFactSeed) {
       at,
       JSON.stringify(payload),
     )
-    .run();
-  return { id, type, clanDay: clanDay(at), at };
+    .first<{ seq: number }>();
+  return { id, type, clanDay: clanDay(at), at, seq: Number(saved?.seq) };
 }
 
 /**
@@ -165,4 +170,85 @@ export async function seedDateWithEggs({
     await seedWallFact('egg.granted', { actor: owner, owner: actor, origin, at }),
     await seedWallFact('egg.granted', { actor, owner, origin, at }),
   ] as const;
+}
+
+/* ---------- «Mientras no estabas» (story 8.2) ---------- */
+
+export const WHILE_AWAY = '/api/while-away';
+export const SEEN = '/api/while-away/seen';
+
+/** What the API sent, which is also of the contract, as in `wallOf`. */
+export async function whileAwayOf(
+  phone: Browser,
+  headers: Record<string, string> = {},
+): Promise<WhileAwayResponse> {
+  const { body } = await success(await phone.get(WHILE_AWAY, headers));
+  const read = whileAwayResponseSchema.parse(body);
+  expect(body, 'no key is left over').toStrictEqual(read);
+  return read;
+}
+
+/** `changes` go over the body, valid or not. */
+export const sendSeen = (phone: Browser, memberId: string, upToSeq: number, changes: object = {}) =>
+  phone.post(SEEN, { memberId, upToSeq, ...changes });
+
+/** Every row of `activity_seen`. */
+export const marks = () => rows('activity_seen');
+
+/** That Member has seen up to there, in place of what they had. */
+export async function seedMark(memberId: string, lastSeenSeq: number) {
+  await testEnv.DB.prepare(
+    `INSERT INTO activity_seen (member_id, last_seen_seq) VALUES (?, ?)
+     ON CONFLICT (member_id) DO UPDATE SET last_seen_seq = excluded.last_seen_seq`,
+  )
+    .bind(memberId, lastSeenSeq)
+    .run();
+}
+
+/**
+ * An egg of friendship of `owner`: its grant, which waits unless `isAtHome`, and its fact, whose actor
+ * is the `friend`. Its date is seeded apart, before it and with the same `at`; it is in the summary only
+ * if `owner` was the one visited (R336).
+ */
+export async function seedFriendshipEgg({
+  owner,
+  friend,
+  own,
+  other,
+  at = TEST_NOW,
+  friendshipId = crypto.randomUUID(),
+  milestone = 1,
+  isAtHome = false,
+}: {
+  readonly owner: Person;
+  readonly friend: Person;
+  readonly own: Pet;
+  readonly other: Pet;
+  readonly at?: number;
+  readonly friendshipId?: string;
+  readonly milestone?: number;
+  readonly isAtHome?: boolean;
+}) {
+  const reason = 'friendship';
+  const grant = await seedPendingEgg(owner.id, {
+    grant_key: `${reason}:${friendshipId}:${milestone}:${owner.id}`,
+    reason,
+    created_at: at,
+    ...(isAtHome && { status: 'delivered', delivered_at: at }),
+  });
+  const fact = await seedWallFact('egg.granted', {
+    actor: friend,
+    owner,
+    origin: reason,
+    at,
+    payload: {
+      speciesId: SPECIES.id,
+      reason,
+      friendshipId,
+      milestone,
+      ownCarogotchiId: own.id,
+      otherCarogotchiId: other.id,
+    },
+  });
+  return { grant, fact };
 }

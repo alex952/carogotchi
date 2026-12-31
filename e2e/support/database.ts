@@ -175,6 +175,14 @@ const APPEND_ONLY = readFileSync(
 );
 
 /**
+ * Without the newest facts the next ones take their `seq` again: a mark that stayed over them would hide
+ * what is seeded later.
+ */
+const MARKS_IN_REACH =
+  'UPDATE activity_seen SET last_seen_seq = (SELECT COALESCE(MAX(seq), 0) FROM activity) ' +
+  'WHERE last_seen_seq > (SELECT COALESCE(MAX(seq), 0) FROM activity); ';
+
+/**
  * The statements that delete everything that the game holds of those Members, so that they can be
  * deleted next. The Activity refuses it, so its triggers go away and come back in the same command.
  * `members` is a query for their ids.
@@ -187,6 +195,7 @@ function forgetGame(members: string): string {
     'streaks',
     'item_stacks',
     'carogotchis',
+    'activity_seen',
   ];
   return (
     'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
@@ -202,6 +211,7 @@ function forgetGame(members: string): string {
     `DELETE FROM visits WHERE visitor_member_id IN (${members}) ` +
     `OR carogotchi_id IN (SELECT id FROM carogotchis WHERE member_id IN (${members})); ` +
     own.map((table) => `DELETE FROM ${table} WHERE member_id IN (${members}); `).join('') +
+    MARKS_IN_REACH +
     `${APPEND_ONLY}\n`
   );
 }
@@ -567,6 +577,67 @@ export function giveFacts(seeds: readonly FactSeed[]): string[] {
   });
 }
 
+/** The mark of the only Member of that name: the `seq` up to which they have seen; 0 without a row. */
+export const markOf = (displayName: string): number =>
+  Number(
+    localRow(
+      'SELECT last_seen_seq FROM activity_seen WHERE member_id = ' +
+        `(SELECT id FROM members WHERE display_name = '${displayName}')`,
+    )?.last_seen_seq ?? 0,
+  );
+
+/**
+ * As if that Member had just said «¡Vale!» on another device: nothing that has happened up to now opens
+ * «Mientras no estabas» for them. After `givePet`, which forgets the mark, and after what has happened.
+ */
+export const markAsSeen = (displayName: string): void =>
+  localSql(
+    'INSERT INTO activity_seen (member_id, last_seen_seq) SELECT id, ' +
+      '(SELECT COALESCE(MAX(seq), 0) FROM activity) FROM members ' +
+      `WHERE display_name = '${displayName}' ` +
+      'ON CONFLICT (member_id) DO UPDATE SET last_seen_seq = excluded.last_seen_seq',
+  );
+
+/**
+ * `actor` took `other` to a date with `pet`, of `owner`, and it gave `owner` an egg that waits: the date,
+ * the egg and its grant, of one instant. That of the actor is not seeded. Returns the id of the grant.
+ */
+export function giveDateWithEgg(
+  date: Required<Pick<FactSeed, 'actor' | 'owner' | 'pet' | 'other'>> &
+    Pick<FactSeed, 'daysAgo' | 'payload'>,
+  speciesId = SPECIES.id,
+): string {
+  const [dateId] = giveFacts([{ ...date, type: 'interaction.date' }]);
+  const { actor, owner, pet, other } = date;
+  const [grantId, friendshipId] = [crypto.randomUUID(), crypto.randomUUID()];
+  const petId = (name: string) =>
+    String(localRow(`SELECT id FROM carogotchis WHERE name = '${name}'`)?.id);
+  const payload = JSON.stringify({
+    speciesId,
+    reason: 'friendship',
+    friendshipId,
+    milestone: 1,
+    ownCarogotchiId: petId(pet),
+    otherCarogotchiId: petId(other),
+  });
+  const of = (name: string, column: 'id' | 'family_id') =>
+    `(SELECT ${column} FROM members WHERE display_name = '${name}')`;
+  localSql(
+    'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
+      'carogotchi_id, clan_day, created_at, delivered_at, version) ' +
+      `SELECT '${grantId}', 'friendship:${friendshipId}:1:' || ${of(owner, 'id')}, ` +
+      `${of(owner, 'id')}, 'egg', '${speciesId}', 'friendship', 'pending', NULL, clan_day, ` +
+      `occurred_at, NULL, 1 FROM activity WHERE id = '${dateId}'; ` +
+      'INSERT INTO activity (seq, id, type, actor_member_id, actor_family_id, owner_member_id, ' +
+      'owner_family_id, origin, clan_day, occurred_at, recorded_at, payload) ' +
+      `SELECT (SELECT MAX(seq) + 1 FROM activity), '${crypto.randomUUID()}', 'egg.granted', ` +
+      `${of(actor, 'id')}, ${of(actor, 'family_id')}, ${of(owner, 'id')}, ` +
+      `${of(owner, 'family_id')}, 'friendship', clan_day, occurred_at, recorded_at, ` +
+      `'${payload}' FROM activity WHERE id = '${dateId}'`,
+  );
+  return grantId;
+}
+
 /**
  * Nothing has ever happened in the Clan: the Muro is empty in both segments, also when other spec files
  * have used this database (`pnpm e2e:ci` and a whole run against the built output).
@@ -574,7 +645,7 @@ export function giveFacts(seeds: readonly FactSeed[]): string[] {
 export const forgetFacts = (): void =>
   localSql(
     'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
-      `DELETE FROM activity; ${APPEND_ONLY}\n`,
+      `DELETE FROM activity; ${MARKS_IN_REACH}${APPEND_ONLY}\n`,
   );
 
 /**

@@ -150,6 +150,9 @@ export interface PendingEggSeed {
   content_id?: string;
   grant_key?: string;
   created_at?: number;
+  /** With `delivered_at`, one that has been brought home. */
+  status?: 'pending' | 'delivered';
+  delivered_at?: number;
 }
 
 /** An egg that the Member has won and that waits, in the place of the care or growth that gave it. */

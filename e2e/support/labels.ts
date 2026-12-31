@@ -638,4 +638,30 @@ export const LABELS = {
   seeMore: 'Ver más',
   /** State Patterns, «Muro vacío». */
   nothingYet: 'Aún no ha pasado nada',
+
+  // Story 8.2. The section is of EXPERIENCE.md. The rest are of before: `friendshipEgg`, `seeEgg`,
+  // `dateScene`, `closerFriends`, `onADate`, `tomorrow`, `comeBackTomorrow`, `emoteSheet`, `emoteSent`,
+  // `hasChanged`, `goOn`, `actionFailed` and `retry`.
+
+  /** Component Patterns, «Mientras no estabas»: the title of the last screen. */
+  whileAway: 'Mientras no estabas',
+  /** Under the egg, whose drawing is heard as `friendshipEggAlt`. */
+  areFriends: (own: string, other: string) => `${own} y ${other} son amigos`,
+  friendshipEggAlt: 'Huevo de amistad',
+  /** In a date, `goOn` is in the place of «¡Vale!», and this one leaves out the dates that are left. */
+  skip: 'Saltar',
+  /** What somebody did, each with its number. In this order. */
+  didCount: (what: 'visit' | 'help' | 'gift' | 'date' | 'emote', count: number) => {
+    const words = { visit: 'visita', help: 'ayuda', gift: 'regalo', date: 'cita', emote: 'emote' };
+    return `${count} ${words[what]}${count === 1 ? '' : 's'}`;
+  },
+  /** As it is seen, and how it is heard with `left` Emotes today. */
+  reply: 'Responder',
+  replyTo: (name: string, left: number) =>
+    left === 0
+      ? `Responder a ${name}: vuelve mañana`
+      : `Responder a ${name}, ${left === 1 ? 'queda' : 'quedan'} ${left} hoy`,
+  /** With more than 5 people. */
+  seeAllInWall: 'Ver todo en el Muro',
+  howTheyAre: 'Así están ahora',
 } as const;

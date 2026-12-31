@@ -430,6 +430,21 @@ const CALLS: Call[] = [
     caller: 'session',
     anonymous: [401, 'unauthenticated'],
   },
+  {
+    method: 'GET',
+    path: '/api/while-away',
+    action: 'whileAway.read',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
+  {
+    method: 'POST',
+    path: '/api/while-away/seen',
+    action: 'whileAway.markSeen',
+    caller: 'session',
+    body: exampleBody('/api/while-away/seen'),
+    anonymous: [401, 'unauthenticated'],
+  },
 ];
 
 const POSTS = CALLS.filter((c) => c.method === 'POST');

@@ -166,6 +166,11 @@ Written from the requirements, without reading the implementation.
   `*-maps.ts` of the web, with `node/art/wall-maps.ts`. The steps in the browser are in
   `e2e/support/wall.ts`; `forgetFacts` and `turnIntoEgg` of `e2e/support/database.ts` empty the Muro and
   take the name of an egg away once its facts are saved.
+  The contracts of story 8.2, «Mientras no estabas», are in [CONTRACTS-8.2.md](./CONTRACTS-8.2.md), whose
+  rules go on from those of 8.1. `seedMark` and `seedFriendshipEgg` of `support/wall.ts` seed what somebody
+  has seen and an egg that waits for its date to tell of it. In the browser, a Member whose Carogotchi has
+  been visited meets that screen before Casa: `markAsSeen` of `e2e/support/database.ts` keeps it out of a
+  test that is about something else.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body, or its query in a `GET`, in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.

@@ -207,6 +207,8 @@ const SOCIAL_MATRIX: typeof MATRIX = [
   ['clan.read', 'the Clan', NOTHING, ANY_ROLE],
   // E08.
   ['wall.read', 'their Family or the Clan', NOTHING, ANY_ROLE],
+  ['whileAway.read', 'their own', NOTHING, ANY_ROLE],
+  ['whileAway.markSeen', 'their own', NOTHING, ANY_ROLE],
   ['carogotchi.read', 'their own', carogotchiOf('me'), ANY_ROLE],
   ['carogotchi.read', 'their own, resting', restingOf('me'), ANY_ROLE],
   ['carogotchi.visit', 'their own', carogotchiOf('me'), FORBIDDEN],

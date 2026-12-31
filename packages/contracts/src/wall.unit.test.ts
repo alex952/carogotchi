@@ -2,12 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { activityPayloadSchemas } from './activity';
 import {
   dayLabel,
+  markSeenRequestSchema,
+  markSeenResponseSchema,
   SICK_TYPE,
   WALL_FACT_TYPES,
   type WallFactType,
+  WHILE_AWAY_COUNTS,
   wallPayloadSchemas,
   wallQuerySchema,
   wallResponseSchema,
+  whileAwayPayloadSchemas,
+  whileAwayResponseSchema,
 } from './wall';
 
 const ID = '7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17';
@@ -165,5 +170,135 @@ describe('the day of an entry', () => {
       '9 nov',
       '9 dic',
     ]);
+  });
+});
+
+/** The example of contract.yaml, with an egg and a date. */
+const mini = (id: string, name: string | null) => ({
+  id,
+  speciesId: 'invented',
+  stage: 'baby',
+  name,
+  wellbeing: 'well',
+  asleep: false,
+  version: 4,
+});
+const OWN = mini(ID, 'Musgo');
+const NUBE = mini('c2a9e4d1-3b5f-4a7c-9e10-8d6f2b4a1c55', 'Nube');
+const person = {
+  member: LEO,
+  counts: { visit: 1, help: 2, gift: 0, date: 1, emote: 0 },
+  clanDay: '2027-01-04',
+  replyTo: NUBE.id,
+};
+const dated = { own: OWN, other: NUBE, level: 2, clanDay: '2027-01-04' };
+const waiting = {
+  grantId: 'f3000000-0000-4000-8000-000000000001',
+  speciesId: 'invented',
+  own: OWN,
+  other: null,
+};
+const back = {
+  serverNow: 1799064000000,
+  memberId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11',
+  today: '2027-01-04',
+  nextDayAt: 1799103600000,
+  upToSeq: 50,
+  eggs: [waiting],
+  people: [person],
+  more: false,
+  dates: [dated],
+  carogotchis: [{ ...OWN, gifted: true }],
+  emotes: { used: 0, max: 5 },
+};
+
+describe('the answer of «Mientras no estabas»', () => {
+  it('E08-REQ-31: is that of the design', () => {
+    expect(whileAwayResponseSchema.parse(back)).toEqual(back);
+  });
+
+  it('E08-REQ-42: may have nothing to tell, and nobody at home', () => {
+    const quiet = { ...back, upToSeq: 0, eggs: [], people: [], dates: [], carogotchis: [] };
+    expect(whileAwayResponseSchema.parse(quiet)).toEqual(quiet);
+  });
+
+  it.each(Object.keys(back))('E08-REQ-31: does not go without %s', (key) => {
+    const { [key as keyof typeof back]: _left, ...rest } = back;
+    expect(whileAwayResponseSchema.safeParse(rest).success).toBe(false);
+  });
+
+  it('AD-44: leaves out what it does not know, at any depth, and reads the rest', () => {
+    const newer = {
+      ...back,
+      weather: 'sun',
+      people: [{ ...person, mood: 'good', counts: { ...person.counts, song: 3 } }],
+      dates: [{ ...dated, place: 'park' }],
+      eggs: [{ ...waiting, reason: 'friendship' }],
+      carogotchis: [{ ...OWN, gifted: true, helped: true }],
+      emotes: { used: 0, max: 5, kinds: 6 },
+    };
+    expect(whileAwayResponseSchema.parse(newer)).toEqual(back);
+  });
+
+  it.each(['people', 'dates'] as const)('E08-REQ-35, E08-REQ-38: has 5 %s at most', (key) => {
+    const of = (count: number) => ({ ...back, [key]: Array(count).fill(back[key][0]) });
+    expect(whileAwayResponseSchema.safeParse(of(5)).success).toBe(true);
+    expect(whileAwayResponseSchema.safeParse(of(6)).success).toBe(false);
+  });
+});
+
+describe('marking it as seen', () => {
+  const request = { memberId: LEO.id, upToSeq: 50 };
+
+  it.each([0, 50, Number.MAX_SAFE_INTEGER])('E08-REQ-39: takes %i', (upToSeq) => {
+    expect(markSeenRequestSchema.parse({ ...request, upToSeq })).toEqual({ ...request, upToSeq });
+  });
+
+  it.each([
+    ['no memberId', { upToSeq: 50 }, 'memberId'],
+    ['a memberId that is not a UUID', { ...request, memberId: 'leo' }, 'memberId'],
+    ['no upToSeq', { memberId: LEO.id }, 'upToSeq'],
+    ['one below 0', { ...request, upToSeq: -1 }, 'upToSeq'],
+    ['one with decimals', { ...request, upToSeq: 1.5 }, 'upToSeq'],
+    ['one in a text', { ...request, upToSeq: '50' }, 'upToSeq'],
+    ['one that is not safe', { ...request, upToSeq: 2 ** 53 }, 'upToSeq'],
+  ])('E08-REQ-39: refuses %s', (_what, body, field) => {
+    expect(markSeenRequestSchema.safeParse(body).error?.issues[0]?.path).toEqual([field]);
+  });
+
+  it('E08-REQ-39: takes no key more, nor a `commandId`', () => {
+    expect(markSeenRequestSchema.safeParse({ ...request, commandId: ID }).success).toBe(false);
+  });
+
+  it('E08-REQ-39: is answered with nothing', () => {
+    expect(markSeenResponseSchema.parse({})).toEqual({});
+  });
+});
+
+describe('what «Mientras no estabas» takes from a fact', () => {
+  it('E08-REQ-33: counts five types, each by its own key', () => {
+    expect(Object.values(WHILE_AWAY_COUNTS).sort()).toEqual(Object.keys(person.counts).sort());
+    for (const type of Object.keys(WHILE_AWAY_COUNTS)) expect(WALL_FACT_TYPES).toContain(type);
+  });
+
+  it('E08-REQ-38: the hearts of a date, and not its points', () => {
+    const { 'interaction.date': schema } = whileAwayPayloadSchemas;
+    expect(schema.parse({ points: 19, level: 4 })).toEqual({ level: 4 });
+    expect(schema.safeParse({ points: 19 }).success).toBe(false);
+    expect(schema.safeParse({ points: 60, level: 6 }).success).toBe(false);
+  });
+
+  it('E08-REQ-38: of which pair an egg of friendship is, and no other egg', () => {
+    const { 'egg.granted': schema } = whileAwayPayloadSchemas;
+    const pair = {
+      friendshipId: waiting.grantId,
+      milestone: 1,
+      ownCarogotchiId: OWN.id,
+      otherCarogotchiId: NUBE.id,
+    };
+    const saved = { speciesId: 'invented', reason: 'friendship', ...pair };
+    expect(activityPayloadSchemas['egg.granted'].safeParse(saved).success).toBe(true);
+    expect(schema.parse(saved)).toEqual(pair);
+    expect(schema.safeParse({ speciesId: 'invented', reason: 'streak' }).success).toBe(false);
   });
 });

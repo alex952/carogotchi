@@ -51,6 +51,8 @@ const BODIES: Record<string, object> = {
     memberId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11',
     withCarogotchiId: '3f9e1c22-8a4b-4d67-9c15-6b0e2f7a5d31',
   },
+  // 0 is never over the last one, whatever has happened.
+  '/api/while-away/seen': { memberId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11', upToSeq: 0 },
   '/api/eggs/:id/claim': { commandId: '3b6d0f4c-8e12-4a39-85d7-9f1a2e4c7b60' },
   '/api/carogotchis/:id/rename': {
     memberId: '3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11',
