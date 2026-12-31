@@ -4,6 +4,7 @@ import {
   CARE,
   type CrossFamily,
   type Deed,
+  type FamilyPairEggs,
   FELL_SICK,
   type HealthChange,
   type MemberInWeek,
@@ -74,6 +75,21 @@ export function crossFamilyFigures(
     okr3: { crossFamilyInteractions: total, members: active.length },
     okr3TopMember: { topCount, total, alarm: total >= 5 && topCount * 5 > total * 2 },
   };
+}
+
+/** Those of both directions are of the same pair of Families. */
+export function familyPairFigures(
+  found: readonly FamilyPairEggs[],
+): MetricsWeek['counters']['okr4TopFamilyPair'] {
+  const eggsOf = new Map<string, number>();
+  for (const { actorFamilyId, ownerFamilyId, eggs } of found) {
+    const pair = [actorFamilyId, ownerFamilyId].sort().join(':');
+    eggsOf.set(pair, (eggsOf.get(pair) ?? 0) + eggs);
+  }
+  const counts = [...eggsOf.values()];
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  const topCount = Math.max(0, ...counts);
+  return { topCount, total, alarm: total >= 6 && topCount * 2 > total };
 }
 
 /** What the counter of sickness needs of a Carogotchi. */

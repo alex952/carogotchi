@@ -3,6 +3,7 @@ import {
   constancyFigures,
   crossFamilyFigures,
   familyFigures,
+  familyPairFigures,
   isActiveAt,
   isInWeek,
   restedSince,
@@ -248,5 +249,42 @@ describe('what is done for other Families', () => {
     ['4 of 10', [4, 3, 3], false],
   ])('E06-REQ-51: %s', (_name, counts, alarm) => {
     expect(figures(...counts).okr3TopMember.alarm).toBe(alarm);
+  });
+});
+
+describe('the eggs of friendship of a pair of Families (R231)', () => {
+  /** One pair of Families for each number, half of its eggs in each direction. */
+  const figures = (...eggs: number[]) =>
+    familyPairFigures(
+      eggs.flatMap((count, index) => {
+        const [one, other] = [`a${index}`, `b${index}`];
+        return [
+          { actorFamilyId: one, ownerFamilyId: other, eggs: count / 2 },
+          { actorFamilyId: other, ownerFamilyId: one, eggs: count / 2 },
+        ];
+      }),
+    );
+
+  it.each([
+    [[], 0, 0, false],
+    [[2], 2, 2, false],
+    [[2, 2], 2, 4, false],
+    [[6], 6, 6, true],
+    [[4, 2], 4, 6, true],
+    [[2, 2, 2], 2, 6, false],
+    [[4, 4], 4, 8, false],
+  ])('%j', (eggs, topCount, total, alarm) => {
+    expect(figures(...eggs)).toEqual({ topCount, total, alarm });
+  });
+
+  it('tells apart two pairs that share a Family', () => {
+    const between = (actorFamilyId: string, ownerFamilyId: string) => ({
+      actorFamilyId,
+      ownerFamilyId,
+      eggs: 1,
+    });
+    expect(
+      familyPairFigures([between('a', 'b'), between('b', 'a'), between('a', 'c')]),
+    ).toMatchObject({ topCount: 2, total: 3 });
   });
 });

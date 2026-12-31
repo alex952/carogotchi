@@ -120,12 +120,18 @@ export interface FamilyPairEggs {
 }
 
 /** Of all of them up to that Clan day included. The same two Families come once for each direction. */
-export async function okr4FamilyPairs(
-  _store: Store,
-  _lastDay: string,
-): Promise<readonly FamilyPairEggs[]> {
-  throw new Error('not implemented');
-}
+export const okr4FamilyPairs = (
+  store: Store,
+  lastDay: string,
+): Promise<readonly FamilyPairEggs[]> =>
+  readWhole<FamilyPairEggs>(
+    store,
+    `SELECT actor_family_id AS "actorFamilyId", owner_family_id AS "ownerFamilyId", COUNT(*) AS eggs
+     FROM activity
+     WHERE type = ? AND origin = ? AND clan_day <= ?
+     GROUP BY actor_family_id, owner_family_id`,
+    ['egg.granted', 'friendship', lastDay],
+  );
 
 /** A sickness starts or ends. */
 export interface HealthChange {

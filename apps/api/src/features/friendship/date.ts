@@ -1,5 +1,7 @@
 /** A date: one of a Member with that of another, once a day. Only this file writes `friendships` (AD-100). */
+import { friendship as rules } from '@caromagotchi/content/data';
 import type { DateResponse } from '@caromagotchi/contracts/interactions';
+import { milestonesReached } from '@caromagotchi/rules/friendship';
 import type { Guard, Statement, Store } from '../../store/store';
 import { newFact } from '../activity/facts';
 import {
@@ -10,6 +12,7 @@ import {
 } from '../care/command-parts';
 import { planDateCare } from '../care/date';
 import { interactionsOf, nextUse, saveInteraction } from '../social/interactions';
+import { type MilestoneEggs, milestoneEggs } from './eggs';
 import { summaryOf } from './queries';
 
 /** The two of a date, as they were judged. */
@@ -28,7 +31,7 @@ export async function date(
   people: People,
   { own, visited }: Pair,
 ): Promise<DateResponse> {
-  const { store, now } = services;
+  const { store, now, seed } = services;
   const { actor, owner } = people;
   const plan = await planDateCare(services, own, visited, people);
   if (!plan.ok) throw refused(plan.reason);
@@ -42,12 +45,31 @@ export async function date(
   const { level, points } = after;
   const leveledUp = level > summaryOf(pointsBefore, crossFamily).level;
 
+  // Generated here and not with its row: it is in the key of the eggs.
+  const friendshipId = before?.id ?? crypto.randomUUID();
+  const milestonesBefore = before?.milestonesGranted ?? 0;
+  // One for each date: whatever else is overdue comes with the next ones (D-E07-10).
+  const isEggDue = crossFamily && milestonesReached(points, rules) > milestonesBefore;
+  const milestones = isEggDue ? milestonesBefore + 1 : milestonesBefore;
+  const eggs = isEggDue
+    ? await milestoneEggs(store, {
+        friendshipId,
+        number: milestones,
+        actor: { member: actor, carogotchiId: own.id },
+        other: { member: owner, carogotchiId: visited.id },
+        seed,
+        now,
+        occurredAt: plan.fact.occurredAt,
+      })
+    : NO_EGGS;
+
+  const progress = { points, level, milestones };
   const body = {
     serverNow: now,
     carogotchi: plan.carogotchi,
     own: plan.own,
     friendship: { ...after, crossFamily, leveledUp },
-    granted: [],
+    granted: eggs.granted,
     interactions: interactionsOf(used, plan.helps),
   };
   const fact = { ...plan.fact, otherCarogotchiId: own.id };
@@ -56,17 +78,21 @@ export async function date(
     statements: [
       ...plan.statements,
       before
-        ? updateFriendship(before.id, { points, level }, now)
-        : insertFriendship(pair, { points, level }, crossFamily, now),
+        ? updateFriendship(before.id, progress, now)
+        : insertFriendship(friendshipId, pair, progress, crossFamily, now),
+      ...eggs.statements,
     ],
     facts: [
       ...plan.pendingFacts,
       newFact({ ...fact, type: 'interaction.date', payload: { points, level } }),
       ...(leveledUp ? [newFact({ ...fact, type: 'friendship.level_up', payload: { level } })] : []),
+      ...eggs.facts,
     ],
   });
   return body;
 }
+
+const NO_EGGS: MilestoneEggs = { statements: [], facts: [], granted: [] };
 
 /** The lower id goes first, whoever visits whom. */
 type OrderedIds = readonly [a: string, b: string];
@@ -77,12 +103,13 @@ const inOrder = (one: string, other: string): OrderedIds =>
 interface Friendship {
   readonly id: string;
   readonly points: number;
+  readonly milestonesGranted: number;
   readonly version: number;
 }
 
 async function findFriendship(store: Store, pair: OrderedIds): Promise<Friendship | undefined> {
   const [found] = await store.query<Friendship>(
-    `SELECT id, points, version FROM friendships
+    `SELECT id, points, milestones_granted AS "milestonesGranted", version FROM friendships
      WHERE carogotchi_a_id = ? AND carogotchi_b_id = ?`,
     pair,
   );
@@ -99,6 +126,8 @@ const versionOf = ({ id, version }: Friendship): Guard => ({
 interface Progress {
   readonly points: number;
   readonly level: number;
+  /** How many times the pair has been given its eggs. */
+  readonly milestones: number;
 }
 
 /**
@@ -106,21 +135,26 @@ interface Progress {
  * makes the attempt start again and count their points (E07-REQ-23).
  */
 const insertFriendship = (
+  id: string,
   [a, b]: OrderedIds,
-  { points, level }: Progress,
+  { points, level, milestones }: Progress,
   crossFamily: boolean,
   now: number,
 ): Statement => ({
   sql: `INSERT INTO friendships (id, carogotchi_a_id, carogotchi_b_id, cross_family, points, level,
           milestones_granted, created_at, last_date_at, version)
-        VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, 1)`,
-  params: [crypto.randomUUID(), a, b, crossFamily ? 1 : 0, points, level, now, now],
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+  params: [id, a, b, crossFamily ? 1 : 0, points, level, milestones, now, now],
 });
 
 /** Its batch guards the `version` that was read. */
-const updateFriendship = (id: string, { points, level }: Progress, now: number): Statement => ({
+const updateFriendship = (
+  id: string,
+  { points, level, milestones }: Progress,
+  now: number,
+): Statement => ({
   sql: `UPDATE friendships
-        SET points = ?, level = ?, last_date_at = ?, version = friendships.version + 1
+        SET points = ?, level = ?, milestones_granted = ?, last_date_at = ?, version = friendships.version + 1
         WHERE id = ?`,
-  params: [points, level, now, id],
+  params: [points, level, milestones, now, id],
 });

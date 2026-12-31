@@ -9,6 +9,7 @@ import {
   constancyFigures,
   crossFamilyFigures,
   familyFigures,
+  familyPairFigures,
   isActiveAt,
   isInWeek,
   restedSince,
@@ -21,6 +22,7 @@ import {
   listMembersUntil,
   type MemberInWeek,
   okr3CrossFamily,
+  okr4FamilyPairs,
 } from './queries';
 import { latestClosedWeek, type Week, weekOf } from './weeks';
 
@@ -47,11 +49,13 @@ export async function readMetrics(
 }
 
 async function figuresOf(store: Store, week: Week, latest: number): Promise<MetricsWeek> {
-  const [members, deeds, crossFamily, friendshipEggsHatched] = await Promise.all([
+  const lastDayOfOkr4 = lastDayOf(weekOf(Math.min(week.number, LAST_WEEK_OF_OKR4)));
+  const [members, deeds, crossFamily, friendshipEggsHatched, familyPairs] = await Promise.all([
     listMembersUntil(store, week.end),
     listDeeds(store, week),
     okr3CrossFamily(store, week),
-    countFriendshipEggsHatched(store, lastDayOf(weekOf(Math.min(week.number, LAST_WEEK_OF_OKR4)))),
+    countFriendshipEggsHatched(store, lastDayOfOkr4),
+    okr4FamilyPairs(store, lastDayOfOkr4),
   ]);
   const active = members.filter((member) => isActiveAt(member, week.end));
   const { okr1, okr1SingleMemberFamilies } = familyFigures(active, deeds);
@@ -67,8 +71,7 @@ async function figuresOf(store: Store, week: Week, latest: number): Promise<Metr
       okr1SingleMemberFamilies,
       okr2LongSick: await longSick(store, active, week),
       okr3TopMember,
-      // Nothing is counted yet: `okr4FamilyPairs` has no logic.
-      okr4TopFamilyPair: { topCount: 0, total: 0, alarm: false },
+      okr4TopFamilyPair: familyPairFigures(familyPairs),
     },
     okr3,
     okr4: { friendshipEggsHatched },
