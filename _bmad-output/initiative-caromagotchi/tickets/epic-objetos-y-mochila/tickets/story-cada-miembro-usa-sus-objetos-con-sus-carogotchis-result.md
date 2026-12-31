@@ -4,12 +4,12 @@ ticket: 2
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "4f36390"
+baseline_revision: "f85af7e"
 ---
 
 # Story 4.2 – build result
 
-Decisions of the build: `ba784cc`. Contracts commit: `7bca73c`. Implementation: `aa84dc8`, `17953d2`, `ff3dfc5` (API and rules), `420613b`, `866756e` and `f0b9018` (web). Acceptance tests: `712a705` and `760ce60`. Merges: `faf8918` and `1697275`. Rulings of the convergence: `954d407`; tests from the mutation checks: `489739c`. Fixes after QA and review: `7169596`, `1908f50`, `55e79d3`, `c5cdb78`, `03c3b43`, `6bcbf2a`, `a976c35` and `25db9b8`, with their tests in `b5cf712`, `06928d4` and `1bb7d48`. Simplification: `03ae0c4` to `2f576e7` and `9be8cc2`.
+Decisions of the build: `a617d56`. Contracts commit: `207c692`. Implementation: `8005079`, `467cad0`, `7865f33` (API and rules), `4aafb76`, `7e7a36d` and `e0ee8cd` (web). Acceptance tests: `cd0e036` and `1825007`. Merges: `a2bdffb` and `f420ce3`. Rulings of the convergence: `c28363f`; tests from the mutation checks: `5c23e46`. Fixes after QA and review: `0bc7a88`, `d92eece`, `19a064c`, `f3f8a22`, `fd8ae1c`, `9876c44`, `a2ef46e` and `5417b2a`, with their tests in `b2a10d6`, `3c7c409` and `023ac21`. Simplification: `0013cf8` to `c85e923` and `7ddb547`.
 
 ## Convergence
 

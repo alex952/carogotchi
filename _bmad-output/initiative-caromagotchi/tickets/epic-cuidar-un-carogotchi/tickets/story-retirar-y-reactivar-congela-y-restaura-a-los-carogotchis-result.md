@@ -4,12 +4,12 @@ ticket: 5
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "85e98c9"
+baseline_revision: "fe3c873"
 ---
 
 # Story 2.5 – build result
 
-Contracts commit: `2d36d93`. Implementation: `8863607`. Acceptance tests: `fce1c0d`. Merge: `d86186d`. Convergence: `ba01fdd`.
+Contracts commit: `8e13ebb`. Implementation: `b14db7c`. Acceptance tests: `1e10365`. Merge: `5b86af2`. Convergence: `104dada`.
 
 ## Convergence
 
@@ -45,7 +45,7 @@ Decidido por el orquestador; pendiente de revisión del responsable de producto.
 1. D-E02-27: the third attempt retires without saving the Carogotchis, so that nobody stops their retirement by caring between attempts.
 2. D-E02-28: reactivating settles each Carogotchi up to `retired_at` and then moves its instants. No migration is needed.
 3. D-E02-29: the dialogs do not mention the Carogotchis. No screen or text is added.
-4. A Carogotchi that cannot be read or advanced does not stop a retirement; if it still cannot be settled on return, the answer is `internal` and the Member stays retired (`520a972`).
+4. A Carogotchi that cannot be read or advanced does not stop a retirement; if it still cannot be settled on return, the answer is `internal` and the Member stays retired (`bdf8428`).
 
 ## Deviations from the documents, now corrected
 
@@ -55,7 +55,7 @@ Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ## Fixes after the review and QA
 
-`520a972`, `91a31e0` (the card of a Member who has just been retired), `99dc55d`.
+`bdf8428`, `688942b` (the card of a Member who has just been retired), `928efb7`.
 
 ## Notes for later epics
 

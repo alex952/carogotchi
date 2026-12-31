@@ -4,12 +4,12 @@ ticket: 1
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "6777d97"
+baseline_revision: "2c9b327"
 ---
 
 # Story 5.1 – build result
 
-Decisions before the build: `7aa3b1d`. Contracts commit: `5ff905e`. Implementation: `a5c9c4c` (rules), `e425d0c` (API) and `52b24eb` (web). Acceptance tests: `43974ec`, `468a49d` and `ad0c044`. Merges: `998a952` and `367a159`. Rulings of the convergence: `45cd320`, `624daf6`, `d195f9d` and `c446407`; tests from the mutation checks: `4bde521`. Later fixes: `22b9ca8` (D-E05-69) and `13e39f6` (D-E05-70).
+Decisions before the build: `8603dff`. Contracts commit: `4a20dd2`. Implementation: `e5acb5e` (rules), `717b73c` (API) and `6146104` (web). Acceptance tests: `e238f61`, `fc22576` and `16d6d71`. Merges: `77c403b` and `9e5326e`. Rulings of the convergence: `65eddb7`, `610435a`, `210ec14` and `5c7baec`; tests from the mutation checks: `fc84e2d`. Later fixes: `e2ac195` (D-E05-69) and `340248f` (D-E05-70).
 
 ## Convergence
 
@@ -17,9 +17,9 @@ What was settled when the tracks met is in `apps/api/test/CONTRACTS-5.1.md`, «R
 
 ## Figures of the epic
 
-At `a639bdd`: Vitest 6,479 tests (`apps/api` 5,543, `rules` 758, `contracts` 169, `content` 9), all green. In the browser, `collection.spec.ts`, `eggs.spec.ts` and `carodex.spec.ts` are new, and `pnpm e2e:ci` has 66 runs (61 `@ci` tests on `mobile`). The simplification of the epic is `d61552b`, `a873996`, `466816a`, `9447d2c` and `a639bdd`. Independent security and correctness review: nothing critical, high or medium, and two low findings. Low 1, the metrics after a reactivation, is fixed in `17bad28`; Low 2, the author address in the commits, is an open choice of the owner. Browser QA of the block (Chromium, at 360×740, 320×480 and 1280×800): no blocker, one major defect (a double tap on «A descansar») and two cosmetic ones, all fixed (`22b9ca8`, `13e39f6` and `9d69763`), plus `cc9f33b`. The other gates, at `a639bdd`: `pnpm lint`, `pnpm typecheck` and `pnpm art:check` pass.
+At `680990f`: Vitest 6,479 tests (`apps/api` 5,543, `rules` 758, `contracts` 169, `content` 9), all green. In the browser, `collection.spec.ts`, `eggs.spec.ts` and `carodex.spec.ts` are new, and `pnpm e2e:ci` has 66 runs (61 `@ci` tests on `mobile`). The simplification of the epic is `31980ba`, `6176be1`, `c751e30`, `d2c771c` and `680990f`. Independent security and correctness review: nothing critical, high or medium, and two low findings. Low 1, the metrics after a reactivation, is fixed in `385a924`; Low 2, the author address in the commits, is an open choice of the owner. Browser QA of the block (Chromium, at 360×740, 320×480 and 1280×800): no blocker, one major defect (a double tap on «A descansar») and two cosmetic ones, all fixed (`e2ac195`, `340248f` and `32c1a04`), plus `8110251`. The other gates, at `680990f`: `pnpm lint`, `pnpm typecheck` and `pnpm art:check` pass.
 
-Full browser suite: at `a639bdd` (the only later commit before this file was updated, `fe53ef7`, changes documents only), `pnpm e2e` (`mobile`, plus `desktop` for the smoke spec and `@desktop`), with 4 workers: 1,640 passed, 1 skipped (an older test of `scene.spec.ts` about served files) and 0 failed. `pnpm e2e:ci`: 66 passed. `pnpm e2e:all` was not run: it is only required before a production release.
+Full browser suite: at `680990f` (the only later commit before this file was updated, `d9cac18`, changes documents only), `pnpm e2e` (`mobile`, plus `desktop` for the smoke spec and `@desktop`), with 4 workers: 1,640 passed, 1 skipped (an older test of `scene.spec.ts` about served files) and 0 failed. `pnpm e2e:ci`: 66 passed. `pnpm e2e:all` was not run: it is only required before a production release.
 
 ## Verification & AC Proof
 

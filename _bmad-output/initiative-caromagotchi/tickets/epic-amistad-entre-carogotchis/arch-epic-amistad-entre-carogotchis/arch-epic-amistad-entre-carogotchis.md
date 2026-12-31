@@ -717,7 +717,7 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 
 ## Spine impact and deferred
 
-**Enmiendas que necesitaba la columna** (aplicadas en `main` el 2026-12-31, commit `5b49fec`, columna 1.5.13; la tabla queda como registro):
+**Enmiendas que necesitaba la columna** (aplicadas en `main` el 2026-12-31, commit `da3a938`, columna 1.5.13; la tabla queda como registro):
 
 | Dónde | Qué |
 |---|---|
@@ -733,7 +733,7 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 | Contract index | Fila «Cita y Amistad» con este `contract.yaml`; progresión en `packages/rules/src/friendship.ts` |
 | Explicitly deferred decisions y PRD OQ-9 | Cerrar umbral, hitos y repetición (AD-100 y AD-103) |
 
-**Escalado al sistema UX** (aplicado en `EXPERIENCE.md` y `DESIGN.md` en `main` el 2026-12-31, commit `5b49fec`; la tabla queda como registro de lo que decían antes. Sigue sin recogerse D-E07-18, sin conexión con la hoja o la pregunta abiertas, de lo que `EXPERIENCE.md` no dice nada):
+**Escalado al sistema UX** (aplicado en `EXPERIENCE.md` y `DESIGN.md` en `main` el 2026-12-31, commit `da3a938`; la tabla queda como registro de lo que decían antes. Sigue sin recogerse D-E07-18, sin conexión con la hoja o la pregunta abiertas, de lo que `EXPERIENCE.md` no dice nada):
 
 | Dónde | Qué decía | Qué debía decir |
 |---|---|---|
@@ -755,7 +755,7 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 | `EXPERIENCE.md`, State Patterns, «Cita rechazada (E07)» | `own_unavailable` y `validation_failed`, siempre «Elige otro» | Solo si otro de los míos puede ir. Si no, el motivo: «Está dormido», «Está malito», «Está descansando» o «Ha cambiado. Mira otra vez» (D-E07-32) |
 | `EXPERIENCE.md`, Accessibility Floor, «E07 – 320 px y texto al 200 %» | Con el texto al 200 %, los corazones pasan de línea y la escena no provoca scroll horizontal | El texto al 200 % no se exige (D-E05-47), como ya dicen las líneas de E05 y E06. Con el zoom al 200 %, los corazones de la tarjeta y de la escena se salen de su caja (QA 9) |
 
-**Escalado al PRD** (aplicado en `main` el 2026-12-31, commit `5b49fec`, PRD 1.7.10; la tabla queda como registro):
+**Escalado al PRD** (aplicado en `main` el 2026-12-31, commit `da3a938`, PRD 1.7.10; la tabla queda como registro):
 
 | Dónde | Qué decía | Qué debía decir |
 |---|---|---|

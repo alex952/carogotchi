@@ -4,12 +4,12 @@ ticket: "1"
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "da9d450"
+baseline_revision: "28bd722"
 ---
 
 # Story 2.1 – build result
 
-Contracts commit: `69cf6b4`. Implementation: `4e1b5bd`. Acceptance tests: `deb4e4f`. Merge: `9cbf738`. The fixes of the convergence are the commit after it.
+Contracts commit: `bc12bb8`. Implementation: `e96c43d`. Acceptance tests: `081e013`. Merge: `7fd7349`. The fixes of the convergence are the commit after it.
 
 ## Convergence
 

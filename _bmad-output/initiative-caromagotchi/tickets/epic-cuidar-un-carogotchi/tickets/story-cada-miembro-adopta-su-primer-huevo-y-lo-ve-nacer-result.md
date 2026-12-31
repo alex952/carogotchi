@@ -4,12 +4,12 @@ ticket: "2"
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "2f37c04"
+baseline_revision: "d822fa7"
 ---
 
 # Story 2.2 – build result
 
-Contracts commit: `944c687`. Implementation: `0364423` (API) and `79f3a8b` (web). Acceptance tests: `c68bd62`. Merge: `470f137`. The fixes of the convergence are the commit after it.
+Contracts commit: `2ca23bc`. Implementation: `b5e4bfe` (API) and `32905eb` (web). Acceptance tests: `0f5db61`. Merge: `f7e3ec6`. The fixes of the convergence are the commit after it.
 
 ## Convergence
 
@@ -128,7 +128,7 @@ They are in `apps/api/test/CONTRACTS-2.2.md` as PINNED, and the tests assert the
 
 ## After the convergence
 
-The independent review, the simplify pass and the documentation drift pass are done. Fixes that came after and touch this story: `4fe740b` (the two low findings of its security review: a tab left on another profile), `69c93a4`, `584eeeb` (the field and «Listo» at the bottom), `99dc55d` and `93ed657`. The gates after the last of them are not recorded here: the final run of the block belongs to the pull request.
+The independent review, the simplify pass and the documentation drift pass are done. Fixes that came after and touch this story: `4723a3c` (the two low findings of its security review: a tab left on another profile), `2ab0354`, `55fafac` (the field and «Listo» at the bottom), `928efb7` and `8cf05d8`. The gates after the last of them are not recorded here: the final run of the block belongs to the pull request.
 
 ## Pending
 

@@ -4,12 +4,12 @@ ticket: 2
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "9faf3ef"
+baseline_revision: "4f3c9e7"
 ---
 
 # Story 3.2 – build result
 
-Contracts commit: `d902f22`. Implementation: `24a8351` (art and weight), `5e609e9`, `57d3444` and `4af429b` (web). Acceptance tests: `49c856f`. Merge: `76a17a2`. Rulings of the convergence: `6e5072c`, `38dee3e`, `4c23a40` and `d224930`. Later fixes: `1a3bfb2`, `c68cd58`, `6cdc902`, `2fb1d91` and `228ab96`.
+Contracts commit: `c270d33`. Implementation: `84b49e3` (art and weight), `34e23b0`, `4be4407` and `dfdf9a8` (web). Acceptance tests: `8712e5a`. Merge: `1e48068`. Rulings of the convergence: `d6bfb36`, `f451c86`, `4994c67` and `16694e3`. Later fixes: `ff7bec6`, `da49cc2`, `491954c`, `47969d3` and `d58ba45`.
 
 ## Convergence
 

@@ -68,7 +68,7 @@ Este documento fija lo que comparten las historias 6.1 a 6.3 de [E06](../epic-vi
 
 ## Codebase grounding
 
-Releído el 2026-12-30 sobre `a242202`, con E01 a E05 construidas (D-E06-20).
+Releído el 2026-12-30 sobre `e9c1988`, con E01 a E05 construidas (D-E06-20).
 
 | Costura | Qué hay hoy | Qué amplía esta épica |
 |---|---|---|

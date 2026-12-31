@@ -4,7 +4,7 @@ ticket: "2"
 status: done
 interactive: false
 review: "independent"
-baseline_revision: "586bb1276b18be245f30d8f3bb6d2b4da53e0abd"
+baseline_revision: "2c572cef7fecc2fc826a4dbadddbff1635b89c9a"
 ---
 
 # Story 1.2 – build result
@@ -13,7 +13,7 @@ Step 3b is built in two slices. **Slice A, entry and «Yo»** (17 requirements),
 
 Browser QA (phase 4) and an independent security review (phase 5) have read both slices. Their nine findings are fixed: see [Fixes after the review and QA](#fixes-after-the-review-and-qa).
 
-Contracts commit: `ca1a046`. Implementation of slice A: `b004f16`. Its acceptance tests: `2ea1cb9`. Merge: `c62c5d0`. The fixes of the convergence are the commit after it.
+Contracts commit: `730e76d`. Implementation of slice A: `2e29bc9`. Its acceptance tests: `b025392`. Merge: `81f6542`. The fixes of the convergence are the commit after it.
 
 ## Convergence
 
@@ -112,7 +112,7 @@ For slice A, after the push and the deploy to `preview`, which empties its datab
 
 ## Slice B – administration
 
-Implementation: `16627dc`. Its acceptance tests: `82b7aa1`. Merge: `a7aab6e`. The fixes of the convergence are the commit after it.
+Implementation: `a5ba3f9`. Its acceptance tests: `33f6721`. Merge: `4206231`. The fixes of the convergence are the commit after it.
 
 ### Convergence of slice B
 
@@ -164,7 +164,7 @@ Rulings of slice B:
 
 ## Fixes after the review and QA
 
-Each test was seen to fail with the web of `3bc5412` and passes with the fix. They are browser tests of `families.spec` (F) and `clan-admin.spec` (C).
+Each test was seen to fail with the web of `481e1c3` and passes with the fix. They are browser tests of `families.spec` (F) and `clan-admin.spec` (C).
 
 | # | Source | Finding | Fix | Test |
 |---|---|---|---|---|

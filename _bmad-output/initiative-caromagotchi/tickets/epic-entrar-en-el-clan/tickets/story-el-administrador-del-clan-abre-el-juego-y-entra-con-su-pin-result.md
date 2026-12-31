@@ -4,7 +4,7 @@ ticket: "5"
 status: done
 interactive: false
 review: "independent"
-baseline_revision: "1fea855"
+baseline_revision: "e5c8a1b"
 ---
 
 # Story 1.5 – build result

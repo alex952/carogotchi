@@ -4,7 +4,7 @@ ticket: "3"
 status: done
 interactive: false
 review: "independent"
-baseline_revision: "1f9af95a6146edc03125b961d436c03b4c62f181"
+baseline_revision: "cf4843835940b92681266ef0ed2baf447533cfa5"
 ---
 
 # Story 1.3 – build result
@@ -13,8 +13,8 @@ Step 3b is built in two slices and both have converged. **Slice A** is adding a 
 
 | | Contracts | Implementation | Acceptance tests | Merge | Convergence |
 |---|---|---|---|---|---|
-| Slice A | `80b364e` | `62f1b42` | `fc2cfd1` | `0b8aeae` | `cd54c0c` |
-| Slice B | `80b364e` | `052d95c` | `8c09444` | `6294a26` | The commit after it |
+| Slice A | `3aac85b` | `47529ac` | `ce4b241` | `07c3965` | `1990ba2` |
+| Slice B | `3aac85b` | `9f16674` | `18a89b3` | `c69e1de` | The commit after it |
 
 ## Convergence of slice B
 
@@ -140,7 +140,7 @@ Left open, because no document decides it. No test asserts any of them:
 
 ## Fixes after the review and QA
 
-Each test failed on the code of `5e4e5fd` and passes with the fix. M is `members.spec`, R `retirement.spec`.
+Each test failed on the code of `af08698` and passes with the fix. M is `members.spec`, R `retirement.spec`.
 
 | # | Source | Finding | Fix | Test |
 |---|---|---|---|---|

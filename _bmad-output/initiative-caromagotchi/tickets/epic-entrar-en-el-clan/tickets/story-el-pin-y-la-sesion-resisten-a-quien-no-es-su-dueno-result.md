@@ -4,14 +4,14 @@ ticket: "4"
 status: done
 interactive: false
 review: "independent"
-baseline_revision: "2d6b912"
+baseline_revision: "6a471ca"
 ---
 
 # Story 1.4 – build result
 
 The two tracks have converged, and the findings of an independent security review and of an exploratory browser QA are applied (see «Review fixes»). Every gate passes. No finding of high or medium severity is open in the code. The effect of F1, the binding of the limiter and the operator flow were checked on `preview` on 2026-12-26 (see «Verification & AC Proof»).
 
-Contracts commit: `3db3cc4`. Implementation: `e25014e`. Acceptance tests: `167da9d`. Convergence: `c6fc8c3`. The review fixes are the commit after it.
+Contracts commit: `0a8283b`. Implementation: `7907f87`. Acceptance tests: `83e906a`. Convergence: `47327bc`. The review fixes are the commit after it.
 
 ## Open items
 
@@ -139,7 +139,7 @@ Deferred, because they are outside the story, change behaviour or gain little:
 
 Checks on `preview`, 2026-12-26:
 
-After CI deployed commit `895d847`; the `gates` and `preview` jobs passed.
+After CI deployed commit `b98a5ca`; the `gates` and `preview` jobs passed.
 
 | Check | Observed |
 |---|---|

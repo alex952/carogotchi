@@ -4,12 +4,12 @@ ticket: 2
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "9c6de32"
+baseline_revision: "71eead5"
 ---
 
 # Story 7.2 – build result
 
-Contracts commit: `8cda041`. Implementation: `252cecf` (API) and `62eb52c` (web). Acceptance tests: `c56448b`. Converged: `a046f55`, after the merges `4d8c12b` and `a339b02`.
+Contracts commit: `15d0c24`. Implementation: `0f2d152` (API) and `f852bc6` (web). Acceptance tests: `02b78e9`. Converged: `fee713d`, after the merges `6a69563` and `a4e1112`.
 
 ## What was built
 
@@ -21,9 +21,9 @@ What was settled when the tracks met is in `apps/api/test/CONTRACTS-7.2.md`, «W
 
 ## Figures of the epic
 
-At `6fdbcf0`, the last commit of code: `pnpm test` 8,952 tests (`apps/api` 7,653, `rules` 1,093, `contracts` 193, `content` 13), all green. In the browser, `friendship.spec.ts` is new, `pnpm e2e:ci` has 71 runs and `pnpm e2e` 2,245 passed and 1 skipped. `pnpm e2e:all` was not run: it is only required before a production release.
+At `79c335d`, the last commit of code: `pnpm test` 8,952 tests (`apps/api` 7,653, `rules` 1,093, `contracts` 193, `content` 13), all green. In the browser, `friendship.spec.ts` is new, `pnpm e2e:ci` has 71 runs and `pnpm e2e` 2,245 passed and 1 skipped. `pnpm e2e:all` was not run: it is only required before a production release.
 
-After the two stories: the independent review of the epic (no Critical, High or Medium finding and two Low) and its browser QA (no blockers). The fixes of the epic are `7c6e18c`, `8f1ec79`, `9d8d6c0`, `1eca4a5`, `e94fade` and `3089011` (D-E07-29 to D-E07-32 and R255 to R259 in `apps/api/test/CONTRACTS-7.2.md`). The simplification of the epic is `bf9bd07`, `be1dfb9`, `d345fb4`, `99df2d2`, `c59154d`, `0f8068a`, `99c41f9` and `6fdbcf0`.
+After the two stories: the independent review of the epic (no Critical, High or Medium finding and two Low) and its browser QA (no blockers). The fixes of the epic are `d213580`, `cef30fa`, `840d9f3`, `c7a4ee8`, `99f9d50` and `293bba5` (D-E07-29 to D-E07-32 and R255 to R259 in `apps/api/test/CONTRACTS-7.2.md`). The simplification of the epic is `13367bf`, `3de9d7f`, `cc197aa`, `b9d0629`, `136bccd`, `a02eef7`, `1339838` and `79c335d`.
 
 ## Verification & AC Proof
 

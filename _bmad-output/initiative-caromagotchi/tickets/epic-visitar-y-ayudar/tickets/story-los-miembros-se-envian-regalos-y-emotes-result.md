@@ -4,12 +4,12 @@ ticket: 3
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "a242202"
+baseline_revision: "e9c1988"
 ---
 
 # Story 6.3 – build result
 
-Contracts commit: `45604a2`, with D-E06-70 to D-E06-84. Implementation: `5cdcb3e` (API and rules) and `faf3dbb` (web). Acceptance tests: `5bf2afe` and `38ff272`. Merges: `aa4ab07` and `9813cfc`. Rulings of the convergence: `a26e6c5`. The twelve icons were approved by a person on 2026-12-30, on the sheet of `ffa816a`.
+Contracts commit: `95e34a3`, with D-E06-70 to D-E06-84. Implementation: `20b7923` (API and rules) and `b392fca` (web). Acceptance tests: `0931e12` and `a32565e`. Merges: `1cffba1` and `d7780e7`. Rulings of the convergence: `d686d05`. The twelve icons were approved by a person on 2026-12-30, on the sheet of `c6fd824`.
 
 ## Convergence
 
@@ -17,9 +17,9 @@ What was settled while the tests were written and when the tracks met is in `app
 
 ## Figures of the epic
 
-At `05c7ca1`, the last commit of code: `pnpm test` 8,129 tests (`apps/api` 6,958, `rules` 975, `contracts` 184, `content` 12), all green. In the browser, `clan.spec.ts`, `visit.spec.ts`, `gifts-emotes.spec.ts` and `visit-defects.spec.ts` are new, `pnpm e2e:ci` has 68 runs and `pnpm e2e` 2,044 passed, 1 skipped (E03-REQ-31, which needs the built output) and 0 failed. `pnpm e2e:all` was not run: it is only required before a production release. `pnpm lint` and `pnpm art:check` pass.
+At `02040e4`, the last commit of code: `pnpm test` 8,129 tests (`apps/api` 6,958, `rules` 975, `contracts` 184, `content` 12), all green. In the browser, `clan.spec.ts`, `visit.spec.ts`, `gifts-emotes.spec.ts` and `visit-defects.spec.ts` are new, `pnpm e2e:ci` has 68 runs and `pnpm e2e` 2,044 passed, 1 skipped (E03-REQ-31, which needs the built output) and 0 failed. `pnpm e2e:all` was not run: it is only required before a production release. `pnpm lint` and `pnpm art:check` pass.
 
-After the three stories: the review of the epic (M1, `a5c66a7`) and its browser QA (`c06303a`, `84a9e24`, `e5e4490`, `cce0bdf` and `4df0930`, with `cd8908d` in the older tests), ruled as R127 to R132 at the end of `apps/api/test/CONTRACTS-6.3.md` (D-E06-93 to D-E06-96). The simplification of the epic is `191dfa7`, `475df7f`, `0413f72`, `85e969e`, `ed52238`, `03fbea0`, `a16b46c`, `19db9cc`, `10110cd`, `9f78103`, `36b8f23`, `b28d03c` and `05c7ca1`.
+After the three stories: the review of the epic (M1, `86b473f`) and its browser QA (`aa7772b`, `f13783c`, `c3dd849`, `20b5e5c` and `311cafb`, with `56ccc56` in the older tests), ruled as R127 to R132 at the end of `apps/api/test/CONTRACTS-6.3.md` (D-E06-93 to D-E06-96). The simplification of the epic is `ac94984`, `0ee63eb`, `cf0481f`, `41f3d2f`, `2538f2e`, `4326ae9`, `7ba6be3`, `64b47ac`, `72ce5f6`, `781a648`, `d66d22f`, `fa2e0c4` and `02040e4`.
 
 ## Verification & AC Proof
 

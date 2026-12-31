@@ -4,12 +4,12 @@ ticket: "3"
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "0a14d83"
+baseline_revision: "535ef75"
 ---
 
 # Story 2.3 – build result
 
-Contracts commit: `8a2a30d`. Implementation: `89189f7` (the reads) and `deeec3e` (web). Acceptance tests: `6375981`. Merge: `cdbcf0d`. The fixes of the convergence are the commit after it.
+Contracts commit: `1ecf19d`. Implementation: `34eea85` (the reads) and `4534c7b` (web). Acceptance tests: `4e3043e`. Merge: `829a8cd`. The fixes of the convergence are the commit after it.
 
 ## Convergence
 
@@ -128,7 +128,7 @@ They are in `apps/api/test/CONTRACTS-2.3.md`, and the tests assert them.
 
 ## After the convergence
 
-The independent review, the simplify pass and the documentation drift pass are done. Fixes that came after and touch this story: `69c93a4` (focus after «Reintentar»), `99dc55d` and `93ed657`. The gates after the last of them are not recorded here: the final run of the block belongs to the pull request.
+The independent review, the simplify pass and the documentation drift pass are done. Fixes that came after and touch this story: `2ab0354` (focus after «Reintentar»), `928efb7` and `8cf05d8`. The gates after the last of them are not recorded here: the final run of the block belongs to the pull request.
 
 ## Pending
 

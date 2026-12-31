@@ -4,12 +4,12 @@ ticket: 4
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "84e6992"
+baseline_revision: "05b4e62"
 ---
 
 # Story 2.4 – build result
 
-Contracts commit: `f84f851`. Implementation: `861931f` (API) and `d0601ff` (web). Acceptance tests: `f1c9848`. Merge: `3c6a06f`. Rulings of the convergence: `85e98c9`.
+Contracts commit: `96e6683`. Implementation: `f585000` (API) and `5866ec6` (web). Acceptance tests: `f9b84fc`. Merge: `1e64d7f`. Rulings of the convergence: `fe3c873`.
 
 ## Convergence
 
@@ -53,12 +53,12 @@ They are in `apps/api/test/CONTRACTS-2.4.md` as PINNED or marked «Decidido por 
 
 ## Deviations from the documents, now corrected
 
-- The rename request carries `memberId`, the profile that the screen shows (`4d1b814`). `contract.yaml` and the epic design say so.
+- The rename request carries `memberId`, the profile that the screen shows (`2bb3f76`). `contract.yaml` and the epic design say so.
 - EXPERIENCE.md placed «¡Está creciendo!» above the meters in one row. Corrected.
 
 ## Fixes after the review and QA
 
-`4d1b814` (rename from the screen of another profile), `69c93a4` (focus after «Reintentar»), `b35212a` (the bottom sheet), `584eeeb` («¡Vale!» at the bottom), `99dc55d` and `93ed657`.
+`2bb3f76` (rename from the screen of another profile), `2ab0354` (focus after «Reintentar»), `aa8689a` (the bottom sheet), `55fafac` («¡Vale!» at the bottom), `928efb7` and `8cf05d8`.
 
 ## NOT VERIFIED
 
