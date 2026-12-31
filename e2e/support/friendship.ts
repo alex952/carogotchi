@@ -2,11 +2,13 @@
  * Steps of the browser tests of story 7.1. Screens: `apps/api/test/CONTRACTS-7.1.md`, whose R194
  * says how each thing is found. Families and the rest of a visit are in `social.ts`.
  */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, type Locator, type Page, type Route } from '@playwright/test';
 import { failure, LIST } from './adoption';
 import { drawingOf } from './backpack';
 import { drawnInDesign } from './collection';
-import { givePet, givePets, localRow, type PetSeed } from './database';
+import { givePet, givePets, giveUses, localRow, type PetSeed } from './database';
 import { button, typePin } from './entry';
 import { LABELS } from './labels';
 import { comeBackToTheApp } from './pin-session';
@@ -43,13 +45,17 @@ export interface Scenario {
   readonly visited?: PetSeed;
   /** Those of Noa, in the order of the strip. Without it, Musgo, which is well. */
   readonly own?: readonly PetSeed[];
+  /** The dates that Noa has already had today. */
+  readonly used?: number;
 }
 
 /** What Noa and Iris have. Before anybody enters. */
-export function seed({ visited = well(BRISA), own = [well(MUSGO)] }: Scenario = {}) {
+export function seed({ visited = well(BRISA), own = [well(MUSGO)], used = 0 }: Scenario = {}) {
   givePet(IRIS, visited);
   const [first, ...others] = own;
   if (first) givePets(NOA, [first, ...others]);
+  // After them, because giving a Carogotchi forgets the uses of its owner.
+  if (used) giveUses(NOA, 'date', used);
 }
 
 /** From Clan to the visit of the only one that Iris has. */
@@ -133,6 +139,14 @@ export async function expectFriendship(page: Page, level: number) {
   await expect(meter).toHaveAttribute('aria-valuenow', String(level));
   await expect(meter).toHaveAttribute('aria-valuetext', LABELS.hearts(level));
   await expectHeartsIn(meter, level);
+}
+
+/** The icon of «Cita» that the product owner approved, in place of that of DESIGN.md (R202). */
+export function approvedDateIcon(): string[] {
+  const file = path.resolve(import.meta.dirname, '../../apps/api/test/CONTRACTS-7.1.md');
+  const map = /^\*\*`date`\*\*.*\n\n```text\n([^`]+)\n```/m.exec(readFileSync(file, 'utf8'))?.[1];
+  if (!map) throw new Error('CONTRACTS-7.1.md has no icon of «Cita»');
+  return map.split('\n');
 }
 
 /** The drawing of a heart, which may be the element with `data-heart` or be inside it. */
@@ -243,8 +257,9 @@ export async function watchHearts(page: Page) {
     const seen: { full: number; at: number; level: string | null }[] = [];
     Object.assign(window, { heartsSeen: seen });
     const look = () => {
-      if (!document.querySelector('[data-layer="date-hearts"]')) return;
-      const meter = document.querySelector('[role="meter"]');
+      // The one of the visit is still behind, hidden.
+      const scene = document.querySelector('[data-layer="date-hearts"]')?.closest('main');
+      const meter = scene?.querySelector('[role="meter"]');
       if (!meter) return;
       const full = meter.querySelectorAll('[data-heart="full"]').length;
       if (seen.at(-1)?.full === full) return;

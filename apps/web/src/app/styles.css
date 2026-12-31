@@ -1714,9 +1714,9 @@ button.pet-scene {
   aspect-ratio: 1;
 }
 
-/* The sky gives the room for «Regalo», «Cita» and «Emote» to be whole over the bar as the visit opens:
-   26.75rem is all the rest, with a header of two lines. The scene keeps its size. In a lower window
-   they do not fit anyway. */
+/* The sky gives the room for «Regalo», «Cita» and «Emote» to be whole over the bar as the visit
+   opens: 26.75rem is all the rest, with a header of two lines. The scene keeps its size. In a lower
+   window they do not fit anyway. */
 @media (min-height: 560px) {
   .screen:has(> .helps) .pet-screen,
   .visit-pet-box {

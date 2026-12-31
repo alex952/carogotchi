@@ -19,15 +19,19 @@ import { LEGEND } from './support';
 const DESIGN = read('_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md');
 
 /** Each map of that section, by the name in the line over it. */
-const mapsOf = (heading: string) => {
-  const section = DESIGN.split(`\n### ${heading}\n`)[1]?.split('\n### ')[0] ?? '';
+const mapsOf = (heading: string, document = DESIGN) => {
+  const section = document.split(`\n### ${heading}\n`)[1]?.split('\n### ')[0] ?? '';
   return [...section.matchAll(/^\*\*`([a-z-]+)`.*\n\n```text\n([\s\S]*?)\n```/gm)].map(
     (match) => [match[1] as string, (match[2] as string).split('\n')] as const,
   );
 };
 
 const DESIGNED = mapsOf('Visitar y ayudar (E06)');
-const DESIGNED_E07 = new Map(mapsOf('Amistad y Cita (E07)'));
+/** That of `date` is the one that the product owner approved, in place of that of DESIGN.md (R202). */
+const DESIGNED_E07 = new Map([
+  ...mapsOf('Amistad y Cita (E07)'),
+  ...mapsOf('Ruled when the tracks met', read('apps/api/test/CONTRACTS-7.1.md')),
+]);
 
 const named = (prefix: string, icons: Readonly<Record<string, readonly string[]>>) =>
   Object.entries(icons).map(([id, icon]) => [`${prefix}-${id}`, icon] as const);
@@ -64,7 +68,8 @@ const ICONS_E07 = [
 ] as const;
 
 describe('the icons of the friendship and the date', () => {
-  it('E07-REQ-31 (control): the document has them', () => {
+  it('E07-REQ-31 (control): the documents have them', () => {
+    expect(DESIGNED_E07.get('date')?.[1], 'the approved one').toBe('..KK..KK........');
     for (const [id] of ICONS_E07) expect(DESIGNED_E07.get(id), id).toHaveLength(16);
   });
 

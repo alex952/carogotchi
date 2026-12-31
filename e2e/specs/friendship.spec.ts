@@ -32,6 +32,7 @@ import { button, typePin } from '../support/entry';
 import { expectDisabledStyle, expectOfflineBand } from '../support/entry-notices';
 import { scrollDown } from '../support/families';
 import {
+  approvedDateIcon,
   ask,
   BRISA,
   CARDO,
@@ -453,6 +454,48 @@ test('E07-REQ-25 to E07-REQ-27 (R193): with forced colours: a full and an empty 
   expect(await border(dateOf(page))).toBe('dashed');
 });
 
+for (const [what, media, isText] of [
+  ['dark', { forcedColors: 'active', colorScheme: 'dark' }, true],
+  ['none, on a dark system', { forcedColors: 'none', colorScheme: 'dark' }, false],
+] as const) {
+  test(`E07-REQ-26 (R202, as R132): forced colours, ${what}: the line of the icon of «Cita» is ${isText ? 'of the colour of the text' : 'ink'}`, async ({
+    page,
+  }) => {
+    await page.emulateMedia(media);
+    await visiting(page);
+
+    const { line, text } = await dateOf(page).evaluate((element, rows) => {
+      const pixels = [...(element.querySelector('svg')?.querySelectorAll('rect') ?? [])];
+      const isLine = (pixel: Element) =>
+        rows[Number(pixel.getAttribute('y'))]?.[Number(pixel.getAttribute('x'))] === 'K';
+      return {
+        line: [...new Set(pixels.filter(isLine).map((pixel) => getComputedStyle(pixel).fill))],
+        text: getComputedStyle(element).color,
+      };
+    }, approvedDateIcon());
+
+    if (isText) expect(text).toBe('rgb(255, 255, 255)');
+    expect(line).toEqual([isText ? text : 'rgb(43, 34, 51)']);
+  });
+}
+
+// The server always sends them (R144): only an answer that is written by hand has none.
+test('E07-REQ-26 (R201): a visit without the uses of the date has no «Cita», and the other two stay', async ({
+  page,
+}) => {
+  seed();
+  await atClan(page);
+  await alterNext(page, '/api/carogotchis/*', (body) => {
+    const { date: _, ...interactions } = body.interactions as Record<string, unknown>;
+    return { ...body, interactions };
+  });
+  await openBrisa(page);
+
+  await expect(sendKey(page, 'gift')).toBeVisible();
+  await expect(sendKey(page, 'emote')).toBeVisible();
+  await expect(dateOf(page)).toHaveCount(0);
+});
+
 test.describe('the card «Amistad»', () => {
   // R171: it does not say whose it is, so which of two alike is taken cannot be seen.
   for (const [what, musgo, nube, level] of [
@@ -543,7 +586,7 @@ test.describe('the button «Cita»', () => {
       await expect(key).not.toHaveAttribute('aria-disabled', 'true');
       await expect(key.getByText(LABELS.dateRow, { exact: true })).toBeVisible();
       const icon = key.locator('svg').first();
-      expect(await drawingOf(icon, 16)).toEqual(drawnInDesign('date'));
+      expect(await drawingOf(icon, 16)).toEqual(approvedDateIcon());
       expect(await boxOf(icon)).toMatchObject({ width: 32, height: 32 });
       expect((await boxOf(key)).height).toBeGreaterThanOrEqual(64);
       expect((await boxOf(dateSquares(page).first())).y).toBeGreaterThan((await boxOf(icon)).y);
@@ -565,13 +608,18 @@ test.describe('the button «Cita»', () => {
     test(`E07-REQ-26 (R174, R175): ${what}: not available, and it says why without a sheet`, async ({
       page,
     }) => {
-      if (used) giveUses(NOA, 'date', used);
-      await visiting(page, { visited });
+      await visiting(page, { visited, used });
       const { posts } = requestsOf(page);
       const left = used ? 0 : 1;
       await expectDateUses(page, left);
       const key = dateKey(page, left);
       await expectDisabledStyle(key);
+      for (const kind of ['gift', 'emote'] as const) {
+        await expect(sendOf(page, kind), 'only «Cita»').not.toHaveAttribute(
+          'aria-disabled',
+          'true',
+        );
+      }
       if (used) {
         expect(await drawingOf(key.locator('svg').nth(1), 16)).toEqual(drawnInDesign('moon'));
       }
@@ -655,8 +703,7 @@ test.describe('the button «Cita»', () => {
     test(`E07-REQ-26 (R177): an answer without the uses of the date leaves ${used ? 'it spent' : 'its use'}`, async ({
       page,
     }) => {
-      if (used) giveUses(NOA, 'date', used);
-      await visiting(page);
+      await visiting(page, { used });
       // The server says otherwise, so that what stays can only be what was on the screen.
       giveUses(NOA, 'date', used ? 0 : 1);
       await alterNext(page, EMOTE, (body) => {
@@ -810,10 +857,12 @@ test.describe('«¿Quién va a la cita?»', () => {
     }) => {
       await page.clock.install();
       await withNothingKnown(page);
-      await page.route(
-        `**${LIST}`,
-        how === 'fails' ? (route) => route.fulfill(failure(500, 'internal')) : () => {},
-      );
+      // Taking the route away would let go the read that has no answer, and its list would come.
+      let isBack = false;
+      await page.route(`**${LIST}`, (route) => {
+        if (isBack) return route.fallback();
+        if (how === 'fails') return route.fulfill(failure(500, 'internal'));
+      });
 
       const sheet = await openDate(page);
       if (how !== 'fails') {
@@ -826,7 +875,7 @@ test.describe('«¿Quién va a la cita?»', () => {
       await expect(button(sheet, LABELS.retry)).toBeVisible();
       await expect(sheet.getByText(LABELS.noPetYet)).toHaveCount(0);
       await expect(sheet.getByText(LABELS.nobodyCanGo)).toHaveCount(0);
-      await page.unroute(`**${LIST}`);
+      isBack = true;
       await button(sheet, LABELS.retry).click();
 
       await expect(dateRow(page)).toBeVisible();
@@ -961,6 +1010,24 @@ test.describe('the question', () => {
     nothingWritten();
   });
 
+  test('E07-REQ-27, E07-REQ-28 (R181, R182): the focus goes back also where the browser does not give it to what is touched', async ({
+    page,
+  }) => {
+    await visiting(page, { own: [asleep(NUBE), well(MUSGO)] });
+    // As Safari: the click comes, and the focus stays where it was.
+    const touchOnly = (target: Locator) =>
+      target.evaluate((element) => (element as HTMLElement).click());
+    await back(page).focus();
+    await touchOnly(dateKey(page));
+    await expect(dateRow(page)).toBeFocused();
+    await closeSheet(page).focus();
+    await touchOnly(dateRow(page));
+    await touchOnly(noKey(page));
+    await expect(dateRow(page)).toBeFocused();
+    await touchOnly(closeSheet(page));
+    await expect(dateKey(page)).toBeFocused();
+  });
+
   test('E07-REQ-28 (R182): two quick touches send nothing: «¡A la cita!» takes none for 400 ms', async ({
     page,
   }) => {
@@ -1075,6 +1142,7 @@ async function expectWholeScene(page: Page, level: number, leveledUp: boolean) {
 test.describe('a date, from the first touch to the visit', () => {
   for (const [what, before, level, leveledUp] of [
     ['that fills a heart', 10, 3, true],
+    ['that fills the first one', 2, 1, true],
     ['that fills none', 8, 2, false],
     ['that fills the fifth', 18, 5, true],
     ['the first, with no heart yet', 0, 0, false],
@@ -1091,7 +1159,11 @@ test.describe('a date, from the first touch to the visit', () => {
       const { posts, pages } = requestsOf(page);
       await ask(page, MUSGO, Math.floor(before / 4));
       await letGo(page);
-      const heard = await countArrivals(page, LABELS.dateHeard(MUSGO, BRISA, level, leveledUp));
+      // Up to its first full stop, so that one said with fewer hearts counts too.
+      const heard = await countArrivals(
+        page,
+        `${LABELS.dateScene} ${LABELS.closerFriends(MUSGO, BRISA)}.`,
+      );
       const hearts = await watchHearts(page);
       const answer = await holdOne(page, DATE, { server: true });
       await goKey(page).click();
@@ -1119,6 +1191,10 @@ test.describe('a date, from the first touch to the visit', () => {
       await expectHeartsIn(meterIn(page), level);
       if (level) await expectHeartDrawing(meterIn(page), 0, true, 32);
       await expect.poll(() => running(sceneMain(page)), { message: 'then all is still' }).toBe(0);
+      // On their first frame, with their feet on the ground, and not in the air of their last hop.
+      for (const sprite of await drawingOfDate(page).getByTestId('pet-sprite').all()) {
+        await expect(sprite).toHaveCSS('background-position-x', /^0(px|%)$/);
+      }
       const spoken = page
         .locator(LIVE)
         .filter({ hasText: LABELS.dateHeard(MUSGO, BRISA, level, leveledUp) });
@@ -1154,6 +1230,25 @@ test.describe('a date, from the first touch to the visit', () => {
       expect(friendshipOf()).toMatchObject({ points: before + 2 });
     });
   }
+
+  test('E07-REQ-29 (R189): own on the left and the visited one on the right, told apart by their stage', async ({
+    page,
+  }) => {
+    await visiting(page, { own: [well(MUSGO, { stage: 'adult' })] });
+
+    await goOnDate(page);
+
+    await expectScene(page);
+    const stages = await drawingOfDate(page)
+      .getByTestId('pet-sprite')
+      .evaluateAll((all) =>
+        all
+          .map((one) => ({ x: one.getBoundingClientRect().x, stage: one.dataset.stage }))
+          .sort((one, other) => one.x - other.x)
+          .map(({ stage }) => stage),
+      );
+    expect(stages).toEqual(['adult', 'baby']);
+  });
 
   test('E07-REQ-29 (R189): with less motion: the hearts full from the start, both drawings and the layer still, and the hearts written', async ({
     page,
@@ -1411,7 +1506,7 @@ test.describe('a date that is refused', () => {
     },
     {
       what: 'validation_failed: own does not exist any more',
-      change: () => givePets(NOA, [well(NUBE)]),
+      change: () => givePets(NOA, [asleep(ZARZA), well(NUBE)]),
       after: 'gone',
       focused: (page: Page) => dateRow(page, NUBE),
     },
@@ -1419,7 +1514,8 @@ test.describe('a date that is refused', () => {
     test(`E07-REQ-30 (R185): ${what}: only the question closes, «Elige otro», and the list and the visit are read again`, async ({
       page,
     }) => {
-      await visiting(page, { own: [well(MUSGO), well(NUBE)] });
+      // The one beside it cannot go, so the focus has to pass it by.
+      await visiting(page, { own: [well(MUSGO), asleep(ZARZA), well(NUBE)] });
       const ever = await watchFor(page, FAILURES);
       await ask(page);
       await letGo(page);
@@ -1437,7 +1533,7 @@ test.describe('a date that is refused', () => {
       await expect(dateSheet(page).getByText(LABELS.chooseAnother).first()).toBeVisible();
       await expect.poll(() => lists.length).toBeGreaterThan(0);
       await expect.poll(() => pages().length).toBeGreaterThan(0);
-      await expect(dateRows(page)).toHaveCount(after === 'gone' ? 1 : 2);
+      await expect(dateRows(page)).toHaveCount(after === 'gone' ? 2 : 3);
       await expect(focused(page)).toBeFocused();
       await expect(retry(page)).toHaveCount(0);
       expect(await ever()).toEqual([]);
@@ -1548,7 +1644,11 @@ test.describe('one at a time, and one «Reintentar» for the six', () => {
   /** Nothing at all comes of any of the six, by touch or by keyboard. */
   async function expectAllWait(page: Page) {
     const { posts } = requestsOf(page);
-    const ever = await watchFor(page, [LABELS.comeBackTomorrow, LABELS.isAsleep]);
+    const ever = await watchFor(page, [
+      LABELS.comeBackTomorrow,
+      LABELS.isAsleep,
+      LABELS.alreadyHappy,
+    ]);
     const keys = [
       ...HELPS.map((help) => helpOf(page, help)),
       sendOf(page, 'gift'),
@@ -1568,7 +1668,9 @@ test.describe('one at a time, and one «Reintentar» for the six', () => {
   test('E07-REQ-26, E07-REQ-30 (R176): while a help, an Emote or a date waits, none of the six sends, opens nor says anything', async ({
     page,
   }) => {
-    await visiting(page, { visited: well(BRISA, { stats: HUNGRY }) });
+    // «Animar» cannot be used, and would say why.
+    const stats = { ...HUNGRY, happiness: 6500 };
+    await visiting(page, { visited: well(BRISA, { stats }) });
     for (const [path, send] of [
       [HELP, () => helpKey(page, 'clean').click()],
       [EMOTE, () => sendEmote(page)],
@@ -1625,8 +1727,7 @@ test.describe('one at a time, and one «Reintentar» for the six', () => {
   test('E07-REQ-26 (R176): a «Cita» that cannot be used takes away the «Reintentar» of a help', async ({
     page,
   }) => {
-    giveUses(NOA, 'date', 1);
-    await visiting(page, { visited: well(BRISA, { stats: HUNGRY }) });
+    await visiting(page, { visited: well(BRISA, { stats: HUNGRY }), used: 1 });
     await refuseHelp(page, failure(409, 'conflict'));
     await helpKey(page, 'clean').click();
     await expect(retry(page)).toBeVisible();
@@ -1713,6 +1814,39 @@ test.describe('what happens elsewhere', () => {
     await expect(retry(page)).toHaveCount(0);
   });
 
+  for (const [how, leave] of [
+    ['«¡Vale!»', closeScene],
+    ['Esc', (page: Page) => page.keyboard.press('Escape')],
+    ['the back of the browser', (page: Page) => page.goBack()],
+  ] as const) {
+    test(`E07-REQ-29 (R200, D-E07-19): gone while the scene is open: it stays, and ${how} goes to Clan with «Ya no está»`, async ({
+      page,
+    }) => {
+      await visiting(page);
+      const ever = await watchFor(page, FAILURES);
+      await goOnDate(page);
+      await expectScene(page);
+      retireProfile(IRIS);
+
+      // The read that goes with the scene may still be on its way: this is the one that says it.
+      const gone = page.waitForResponse(
+        (answer) => PAGE.test(new URL(answer.url()).pathname) && answer.status() === 404,
+      );
+      await comeBackToTheApp(page);
+      await gone;
+      await page.waitForTimeout(300);
+      await expectScene(page);
+      await expect(page.getByText(LABELS.gone)).toHaveCount(0);
+      await leave(page);
+
+      await expect(clanTitle(page)).toBeVisible();
+      await expect(said(page, LABELS.gone)).toBeVisible();
+      await expect(sceneMain(page)).toHaveCount(0);
+      expect(await ever()).toEqual([]);
+      expect(datesWritten()).toEqual({ uses: 1, facts: 1 });
+    });
+  }
+
   test('E07-REQ-30 (R183): with another profile in another tab: the web starts again, and nothing is done', async ({
     page,
   }) => {
@@ -1780,7 +1914,7 @@ test.describe('what happens elsewhere', () => {
 
   // R174 is of the button. That nothing is sent from the question is R111 of 6.3 (R182: the rest is
   // that of R114 and R119).
-  test('E07-REQ-30 (R174, R182): the connection goes with the sheet or the question open: nothing is sent, and «No» and «Cerrar» work', async ({
+  test('E07-REQ-30 (R174, R182, R199): the connection goes with the sheet or the question open: nothing is sent, and «No» and «Cerrar» work', async ({
     page,
   }) => {
     await visiting(page);

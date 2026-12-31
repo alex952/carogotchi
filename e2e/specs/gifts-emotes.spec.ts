@@ -45,6 +45,7 @@ import {
 import { button, typePin } from '../support/entry';
 import { expectDisabledStyle, expectOfflineBand } from '../support/entry-notices';
 import { expectUncut, scrollDown, sidewaysScroll } from '../support/families';
+import { approvedDateIcon } from '../support/friendship';
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp, expectInSight } from '../support/pin-session';
 import {
@@ -381,7 +382,7 @@ test.describe('the three buttons', () => {
     await expect(closeOf(page, 'gift'), 'there is no row to give').toBeFocused();
   });
 
-  test('E06-REQ-86, E07-REQ-31 (R111, R115, R174): their icons, and those of the six, are those of DESIGN.md', async ({
+  test('E06-REQ-86, E07-REQ-31 (R111, R115, R174, R202): their icons, and those of the six, are those of DESIGN.md or, of «Cita», the approved one', async ({
     page,
   }) => {
     await visiting(page, { stats: HUNGRY });
@@ -389,7 +390,8 @@ test.describe('the three buttons', () => {
     for (const kind of SEND_KEYS) {
       await expect(sendOf(page, kind)).toBeVisible();
       const icon = sendOf(page, kind).locator('svg').first();
-      expect(await drawingOf(icon, 16)).toEqual(drawnInDesign(kind));
+      const drawn = kind === 'date' ? approvedDateIcon() : drawnInDesign(kind);
+      expect(await drawingOf(icon, 16)).toEqual(drawn);
       expect(await boxOf(icon)).toMatchObject({ width: 32, height: 32 });
       await expect(sendOf(page, kind).locator('svg')).toHaveCount(1);
     }
