@@ -352,6 +352,8 @@ UNO='<carogotchi-id-1>'; OTRO='<carogotchi-id-2>'; AHORA=$(($(date +%s) * 1000))
 pnpm --filter @caromagotchi/api exec wrangler d1 execute DB --env preview --remote --command "INSERT INTO friendships (id, carogotchi_a_id, carogotchi_b_id, cross_family, points, level, milestones_granted, created_at, last_date_at, version) VALUES ('$(uuidgen | tr 'A-Z' 'a-z')', min('$UNO', '$OTRO'), max('$UNO', '$OTRO'), 1, 19, 4, 0, $AHORA, $AHORA, 1)"
 ```
 
+El 2026-12-31, a petición del responsable de producto, se actualizaron el PRD, `EXPERIENCE.md`, `DESIGN.md` y la columna de arquitectura con la E07 tal como está construida (commit `5b49fec`). Eso no cierra la revisión: las decisiones D-E07 marcadas como pendientes siguen siendo del responsable de producto.
+
 Decisiones de la E07 pendientes de revisión del responsable de producto:
 
 - **D-E07-01:** la Amistad solo crece con Citas.

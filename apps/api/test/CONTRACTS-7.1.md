@@ -300,7 +300,7 @@ It has a receipt.
 
 By the orchestrator, on 2026-12-30, where this file said nothing or said it in two ways. Those with a decision: Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
-- **R195. Where the hearts of the scene are** (D-E07-17, approved by the product owner on 2026-12-31, D-E07-28). The scene has a sun at its top left, and the heart of the left of `DESIGN.md` covered its lower half. In no frame does a heart cover or touch the sun of `sky-day` or the moon of `sky-night`: there is a pixel of sky between them at least, also in diagonal. The scene is always of day. The three are over the two and between them, in a triangle, each the heart of 7×6 of `DESIGN.md`. They come one by one, the last frame stays, and all is on rows 0 to 11:
+- **R195. Where the hearts of the scene are** (D-E07-17, approved by the product owner on 2026-12-31, D-E07-28). The scene has a sun at its top left, and the heart of the left, as `DESIGN.md` first placed it, covered its lower half. In no frame does a heart cover or touch the sun of `sky-day` or the moon of `sky-night`: there is a pixel of sky between them at least, also in diagonal. The scene is always of day. The three are over the two and between them, in a triangle, each the heart of 7×6 of `DESIGN.md`. They come one by one, the last frame stays, and all is on rows 0 to 11:
 
 | Frame | The one of the middle, columns 14 to 20 | Left, columns 10 to 16 | Right, columns 18 to 24 |
 | ----- | --------------------------------------- | ---------------------- | ----------------------- |
@@ -316,7 +316,7 @@ By the orchestrator, on 2026-12-30, where this file said nothing or said it in t
 - **R200. The visited one is gone while the scene is open** (D-E07-19): the scene stays as it is, because the date was had. Closing it, in any of the three ways, goes to Clan with `gone`. With an egg, the prize comes first (R243 of 7.2, D-E07-22).
 - **R201. A visit whose `interactions` have no `date`** has no «Cita». The server always sends it (R144), so only an answer that a test writes by hand is like that; one of a command is of R177.
 
-- **R202. The icon of «Cita»** (D-E07-20). Decided by the product owner on 2026-12-31: two overlapping hearts, one `sky` and one `blush`, in place of the two faces of `DESIGN.md`. With forced colours on a dark page its line takes the colour of the text of its button, as R132 says of those of the helps.
+- **R202. The icon of «Cita»** (D-E07-20). Decided by the product owner on 2026-12-31: two overlapping hearts, one `sky` and one `blush`, in place of the two faces that `DESIGN.md` drew until 2026-12-31. With forced colours on a dark page its line takes the colour of the text of its button, as R132 says of those of the helps.
 
 **`date`**, as approved:
 
@@ -360,7 +360,7 @@ All of them are in `LABELS`, «Story 7.1», each with its section of `EXPERIENCE
 
 ### Art
 
-Three icons of 16×16, `heart-full`, `heart-empty` and `date`, and the layer `date-hearts`, letter by letter from `DESIGN.md`, «Amistad y Cita (E07)», but for the drawing of `date` (R202) and for where the hearts of the layer are (R195). `friendship-egg` is of 7.2. The names in the code: `HEART_FULL`, `HEART_EMPTY` and `DATE_ICON` of `visit-icon-maps.ts`. None is in this commit. The product owner approved them on 2026-12-31 (D-E07-28).
+Three icons of 16×16, `heart-full`, `heart-empty` and `date`, and the layer `date-hearts`, letter by letter from `DESIGN.md`, «Amistad y Cita (E07)», which since 2026-12-31 has the drawing of `date` (R202) and the places of the hearts of the layer (R195). `friendship-egg` is of 7.2. The names in the code: `HEART_FULL`, `HEART_EMPTY` and `DATE_ICON` of `visit-icon-maps.ts`. None is in this commit. The product owner approved them on 2026-12-31 (D-E07-28).
 
 ## Tests to write
 
@@ -429,16 +429,12 @@ One that breaks and is not here is a fault of the track that broke it.
 
 ## Where the documents disagree (PINNED)
 
-| What                                                                                                                          | Which holds                                                       |
-| ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `EXPERIENCE.md` and `DESIGN.md` put the card between the frame and «Ayudar»                                                   | Under the send buttons (D-E07-13)                                 |
-| `EXPERIENCE.md`: «¡Vale!» of the scene «se puede tocar desde el principio»                                                    | It waits 400 ms (D-E07-14)                                        |
-| `EXPERIENCE.md`: the owner who is away sees their Carogotchi «más alegre»                                                     | Only if its Alegría was under the cap (D-E07-12)                  |
-| `EXPERIENCE.md` has the icon of the egg and the line under the hearts with the rest of the card; the stories give them to 7.2 | The stories (R172)                                                |
-| «Any answer closes the sheet» of D-E06-75; «la hoja sigue» of `EXPERIENCE.md` for `own_unavailable`                           | `EXPERIENCE.md`, for that one alone (R185)                        |
-| `DESIGN.md` puts the hearts of `date-hearts` at columns 3 to 28, with the one of the left over the sun                        | In a triangle over the two (R195, D-E07-17)                       |
-| `DESIGN.md` draws `date` as two faces with a heart over them, and says that it is not two hearts                              | Two overlapping hearts, by the product owner (R202, D-E07-20)     |
-| E07-REQ-57 asks for the scene in «Mientras no estabas» once 8.2 is built                                                      | It is not built: there is nothing to do here, and E08 connects it |
+The planning documents were brought into line with what was built on 2026-12-31 (commit `5b49fec`). Only what still differs is listed.
+
+| What                                                                                                | Which holds                                                       |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| «Any answer closes the sheet» of D-E06-75; «la hoja sigue» of `EXPERIENCE.md` for `own_unavailable` | `EXPERIENCE.md`, for that one alone (R185)                        |
+| E07-REQ-57 asks for the scene in «Mientras no estabas» once 8.2 is built                            | It is not built: there is nothing to do here, and E08 connects it |
 
 ## Requirement → who builds it and who tests it
 

@@ -274,10 +274,7 @@ export const HEART_EMPTY: readonly string[] = [
   '................',
 ];
 
-/**
- * The button «Cita»: two hearts, one over the other. It is the one that the product owner approved, and
- * not that of DESIGN.md.
- */
+/** The button «Cita»: two hearts, one over the other. */
 export const DATE_ICON: readonly string[] = [
   '................',
   '..KK..KK........',

@@ -717,7 +717,7 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 
 ## Spine impact and deferred
 
-**Enmiendas que necesita la columna** (las aplica el orquestador):
+**Enmiendas que necesitaba la columna** (aplicadas en `main` el 2026-12-31, commit `5b49fec`, columna 1.5.13; la tabla queda como registro):
 
 | Dónde | Qué |
 |---|---|
@@ -733,9 +733,9 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 | Contract index | Fila «Cita y Amistad» con este `contract.yaml`; progresión en `packages/rules/src/friendship.ts` |
 | Explicitly deferred decisions y PRD OQ-9 | Cerrar umbral, hitos y repetición (AD-100 y AD-103) |
 
-**Escalado al sistema UX** (`EXPERIENCE.md` y `DESIGN.md` no se han tocado; las aplica el orquestador):
+**Escalado al sistema UX** (aplicado en `EXPERIENCE.md` y `DESIGN.md` en `main` el 2026-12-31, commit `5b49fec`; la tabla queda como registro de lo que decían antes. Sigue sin recogerse D-E07-18, sin conexión con la hoja o la pregunta abiertas, de lo que `EXPERIENCE.md` no dice nada):
 
-| Dónde | Qué dice hoy | Qué debe decir |
+| Dónde | Qué decía | Qué debía decir |
 |---|---|---|
 | `EXPERIENCE.md`, Information Architecture, «Visita» | «la tarjeta «Amistad» entre la carcasa y «Ayudar»» | Debajo de la fila de «Regalo», «Cita» y «Emote» (D-E07-13) |
 | `DESIGN.md`, Components, «Visita (E06)» | «la `card` «Amistad» va sobre `paper` entre la carcasa y «Ayudar»» | Lo mismo (D-E07-13). En la fila de `pet-screen`, el sitio que cede el cielo es para los tres botones, también con una cabecera más alta (D-E07-31) |
@@ -743,7 +743,7 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 | `EXPERIENCE.md`, Component Patterns, «Quién ve la Cita (E07)», y A-UX-22 | El dueño ausente «ve su Carogotchi más alegre» y se entera por su Alegría | Solo si su Alegría estaba por debajo del tope; los corazones y el huevo no dependen de ella (D-E07-12) |
 | `EXPERIENCE.md`, Component Patterns, «Interacciones (Visita)» y State Patterns, «Cita en curso…» | «Cita» no figura entre los botones de «una Interacción cada vez» | Son seis botones con un solo «Reintentar» (D-E07-15) |
 | `EXPERIENCE.md`, Component Patterns, «Escena de Cita (E07)» | No dice nada de un visitado que no gana Alegría | La escena no habla de la Alegría (D-E07-16) |
-| `EXPERIENCE.md`, Component Patterns, «Medidor de Amistad (E07)» | Icono de huevo y línea bajo los corazones, sin separar historias | Los dos llegan con la 7.2 (E07-REQ-48 y 49); la 7.1 enseña solo los corazones |
+| `EXPERIENCE.md`, Component Patterns, «Medidor de Amistad (E07)» | Icono de huevo y línea bajo los corazones, sin separar historias | Los dos llegan con la 7.2 (E07-REQ-48 y 49); la 7.1 enseña solo los corazones. No se aplicó y ya no hace falta: las dos historias están construidas |
 | `DESIGN.md`, «Escena de Cita», capa `date-hearts` | El corazón de la izquierda, en las columnas 3 a 9 y las filas 5 a 10, tapa la parte baja del sol de `sky-day`; el del centro, en las columnas 12 a 18, y el de la derecha, en las 22 a 28 | En triángulo, sin tapar el sol ni la luna: centro en las columnas 14 a 20 (filas 3 a 8, 1 a 6, 1 a 6 y 0 a 5 en cada fotograma), izquierda en las columnas 10 a 16 y derecha en las 18 a 24, las dos en las filas 6 a 11, con al menos un píxel de cielo hasta el sol y la luna. El dibujo de cada corazón no cambia (D-E07-17) |
 | `DESIGN.md`, «Amistad y Cita (E07)», icono `date` | Dos caras redondas, verde y azul, con un corazón encima; «no son dos corazones, para no confundirlo con `friendship-hearts`» | Dos corazones solapados, azul y rosa, con el dibujo de R202 de `apps/api/test/CONTRACTS-7.1.md`. Hay que quitar también esa frase y comprobar que no se confunde con `friendship-hearts` (D-E07-20) |
 | `EXPERIENCE.md`, Component Patterns, «Sheet "Todos"», y UXQ-83 | Los motivos de «Huevos esperando» son «Por tu racha» y «Por crecer» | También «Por una amistad», texto nuevo (D-E07-21) |
@@ -755,9 +755,9 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 | `EXPERIENCE.md`, State Patterns, «Cita rechazada (E07)» | `own_unavailable` y `validation_failed`, siempre «Elige otro» | Solo si otro de los míos puede ir. Si no, el motivo: «Está dormido», «Está malito», «Está descansando» o «Ha cambiado. Mira otra vez» (D-E07-32) |
 | `EXPERIENCE.md`, Accessibility Floor, «E07 – 320 px y texto al 200 %» | Con el texto al 200 %, los corazones pasan de línea y la escena no provoca scroll horizontal | El texto al 200 % no se exige (D-E05-47), como ya dicen las líneas de E05 y E06. Con el zoom al 200 %, los corazones de la tarjeta y de la escena se salen de su caja (QA 9) |
 
-**Escalado al PRD** (no se ha tocado; lo aplica el orquestador):
+**Escalado al PRD** (aplicado en `main` el 2026-12-31, commit `5b49fec`, PRD 1.7.10; la tabla queda como registro):
 
-| Dónde | Qué dice hoy | Qué debe decir |
+| Dónde | Qué decía | Qué debía decir |
 |---|---|---|
 | PRD, «Shared nouns and seams», «Amistad» | «crece con sus Interacciones» | Crece solo con Citas (D-E07-01); las Ayudas, los Regalos y los Emotes no la suben |
 
