@@ -5,6 +5,7 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { WallEntry, WallResponse } from '../../packages/contracts/src/wall';
+import { hold } from './adoption';
 import { wallTab } from './backpack';
 import { drawnInDesign } from './collection';
 import type { FactSeed } from './database';
@@ -127,18 +128,8 @@ export function wallReads(page: Page): WallRead[] {
   return reads;
 }
 
-/** Holds those reads until `release` is called. `hold` of `adoption.ts` knows nothing of a query. */
-export async function holdWall(page: Page, which: RegExp = WALL) {
-  let release = () => {};
-  const released = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(which, async (route) => {
-    await released;
-    await route.continue();
-  });
-  return release;
-}
+/** Holds those reads until `release` is called. */
+export const holdWall = (page: Page, which: RegExp = WALL) => hold(page, which);
 
 /** Changes the entries of every answer before the page reads them, until `unroute`. */
 export const alterEntries = (page: Page, change: (entry: WallEntry) => object) =>

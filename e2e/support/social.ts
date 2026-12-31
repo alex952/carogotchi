@@ -15,6 +15,8 @@ import { headingOne } from './families';
 import { INVENTED_CLAN_NAME } from './invented-names';
 import { LABELS } from './labels';
 
+export { petIdNamed } from './database';
+
 /** The Families that these tests create and remove, with their invented codes and Members. */
 export const FAMILY = { name: 'Olivo Veinticinco', code: '2525HMES25' };
 export const OTHER_FAMILY = { name: 'Olivo Veintiséis', code: '2626HMES26' };
@@ -64,9 +66,6 @@ export const well = (name: string, seed: PetSeed = {}): PetSeed => ({
 });
 
 const idOf = (member: string) => `(SELECT id FROM members WHERE display_name = '${member}')`;
-
-export const petIdNamed = (name: string) =>
-  String(localRow(`SELECT id FROM carogotchis WHERE name = '${name}'`)?.id);
 
 /** As if its owner had cared for it from another device. */
 export const changeNamed = (name: string, assignments: string) =>

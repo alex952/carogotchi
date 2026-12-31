@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setUp } from '../../../test/care-retirement/setup';
 import { sameBrowser } from '../../../test/support/admin';
 import { success } from '../../../test/support/adoption';
-import { type Browser, newBrowser } from '../../../test/support/browser';
+import { newBrowser } from '../../../test/support/browser';
 import { watched } from '../../../test/support/carodex';
 import {
   adopt,
@@ -60,6 +60,7 @@ import {
   wallOf,
 } from '../../../test/support/wall';
 import { AN_UNKNOWN_ID } from '../../../test/support/world';
+import { everyId, idsOf, sickIdOf } from '../../../test/wall/setup';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
 import type { SqlValue, Store } from '../../store/store';
 
@@ -76,11 +77,7 @@ const AUTO = { 'x-refresh': 'auto' };
 type Pet = Awaited<ReturnType<typeof seedCarogotchi>>;
 
 const petOf = ({ id, name, species_id: speciesId, stage }: Pet) => ({ id, name, speciesId, stage });
-const idsOf = (entries: readonly WallEntry[]) => entries.map(({ id }) => id);
 const typesOf = (entries: readonly WallEntry[]) => entries.map(({ type }) => type);
-const everyId = async (phone: Browser, scope: 'family' | 'clan' = 'clan') =>
-  idsOf((await everyPage(phone, scope)).flat());
-const sicknessId = (pet: { id: string }, at: number) => `${SICK_TYPE}:${pet.id}:${at}`;
 const newestFirst = (one: { at: number; id: string }, other: { at: number; id: string }) =>
   other.at - one.at || (one.id < other.id ? 1 : -1);
 
@@ -366,7 +363,7 @@ describe('the pages', () => {
     const pet = await seedNeglectedPet(world.other.id, start);
     await seedNeglectedPet(world.other.id, start - 1);
 
-    expect(await everyId(await phoneOf('kid'))).toEqual([sicknessId(pet, start)]);
+    expect(await everyId(await phoneOf('kid'), 'clan')).toEqual([sickIdOf(pet, start)]);
   });
 
   it('R264: `today` is that of the Clan, and not that of UTC', async () => {
@@ -400,7 +397,7 @@ describe('the pages', () => {
       idsOf((await wallOf(phone, { scope: 'family', cursor: await cursorAt(id) })).entries);
 
     expect(await idsAfter(seeded[1]?.id as string)).toEqual([seeded[2]?.id]);
-    expect(await idsAfter(sicknessId(pet, middle))).toEqual([seeded[2]?.id]);
+    expect(await idsAfter(sickIdOf(pet, middle))).toEqual([seeded[2]?.id]);
     expect(await idsAfter(old.id)).toEqual([]);
     expect(await idsAfter(seeded[2]?.id as string)).toEqual([]);
   });
@@ -458,7 +455,7 @@ describe('the segments', () => {
       owner: otherTutor,
       pet: theirs,
     });
-    const sick = sicknessId(ill, sickAt);
+    const sick = sickIdOf(ill, sickAt);
     const sorted = (...ids: string[]) => ids.sort();
 
     expect((await everyId(await phoneOf('kid'), 'family')).sort()).toEqual(
@@ -496,7 +493,7 @@ describe('«ha enfermado»', () => {
     const first = await read();
     expect(first).toStrictEqual([
       {
-        id: sicknessId(pet, sickAt),
+        id: sickIdOf(pet, sickAt),
         type: SICK_TYPE,
         clanDay: '2026-01-17',
         actor: null,
@@ -524,10 +521,10 @@ describe('«ha enfermado»', () => {
 
     const again = clock.now() + 3360 * MINUTE;
     until(20_000);
-    expect(idsOf(await read())).toEqual([sicknessId(pet, again)]);
+    expect(idsOf(await read())).toEqual([sickIdOf(pet, again)]);
     // Saved for the second time: the latest one, and not the first.
     await success(await takeCare(await phoneOf('other'), pet.id, 'feed'));
-    expect(idsOf(await read())).toEqual([sicknessId(pet, again)]);
+    expect(idsOf(await read())).toEqual([sickIdOf(pet, again)]);
   });
 
   it('R274: goes with the help that heals it, which stays', async () => {
@@ -604,7 +601,7 @@ describe('«ha enfermado»', () => {
     );
 
     await success(await bringHome(await phoneOf('other'), rests.id));
-    expect(idsOf(await read())).toContain(sicknessId(rests, at));
+    expect(idsOf(await read())).toContain(sickIdOf(rests, at));
   });
 
   it('R277: takes its place before the cut, on whichever page', async () => {
@@ -613,7 +610,7 @@ describe('«ha enfermado»', () => {
     const places = [TEST_NOW - 4.5 * MINUTE, TEST_NOW - 19 * MINUTE, TEST_NOW - 30.5 * MINUTE];
     const sick = [];
     for (const at of places) {
-      sick.push({ id: sicknessId(await seedNeglectedPet(world.other.id, at), at), at });
+      sick.push({ id: sickIdOf(await seedNeglectedPet(world.other.id, at), at), at });
     }
     const expected = [...seeded, ...sick].sort(newestFirst).map(({ id }) => id);
 
@@ -702,7 +699,7 @@ describe('at the same time as something else', () => {
         read: async () => success(await takeCare(owner, pet.id, 'feed')),
       });
       const { entries } = await wallOf(sameBrowser(owner, { store }), { scope });
-      expect(idsOf(entries)).toEqual([sicknessId(pet, at)]);
+      expect(idsOf(entries)).toEqual([sickIdOf(pet, at)]);
     }
   });
 
@@ -728,7 +725,7 @@ describe('at the same time as something else', () => {
     const { entries } = await wallOf(sameBrowser(owner, { store }), { scope: 'clan' });
 
     expect(saved).toBe(true);
-    expect(idsOf(entries)).toEqual([sicknessId(pet, at)]);
+    expect(idsOf(entries)).toEqual([sickIdOf(pet, at)]);
   });
 
   it('R285, R286: saved or healed between two pages, nothing is repeated nor lost', async () => {
@@ -742,11 +739,11 @@ describe('at the same time as something else', () => {
     ];
     const phone = await phoneOf('kid');
     const first = await wallOf(phone, { scope: 'clan' });
-    const cursor = await cursorAt(sicknessId(atCut, cutAt));
+    const cursor = await cursorAt(sickIdOf(atCut, cutAt));
     expect(first.nextCursor).toBe(cursor);
     const facts = seeded.slice(19).map(({ id }) => id);
     const withLater = [...facts];
-    withLater.splice(7, 0, sicknessId(later, laterAt));
+    withLater.splice(7, 0, sickIdOf(later, laterAt));
     const second = async () => idsOf((await wallOf(phone, { scope: 'clan', cursor })).entries);
     expect(await second()).toEqual(withLater);
 
@@ -826,7 +823,7 @@ describe('what it costs and what it leaves', () => {
     const { world, phoneOf } = await setUp();
     const { seeded } = await helpsOf(world, 25);
     const fact = await cursorAt(seeded[19]?.id as string);
-    const ofSickness = await cursorAt(sicknessId({ id: AN_UNKNOWN_ID }, TEST_NOW - 5 * MINUTE));
+    const ofSickness = await cursorAt(sickIdOf({ id: AN_UNKNOWN_ID }, TEST_NOW - 5 * MINUTE));
     const asks = [
       ['clan', undefined, 5],
       ['clan', ofSickness, 5],

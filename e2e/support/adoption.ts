@@ -141,13 +141,13 @@ export const loseAnswer = (page: Page, path: string) =>
     { times: 1 },
   );
 
-/** Holds the requests to that path until `release` is called. */
-export async function hold(page: Page, path: string) {
+/** Holds the requests to that path, or that match it, until `release` is called. */
+export async function hold(page: Page, path: string | RegExp) {
   let release = () => {};
   const released = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route(`**${path}`, async (route) => {
+  await page.route(typeof path === 'string' ? `**${path}` : path, async (route) => {
     await released;
     await route.continue();
   });

@@ -227,6 +227,27 @@ function eggAndDates(...levels: number[]) {
   return grant;
 }
 
+/** To that first step, with the clock of the page stopped just as it comes. After `clock.install`. */
+async function comeInStopped(page: Page, step: (page: Page) => Locator) {
+  await atPin(page);
+  await stopTheClock(page);
+  await typePin(page, PIN);
+  await untilThere(page, step(page));
+}
+
+/** The middle of that key, where the finger stays. */
+async function fingerOn(key: Locator) {
+  const { x, y, width, height } = await boxOf(key);
+  return [x + width / 2, y + height / 2] as const;
+}
+
+/** The control of a test of a slow second touch: what comes next is where the finger stayed. */
+async function expectUnder([, y]: readonly [number, number], next: Locator) {
+  const box = await boxOf(next);
+  expect(y, 'control: it is under the finger').toBeGreaterThan(box.y);
+  expect(y).toBeLessThan(box.y + box.height);
+}
+
 /** With the summary on the screen, which takes a touch. Gives the answer that opened it. */
 async function atSummary(page: Page): Promise<WhileAwayResponse> {
   const answer = awayTaken(page);
@@ -764,10 +785,7 @@ test.describe('the steps (R351 to R354)', () => {
     await page.clock.install();
     eggAndDates();
     const marks = marksSent(page);
-    await atPin(page);
-    await stopTheClock(page);
-    await typePin(page, PIN);
-    await untilThere(page, eggStep(page));
+    await comeInStopped(page, eggStep);
     // A date waits longer (R381).
     for (const [key, step, next, waits] of [
       [seeEggKey(page), eggStep(page), dateStep(page), [200, 400]],
@@ -819,10 +837,7 @@ test.describe('the steps (R351 to R354)', () => {
     await page.clock.install();
     eggAndDates(1, 2);
     const marks = marksSent(page);
-    await atPin(page);
-    await stopTheClock(page);
-    await typePin(page, PIN);
-    await untilThere(page, eggStep(page));
+    await comeInStopped(page, eggStep);
     await expect(seeEggKey(page)).toBeFocused();
     await touchesInVain(page, [backAway(page), headingOne(page, LABELS.friendshipEgg)]);
     await page.clock.runFor(HOLD_MS);
@@ -858,18 +873,12 @@ test.describe('the steps (R351 to R354)', () => {
   }) => {
     await page.clock.install();
     eggAndDates(1, 2);
-    await atPin(page);
-    await stopTheClock(page);
-    await typePin(page, PIN);
-    await untilThere(page, eggStep(page));
+    await comeInStopped(page, eggStep);
     await page.clock.runFor(HOLD_MS);
-    const { x, y, width, height } = await boxOf(seeEggKey(page));
-    const finger = [x + width / 2, y + height / 2] as const;
+    const finger = await fingerOn(seeEggKey(page));
     await seeEggKey(page).click();
     await untilThere(page, dateStep(page));
-    const under = await boxOf(skipKey(page));
-    expect(finger[1], 'control: «Saltar» is there').toBeGreaterThan(under.y);
-    expect(finger[1]).toBeLessThan(under.y + under.height);
+    await expectUnder(finger, skipKey(page));
 
     for (const wait of [450, 450]) {
       await page.clock.runFor(wait);
@@ -889,21 +898,15 @@ test.describe('the steps (R351 to R354)', () => {
     await page.clock.install();
     eggAndDates(1, 2);
     const marks = marksSent(page);
-    await atPin(page);
-    await stopTheClock(page);
-    await typePin(page, PIN);
-    await untilThere(page, eggStep(page));
+    await comeInStopped(page, eggStep);
     await page.clock.runFor(HOLD_MS);
     await seeEggKey(page).click();
     await untilThere(page, dateStep(page));
     await page.clock.runFor(PRIZE_HOLD_MS);
-    const { x, y, width, height } = await boxOf(skipKey(page));
-    const finger = [x + width / 2, y + height / 2] as const;
+    const finger = await fingerOn(skipKey(page));
     await page.mouse.click(...finger);
     await untilThere(page, summary(page));
-    const under = await boxOf(okayAway(page));
-    expect(finger[1], 'control: «¡Vale!» is there').toBeGreaterThan(under.y);
-    expect(finger[1]).toBeLessThan(under.y + under.height);
+    await expectUnder(finger, okayAway(page));
 
     for (const wait of [450, 450]) {
       await page.clock.runFor(wait);
@@ -925,10 +928,7 @@ test.describe('the steps (R351 to R354)', () => {
     await page.clock.install();
     twoVisits();
     const marks = marksSent(page);
-    await atPin(page);
-    await stopTheClock(page);
-    await typePin(page, PIN);
-    await untilThere(page, summary(page));
+    await comeInStopped(page, summary);
 
     await touch(okayAway(page));
     await touch(replyKey(page, NOA));

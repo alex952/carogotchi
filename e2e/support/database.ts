@@ -535,6 +535,13 @@ export interface FactSeed {
   readonly payload?: object;
 }
 
+/** In SQL: that column of the only Member of that name. */
+const ofMember = (name: string, column: 'id' | 'family_id') =>
+  `(SELECT ${column} FROM members WHERE display_name = '${name}')`;
+
+export const petIdNamed = (name: string) =>
+  String(localRow(`SELECT id FROM carogotchis WHERE name = '${name}'`)?.id);
+
 /**
  * Those facts have already been saved, from the newest to the oldest, each a millisecond before the one
  * that is given before it on its day. Returns their ids. After `givePet`, which forgets them. That one
@@ -553,7 +560,7 @@ export function giveFacts(seeds: readonly FactSeed[]): string[] {
     const day = dayOf(daysAgo);
     // Noon UTC is of that same day in the zone of the Clan.
     const at = (daysAgo === 0 ? now : Date.parse(`${day}T12:00:00Z`)) - index;
-    const petId = pet && String(localRow(`SELECT id FROM carogotchis WHERE name = '${pet}'`)?.id);
+    const petId = pet && petIdNamed(pet);
     // That of `transitionId`, so that the change is never told twice.
     const id = type === 'carogotchi.became_sick' ? `${type}:${petId}:${at}` : crypto.randomUUID();
     const payload = seed.payload ?? {
@@ -561,7 +568,7 @@ export function giveFacts(seeds: readonly FactSeed[]): string[] {
       ...(type === 'egg.granted' && origin === 'friendship' && { reason: 'friendship' }),
     };
     const memberOf = (name: string | undefined, column: 'id' | 'family_id') =>
-      name ? `(SELECT ${column} FROM members WHERE display_name = '${name}')` : 'NULL';
+      name ? ofMember(name, column) : 'NULL';
     localSql(
       'INSERT INTO activity (seq, id, type, actor_member_id, actor_family_id, carogotchi_id, ' +
         'other_carogotchi_id, owner_member_id, owner_family_id, origin, clan_day, occurred_at, ' +
@@ -581,8 +588,7 @@ export function giveFacts(seeds: readonly FactSeed[]): string[] {
 export const markOf = (displayName: string): number =>
   Number(
     localRow(
-      'SELECT last_seen_seq FROM activity_seen WHERE member_id = ' +
-        `(SELECT id FROM members WHERE display_name = '${displayName}')`,
+      `SELECT last_seen_seq FROM activity_seen WHERE member_id = ${ofMember(displayName, 'id')}`,
     )?.last_seen_seq ?? 0,
   );
 
@@ -610,29 +616,25 @@ export function giveDateWithEgg(
   const [dateId] = giveFacts([{ ...date, type: 'interaction.date' }]);
   const { actor, owner, pet, other } = date;
   const [grantId, friendshipId] = [crypto.randomUUID(), crypto.randomUUID()];
-  const petId = (name: string) =>
-    String(localRow(`SELECT id FROM carogotchis WHERE name = '${name}'`)?.id);
   const payload = JSON.stringify({
     speciesId,
     reason: 'friendship',
     friendshipId,
     milestone: 1,
-    ownCarogotchiId: petId(pet),
-    otherCarogotchiId: petId(other),
+    ownCarogotchiId: petIdNamed(pet),
+    otherCarogotchiId: petIdNamed(other),
   });
-  const of = (name: string, column: 'id' | 'family_id') =>
-    `(SELECT ${column} FROM members WHERE display_name = '${name}')`;
   localSql(
     'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
       'carogotchi_id, clan_day, created_at, delivered_at, version) ' +
-      `SELECT '${grantId}', 'friendship:${friendshipId}:1:' || ${of(owner, 'id')}, ` +
-      `${of(owner, 'id')}, 'egg', '${speciesId}', 'friendship', 'pending', NULL, clan_day, ` +
+      `SELECT '${grantId}', 'friendship:${friendshipId}:1:' || ${ofMember(owner, 'id')}, ` +
+      `${ofMember(owner, 'id')}, 'egg', '${speciesId}', 'friendship', 'pending', NULL, clan_day, ` +
       `occurred_at, NULL, 1 FROM activity WHERE id = '${dateId}'; ` +
       'INSERT INTO activity (seq, id, type, actor_member_id, actor_family_id, owner_member_id, ' +
       'owner_family_id, origin, clan_day, occurred_at, recorded_at, payload) ' +
       `SELECT (SELECT MAX(seq) + 1 FROM activity), '${crypto.randomUUID()}', 'egg.granted', ` +
-      `${of(actor, 'id')}, ${of(actor, 'family_id')}, ${of(owner, 'id')}, ` +
-      `${of(owner, 'family_id')}, 'friendship', clan_day, occurred_at, recorded_at, ` +
+      `${ofMember(actor, 'id')}, ${ofMember(actor, 'family_id')}, ${ofMember(owner, 'id')}, ` +
+      `${ofMember(owner, 'family_id')}, 'friendship', clan_day, occurred_at, recorded_at, ` +
       `'${payload}' FROM activity WHERE id = '${dateId}'`,
   );
   return grantId;
