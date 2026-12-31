@@ -1,7 +1,7 @@
 ---
 title: "La Amistad entre familias distintas concede huevos de amistad"
 ticket: 2
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "9c6de32"

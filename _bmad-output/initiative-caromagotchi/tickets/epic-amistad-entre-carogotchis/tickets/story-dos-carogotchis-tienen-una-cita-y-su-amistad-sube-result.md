@@ -1,7 +1,7 @@
 ---
 title: "Dos Carogotchis tienen una Cita y su Amistad sube"
 ticket: 1
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "9c6de32"
