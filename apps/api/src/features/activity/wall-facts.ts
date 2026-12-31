@@ -105,8 +105,8 @@ async function factsWhere(
   }));
 }
 
-/** `undefined`, which no schema of the Muro takes, if it is not JSON: the entry goes out without it. */
-function readPayload(saved: string): unknown {
+/** `undefined`, which no schema of E08 takes, if it is not JSON: the fact is told without it. */
+export function readPayload(saved: string): unknown {
   try {
     return JSON.parse(saved);
   } catch {

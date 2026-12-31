@@ -115,10 +115,19 @@ export interface KeyedEgg {
  * keys of `friendshipEggKey` among them. One query by `grants_member`.
  */
 export async function listPendingEggKeys(
-  _store: Store,
-  _memberId: string,
+  store: Store,
+  memberId: string,
 ): Promise<readonly KeyedEgg[]> {
-  throw new Error('not implemented');
+  const rows = await store.query<{ id: string; grant_key: string; content_id: string }>(
+    `SELECT id, grant_key, content_id FROM grants
+     WHERE member_id = ? AND status = 'pending' AND kind = 'egg'`,
+    [memberId],
+  );
+  return rows.map(({ id: grantId, grant_key: key, content_id: speciesId }) => ({
+    grantId,
+    key,
+    speciesId,
+  }));
 }
 
 /** An egg that waits until its Member brings it home, for ever if need be (AD-73). */
