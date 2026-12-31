@@ -145,6 +145,16 @@ describe('migrations', () => {
   });
 });
 
+it('E08-REQ-15 (R291): `0014` adds the two indexes of the Muro of a Family, and nothing else', () => {
+  const file = 'apps/api/migrations/0014_activity_wall_indexes.sql';
+  const found = statements(file).map((sql) => stripSqlComments(sql).replace(/\s+/g, ' ').trim());
+
+  expect(found.sort()).toEqual([
+    'CREATE INDEX activity_actor_family ON activity (actor_family_id, occurred_at, id)',
+    'CREATE INDEX activity_owner_family ON activity (owner_family_id, occurred_at, id)',
+  ]);
+});
+
 describe('the Activity only grows (E02-REQ-29)', () => {
   it('no code but the store adapter writes in it, and that one only inserts', () => {
     const writers = sqlLiterals().filter(([, sql]) => WRITES_ACTIVITY.test(sql));

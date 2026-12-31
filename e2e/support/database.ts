@@ -567,6 +567,26 @@ export function giveFacts(seeds: readonly FactSeed[]): string[] {
   });
 }
 
+/**
+ * Nothing has ever happened in the Clan: the Muro is empty in both segments, also when other spec files
+ * have used this database (`pnpm e2e:ci` and a whole run against the built output).
+ */
+export const forgetFacts = (): void =>
+  localSql(
+    'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
+      `DELETE FROM activity; ${APPEND_ONLY}\n`,
+  );
+
+/**
+ * The only Carogotchi of that name is an egg without a name from now on: `giveFacts` finds them by it,
+ * and an egg has none. After `giveFacts`.
+ */
+export const turnIntoEgg = (name: string): void =>
+  localSql(
+    "UPDATE carogotchis SET stage = 'egg', name = NULL, warmth = 0, hatched_at = NULL, " +
+      `evolved_at = NULL, version = version + 1 WHERE name = '${name}'`,
+  );
+
 /** Removes an invented Family with all that hangs from it. Never the Family of the clan admin. */
 export function removeFamily(name: string): void {
   const family =

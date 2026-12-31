@@ -1,6 +1,7 @@
 /**
  * Story 3.4: «The contact sheet» of CONTRACTS-3.4.md, and the line of the items that story 4.1 adds
- * (CONTRACTS-4.1.md, «Icons»), and that of the visit, of story 6.1 (D-E06-44). `expected` is a second, independent reading of
+ * (CONTRACTS-4.1.md, «Icons»), that of the visit, of story 6.1 (D-E06-44), and that of the Muro, of story
+ * 8.1 (E08-REQ-21): the sixteen of a visit fill theirs. `expected` is a second, independent reading of
  * «What it shows, and where», to compare the generator with, on invented sources and on those of the
  * repository. The committed sheet is only checked to exist and, since story 5.2, to have the badges:
  * that the rest of it is up to date is not asserted.
@@ -77,6 +78,7 @@ import {
   WEB,
   webDir,
 } from './support';
+import { DESIGNED_WALL_ICONS, ICON_MAP_FILES } from './wall-maps';
 
 afterAll(removeTempDirs);
 
@@ -153,6 +155,7 @@ function expected(
   icons: readonly Grid[],
   items: readonly Grid[] = [],
   visit: readonly Grid[] = [],
+  wall: readonly Grid[] = [],
 ): string[] {
   const lines = [
     ...[...sources.species.keys()].sort().flatMap((id) => speciesLines(sources, id)),
@@ -165,6 +168,7 @@ function expected(
     ],
     ...(items.length > 0 ? [items.map(centred)] : []),
     ...(visit.length > 0 ? [visit.map(centred)] : []),
+    ...(wall.length > 0 ? [wall.map(centred)] : []),
   ];
   let sheet: string[] = Array(2 + 34 * lines.length).fill('P'.repeat(546));
   lines.forEach((cells, line) => {
@@ -225,6 +229,14 @@ const REAL_VISIT: Grid[] = [
   DATE_ICON,
   FRIENDSHIP_EGG,
 ];
+/** The five of the Muro, in the order of DESIGN.md, from where they are read (story 8.1). */
+const REAL_WALL: Grid[] = [...DESIGNED_WALL_ICONS.values()];
+
+/** With the line of the Muro, which the web track adds after that of a visit (CONTRACTS-8.1.md). */
+const sheetWithWall = contactSheet as (
+  sources: ArtSources,
+  ...lines: readonly (readonly Grid[])[]
+) => ReturnType<typeof contactSheet>;
 
 /** Items of the two sizes that there are, told apart by their marks. */
 const ITEMS: Grid[] = [
@@ -389,12 +401,24 @@ describe('the layout, at ×1', () => {
     expectGrid(contactSheet(sources, ICONS, []), expected(sources, ICONS));
   });
 
-  it('E03-REQ-72, E04-REQ-27: with the art of the repository', () => {
+  it('E08-REQ-21: the icons of the Muro have the last line, after that of a visit', () => {
+    const sources = invented();
+    const wall = ITEMS.slice(0, 2);
+
+    const sheet = sheetWithWall(sources, ICONS, ITEMS, ITEMS.slice(1), wall);
+
+    const before = contactSheet(sources, ICONS, ITEMS, ITEMS.slice(1));
+    expect(sheet.length).toBe(before.length + 34);
+    expect(sheet.slice(0, before.length)).toEqual(before);
+    expectGrid(sheet, expected(sources, ICONS, ITEMS, ITEMS.slice(1), wall));
+  });
+
+  it('E03-REQ-72, E04-REQ-27, E08-REQ-21: with the art of the repository', () => {
     const sources = loadSources(path.join(WEB, 'art'));
 
     expectGrid(
-      contactSheet(sources, REAL_ICONS, REAL_ITEMS, REAL_VISIT),
-      expected(sources, REAL_ICONS, REAL_ITEMS, REAL_VISIT),
+      sheetWithWall(sources, REAL_ICONS, REAL_ITEMS, REAL_VISIT, REAL_WALL),
+      expected(sources, REAL_ICONS, REAL_ITEMS, REAL_VISIT, REAL_WALL),
     );
   });
 });
@@ -527,10 +551,7 @@ describe('the command', () => {
 
   /** Data without imports, which plain Node loads. */
   const ICON_MAPS = [
-    'src/app/tab-icon-maps.ts',
-    'src/app/item-icon-maps.ts',
-    'src/app/rarity-icon-maps.ts',
-    'src/app/visit-icon-maps.ts',
+    ...ICON_MAP_FILES.map((file) => path.relative('apps/web', file)),
     'src/app/provisional-art.ts',
   ];
 
@@ -567,7 +588,7 @@ describe('the command', () => {
       const sources = loadSources(path.join(web, 'art'));
       expectGrid(
         decodePng(readFileSync(sheetOf(web))).grid,
-        enlarged(expected(sources, REAL_ICONS, REAL_ITEMS, REAL_VISIT)),
+        enlarged(expected(sources, REAL_ICONS, REAL_ITEMS, REAL_VISIT, REAL_WALL)),
       );
       expect(snapshot(root)).toEqual(before);
 
@@ -637,6 +658,9 @@ describe('the command', () => {
 });
 
 describe('the sheet of the repository', () => {
+  const wholeSheet = () =>
+    expected(loadSources(path.join(WEB, 'art')), REAL_ICONS, REAL_ITEMS, REAL_VISIT, REAL_WALL);
+
   it('E03-REQ-73: nothing of `apps/web/public`, `apps/web/src` or `index.html` names it', () => {
     const published = [...walk('apps/web/public'), ...walk('apps/web/src'), 'apps/web/index.html'];
 
@@ -648,10 +672,10 @@ describe('the sheet of the repository', () => {
     const badges = REAL_ICONS.slice(Object.keys(TAB_ICONS).length);
     expect(new Set(badges.map((badge) => badge.join('\n'))).size).toBe(5);
     const { grid } = decodePng(readFileSync(path.join(ROOT, SHEET)));
-    const wanted = expected(loadSources(path.join(WEB, 'art')), REAL_ICONS, REAL_ITEMS, REAL_VISIT);
+    const wanted = wholeSheet();
 
-    // The line of the icons is the third from the end.
-    const from = wanted.length - 3 * 34 - 2;
+    // The line of the icons is the fourth from the end.
+    const from = wanted.length - 4 * 34 - 2;
     expectGrid(grid.slice(4 * from, 4 * (from + 34)), enlarged(wanted.slice(from, from + 34)));
   });
 
@@ -659,17 +683,26 @@ describe('the sheet of the repository', () => {
     expect(REAL_VISIT.at(-1)?.join(''), 'the egg is drawn').toContain('K');
     expect(new Set(REAL_VISIT.map((icon) => icon.join('\n'))).size).toBe(16);
     const { grid } = decodePng(readFileSync(path.join(ROOT, SHEET)));
-    const wanted = expected(loadSources(path.join(WEB, 'art')), REAL_ICONS, REAL_ITEMS, REAL_VISIT);
+    const wanted = wholeSheet();
+
+    const from = wanted.length - 2 * 34 - 2;
+    expectGrid(grid.slice(4 * from, 4 * (from + 34)), enlarged(wanted.slice(from, from + 34)));
+  });
+
+  it('E08-REQ-21: is up to date with the five icons of the Muro', () => {
+    expect(REAL_WALL, 'control').toHaveLength(5);
+    const { grid } = decodePng(readFileSync(path.join(ROOT, SHEET)));
+    const wanted = wholeSheet();
 
     const from = wanted.length - 34 - 2;
     expectGrid(grid.slice(4 * from, 4 * (from + 34)), enlarged(wanted.slice(from, from + 34)));
   });
 
-  it('E03-REQ-72, E04-REQ-27: is committed, a PNG of 2184×4496', () => {
+  it('E03-REQ-72, E04-REQ-27: is committed, a PNG of 2184×4632', () => {
     expect(exists(SHEET), SHEET).toBe(true);
     const bytes = readFileSync(path.join(ROOT, SHEET));
 
     expect(bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([2184, 4496]);
+    expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([2184, 4632]);
   });
 });
