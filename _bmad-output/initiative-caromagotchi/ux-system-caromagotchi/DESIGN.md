@@ -423,7 +423,7 @@ Qué fondo y qué capas pide cada estado: [State Patterns](./EXPERIENCE.md#state
 
 #### Capas de efecto
 
-Once capas de 32×32. Ninguna se dibuja sobre el cuerpo, salvo la manta, que cubre los pies desde la fila 26, y la tirita, que puede cruzarse con un adulto alto al saltar; ninguna se mueve con sus fotogramas, porque los cuerpos miden de 14 a 26 px de ancho: van arriba (filas 0 a 11), a los lados (columnas 0 a 5 y 26 a 31) o, la manta, delante de los pies. Ninguna alterna más deprisa que un fotograma cada 200 ms y ningún píxel se enciende (pasa de transparente a opaco) más de 3 veces por segundo (D-E03-30). Cada capa usa todas las letras de su fila y ninguna otra (D-E03-31).
+Doce capas de 32×32. Ninguna se dibuja sobre el cuerpo, salvo la manta, que cubre los pies desde la fila 26, y la tirita, que puede cruzarse con un adulto alto al saltar; ninguna se mueve con sus fotogramas, porque los cuerpos miden de 14 a 26 px de ancho: van arriba (filas 0 a 11), a los lados (columnas 0 a 5 y 26 a 31) o, la manta, delante de los pies. Ninguna alterna más deprisa que un fotograma cada 200 ms y ningún píxel se enciende (pasa de transparente a opaco) más de 3 veces por segundo (D-E03-30). Cada capa usa todas las letras de su fila y ninguna otra (D-E03-31).
 
 | Capa | Fotogramas | ms | Zona | Colores y movimiento |
 |---|---|---|---|---|
@@ -438,6 +438,7 @@ Once capas de 32×32. Ninguna se dibuja sobre el cuerpo, salvo la manta, que cub
 | `crack` | 3 | 300 | Dentro del contorno del huevo | Grieta `K`; en el tercero se abre, con el hueco `N` |
 | `nest` | 1 | 200 | Filas 25 a 29, delante del huevo | Ramas `G` con hebras `B` y contorno `K`. Solo «Sin Carogotchi» |
 | `gift` | 1 | 200 | Arriba a la izquierda, filas 2 a 11 y columnas 0 a 11 | Caja `R` con lazo `Y` y contorno `K`. Reservada para E06 |
+| `date-hearts` | 4 | 400 | Filas 0 a 11, en el centro | Desde E07. Tres corazones `H` con brillo `C` y contorno `K`, en triángulo, que salen de uno en uno; una sola vez y queda el último fotograma ([Escena de Cita](#escena-de-cita)) |
 
 **`blanket`**
 
@@ -1547,7 +1548,7 @@ Los otros siete cuerpos los dibuja quien construye, a partir de su ficha.
 
 **Presupuesto de arte:** 8 especies × 40 fotogramas (8 huevo, 16 cría, 16 adulto) = **320 fotogramas** en 24 hojas. Además, iconos 16×16: 5 cuidados, 4 estadísticas, 5 pestañas, 6 Emotes y unos 9 Objetos (29), más unas 8 capas de efecto.
 
-**Desde E03** las hojas siguen sumando 320 fotogramas, pero ya no se dibujan a mano. Lo dibujado sustituye a la cifra anterior: **24 cuerpos** (8 huevos, 8 crías y 8 adultos), **10 glifos** de cara, **11 capas** (con el nido, en lugar de «unas 8») y **3 fondos**, más la hoja de reserva `unknown` (silueta `T` con «?» en `C`) y los iconos.
+**Desde E03** las hojas siguen sumando 320 fotogramas, pero ya no se dibujan a mano. Lo dibujado sustituye a la cifra anterior: **24 cuerpos** (8 huevos, 8 crías y 8 adultos), **10 glifos** de cara, **12 capas** (con el nido, en lugar de «unas 8», y desde E07 `date-hearts`) y **3 fondos**, más la hoja de reserva `unknown` (silueta `T` con «?» en `C`) y los iconos.
 
 Además, un icono de señal tachada para la banda «No hay conexión»: cuatro barras que suben, en `cream`, y una cruz aparte en la esquina que dejan libre, en `coral`, sobre la rejilla de 16 px y a ×2. No crece con el tamaño del texto. Arte provisional, como los demás iconos.
 

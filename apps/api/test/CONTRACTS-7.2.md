@@ -249,12 +249,12 @@ After any of them the bar takes no touch for 400 ms and, back in the visit, neit
 
 All of them are in `LABELS`, «Story 7.2».
 
-| Label                | Text                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------ |
-| `datesToGo`          | Faltan N citas para el huevo; Falta 1 cita para el huevo. Not that of `EXPERIENCE.md` (D-E07-27) |
-| `onlyAcrossFamilies` | Los huevos de amistad nacen entre familias distintas                                             |
-| `friendshipEgg`      | ¡Huevo de amistad!                                                                               |
-| `becauseFriendship`  | Por una amistad. New: in no document yet (D-E07-21)                                              |
+| Label                | Text                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------ |
+| `datesToGo`          | Faltan N citas para el huevo; Falta 1 cita para el huevo. With its number (D-E07-27) |
+| `onlyAcrossFamilies` | Los huevos de amistad nacen entre familias distintas                                 |
+| `friendshipEgg`      | ¡Huevo de amistad!                                                                   |
+| `becauseFriendship`  | Por una amistad. New in E07 (D-E07-21)                                               |
 
 `seeEgg`, `later`, `myPets`, `sendOneToRest`, `waitUntilGrown`, `alreadyClaimed`, `waitingEggs`, `allPetsNews`, `bornOfFriendship` and `gone` are those of before.
 
@@ -366,14 +366,12 @@ One that breaks and is not here is a fault of the track that broke it.
 
 ## Where the documents disagree (PINNED)
 
-| What                                                                                                                                      | Which holds                                                         |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `EXPERIENCE.md`, «Medidor de Amistad» and UXQ-109: «Faltan citas para el huevo», without figures                                          | With its number, by the product owner (R255, D-E07-27 and D-E07-29) |
-| `EXPERIENCE.md`, «Sheet "Todos"», has only two reasons, and no line for one that the web does not know. From now on it knows `friendship` | A line of its own (R244, D-E07-21)                                  |
-| `EXPERIENCE.md`, «Amistad en la misma Familia», names «Visita y escena de Cita» for the icon and the line; its card row, only the card    | Only the card (R236, D-E07-23)                                      |
-| `EXPERIENCE.md`: `later` of the prize «vuelve a la Visita». D-E07-19: a visited one that is gone leads to Clan as the scene closes        | The prize goes first, and Clan comes with `later` (R243, D-E07-22)  |
-| The design has the example 18, `sad`, to 19, and 19, `well`, to 21; E07-REQ-53 says «a 21» of a pair with 18                              | From 19: 18 and 2 are 20. Both give the milestone 1 (R204)          |
-| `EXPERIENCE.md`, UXQ-125: `seeEgg` in «Mientras no estabas» does not bring it home                                                        | It is of E08. Here it does (R242)                                   |
+The planning documents were brought into line with what was built on 2026-12-31 (commit `5b49fec`). Only what still differs is listed.
+
+| What                                                                                                         | Which holds                                                |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| The design has the example 18, `sad`, to 19, and 19, `well`, to 21; E07-REQ-53 says «a 21» of a pair with 18 | From 19: 18 and 2 are 20. Both give the milestone 1 (R204) |
+| `EXPERIENCE.md`, UXQ-125: `seeEgg` in «Mientras no estabas» does not bring it home                           | It is of E08. Here it does (R242)                          |
 
 ## Requirement → who builds it and who tests it
 
