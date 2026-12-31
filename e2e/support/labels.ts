@@ -591,7 +591,7 @@ export const LABELS = {
 
   // Story 7.2. The section is of EXPERIENCE.md.
 
-  /** Under the hearts, with one of another Family. Not as in EXPERIENCE.md: with its number (D-E07-27). */
+  /** Under the hearts, with one of another Family. Not as in EXPERIENCE.md: with its number (D-E07-29). */
   datesToGo: (count: number) =>
     count === 1 ? 'Falta 1 cita para el huevo' : `Faltan ${count} citas para el huevo`,
   /** And with one of the same. */

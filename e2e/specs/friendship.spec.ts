@@ -719,13 +719,14 @@ test.describe('the card «Amistad»', () => {
   }
 
   for (const [points, line] of [
-    [0, 'Faltan 20 citas para el huevo'],
-    [18, 'Faltan 2 citas para el huevo'],
+    [0, 'Faltan 10 citas para el huevo'],
+    [16, 'Faltan 2 citas para el huevo'],
+    [18, 'Falta 1 cita para el huevo'],
     [19, 'Falta 1 cita para el huevo'],
-    [20, 'Faltan 30 citas para el huevo'],
+    [20, 'Faltan 15 citas para el huevo'],
     [49, 'Falta 1 cita para el huevo'],
   ] as const) {
-    test(`E07-REQ-48 (R255, D-E07-27): with ${points} points: «${line}», seen and heard`, async ({
+    test(`E07-REQ-48 (R255, D-E07-29): with ${points} points: «${line}», seen and heard`, async ({
       page,
     }) => {
       seed();
@@ -751,25 +752,27 @@ test.describe('the card «Amistad»', () => {
     await expectCardOf(page, 'another', 24);
   });
 
-  for (const [what, visited, gains] of [
-    ['well', well(BRISA), 2],
-    ['sad', sad(BRISA), 1],
+  // From 6 points 14 are left, and the 13 that one that is sad leaves still take 7 dates.
+  for (const [what, visited, gains, before, after] of [
+    ['well', well(BRISA), 2, 7, 6],
+    ['sad', sad(BRISA), 1, 7, 7],
   ] as const) {
-    test(`E07-REQ-48 (R255): a date with one that is ${what} leaves ${gains} fewer, before the visit is read again`, async ({
+    test(`E07-REQ-48 (R255): after a date with one that is ${what}, from ${before} dates to ${after}, before the visit is read again`, async ({
       page,
     }) => {
       seed({ visited });
-      giveFriendship(MUSGO, BRISA, 5);
+      giveFriendship(MUSGO, BRISA, 6);
       await atClan(page);
       await openBrisa(page);
-      await expectCardOf(page, 'another', 5);
+      await expect(page.getByText(LABELS.datesToGo(before), { exact: true })).toBeVisible();
       await page.route('**/api/carogotchis/*', (route) => route.fulfill(failure(500, 'internal')));
 
       await goOnDate(page, MUSGO, 1);
       await expectScene(page);
       await closeScene(page);
 
-      await expectCardOf(page, 'another', 5 + gains);
+      await expectCardOf(page, 'another', 6 + gains);
+      await expect(page.getByText(LABELS.datesToGo(after), { exact: true })).toBeVisible();
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     });
   }

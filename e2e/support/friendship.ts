@@ -412,11 +412,11 @@ const RULES: Record<'pointsWell' | 'pointsUnwell' | 'firstEggAt' | 'eggEvery', n
   ),
 );
 
-/** The dates that are left with these points if each one gives the least that it can (R255). */
+/** The dates that are left with these points if each one is with one that is well (R255). */
 export function datesLeft(points: number) {
   let egg = RULES.firstEggAt;
   while (egg <= points) egg += RULES.eggEvery;
-  return Math.ceil((egg - points) / Math.min(RULES.pointsWell, RULES.pointsUnwell));
+  return Math.ceil((egg - points) / Math.max(RULES.pointsWell, RULES.pointsUnwell));
 }
 
 /** The line under the hearts, whatever its number is. */

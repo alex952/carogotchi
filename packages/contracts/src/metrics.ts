@@ -51,7 +51,7 @@ export const metricsWeekSchema = z.object({
      */
     okr4TopFamilyPair: z.object({ topCount: countSchema, total: countSchema, alarm: z.boolean() }),
   }),
-  /** Helps and gifts between different Families, and the active Members at the end of the week. */
+  /** Helps, gifts and dates between different Families, and the active Members at the end of the week. */
   okr3: z.object({ crossFamilyInteractions: countSchema, members: countSchema }),
   /** Eggs of friendship hatched up to the end of the week, or of week 8 if it is earlier. */
   okr4: z.object({ friendshipEggsHatched: countSchema }),
