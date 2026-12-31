@@ -2,7 +2,7 @@
 import { friendship as rules, species } from '@caromagotchi/content/data';
 import { type DateResponse, dateResponseSchema } from '@caromagotchi/contracts/interactions';
 import { milestonesReached } from '@caromagotchi/rules/friendship';
-import { pick } from '@caromagotchi/rules/pick';
+import { nextSeed, pick } from '@caromagotchi/rules/pick';
 import { expect } from 'vitest';
 import { kept, setUp } from '../collection/setup';
 import { success } from './adoption';
@@ -11,6 +11,7 @@ import { type CarogotchiSeed, memberIn, newCommandId, seedBaby } from './carogot
 import { TEST_NOW } from './clock';
 import { testEnv } from './env';
 import { rows } from './inspect';
+import { clanDay } from './seams';
 import { factsOfType, pagePath, told } from './social';
 
 export const FRIENDSHIP = rules;
@@ -80,9 +81,7 @@ export async function seedFriendship(
 
 /** The grants of the eggs of friendship of a Member. */
 export const friendshipEggsOf = async (memberId: string) =>
-  (await rows('grants')).filter(
-    (row) => row.member_id === memberId && String(row.grant_key).startsWith('friendship:'),
-  );
+  (await friendshipEggs()).filter((row) => row.member_id === memberId);
 
 /** The Species of friendship of the content, in the order of the catalogue. No test names one. */
 export const FRIENDSHIP_SPECIES = species.flatMap(({ id, origin, retired }) =>
@@ -98,6 +97,92 @@ export function friendshipSpecies(seed: number, held: readonly string[] = []): s
     seed,
   );
 }
+
+/** One of the two owners of a pair, with theirs. */
+export interface Side {
+  readonly member: { id: string; family_id: string };
+  readonly pet: { id: string };
+}
+
+export interface MilestoneOf {
+  readonly friendshipId: unknown;
+  readonly number: number;
+  /** Who has the date. */
+  readonly actor: Side;
+  readonly other: Side;
+  /** That of the request. */
+  readonly seed?: number;
+  /** The Species of friendship that each of them has already. */
+  readonly held?: { readonly actor?: readonly string[]; readonly other?: readonly string[] };
+  /** That of the request, and that of the other facts of the date. */
+  readonly now?: number;
+  readonly occurredAt?: number;
+}
+
+const A_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/**
+ * Both rows of `grants` and both facts of a milestone, whole, that of whoever has the date first (R211,
+ * R214): of each fact, its author is the other owner.
+ */
+export function milestoneOf({
+  friendshipId,
+  number,
+  actor,
+  other,
+  seed = 0,
+  held = {},
+  now = TEST_NOW,
+  occurredAt = now,
+}: MilestoneOf) {
+  const eggs = [
+    { to: actor, from: other, speciesId: friendshipSpecies(seed, held.actor) },
+    { to: other, from: actor, speciesId: friendshipSpecies(nextSeed(seed), held.other) },
+  ];
+  return {
+    grants: eggs.map(({ to, speciesId }) => ({
+      id: expect.stringMatching(A_UUID),
+      grant_key: `friendship:${friendshipId}:${number}:${to.member.id}`,
+      member_id: to.member.id,
+      kind: 'egg',
+      content_id: speciesId,
+      reason: 'friendship',
+      status: 'pending',
+      carogotchi_id: null,
+      clan_day: clanDay(now),
+      created_at: now,
+      delivered_at: null,
+      version: 1,
+    })),
+    facts: eggs.map(({ to, from, speciesId }) => ({
+      seq: expect.any(Number),
+      id: expect.stringMatching(A_UUID),
+      type: 'egg.granted',
+      actor_member_id: from.member.id,
+      actor_family_id: from.member.family_id,
+      carogotchi_id: null,
+      other_carogotchi_id: null,
+      owner_member_id: to.member.id,
+      owner_family_id: to.member.family_id,
+      origin: 'friendship',
+      clan_day: clanDay(occurredAt),
+      occurred_at: occurredAt,
+      recorded_at: now,
+      payload: {
+        speciesId,
+        reason: 'friendship',
+        friendshipId,
+        milestone: number,
+        ownCarogotchiId: to.pet.id,
+        otherCarogotchiId: from.pet.id,
+      },
+    })),
+  };
+}
+
+/** Every egg of friendship that has been granted, whoever has it. */
+export const friendshipEggs = async () =>
+  (await rows('grants')).filter((row) => String(row.grant_key).startsWith('friendship:'));
 
 /** What a date may write, and what it may not: `kept` with the pairs and the visits. */
 export const everythingKept = async () => ({

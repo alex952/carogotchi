@@ -1,9 +1,19 @@
 /**
- * Story 7.1: one of a Member goes on a date with that of another, and their friendship grows. Screens
- * and the list of tests in `apps/api/test/CONTRACTS-7.1.md`; steps in `support/friendship.ts`;
- * Families in `support/social.ts`; texts in `support/labels.ts`.
+ * Story 7.1: one of a Member goes on a date with that of another, and their friendship grows. Story 7.2,
+ * from «the egg of a friendship» on: that of two Families gives eggs. Screens and the lists of tests in
+ * `apps/api/test/CONTRACTS-7.1.md` and `CONTRACTS-7.2.md`; steps in `support/friendship.ts` and
+ * `support/eggs.ts`; Families in `support/social.ts`; texts in `support/labels.ts`.
  */
-import { announced, failure, LIST, loseAnswer, retry, said } from '../support/adoption';
+import {
+  announced,
+  failure,
+  hatchButton,
+  LIST,
+  loseAnswer,
+  retry,
+  said,
+  warmKey,
+} from '../support/adoption';
 import {
   alterNext,
   drawingOf,
@@ -13,27 +23,73 @@ import {
   tabBar,
   watchFor,
 } from '../support/backpack';
-import { statMeter } from '../support/care';
+import { scene as careScene, statMeter } from '../support/care';
+import {
+  card,
+  cards,
+  hatchedOf,
+  hatchNew,
+  nameOfCard,
+  ORDER,
+  oneThatIs,
+  openCarodex,
+  type Species,
+  seeInCarodex,
+  TOTAL,
+} from '../support/carodex';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
-import { bringIntoView, drawnInDesign, saidOutside, shown, touch } from '../support/collection';
+import {
+  allPets,
+  allPetsButton,
+  bringIntoView,
+  buttonsOf,
+  closeAllPets,
+  drawnInDesign,
+  expectSaidInside,
+  saidOutside,
+  shown,
+  thumbnail,
+  touch,
+} from '../support/collection';
 import {
   addFamily,
   addMembers,
+  almostHatch,
+  giveEggs,
   giveFriendship,
   givePet,
   givePets,
   giveUses,
   localSql,
+  reachDailyLimit,
   removeFamily,
   retireProfile,
 } from '../support/database';
+import {
+  CLAIM,
+  claimButton,
+  claimElsewhere,
+  claimsOf,
+  eggGone,
+  eitherAll,
+  giftMark,
+  lastEgg,
+  newsButton,
+  openWaiting,
+  petCount,
+  waitingCount,
+  waitingGroup,
+  waitingRows,
+} from '../support/eggs';
 import { button, typePin } from '../support/entry';
 import { expectDisabledStyle, expectOfflineBand } from '../support/entry-notices';
-import { scrollDown } from '../support/families';
+import { expectUncut, expectWholeWords, scrollDown } from '../support/families';
 import {
+  aboutToWin,
   approvedDateIcon,
   ask,
+  atFriendshipPrize,
   BRISA,
   CARDO,
   closeScene,
@@ -49,7 +105,10 @@ import {
   datesWritten,
   dialogs,
   drawingOfDate,
+  eggDrawing,
+  eggIcon,
   eggRow,
+  expectCardOf,
   expectDate,
   expectDateUses,
   expectFriendship,
@@ -57,9 +116,11 @@ import {
   expectHeartsIn,
   expectScene,
   friendshipOf,
+  friendshipPrize,
   friendshipRows,
   goKey,
   goOnDate,
+  haveDate,
   heartIcon,
   LIVE,
   letGo,
@@ -75,15 +136,19 @@ import {
   running,
   sceneMain,
   seed,
+  setFriendship,
   underTheButtons,
   visit,
   visiting,
   visitWithoutList,
   watchHearts,
+  watchScreens,
   ZARZA,
 } from '../support/friendship';
+import { addPet } from '../support/growth-names';
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp, expectInSight } from '../support/pin-session';
+import { sprite } from '../support/scene';
 import { expectRoom, holdOne } from '../support/scene-states';
 import {
   asleep,
@@ -197,6 +262,12 @@ async function failedDate(page: Page) {
   await goOnDate(page);
   await expect(retry(page)).toBeVisible();
   await expect(dialogs(page)).toHaveCount(0);
+}
+
+/** From Clan to that of Gil, of the same Family as Noa. */
+async function openCardo(page: Page) {
+  await unfold(page, GIL);
+  await openVisit(page, families(page).getByRole('button', { name: CARDO }).first(), CARDO);
 }
 
 const nothingWritten = () => {
@@ -518,7 +589,7 @@ test.describe('the card «Amistad»', () => {
     ['without a date yet', 0, 0],
     ['with five hearts', 50, 5],
   ] as const) {
-    test(`E07-REQ-25, E07-REQ-31 (R170 to R172): ${what}: under the buttons, its word and its hearts, and neither an egg nor a line nor a figure`, async ({
+    test(`E07-REQ-25, E07-REQ-31, E07-REQ-48 (R170, R171, R233, R235): ${what}: under the buttons, its word, its hearts, the egg and its line, and no figure`, async ({
       page,
     }) => {
       seed();
@@ -531,9 +602,10 @@ test.describe('the card «Amistad»', () => {
       await expectHeartDrawing(meterIn(page), 0, level > 0, 32);
       await expectHeartDrawing(meterIn(page), 4, level > 4, 32);
       expect(await underTheButtons(page)).toEqual({
-        texts: [LABELS.friendship],
-        drawings: 5,
+        texts: [LABELS.friendship, LABELS.datesToGo],
+        drawings: 6,
       });
+      await expectCardOf(page, 'another');
       await expect(page.getByRole('button').filter({ has: meterIn(page) })).toHaveCount(0);
       await scrollDown(page);
       await touch(meterIn(page));
@@ -546,6 +618,66 @@ test.describe('the card «Amistad»', () => {
     await visit(page, { own: [] });
 
     await expectFriendship(page, 0);
+    await expectCardOf(page, 'another');
+  });
+
+  test('E07-REQ-48, E07-REQ-49 (R235): only `crossFamily` decides, and never `nextEggAt`', async ({
+    page,
+  }) => {
+    seed();
+    await atClan(page);
+    const answers = [
+      { crossFamily: true, nextEggAt: null },
+      { crossFamily: false, nextEggAt: 20 },
+    ];
+    for (const [at, { crossFamily, nextEggAt }] of answers.entries()) {
+      await alterNext(page, '/api/carogotchis/*', (body) => ({
+        ...body,
+        crossFamily,
+        friendships: (body.friendships as object[]).map((one) => ({ ...one, nextEggAt })),
+      }));
+      if (at === 0) await openBrisa(page);
+      else
+        await openVisit(page, families(page).getByRole('button', { name: BRISA }).first(), BRISA);
+      await expectCardOf(page, crossFamily ? 'another' : 'the same');
+      await back(page).click();
+      await page.waitForTimeout(HOLD_MS + 100);
+    }
+  });
+
+  for (const [what, points, level] of [
+    ['without a date yet', 0, 0],
+    ['with five hearts', 50, 5],
+  ] as const) {
+    test(`E07-REQ-49 (R234, R235): with one of the same Family, ${what}: no egg, and where they are born`, async ({
+      page,
+    }) => {
+      givePet(GIL, well(CARDO));
+      seed();
+      if (points) giveFriendship(MUSGO, CARDO, points);
+      await atClan(page);
+      await openCardo(page);
+
+      await expectFriendship(page, level);
+      expect(await underTheButtons(page)).toEqual({
+        texts: [LABELS.friendship, LABELS.onlyAcrossFamilies],
+        drawings: 5,
+      });
+      await expectCardOf(page, 'the same');
+    });
+  }
+
+  test('E07-REQ-48 (R235): a screen reader has the hearts and the line, and nothing of the icon', async ({
+    page,
+  }) => {
+    await visit(page);
+
+    await expectCardOf(page, 'another');
+    const heard = await visitMain(page, BRISA).ariaSnapshot();
+    expect(heard).toContain(LABELS.friendship);
+    expect(heard.split(LABELS.datesToGo)).toHaveLength(2);
+    // The only word about an egg is that of the line.
+    expect(heard.replace(LABELS.datesToGo, '').toLowerCase()).not.toContain('huevo');
   });
 
   test('E07-REQ-25 (R170): neither in an egg nor with one’s own', async ({ page }) => {
@@ -558,6 +690,10 @@ test.describe('the card «Amistad»', () => {
     await unfold(page, GIL);
     await openVisit(page, listed(page, LABELS.egg), LABELS.egg);
     await expect(meterIn(page)).toHaveCount(0);
+    await expect(eggIcon(page)).toHaveCount(0);
+    for (const line of [LABELS.datesToGo, LABELS.onlyAcrossFamilies]) {
+      await expect(page.getByText(line), 'nor the line').toHaveCount(0);
+    }
     await expect(page.getByText(LABELS.friendship, { exact: true })).toHaveCount(0);
 
     // One's own opens Casa, and there is no card there.
@@ -1969,4 +2105,1043 @@ test('E07-REQ-24, E07-REQ-25 (R184): its owner sees the Alegría and, in their o
   } finally {
     await context.close();
   }
+});
+
+/* ---------- Story 7.2 ---------- */
+
+const { prize, prizeTitle, prizeEgg, seeEgg, later, myPets, prizeReady, watchPrize } =
+  friendshipPrize;
+
+/** What a new egg is called in Casa. */
+const NEW_EGG = LABELS.eggAlt(0);
+
+/** Every way of leaving a screen that its first button also closes. */
+const LEAVE = [
+  ['Esc', (page: Page) => page.keyboard.press('Escape')],
+  ['the back of the browser', (page: Page) => page.goBack()],
+] as const;
+const CLOSE_SCENE = [['«¡Vale!»', closeScene], ...LEAVE] as const;
+const LEAVE_PRIZE = [['«Luego»', (page: Page) => later(page).click()], ...LEAVE] as const;
+
+/** Of the only egg that waits for them: which Species it brings, by its row. */
+function speciesWon(member: string) {
+  const id = lastEgg(member)?.content_id;
+  const found = ORDER.find((one) => one.id === id);
+  if (!found) throw new Error(`«${member}» has no egg that waits`);
+  return found;
+}
+
+/** The visit after the date: its use is spent, and nothing is said, waited for or open. It takes touches. */
+async function expectBackInVisit(page: Page) {
+  await expect(visitMain(page, BRISA)).toBeVisible();
+  await expect(prize(page)).toHaveCount(0);
+  await expect(dateKey(page, 0)).toBeFocused();
+  await expectDateUses(page, 0);
+  await expectFriendship(page, 5);
+  await expect(dialogs(page)).toHaveCount(0);
+  await expect(page.locator('.skeleton')).toHaveCount(0);
+  for (const text of [...FAILURES, LABELS.gone, LABELS.hasChanged, LABELS.comeBackTomorrow]) {
+    await expect(page.getByText(text)).toHaveCount(0);
+  }
+  // «Cita» takes no touch for a moment, and another date may come next.
+  await helpsReady(page);
+}
+
+/** Casa, with «Todos» that says that an egg waits; then its rows, each with what it says. */
+async function expectWaitingInCasa(page: Page, rows: readonly string[]) {
+  await expect(newsButton(page)).toBeVisible();
+  await expect(giftMark(page)).toHaveCount(1);
+  await openWaiting(page);
+  await expect(waitingRows(page)).toHaveCount(rows.length);
+  for (const [at, because] of rows.entries()) {
+    expect((await waitingRows(page).nth(at).innerText()).split('\n').filter(Boolean)).toEqual([
+      LABELS.egg,
+      because,
+      'Traer a casa',
+    ]);
+  }
+  expect(await buttonsOf(waitingGroup(page))).toEqual(
+    rows.map((_, at) => LABELS.claimEgg(at + 1, rows.length)),
+  );
+}
+
+const goHomeTo = async (page: Page) => {
+  await helpsReady(page);
+  await homeTab(page).click();
+  await expect(shown(page, petNamed(MUSGO))).toBeVisible();
+};
+
+/** The page is loaded again, and Noa goes back to that visit from Casa. */
+async function comeBackToVisit(page: Page) {
+  await page.reload();
+  await homeTab(page).click();
+  await expect(shown(page, petNamed(MUSGO))).toBeVisible();
+  await openClan(page);
+  await openBrisaAgain(page);
+}
+
+/** From Clan once more, whichever of its lists is still unfolded. */
+async function openBrisaAgain(page: Page) {
+  for (const name of [OTHER_FAMILY.name, IRIS]) {
+    if ((await listed(page, name).getAttribute('aria-expanded')) !== 'true') {
+      await unfold(page, name);
+    }
+  }
+  await openVisit(page, families(page).getByRole('button', { name: BRISA }).first(), BRISA);
+}
+
+/** From Casa with that egg at home: its last touch of warmth, its birth, and its card. */
+async function hatchAndFind(page: Page, member: string, name: string, species: Species) {
+  almostHatch(member);
+  await page.reload();
+  await thumbnail(page, LABELS.eggAlt(4)).click();
+  await expect(shown(page, LABELS.eggAlt(4))).toBeVisible();
+  await warmKey(page).click();
+  await expect(hatchButton(page)).toBeVisible();
+  await hatchNew(page, name);
+  await seeInCarodex(page).click();
+  await expect(cards(page)).toHaveCount(TOTAL);
+  await expect(card(page, species)).toHaveAccessibleName(nameOfCard(species, true));
+  await expect(card(page, species).getByText(LABELS.bornOfFriendship)).toHaveCount(0);
+}
+
+test('E07-REQ-42, E07-REQ-50, E07-REQ-52, E07-REQ-55: dos Miembros de Familias distintas llegan al hito y cada uno recibe y hace nacer un huevo de amistad que aparece en su Carodex', {
+  tag: '@ci',
+}, async ({ page, browser, baseURL }) => {
+  await atFriendshipPrize(page);
+  const [mine, theirs] = [speciesWon(NOA), speciesWon(IRIS)];
+  expect(mine.id, 'two different ones').not.toBe(theirs.id);
+
+  await seeEgg(page).click();
+  await expect(shown(page, NEW_EGG)).toBeVisible();
+  await hatchAndFind(page, NOA, ZARZA, mine);
+
+  const context = await browser.newContext({ baseURL: baseURL as string });
+  try {
+    await useOwnAddress(context, baseURL as string);
+    const owner = await context.newPage();
+    await enter(owner, IRIS, OTHER_FAMILY.code);
+    await expectWaitingInCasa(owner, [LABELS.becauseFriendship]);
+    await expect(claimButton(owner, 1, 1)).not.toHaveAttribute('aria-disabled', 'true');
+    await letGo(owner);
+    await claimButton(owner, 1, 1).click();
+    await expectSaidInside(owner, LABELS.eggAtHome);
+    await hatchAndFind(owner, IRIS, NUBE, theirs);
+  } finally {
+    await context.close();
+  }
+  expect([waitingCount(NOA), waitingCount(IRIS)]).toEqual([0, 0]);
+  expect([hatchedOf(NOA, mine.id), hatchedOf(IRIS, theirs.id)]).toEqual([1, 1]);
+  expect(friendshipOf()).toMatchObject({ points: 21, milestones_granted: 1 });
+});
+
+test.describe('layout of the egg of a friendship', () => {
+  for (const [width, height] of SIZES) {
+    for (const family of ['another', 'the same'] as const) {
+      test(`E07-REQ-48, E07-REQ-49 (R233, R234, R248): at ${width}×${height}: the card with one of ${family} Family`, {
+        tag: '@desktop',
+      }, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        givePet(GIL, well(CARDO));
+        seed();
+        await atClan(page);
+        await (family === 'another' ? openBrisa(page) : openCardo(page));
+        await expectCardOf(page, family);
+        if (height >= 560) {
+          expect(await page.evaluate(() => window.scrollY)).toBe(0);
+          for (const kind of ['gift', 'date', 'emote'] as const) {
+            await expectInSight(sendOf(page, kind));
+          }
+        }
+
+        await scrollDown(page);
+        const line = page.getByText(
+          family === 'another' ? LABELS.datesToGo : LABELS.onlyAcrossFamilies,
+          { exact: true },
+        );
+        await expectInSight(line);
+        await expectInSight(meterIn(page));
+        await expectUncut(line);
+        await expectWholeWords(line);
+        await expectRoom(page);
+        const last = await boxOf(heartIcon(meterIn(page), 4));
+        const first = await boxOf(heartIcon(meterIn(page), 0));
+        expect(last.y, 'the five in one line').toBe(first.y);
+        const under = await boxOf(line);
+        expect(under.y, 'under the hearts').toBeGreaterThanOrEqual(last.y + last.height);
+        expect(under.y + under.height).toBeLessThanOrEqual((await boxOf(tabBar(page))).y);
+        if (family !== 'another') return;
+        await expectInSight(eggDrawing(page));
+        const egg = await boxOf(eggDrawing(page));
+        expect(Math.abs(egg.y - last.y), 'in the line of its hearts').toBeLessThanOrEqual(1);
+        expect(Math.abs(egg.x - last.x - last.width - 8), 'a gap of 8 px').toBeLessThanOrEqual(1);
+      });
+    }
+
+    for (const [what, own, main, text] of [
+      ['with room', [well(MUSGO)], seeEgg, null],
+      [
+        'with the house full',
+        [well(MUSGO, { stage: 'adult' }), well(NUBE), EGG],
+        myPets,
+        LABELS.sendOneToRest,
+      ],
+    ] as const) {
+      test(`E07-REQ-50, E07-REQ-51 (R240, R241, R248): at ${width}×${height}: the prize ${what}`, {
+        tag: '@desktop',
+      }, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await atFriendshipPrize(page, { own }, main);
+
+        await expect(prizeTitle(page)).toBeInViewport({ ratio: 1 });
+        await expect(main(page)).toBeFocused();
+        const parts = [
+          prizeTitle(page),
+          prizeEgg(page),
+          ...(text ? [prize(page).getByText(text, { exact: true })] : []),
+          main(page),
+          later(page),
+        ];
+        let end = 0;
+        for (const part of parts) {
+          const { y, height: tall } = await boxOf(part);
+          expect(y, 'from top to bottom').toBeGreaterThanOrEqual(end - 1);
+          end = y + tall;
+        }
+        for (const one of [main(page), later(page)]) {
+          await expectInSight(one);
+          expect((await boxOf(one)).height).toBeGreaterThanOrEqual(48);
+        }
+        await expectUncut(prizeTitle(page));
+        await expectWholeWords(prizeTitle(page));
+        if (text) await expectUncut(prize(page).getByText(text, { exact: true }));
+        await expectRoom(page);
+      });
+    }
+  }
+});
+
+test('E07-REQ-50 (R238, R240, R242): with the keyboard: from the scene to the prize, «Luego» and the focus on «Cita»; and Esc in both', {
+  tag: '@desktop',
+}, async ({ page }) => {
+  await aboutToWin(page);
+  await haveDate(page);
+  await expect(okayKey(page)).toBeFocused();
+  await expect(okayKey(page)).not.toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Enter');
+
+  await prizeReady(page);
+  await expect(seeEgg(page)).toBeFocused();
+  await expect(seeEgg(page), 'its ring is seen').toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Tab');
+  await expect(later(page)).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(seeEgg(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expectBackInVisit(page);
+  await expect(dateKey(page, 0)).toHaveCSS('outline-style', 'solid');
+
+  setFriendship(48, 1);
+  forgetUses(NOA);
+  await refresh(page);
+  await expectDateUses(page, 1);
+  await haveDate(page, 5);
+  await page.keyboard.press('Escape');
+  await prizeReady(page);
+  await page.keyboard.press('Escape');
+  await expectBackInVisit(page);
+  expect(waitingCount(NOA)).toBe(2);
+});
+
+for (const [what, media, isText] of [
+  ['forced, on a light system', { forcedColors: 'active', colorScheme: 'light' }, true],
+  ['forced, on a dark system', { forcedColors: 'active', colorScheme: 'dark' }, true],
+  ['none, on a dark system', { forcedColors: 'none', colorScheme: 'dark' }, false],
+] as const) {
+  test(`E07-REQ-48 (R248): colours ${what}: the egg beside the hearts, with a line ${isText ? 'of the colour of the text' : 'of ink'}`, {
+    tag: '@desktop',
+  }, async ({ page }) => {
+    await page.emulateMedia(media);
+    await visiting(page);
+    await expect(eggIcon(page)).toHaveCount(1);
+
+    /** The colours of the line of a drawing, whose pixels are `K` in its map. */
+    const lineOf = (drawing: Locator, name: string) =>
+      drawing.evaluate((svg, rows) => {
+        const isLine = (pixel: Element) =>
+          rows[Number(pixel.getAttribute('y'))]?.[Number(pixel.getAttribute('x'))] === 'K';
+        const pixels = [...svg.querySelectorAll('rect')].filter(isLine);
+        return [...new Set(pixels.map((pixel) => getComputedStyle(pixel).fill))];
+      }, drawnInDesign(name));
+    const line = await lineOf(eggDrawing(page), 'friendship-egg');
+    const text = await page
+      .getByText(LABELS.datesToGo, { exact: true })
+      .evaluate((element) => getComputedStyle(element).color);
+
+    expect(line).toEqual([isText ? text : 'rgb(43, 34, 51)']);
+    expect(line, 'as that of the hearts').toEqual(
+      await lineOf(heartIcon(meterIn(page), 0), 'heart-empty'),
+    );
+    await bringIntoView(eggDrawing(page));
+    await expectInSight(eggDrawing(page));
+  });
+}
+
+test.describe('from the scene to the prize', () => {
+  test('E07-REQ-50 (R236, R237): the scene with an egg on its way is letter by letter that of any other, and neither it nor the sheet has the icon', async ({
+    page,
+  }) => {
+    await aboutToWin(page);
+    const scene = async (won: number) => {
+      const ever = await watchFor(page, [LABELS.friendshipEgg, LABELS.newEgg]);
+      await openDate(page);
+      await expect(eggIcon(dateSheet(page))).toHaveCount(0);
+      for (const text of [LABELS.datesToGo, LABELS.onlyAcrossFamilies]) {
+        await expect(dateSheet(page).getByText(text)).toHaveCount(0);
+      }
+      await dateRow(page, MUSGO, 4).click();
+      await letGo(page);
+      const answered = page.waitForResponse((answer) => /\/date$/.test(answer.url()));
+      await goKey(page).click();
+      expect((await (await answered).json()).granted).toHaveLength(won);
+      await expectWholeScene(page, 5, true);
+      await page.waitForTimeout(2800);
+      await expect(eggIcon(sceneMain(page))).toHaveCount(0);
+      const found = {
+        heard: await sceneMain(page).ariaSnapshot(),
+        text: await sceneMain(page).innerText(),
+        drawings: await sceneMain(page).locator('svg, img').count(),
+        // What a screen reader hears as it opens. The messages of the page are of before.
+        live: (await page.locator(LIVE).allTextContents()).filter((text) =>
+          text.includes(LABELS.dateScene),
+        ),
+      };
+      expect(await ever()).toEqual([]);
+      await closeScene(page);
+      return found;
+    };
+    const withEgg = await scene(1);
+    await prizeReady(page);
+    await later(page).click();
+    await expectBackInVisit(page);
+    setFriendship(19, 1);
+    forgetUses(NOA);
+    await refresh(page);
+    await expectDateUses(page, 1);
+
+    expect(await scene(0)).toEqual(withEgg);
+    await expect(visitMain(page, BRISA)).toBeVisible();
+    await expect(prize(page)).toHaveCount(0);
+  });
+
+  for (const [at, [how, close]] of CLOSE_SCENE.entries()) {
+    const [howThen, leave] = LEAVE_PRIZE[at] as (typeof LEAVE_PRIZE)[number];
+    test(`E07-REQ-50 (R238, R240, R242): ${how} leads to the prize without the visit between them, and ${howThen}, to the visit where it was; another back, to Clan`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 480 });
+      await aboutToWin(page);
+      await bringIntoView(dateOf(page));
+      const scrolled = await page.evaluate(() => window.scrollY);
+      const sent = claimsOf(page);
+      await haveDate(page);
+      const screens = await watchScreens(page);
+
+      await close(page);
+
+      await prizeReady(page);
+      expect(await screens()).toEqual([LABELS.dateScene, LABELS.friendshipEgg]);
+      await expect(sceneMain(page)).toHaveCount(0);
+      await expect(visitMain(page, BRISA), 'it cannot be reached').toHaveCount(0);
+      await expect(tabBar(page)).toHaveCount(0);
+      await expect(prize(page).getByRole('heading').first()).toHaveAccessibleName(
+        LABELS.friendshipEgg,
+      );
+      await expect(seeEgg(page)).toBeFocused();
+      expect(await buttonsOf(prize(page))).toEqual([LABELS.seeEgg, LABELS.later]);
+      await expect(prizeEgg(page)).toBeVisible();
+      const egg = sprite(prize(page));
+      await expect(egg).toHaveAttribute('data-species', speciesWon(NOA).id);
+      await expect(egg).toHaveAttribute('data-stage', 'egg');
+      await expect(egg).toHaveAttribute('data-animation', 'wobble');
+      // No line of a reason, nor a gap in its place, and not which Species it is.
+      const words = (await prize(page).innerText()).split('\n').filter(Boolean);
+      expect(words).toEqual([LABELS.friendshipEgg, LABELS.seeEgg, LABELS.later]);
+      await expect(prize(page).locator('p:empty')).toHaveCount(0);
+
+      await leave(page);
+
+      await expectBackInVisit(page);
+      const now = await page.evaluate(() => window.scrollY);
+      expect(Math.abs(now - scrolled), 'the same scroll').toBeLessThanOrEqual(1);
+      expect(sent).toEqual([]);
+      expect(waitingCount(NOA)).toBe(1);
+      await helpsReady(page);
+      await page.goBack();
+      await expect(clanTitle(page)).toBeVisible();
+      await expect(prize(page)).toHaveCount(0);
+    });
+  }
+
+  test('E07-REQ-50 (R238): it opens once: neither forward in the history nor a reload brings it back, and the egg waits', async ({
+    page,
+  }) => {
+    await atFriendshipPrize(page);
+    await page.goBack();
+    await expectBackInVisit(page);
+    const prizes = await watchPrize(page);
+    await page.goForward();
+    await page.waitForTimeout(500);
+    expect(await prizes()).toBe(0);
+    await expect(prize(page)).toHaveCount(0);
+
+    setFriendship(48, 1);
+    forgetUses(NOA);
+    await comeBackToVisit(page);
+    await haveDate(page, 5);
+    await closeScene(page);
+    await prizeReady(page);
+
+    await page.reload();
+
+    await expect(tabBar(page)).toBeVisible();
+    await page.waitForTimeout(500);
+    await expect(prize(page)).toHaveCount(0);
+    expect(waitingCount(NOA)).toBe(2);
+  });
+
+  test('E07-REQ-50 (R239, R242): «Ver huevo» goes to Casa with the new egg, and nothing says so; the list was read with the scene', async ({
+    page,
+  }) => {
+    await aboutToWin(page);
+    const { sent } = requestsOf(page);
+    await ask(page, MUSGO, 4);
+    await letGo(page);
+    const before = sent.length;
+    await goKey(page).click();
+    await expectScene(page);
+    const lists = () =>
+      sent.slice(before).filter((one) => one.method === 'GET' && one.path === LIST);
+    await expect.poll(() => lists().length, 'with the scene open').toBeGreaterThan(0);
+    expect(new Set(lists().map(({ refresh: how }) => how))).toEqual(new Set(['auto']));
+    await closeScene(page);
+    await prizeReady(page);
+    const species = speciesWon(NOA);
+    const grantId = String(lastEgg(NOA)?.id);
+    const claims = claimsOf(page);
+    const ever = await watchFor(page, [LABELS.eggAtHome, LABELS.gone, ...FAILURES]);
+
+    await seeEgg(page).click();
+
+    await expect(shown(page, NEW_EGG)).toBeVisible();
+    await expect(sprite(careScene(page))).toHaveAttribute('data-species', species.id);
+    await expect(allPetsButton(page), 'no egg waits').toBeVisible();
+    await expect(giftMark(page)).toHaveCount(0);
+    expect(claims.map(({ path }) => path)).toEqual([`/api/eggs/${grantId}/claim`]);
+    expect(await ever()).toEqual([]);
+    expect(petCount(NOA)).toBe(2);
+    await page.goBack();
+    await page.waitForTimeout(300);
+    await expect(prize(page)).toHaveCount(0);
+  });
+});
+
+test.describe('touches that come twice, on the way to the prize and back', () => {
+  /** With the clock stopped, from the visit to a prize that has just opened. */
+  async function atPrizeWithStoppedClock(page: Page) {
+    await page.clock.install();
+    await aboutToWin(page);
+    await ask(page, MUSGO, 4);
+    await page.clock.runFor(HOLD_MS + 100);
+    await stopTheClock(page);
+    await goKey(page).click();
+    await untilThere(page, sceneMain(page));
+    await page.clock.runFor(HOLD_MS + 100);
+    await okayKey(page).click();
+    await untilThere(page, prize(page));
+  }
+
+  test('E07-REQ-50 (R240): the prize takes neither a touch nor a key for its first 400 ms', async ({
+    page,
+  }) => {
+    await atPrizeWithStoppedClock(page);
+    const sent = claimsOf(page);
+
+    const press = async () => {
+      for (const one of [seeEgg(page), later(page)]) await touch(one);
+      await seeEgg(page).focus();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Space');
+    };
+    await press();
+    await page.clock.runFor(200);
+    await press();
+    await expect(prize(page)).toBeVisible();
+    expect(sent).toEqual([]);
+
+    await page.clock.runFor(HOLD_MS);
+    await seeEgg(page).click();
+    await expect.poll(() => sent.length).toBe(1);
+  });
+
+  for (const [how, leave] of LEAVE_PRIZE) {
+    test(`E07-REQ-50 (R242): once ${how} closes it, neither the bar nor any of the six takes a touch for 400 ms, and the keyboard does not wait`, async ({
+      page,
+    }) => {
+      await atPrizeWithStoppedClock(page);
+      await page.clock.runFor(HOLD_MS + 100);
+      const { posts } = requestsOf(page);
+
+      await leave(page);
+      await untilThere(page, visitMain(page, BRISA));
+      for (const kind of ['gift', 'date', 'emote'] as const) await touch(sendOf(page, kind));
+      for (const help of HELPS) await touch(helpOf(page, help));
+      await homeTab(page).click();
+      await page.clock.runFor(50);
+
+      await expect(visitMain(page, BRISA)).toBeVisible();
+      await expect(dialogs(page)).toHaveCount(0);
+      await expect(page.getByText(LABELS.comeBackTomorrow)).toHaveCount(0);
+      expect(posts().filter(({ path }) => !path.endsWith('/visit'))).toEqual([]);
+      await sendOf(page, 'emote').press('Enter');
+      await untilThere(page, emoteSheet(page));
+    });
+  }
+
+  test('E07-REQ-50 (R242): once «Ver huevo» closes it, the bar takes no touch for 400 ms', async ({
+    page,
+  }) => {
+    await atPrizeWithStoppedClock(page);
+    await page.clock.runFor(HOLD_MS + 100);
+
+    await seeEgg(page).click();
+    await untilThere(page, shown(page, NEW_EGG));
+    await button(tabBar(page), LABELS.clanTab).click();
+    await page.clock.runFor(50);
+    await expect(shown(page, NEW_EGG)).toBeVisible();
+
+    await page.clock.runFor(HOLD_MS);
+    await button(tabBar(page), LABELS.clanTab).click();
+    await untilThere(page, clanTitle(page));
+  });
+});
+
+test.describe('the egg with the house full', () => {
+  for (const [what, own, text] of [
+    [
+      'an adult, a baby and an egg',
+      [well(MUSGO, { stage: 'adult' }), well(NUBE), EGG],
+      LABELS.sendOneToRest,
+    ],
+    ['an adult and two eggs', [well(MUSGO, { stage: 'adult' }), EGG, EGG], LABELS.waitUntilGrown],
+    ['three without an adult', [well(MUSGO), well(NUBE), EGG], LABELS.waitUntilGrown],
+  ] as const) {
+    test(`E07-REQ-51 (R241, R242): ${what}: «${text}», and «Mis Carogotchis» goes to Casa with «Todos» open`, async ({
+      page,
+    }) => {
+      await atFriendshipPrize(page, { own }, myPets);
+
+      await expect(prize(page).getByText(text, { exact: true })).toBeVisible();
+      expect(await buttonsOf(prize(page))).toEqual([LABELS.myPets, LABELS.later]);
+      await expect(myPets(page)).toBeFocused();
+      const sent = claimsOf(page);
+
+      await myPets(page).click();
+
+      await expect(allPets(page)).toBeVisible();
+      await expect(closeAllPets(page)).toBeFocused();
+      await expect(waitingRows(page)).toHaveCount(1);
+      await expect(waitingRows(page).getByText(LABELS.becauseFriendship)).toBeVisible();
+      expect(sent).toEqual([]);
+      expect(waitingCount(NOA)).toBe(1);
+      await closeAllPets(page).click();
+      await expect(newsButton(page)).toBeFocused();
+    });
+  }
+
+  test('E07-REQ-51 (R239): it fills from another device while the question is open: the list that is read with the scene tells it', async ({
+    page,
+  }) => {
+    await aboutToWin(page, { own: [well(MUSGO, { stage: 'adult' }), well(NUBE)] });
+    await ask(page, MUSGO, 4);
+    await letGo(page);
+    addPet(NOA);
+    const read = page.waitForResponse((answer) => new URL(answer.url()).pathname === LIST);
+    await goKey(page).click();
+    await expectScene(page);
+    await (await read).finished();
+
+    await closeScene(page);
+
+    await prizeReady(page, myPets);
+    await expect(prize(page).getByText(LABELS.sendOneToRest, { exact: true })).toBeVisible();
+    await expect(seeEgg(page)).toHaveCount(0);
+  });
+
+  test('E07-REQ-51 (R239, R241): that read fails and the house is full: nothing is said, and the server decides', async ({
+    page,
+  }) => {
+    await aboutToWin(page, { own: [well(MUSGO, { stage: 'adult' }), well(NUBE)] });
+    await ask(page, MUSGO, 4);
+    await letGo(page);
+    addPet(NOA);
+    await page.route(`**${LIST}`, (route) => route.fulfill(failure(500, 'internal')));
+    const ever = await watchFor(page, FAILURES);
+    await goKey(page).click();
+    await expectScene(page);
+    await closeScene(page);
+    await prizeReady(page);
+
+    await seeEgg(page).click();
+
+    await expect(myPets(page)).toBeVisible();
+    await expect(seeEgg(page)).toHaveCount(0);
+    await expect(prize(page).locator('.card')).toHaveCount(1);
+    await expect(prizeTitle(page)).toBeVisible();
+    expect(await ever()).toEqual([]);
+    expect(waitingCount(NOA)).toBe(1);
+    expect(petCount(NOA)).toBe(3);
+  });
+
+  test('E07-REQ-51 (R241): it fills from another device before «Ver huevo»: the screen changes, and the egg waits', async ({
+    page,
+  }) => {
+    await atFriendshipPrize(page, { own: [well(MUSGO, { stage: 'adult' }), well(NUBE)] });
+    // Nothing that is still being read tells it before the server does.
+    await page.waitForLoadState('networkidle');
+    addPet(NOA);
+
+    await seeEgg(page).click();
+
+    await expect(myPets(page)).toBeVisible();
+    await expect(prize(page).getByText(LABELS.sendOneToRest, { exact: true })).toBeVisible();
+    await expect(seeEgg(page)).toHaveCount(0);
+    await expect(myPets(page)).toBeFocused();
+    expect(waitingCount(NOA)).toBe(1);
+    await expect(myPets(page)).not.toHaveAttribute('aria-disabled', 'true');
+    await later(page).click();
+    await expectBackInVisit(page);
+  });
+});
+
+test.describe('«Ver huevo» of a friendship that the server refuses', () => {
+  for (const [what, prepare, text] of [
+    [
+      'brought home from another device',
+      () => claimElsewhere(String(lastEgg(NOA)?.id)),
+      LABELS.alreadyClaimed,
+    ],
+    ['not there any more', () => eggGone(String(lastEgg(NOA)?.id)), LABELS.hasChanged],
+  ] as const) {
+    test(`E07-REQ-50 (R242): ${what}: Casa, with «${text}»`, async ({ page }) => {
+      await atFriendshipPrize(page);
+      prepare();
+
+      await seeEgg(page).click();
+
+      await expect(shown(page, petNamed(MUSGO))).toBeVisible();
+      await expect(said(page, text)).toBeVisible();
+      await expect(retry(page)).toHaveCount(0);
+      expect(petCount(NOA)).toBe(1);
+    });
+  }
+
+  test('E07-REQ-50 (R242): at the limit of the day it says so and stays, and «Luego» goes to the visit', async ({
+    page,
+  }) => {
+    await atFriendshipPrize(page);
+    reachDailyLimit(NOA);
+
+    await seeEgg(page).click();
+
+    await expect(prize(page).getByText(LABELS.dailyLimit).first()).toBeVisible();
+    await expect(retry(page)).toHaveCount(0);
+    await later(page).click();
+    await expectBackInVisit(page);
+    await expect(page.getByText(LABELS.dailyLimit)).toHaveCount(0);
+    expect(waitingCount(NOA)).toBe(1);
+  });
+
+  test('E07-REQ-50 (R242): forbidden: the web starts again; and with the session ended, the PIN', async ({
+    page,
+  }) => {
+    await atFriendshipPrize(page);
+    await page.route(`**${CLAIM}`, (route) => route.fulfill(failure(403, 'forbidden')), {
+      times: 1,
+    });
+    const ever = await watchFor(page, [LABELS.hasChanged, ...FAILURES]);
+    await seeEgg(page).click();
+    await expect(shown(page, petNamed(MUSGO))).toBeVisible();
+    await expect(prize(page)).toHaveCount(0);
+    expect(await ever()).toEqual([]);
+
+    setFriendship(48, 1);
+    forgetUses(NOA);
+    await comeBackToVisit(page);
+    await haveDate(page, 5);
+    await closeScene(page);
+    await prizeReady(page);
+    closeSessionsOf(NOA);
+    await seeEgg(page).click();
+    await expect(button(page, LABELS.erase)).toBeVisible();
+    await expect(prize(page)).toHaveCount(0);
+    expect(waitingCount(NOA)).toBe(2);
+  });
+
+  for (const [how, answer] of [
+    ['the network fails', null],
+    ['the server answers conflict', failure(409, 'conflict')],
+  ] as const) {
+    test(`E07-REQ-50 (R240): when ${how}, «Reintentar» sends the same command`, async ({
+      page,
+    }) => {
+      await atFriendshipPrize(page);
+      const sent = claimsOf(page);
+      await page.route(`**${CLAIM}`, (route) => (answer ? route.fulfill(answer) : route.abort()), {
+        times: 1,
+      });
+
+      await seeEgg(page).click();
+      await expect(prize(page).getByText(LABELS.actionFailed).first()).toBeVisible();
+      await expect(retry(page)).toBeVisible();
+      await expect(retry(page)).not.toHaveAttribute('aria-disabled', 'true');
+      await letGo(page);
+      await retry(page).click();
+
+      await expect(shown(page, NEW_EGG)).toBeVisible();
+      expect(sent).toHaveLength(2);
+      expect(sent[1]).toEqual(sent[0]);
+    });
+  }
+});
+
+test('E07-REQ-50 (R240, R242): without a connection «Ver huevo» is disabled, with the band, and «Luego» goes back to the visit', async ({
+  page,
+}) => {
+  await atFriendshipPrize(page);
+  const sent = claimsOf(page);
+
+  await page.context().setOffline(true);
+  await expectOfflineBand(page);
+  await expectDisabledStyle(seeEgg(page));
+  await touch(seeEgg(page));
+  await later(page).click();
+
+  await expect(visitMain(page, BRISA)).toBeVisible();
+  await expect(prize(page)).toHaveCount(0);
+  expect(sent).toEqual([]);
+  await page.context().setOffline(false);
+  expect(waitingCount(NOA)).toBe(1);
+});
+
+test.describe('the visited one is gone meanwhile, and there is an egg', () => {
+  /** The page has read that it is gone, and shows nothing of it. */
+  async function goneBehind(page: Page) {
+    retireProfile(IRIS);
+    // The read that goes with the scene may still be on its way: this is the one that says it.
+    const gone = page.waitForResponse(
+      (answer) => PAGE.test(new URL(answer.url()).pathname) && answer.status() === 404,
+    );
+    await comeBackToTheApp(page);
+    await gone;
+    await page.waitForTimeout(300);
+    await expect(page.getByText(LABELS.gone)).toHaveCount(0);
+  }
+
+  for (const [how, leave] of LEAVE_PRIZE) {
+    test(`E07-REQ-50 (R243, D-E07-22): with the scene open: it stays, then the prize, and ${how} goes to Clan with «Ya no está»`, async ({
+      page,
+    }) => {
+      await aboutToWin(page);
+      const ever = await watchFor(page, FAILURES);
+      await haveDate(page);
+      await goneBehind(page);
+      await expectScene(page);
+
+      await closeScene(page);
+      await prizeReady(page);
+      await expect(page.getByText(LABELS.gone)).toHaveCount(0);
+      await leave(page);
+
+      await expect(clanTitle(page)).toBeVisible();
+      await expect(said(page, LABELS.gone)).toBeVisible();
+      await expect(prize(page)).toHaveCount(0);
+      expect(await ever()).toEqual([]);
+      expect(waitingCount(NOA)).toBe(1);
+    });
+  }
+
+  test('E07-REQ-50 (R243, D-E07-22): «Ver huevo» goes to Casa, where nothing is said of it', async ({
+    page,
+  }) => {
+    await aboutToWin(page);
+    await haveDate(page);
+    await goneBehind(page);
+    await closeScene(page);
+    await prizeReady(page);
+    const ever = await watchFor(page, [LABELS.gone, ...FAILURES]);
+
+    await seeEgg(page).click();
+
+    await expect(shown(page, NEW_EGG)).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await ever()).toEqual([]);
+  });
+
+  test('E07-REQ-50, E07-REQ-51 (R243, D-E07-22): it goes with the prize open, and «Mis Carogotchis» goes to Casa', async ({
+    page,
+  }) => {
+    await atFriendshipPrize(page, { own: [well(MUSGO), well(NUBE), EGG] }, myPets);
+    // Whether the visit is read again behind the prize is not said: nothing is seen of it either way.
+    retireProfile(IRIS);
+    await comeBackToTheApp(page);
+    await page.waitForTimeout(500);
+    await expect(prize(page)).toBeVisible();
+    const ever = await watchFor(page, [LABELS.gone, ...FAILURES]);
+
+    await myPets(page).click();
+
+    await expect(allPets(page)).toBeVisible();
+    await expect(waitingRows(page)).toHaveCount(1);
+    await page.waitForTimeout(500);
+    expect(await ever()).toEqual([]);
+  });
+});
+
+test.describe('an answer with an egg that is lost or late', () => {
+  test('E07-REQ-43, E07-REQ-50 (R246): lost: «Reintentar» sends the same request, and then come the scene and the prize, with one egg', async ({
+    page,
+  }) => {
+    await aboutToWin(page);
+    const sent = datesSent(page);
+    await loseAnswer(page, DATE);
+    await goOnDate(page, MUSGO, 4);
+    await expectSaid(page, LABELS.actionFailed);
+    const prizes = await watchPrize(page);
+    await helpsReady(page);
+
+    await retry(page).click();
+
+    await expectScene(page);
+    expect(await prizes()).toBe(0);
+    await closeScene(page);
+    await prizeReady(page);
+    expect(sent).toHaveLength(2);
+    expect(sent[1]).toEqual(sent[0]);
+    expect([waitingCount(NOA), waitingCount(IRIS)]).toEqual([1, 1]);
+    expect(friendshipOf()).toMatchObject({ points: 21, milestones_granted: 1 });
+  });
+
+  test('E07-REQ-50 (R246): after 10 s, neither the scene nor the prize, until «Reintentar»', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await aboutToWin(page);
+    const answer = await holdOne(page, DATE, { server: true });
+    await ask(page, MUSGO, 4);
+    await page.clock.runFor(HOLD_MS + 100);
+    await goKey(page).click();
+    await answer.reached;
+    await page.clock.runFor(10_500);
+    await expectSaid(page, LABELS.actionFailed);
+    const prizes = await watchPrize(page);
+    const late = dateAnswered(page);
+    answer.release();
+    await late;
+    await page.clock.runFor(1000);
+    await expect(sceneMain(page)).toHaveCount(0);
+    expect(await prizes()).toBe(0);
+
+    await retry(page).click();
+    await expectScene(page);
+    await closeScene(page);
+    await prizeReady(page);
+    expect(waitingCount(NOA)).toBe(1);
+  });
+
+  test('E07-REQ-42, E07-REQ-50 (R245, R246): the visit was closed before it: neither, and the mark in Casa', async ({
+    page,
+  }) => {
+    await aboutToWin(page);
+    await refuseDate(page, failure(409, 'conflict'));
+    await goOnDate(page, MUSGO, 4);
+    await expect(retry(page)).toBeVisible();
+    await helpsReady(page);
+    const answer = await holdOne(page, DATE, { server: true });
+    await retry(page).click();
+    await answer.reached;
+    await back(page).click();
+    await expect(clanTitle(page)).toBeVisible();
+    const prizes = await watchPrize(page);
+    const ever = await watchFor(page, [LABELS.dateScene, ...FAILURES]);
+    const answered = dateAnswered(page);
+    answer.release();
+    await answered;
+    await page.waitForTimeout(500);
+    await expect(clanTitle(page)).toBeVisible();
+    expect(await ever()).toEqual([]);
+
+    await goHomeTo(page);
+    await expectWaitingInCasa(page, [LABELS.becauseFriendship]);
+    expect(await prizes()).toBe(0);
+  });
+
+  test('E07-REQ-50 (R246): the egg was brought home from another device meanwhile: the prize all the same, and «Ya lo has traído» in Casa', async ({
+    page,
+  }) => {
+    await aboutToWin(page);
+    await loseAnswer(page, DATE);
+    await goOnDate(page, MUSGO, 4);
+    await expect(retry(page)).toBeVisible();
+    claimElsewhere(String(lastEgg(NOA)?.id));
+    await helpsReady(page);
+    await retry(page).click();
+    await expectScene(page);
+    await closeScene(page);
+    await prizeReady(page);
+
+    await seeEgg(page).click();
+
+    await expect(shown(page, petNamed(MUSGO))).toBeVisible();
+    await expect(said(page, LABELS.alreadyClaimed)).toBeVisible();
+  });
+});
+
+test.describe('whoever got no prize', () => {
+  test('E07-REQ-42 (R244, R245): the other owner has the mark on «Todos», also with one Carogotchi, and «Por una amistad» in its row; no prize opens', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    await aboutToWin(page);
+    const context = await browser.newContext({ baseURL: baseURL as string });
+    try {
+      await useOwnAddress(context, baseURL as string);
+      const owner = await context.newPage();
+      await enter(owner, IRIS, OTHER_FAMILY.code);
+      await expect(eitherAll(owner), 'one, and no egg: no strip').toHaveCount(0);
+      const prizes = await watchPrize(owner);
+      const ever = await watchFor(owner, [LABELS.newEgg, LABELS.dateScene]);
+
+      await haveDate(page);
+
+      // On their next read, and not before.
+      await owner.waitForTimeout(500);
+      await expect(newsButton(owner)).toHaveCount(0);
+      await comeBackToTheApp(owner);
+      await expectWaitingInCasa(owner, [LABELS.becauseFriendship]);
+      await expect(sprite(waitingRows(owner))).toHaveAttribute('data-species', speciesWon(IRIS).id);
+      expect(await prizes()).toBe(0);
+      expect(await ever()).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+
+  test('E07-REQ-42 (R221, R245): an actor whose answer has no egg, because the other owner was first: the visit, and theirs waits in Casa', async ({
+    page,
+  }) => {
+    await aboutToWin(page);
+    await ask(page, MUSGO, 4);
+    await letGo(page);
+    // As if Iris had just had the date that gave both.
+    setFriendship(21, 1);
+    giveEggs(NOA, [{ reason: 'friendship', speciesId: oneThatIs('friendship').id }]);
+    const prizes = await watchPrize(page);
+
+    await goKey(page).click();
+    await expectScene(page);
+    await closeScene(page);
+
+    await expectBackInVisit(page);
+    expect(friendshipOf()).toMatchObject({ points: 23, milestones_granted: 1 });
+    await goHomeTo(page);
+    await expectWaitingInCasa(page, [LABELS.becauseFriendship]);
+    expect(await prizes()).toBe(0);
+  });
+
+  test('E07-REQ-42 (R244, D-E07-21): among eggs of other reasons, each says its own, and none its Species', async ({
+    page,
+  }) => {
+    seed();
+    const friendly = oneThatIs('friendship');
+    giveEggs(NOA, [
+      { reason: 'streak' },
+      { reason: 'friendship', speciesId: friendly.id },
+      { reason: 'evolve' },
+    ]);
+    await enter(page);
+
+    await expectWaitingInCasa(page, [
+      LABELS.becauseStreak,
+      LABELS.becauseFriendship,
+      LABELS.becauseGrown,
+    ]);
+    const words = await waitingGroup(page).evaluate((element) => element.outerHTML);
+    for (const { name } of ORDER) expect(words).not.toContain(name);
+    await expect(claimButton(page, 2, 3)).not.toHaveAttribute('aria-disabled', 'true');
+    await letGo(page);
+    await claimButton(page, 2, 3).click();
+    await expectSaidInside(page, LABELS.eggAtHome);
+    expect(waitingCount(NOA)).toBe(2);
+  });
+});
+
+test('E07-REQ-37, E07-REQ-49 (R205, R234): 50 points of the same Family: the scene, the visit, no prize, and no egg for either', async ({
+  page,
+}) => {
+  givePet(GIL, well(CARDO));
+  seed();
+  giveFriendship(MUSGO, CARDO, 48);
+  await atClan(page);
+  await openCardo(page);
+  await expectDate(page);
+  const prizes = await watchPrize(page);
+  await openDate(page);
+  await dateRow(page, MUSGO, 5).click();
+  await expect(question(page, MUSGO, CARDO)).toBeVisible();
+  await letGo(page);
+  await button(question(page, MUSGO, CARDO), LABELS.goOnDate).click();
+  await expectScene(page, MUSGO, CARDO);
+  await closeScene(page);
+
+  await expect(visitMain(page, CARDO)).toBeVisible();
+  await expect(dateKey(page, 0)).toBeFocused();
+  await expectCardOf(page, 'the same');
+  expect(friendshipOf(MUSGO, CARDO)).toMatchObject({ points: 50, milestones_granted: 0 });
+  expect([waitingCount(NOA), waitingCount(GIL)]).toEqual([0, 0]);
+  await goHomeTo(page);
+  await expect(eitherAll(page)).toHaveCount(0);
+  expect(await prizes()).toBe(0);
+});
+
+test('E07-REQ-52 (R247): its card says «Nace de una amistad» while the egg waits and while it is at home, and is discovered once it hatches', async ({
+  page,
+}) => {
+  await atFriendshipPrize(page);
+  const species = speciesWon(NOA);
+  await later(page).click();
+  await expectBackInVisit(page);
+  const stillToFind = async () => {
+    await openCarodex(page);
+    await expect(card(page, species)).toHaveAccessibleName(nameOfCard(species, false));
+    await expect(
+      card(page, species).getByText(LABELS.bornOfFriendship, { exact: true }),
+    ).toBeVisible();
+  };
+  await helpsReady(page);
+  await stillToFind();
+
+  await goHomeTo(page);
+  await openWaiting(page);
+  await expect(claimButton(page, 1, 1)).not.toHaveAttribute('aria-disabled', 'true');
+  await letGo(page);
+  await claimButton(page, 1, 1).click();
+  await expectSaidInside(page, LABELS.eggAtHome);
+  await closeAllPets(page).click();
+  await stillToFind();
+
+  await goHomeTo(page);
+  await hatchAndFind(page, NOA, ZARZA, species);
 });

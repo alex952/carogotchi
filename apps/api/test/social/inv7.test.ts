@@ -1,7 +1,7 @@
 /**
  * INV-7: nobody changes the Carogotchi of another, except in the ways of a closed list (R40 of
- * CONTRACTS-6.2.md, R109 of CONTRACTS-6.3.md, R161 of CONTRACTS-7.1.md and «Prueba de recorrido de
- * INV-7» of the design of E06). It walks every `POST` that the app serves: a new one without its row
+ * CONTRACTS-6.2.md, R109 of CONTRACTS-6.3.md, R161 of CONTRACTS-7.1.md, R217 of CONTRACTS-7.2.md and
+ * «Prueba de recorrido de INV-7» of the design of E06). It walks every `POST` that the app serves: a new one without its row
  * here makes it fail.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -22,6 +22,7 @@ import {
 import { resetDatabase } from '../support/database';
 import { exampleBody } from '../support/examples';
 import { signInAs } from '../support/families';
+import { friendshipEggsOf, seedFriendship } from '../support/friendship';
 import { type Row, rows, update } from '../support/inspect';
 import { seedStack } from '../support/items';
 import { isPending } from '../support/pending';
@@ -508,6 +509,61 @@ describe('the closed list', () => {
         beforeOwn.filter((row) => row.id !== mine.id),
       );
       expect(await rest()).toEqual(had);
+    },
+  );
+
+  it.each(ACTORS)(
+    'E07-REQ-36, E07-REQ-41 (R217): a date of %s that reaches a milestone: one row more in `grants`, or none within a Family',
+    async (actor) => {
+      const { world, owner, people, phoneFor } = await owned();
+      const who = people[actor];
+      const { id } = await seedBaby(owner.id, { happiness: 3000 });
+      const mine = await seedBaby(who.id, { happiness: 3000 });
+      const isWithin = who.family_id === owner.family_id;
+      const pair = await seedFriendship(mine, { id }, 19, { cross_family: isWithin ? 0 : 1 });
+      // Their house is full, and they have an egg that waits already.
+      await seedAdult(owner.id);
+      await seedPendingEgg(owner.id);
+      for (const memberId of [owner.id, who.id]) await seedStack(memberId, 'pelota', 1);
+      const before = await petsOf(owner.id);
+      const grants = await rows('grants');
+      const rest = async () => ({
+        members: await rows('members'),
+        stacks: await rows('item_stacks'),
+        streaks: await rows('streaks'),
+        visits: await rows('visits'),
+        usage: (await rows('daily_usage')).filter(({ member_id }) => member_id !== who.id),
+      });
+      const had = await rest();
+
+      const sent = await (await phoneFor(actor)).post(
+        DATE.replace(':id', id),
+        bodyOf(DATE, who.id, { withCarogotchiId: mine.id }),
+      );
+
+      expect(sent.status, await sent.clone().text()).toBe(200);
+      const after = await petsOf(owner.id);
+      expect(changedColumns(before, after)).toEqual(['happiness', 'version']);
+      expect(after.filter((row) => row.id !== id)).toEqual(before.filter((row) => row.id !== id));
+      expect(await rest()).toEqual(had);
+      const now = await rows('grants');
+      const known = new Set(grants.map((row) => row.id));
+      expect(now.filter((row) => known.has(row.id))).toEqual(grants);
+      expect(
+        now
+          .filter((row) => !known.has(row.id))
+          .map((row) => row.member_id)
+          .sort(),
+      ).toEqual(isWithin ? [] : [owner.id, who.id].sort());
+      if (isWithin) return;
+      expect(await friendshipEggsOf(owner.id)).toMatchObject([
+        {
+          grant_key: `friendship:${pair.id}:1:${owner.id}`,
+          status: 'pending',
+          carogotchi_id: null,
+        },
+      ]);
+      expect(world.kid.id).toBe(owner.id);
     },
   );
 

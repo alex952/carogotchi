@@ -229,7 +229,9 @@ test.describe('a rescue', () => {
       await expectHelps(page, 2 - at);
       const words = (await visitMain(page, MUSGO).innerText())
         .replaceAll(IRIS, '')
-        .replace(LABELS.usesLeft(LABELS.helpsToday, 2 - at, 3), '');
+        .replace(LABELS.usesLeft(LABELS.helpsToday, 2 - at, 3), '')
+        // The line of the card «Amistad» (story 7.2, R233), once: it says nothing of the helps.
+        .replace(LABELS.datesToGo, '');
       expect(words).not.toMatch(/\d|falta|malito|queda/i);
       await helpsReady(page);
     }

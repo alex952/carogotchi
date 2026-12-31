@@ -35,7 +35,7 @@ export {
 export { listRoster, readRosterMember } from '../../src/features/clan/roster';
 export { loadEggGrant } from '../../src/features/grants/grants';
 export { dueItemGrants, grantStatements, quantityOf, spend } from '../../src/features/items/items';
-export { okr3CrossFamily } from '../../src/features/metrics/queries';
+export { okr3CrossFamily, okr4FamilyPairs } from '../../src/features/metrics/queries';
 export { needHelp } from '../../src/features/social/clan';
 export { consumeDaily, dailyUsage } from '../../src/features/usage/daily-usage';
 export { type AppDependencies, createApp } from '../../src/http/app';
