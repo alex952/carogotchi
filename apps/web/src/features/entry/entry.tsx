@@ -614,6 +614,29 @@ export function Entry() {
     },
   ];
 
+  /** The prize of an egg, as a step or over a visit: `onLater` goes back to what is under it. */
+  const prizeOf = (me: Me, egg: GrantedEgg, onLater: () => void) => (
+    <PrizeScreen
+      key={egg.grantId}
+      memberId={me.id}
+      egg={egg}
+      known={knownHere}
+      onReread={() => readPets(me.id)}
+      onClaimed={(answer) => {
+        keepPets(keepClaimed(pets.current?.known, egg.grantId, answer));
+        choice.choose(answer.carogotchi.id);
+        readPets(me.id);
+        leavePrize(me);
+      }}
+      onRefused={(text) => leavePrize(me, { text })}
+      onLater={onLater}
+      onMyPets={() => leavePrize(me, undefined, true)}
+      onHold={hold}
+      onSomebodyElse={startAgain}
+      onClosed={closed}
+    />
+  );
+
   if (loading) {
     return (
       <LoadingScreen
@@ -818,6 +841,8 @@ export function Entry() {
           onItems={keepBackpack}
           pets={knownHere?.carogotchis}
           onPets={(answer) => keepAnswer(me.id, answer)}
+          onEgg={() => haveAnEgg(me)}
+          prizeOf={(egg, onLater) => prizeOf(me, egg, onLater)}
           onBack={back}
           onHold={hold}
           onCover={cover}
@@ -855,30 +880,8 @@ export function Entry() {
         />
       );
     }
-    case 'prize': {
-      const { me, egg } = step;
-      return (
-        <PrizeScreen
-          key={egg.grantId}
-          memberId={me.id}
-          egg={egg}
-          known={knownHere}
-          onReread={() => readPets(me.id)}
-          onClaimed={(answer) => {
-            keepPets(keepClaimed(pets.current?.known, egg.grantId, answer));
-            choice.choose(answer.carogotchi.id);
-            readPets(me.id);
-            leavePrize(me);
-          }}
-          onRefused={(text) => leavePrize(me, { text })}
-          onLater={back}
-          onMyPets={() => leavePrize(me, undefined, true)}
-          onHold={hold}
-          onSomebodyElse={startAgain}
-          onClosed={closed}
-        />
-      );
-    }
+    case 'prize':
+      return prizeOf(step.me, step.egg, back);
     case 'new-profile':
       return (
         <NewProfileScreen

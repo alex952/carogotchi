@@ -33,6 +33,7 @@ else if (mode === '--check') {
     DATE_ICON,
     EMOTE_ICON,
     EMOTE_ICONS,
+    FRIENDSHIP_EGG,
     GIFT_ICON,
     HEART_EMPTY,
     HEART_FULL,
@@ -59,6 +60,7 @@ else if (mode === '--check') {
     HEART_FULL,
     HEART_EMPTY,
     DATE_ICON,
+    FRIENDSHIP_EGG,
   ];
   write(() => writeContactSheet(WEB, [...Object.values(TAB_ICONS), ...badges], items, visit));
 } else fail([`Unknown option: ${mode}`]);

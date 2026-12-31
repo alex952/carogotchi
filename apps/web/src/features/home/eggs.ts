@@ -15,6 +15,7 @@ export const eggOf = (granted: readonly Granted[] = []): GrantedEgg | undefined 
 /** Why it was won. Nothing for a reason that this web does not know. */
 export function becauseOf(reason: string): string | undefined {
   if (reason === 'streak') return 'Por tu racha';
+  if (reason === 'friendship') return 'Por una amistad';
   return reason === 'evolve' ? 'Por crecer' : undefined;
 }
 
