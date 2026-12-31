@@ -42,8 +42,10 @@ export async function planDateCare(
   people: People,
 ): Promise<DateCare> {
   const { now } = services;
-  const mine = await advanceJudged(services, own);
-  const theirs = await advanceJudged(services, visited);
+  const [mine, theirs] = await Promise.all([
+    advanceJudged(services, own),
+    advanceJudged(services, visited),
+  ]);
   const result = applyDate(mine.state, theirs.state, care, friendship);
   if (!result.ok) return result;
 

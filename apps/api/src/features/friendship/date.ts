@@ -1,7 +1,7 @@
 /** A date: one of a Member with that of another, once a day. Only this file writes `friendships` (AD-100). */
 import { friendship as rules } from '@caromagotchi/content/data';
 import type { DateResponse } from '@caromagotchi/contracts/interactions';
-import { milestonesReached } from '@caromagotchi/rules/friendship';
+import { levelOf, milestonesReached } from '@caromagotchi/rules/friendship';
 import type { Guard, Statement, Store } from '../../store/store';
 import { newFact } from '../activity/facts';
 import {
@@ -43,7 +43,7 @@ export async function date(
   const pointsBefore = before?.points ?? 0;
   const after = summaryOf(pointsBefore + plan.points, crossFamily);
   const { level, points } = after;
-  const leveledUp = level > summaryOf(pointsBefore, crossFamily).level;
+  const leveledUp = level > levelOf(pointsBefore, rules);
 
   // Generated here and not with its row: it is in the key of the eggs.
   const friendshipId = before?.id ?? crypto.randomUUID();
