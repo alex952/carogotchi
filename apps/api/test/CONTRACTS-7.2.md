@@ -297,6 +297,8 @@ By the orchestrator, on 2026-12-31, after the independent review and the QA in a
 | The same, and it has gone to rest                     | `isResting`, «Está descansando» |
 | The same, and it is gone, or nothing says why         | `hasChanged`                    |
 
+- **R259. The six icons of «Envía un emote»** (completes R254 and R132). With forced colours on a dark page, the outline of each one takes the colour of the text, as that of «Emote». What is inside it stays `ink`: eyes, mouths, fingers and the folds of the letter are on a light colour. On a light page, and without forced colours, nothing changes.
+
 ## Tests to write
 
 ### Rules, `packages/rules/test/friendship.test.ts`
