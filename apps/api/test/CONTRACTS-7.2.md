@@ -209,7 +209,7 @@ R172 no longer holds. The rest of R170, R171 and R173 does.
 - **R237. The scene is that of 7.1**, letter by letter, also with an egg in `granted`: nothing on it, seen or heard, says that an egg comes.
 - **R238. The step.** With an egg in `granted`, the three ways of closing the scene, «¡Vale!», Esc and back, go on to the prize, which takes its place without the visit being seen between them. Without one, R192. It opens once: neither a reload nor forward in the history brings it back, and the egg waits.
 - **R239. The list.** With the answer, while the scene is open, the web reads `GET /api/carogotchis` again with `X-Refresh: auto`, so that the prize knows whether there is room. If it fails, nothing is said; while no list has said it, the house is not full and the server decides, as in 5.2.
-- **R240. The prize** is that of 5.2 with everything that its contract says: the egg of its Species in `wobble`, `seeEgg`, `later`, `retry`, the ten seconds, the connection and the 400 ms of its buttons, for touch and key. What changes, for an egg whose `reason` is `friendship`: its title, and so the name of its `main`, is `friendshipEgg`; and there is **no line of a reason**, nor a gap in its place. One of any other reason is as before.
+- **R240. The prize** is that of 5.2 with everything that its contract says: the egg of its Species in `wobble`, `seeEgg`, `later`, `retry`, the ten seconds, the connection and the wait of its buttons, for touch and key, which is here of one second (R256). What changes, for an egg whose `reason` is `friendship`: its title, and so the name of its `main`, is `friendshipEgg`; and there is **no line of a reason**, nor a gap in its place. One of any other reason is as before.
 - **R241. With the house full** (E07-REQ-51), as in 5.2: `myPets` in place of `seeEgg`, and the text in its card, `sendOneToRest` with an adult at home and two at least that are not eggs, or `waitUntilGrown`. A `home_full` of the server changes the screen to this one.
 - **R242. Where each one goes:**
 
@@ -282,6 +282,10 @@ By the product owner, on 2026-12-31:
 | Points | 0   | 1   | 17  | 18  | 19  | 20  | 48  | 49  | 50  |
 | ------ | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | N      | 10  | 10  | 2   | 1   | 1   | 15  | 1   | 1   | 15  |
+
+By the orchestrator, on 2026-12-31, after the independent review and the QA in a browser. Those with a decision: Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- **R256. The first second of the prize** (D-E07-30, revises R240). The prize that takes the place of the scene holds its buttons for 1000 ms and not for 400: neither a touch nor a key, with `aria-disabled` and looking as always (`settling`). If the list says meanwhile that the house is full, `myPets` does not come before that second either; a change after it waits the 400 ms of 5.2. `seeEgg` has the focus from the start, and Esc and back close it from the start. After it, R242: for 400 ms neither the bar nor any of the six takes a touch. The figure is one constant, `AFTER_SCENE_MS` of `use-settled.ts`. A prize that opens anywhere else is that of 5.2, with its 400 ms.
 
 ## Tests to write
 

@@ -133,6 +133,7 @@ import {
   okayKey,
   openBrisa,
   openDate,
+  PRIZE_HOLD_MS,
   question,
   refuseDate,
   running,
@@ -2704,27 +2705,87 @@ test.describe('touches that come twice, on the way to the prize and back', () =>
     await untilThere(page, prize(page));
   }
 
-  test('E07-REQ-50 (R240): the prize takes neither a touch nor a key for its first 400 ms', async ({
+  test('E07-REQ-50 (R256): the prize takes neither a touch nor a key for its first second, and looks as always', async ({
     page,
   }) => {
     await atPrizeWithStoppedClock(page);
     const sent = claimsOf(page);
+    const keys = [seeEgg(page), later(page)];
+    await expect(seeEgg(page)).toBeFocused();
 
     const press = async () => {
-      for (const one of [seeEgg(page), later(page)]) await touch(one);
-      await seeEgg(page).focus();
-      await page.keyboard.press('Enter');
-      await page.keyboard.press('Space');
+      for (const one of keys) await touch(one);
+      for (const one of keys) {
+        await one.focus();
+        await page.keyboard.press('Enter');
+        await page.keyboard.press('Space');
+      }
     };
-    await press();
-    await page.clock.runFor(200);
+    // What the first frame took, and what is left for the last ones.
+    for (const pause of [HOLD_MS, PRIZE_HOLD_MS - HOLD_MS - 200]) {
+      await press();
+      await page.clock.runFor(pause);
+      for (const one of keys) {
+        await expect(one).toHaveAttribute('aria-disabled', 'true');
+        await expect(one).toHaveClass(/button-settling/);
+      }
+    }
     await press();
     await expect(prize(page)).toBeVisible();
     expect(sent).toEqual([]);
 
-    await page.clock.runFor(HOLD_MS);
+    await page.clock.runFor(300);
+    for (const one of keys) await expect(one).not.toHaveAttribute('aria-disabled', 'true');
     await seeEgg(page).click();
     await expect.poll(() => sent.length).toBe(1);
+  });
+
+  test('E07-REQ-50 (R256): whoever goes on touching where «¡Vale!» was, twice a second, still has the prize', async ({
+    page,
+  }) => {
+    await aboutToWin(page);
+    await haveDate(page);
+    await expect(okayKey(page)).not.toHaveAttribute('aria-disabled', 'true');
+    const box = await boxOf(okayKey(page));
+    const tap = () => page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+    await tap();
+    await expect(prize(page)).toBeVisible();
+    await page.waitForTimeout(500);
+    await tap();
+    await page.waitForTimeout(200);
+
+    await expect(prize(page)).toBeVisible();
+    await expect(later(page)).toBeVisible();
+  });
+
+  test('E07-REQ-51 (R256): if the list says in that second that the house is full, «Mis Carogotchis» does not come before it', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await aboutToWin(page, { own: [well(MUSGO, { stage: 'adult' }), well(NUBE)] });
+    await ask(page, MUSGO, 4);
+    await page.clock.runFor(HOLD_MS + 100);
+    addPet(NOA);
+    const list = await holdOne(page, LIST, { server: true });
+    await stopTheClock(page);
+    await goKey(page).click();
+    await untilThere(page, sceneMain(page));
+    await list.reached;
+    await page.clock.runFor(HOLD_MS + 100);
+    await okayKey(page).click();
+    await untilThere(page, prize(page));
+    await expect(seeEgg(page)).toBeVisible();
+
+    list.release();
+    await untilThere(page, myPets(page));
+    await page.clock.runFor(HOLD_MS + 100);
+    await expect(myPets(page)).toHaveAttribute('aria-disabled', 'true');
+    await expect(later(page)).toHaveAttribute('aria-disabled', 'true');
+
+    await page.clock.runFor(PRIZE_HOLD_MS - HOLD_MS);
+    await expect(myPets(page)).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(later(page)).not.toHaveAttribute('aria-disabled', 'true');
   });
 
   for (const [how, leave] of LEAVE_PRIZE) {
@@ -2732,7 +2793,7 @@ test.describe('touches that come twice, on the way to the prize and back', () =>
       page,
     }) => {
       await atPrizeWithStoppedClock(page);
-      await page.clock.runFor(HOLD_MS + 100);
+      await page.clock.runFor(PRIZE_HOLD_MS + 100);
       const { posts } = requestsOf(page);
 
       await leave(page);
@@ -2755,7 +2816,7 @@ test.describe('touches that come twice, on the way to the prize and back', () =>
     page,
   }) => {
     await atPrizeWithStoppedClock(page);
-    await page.clock.runFor(HOLD_MS + 100);
+    await page.clock.runFor(PRIZE_HOLD_MS + 100);
 
     await seeEgg(page).click();
     await untilThere(page, shown(page, NEW_EGG));

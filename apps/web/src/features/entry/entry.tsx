@@ -15,6 +15,7 @@ import type { Tab } from '../../app/shell';
 import { type Message, NOTHING_TO_SAY, say, type ToastQueue, win } from '../../app/toast-queue';
 import { useOnline } from '../../app/use-online';
 import { useReturn } from '../../app/use-return';
+import { AFTER_SCENE_MS } from '../../app/use-settled';
 import { useSteps } from '../../app/use-steps';
 import { AdminClanScreen } from '../admin-clan/admin-clan-screen';
 import { ClanProgressScreen } from '../admin-clan/clan-progress-screen';
@@ -615,12 +616,13 @@ export function Entry() {
   ];
 
   /** The prize of an egg, as a step or over a visit: `onLater` goes back to what is under it. */
-  const prizeOf = (me: Me, egg: GrantedEgg, onLater: () => void) => (
+  const prizeOf = (me: Me, egg: GrantedEgg, onLater: () => void, holdMs?: number) => (
     <PrizeScreen
       key={egg.grantId}
       memberId={me.id}
       egg={egg}
       known={knownHere}
+      holdMs={holdMs}
       onReread={() => readPets(me.id)}
       onClaimed={(answer) => {
         keepPets(keepClaimed(pets.current?.known, egg.grantId, answer));
@@ -842,7 +844,7 @@ export function Entry() {
           pets={knownHere?.carogotchis}
           onPets={(answer) => keepAnswer(me.id, answer)}
           onEgg={() => haveAnEgg(me)}
-          prizeOf={(egg, onLater) => prizeOf(me, egg, onLater)}
+          prizeOf={(egg, onLater) => prizeOf(me, egg, onLater, AFTER_SCENE_MS)}
           onBack={back}
           onHold={hold}
           onCover={cover}
