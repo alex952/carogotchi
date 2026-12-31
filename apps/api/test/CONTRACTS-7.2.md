@@ -235,7 +235,7 @@ After any of them the bar takes no touch for 400 ms and, back in the visit, neit
 
 ### Layout, and for the tests
 
-- **R248 (PINNED).** At 360×740, 320×480 and 1280×800 no word is cut and nothing scrolls sideways. In the card, the icon does not part from its hearts: if the line does not fit beside the word, both go under it. The three send buttons are where R173 says. The prize keeps the layout of 5.2, with its longer title whole and its two buttons in sight, also with the house full. With forced colours, the line of the icon takes the colour of the text, as that of the hearts.
+- **R248 (PINNED).** At 360×740, 320×480 and 1280×800 no word is cut and nothing scrolls sideways. In the card, the icon does not part from its hearts: if the line does not fit beside the word, both go under it. The three send buttons are where R173 says. The prize keeps the layout of 5.2, with its longer title whole and its two buttons in sight, also with the house full. With forced colours, the line of the icon takes the colour of the text, as that of the hearts. Revised by R252: at 320×480 the prize may scroll.
 
 | What                      | How it is found                                                                                                                    |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |

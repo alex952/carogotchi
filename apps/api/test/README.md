@@ -149,8 +149,9 @@ Written from the requirements, without reading the implementation.
   Species, `eggs-races.test.ts` what happens at once, `eggs-backlog.test.ts` other figures of the content,
   which it replaces before it loads the app, and `eggs-home.test.ts` what comes after. `milestoneOf` of the
   support gives both rows and both facts of a milestone, whole. The pairs of Families are in
-  `metrics/family-pairs.test.ts`. In the browser, `prizeNamed` of `e2e/support/eggs.ts` gives the steps of
-  a prize by its title.
+  `metrics/family-pairs.test.ts`. The schema of `friendships` is in `friendship/schema.test.ts` and the
+  number of dates that the card says, in `node/dates-to-egg.test.ts`. In the browser, `prizeNamed` of
+  `e2e/support/eggs.ts` gives the steps of a prize by its title.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.

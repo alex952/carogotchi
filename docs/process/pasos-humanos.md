@@ -2,7 +2,7 @@
 
 Cola única de los pasos que solo puede hacer una persona, según la sección «Pasos humanos» de `docs/process/epic-loop.md`.
 
-**Historias `built` sin verificar en un móvil real: 18 (la 1.7, la 1.8, la 1.2, la 1.3, la 2.2, la 2.3, la 2.4, la 2.5, la 2.6, la 3.1, la 3.2, la 3.3, la 3.4, la 4.1, la 4.2, la 5.1, la 5.2 y la 5.3). El tope es 2.** La 1.7 pasó el 2026-12-27 una comprobación automática en `preview` y la 1.8 una comprobación por la API. El product owner autorizó al loop a seguir por encima del tope mientras está ausente; las comprobaciones en móvil quedan en esta lista. Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo.
+**Historias `built` sin verificar en un móvil real: 20 (la 1.7, la 1.8, la 1.2, la 1.3, la 2.2, la 2.3, la 2.4, la 2.5, la 2.6, la 3.1, la 3.2, la 3.3, la 3.4, la 4.1, la 4.2, la 5.1, la 5.2, la 5.3, la 7.1 y la 7.2). El tope es 2.** La 1.7 pasó el 2026-12-27 una comprobación automática en `preview` y la 1.8 una comprobación por la API. El product owner autorizó al loop a seguir por encima del tope mientras está ausente; las comprobaciones en móvil quedan en esta lista. Las historias 1.1, 1.5 y 1.4 se verificaron en `preview` el 2026-12-26, incluida la entrada desde un móvil. Quedan abiertos los pasos marcados `pendiente` más abajo.
 
 **Aviso: `preview` solo lleva datos inventados.** No dejar que personas reales la usen: las familias esperan al entorno `production` (historia 1.6).
 
@@ -324,3 +324,77 @@ Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/epic
 | 10. Puntos abiertos que dejaron la revisión y el QA, para el responsable de producto: si una `infusion` regalada, que todavía llena los cuatro medidores, debe respetar también el tope de la D-E06-93; si «¡Todos están bien!» está bien dicho cuando los Carogotchis propios están malitos (la franja solo mira los ajenos); que nada avisa de los botones que quedan bajo la ventana a 320×480, ni de los nombres largos en la cabecera de la Visita; los cuadritos sin rótulo debajo de «Regalo» y «Emote»; la pregunta del Regalo con el color de papel de la hoja que tiene detrás; el cielo más bajo de la Visita (D-E06-94); y los demás iconos que pierden el contorno con los colores forzados en oscuro: «Regalo», «Emote», la luna y los de las pestañas | La Visita y Clan en local o en `preview` | Cerrar o cambiar cada punto | pendiente |
 | 11. **Antes de abrir en `production`** (historia 1.6): la limpieza semanal tiene que borrar las filas de `visits` y de `command_receipts` de más de 7 días. El comentario de `apps/api/migrations/0012_social.sql` lo promete y ningún flujo lo hace todavía. La sentencia de las visitas es `DELETE FROM visits WHERE visited_at <= :now - 604800000;` y la de los recibos, `DELETE FROM command_receipts WHERE created_at <= :now - 604800000;` | Historia 1.6 de E01 | Condición de salida a uso real | pendiente |
 | 12. En la misma prueba de los pasos 4 y 5: con Safari, que al cerrar cada hoja el foco vuelve a su botón; el gesto de «atrás» del móvil desde una Visita; un lector de pantalla en Clan y en la Visita; y, con dos móviles, lo de E06-REQ-61 (paso 3) | La URL de `preview` | La verificación real de las historias 6.1 a 6.3 | pendiente |
+
+## Épica E07 – Amistad entre Carogotchis
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-amistad-entre-carogotchis/epic-amistad-entre-carogotchis.md`. Las dos historias van en una sola pull request. El push vacía la D1 de `preview`: antes de probar, arrancar de nuevo el Clan (pasos 1 a 3 de la historia 1.5), crear una segunda Familia y borrar después el secreto de operador. En los móviles, solo datos inventados.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. **Antes del primer push.** Aprobar el arte: el corazón lleno y el vacío, la posición de los corazones de la escena (D-E07-17) y el icono `friendship-egg` (D-E07-28) | `pnpm art:sheet` y abrir `docs/art/hoja-de-contacto.png` | El push | hecho: aprobado el 2026-12-31. El último commit que cambió la hoja es `62eb52c` |
+| 2. Elegir el icono de «Cita»: dos corazones solapados, en lugar de las dos caras de `DESIGN.md` (D-E07-20) | La misma hoja | La historia 7.1 | hecho: decidido el 2026-12-31 |
+| 3. Decidir si la tarjeta «Amistad» dice cuántas Citas faltan para el huevo (D-E07-27). Cómo se calcula el número (D-E07-29) lo decidió el orquestador y va en el paso 9 | La Visita entre Familias distintas | La historia 7.2 | hecho: decidido el 2026-12-31, con número |
+| 4. **Después del push.** Comprobar que el job `preview` aplica la migración `0013_friendships.sql` | El registro del despliegue | La migración en real | pendiente |
+| 5. Con dos móviles de Familias distintas: cada uno hace una Cita con el Carogotchi del otro. Las dos Citas suman 4 puntos y los corazones pasan de 0 a 1 (una sola no llega a un corazón). Ver la escena, la tarjeta en las dos Visitas, «Vuelve mañana» en la segunda Cita del mismo Miembro y los rechazos con el visitado dormido | La URL de `preview` | E07-REQ-34; la historia 7.1 pasa de `built` a `done` | pendiente |
+| 6. El huevo de amistad: con los dos Carogotchis ya nacidos, dejar su Amistad a 19 puntos con el bloque de debajo de la tabla y hacer una Cita en el navegador. La pareja no puede haber tenido ninguna Cita (otra que la del paso 5) y quien la hace no puede haber gastado la suya del día. Quien la hace ve «¡Huevo de amistad!» y el otro, el huevo en «Huevos esperando» con «Por una amistad». Hacerlo nacer pide 5 toques de «Calor» con 4 horas entre uno y otro, sin ningún push en medio | El bloque de debajo de la tabla y la URL de `preview` | La historia 7.2 en real | pendiente |
+| 7. En los mismos móviles, uno con Safari: el gesto y el botón «Atrás» del sistema en «¿Quién va a la cita?», en la pregunta, en la escena y en «¡Huevo de amistad!» | La URL de `preview` | La verificación real de las dos historias | pendiente |
+| 8. Con un lector de pantalla real: la tarjeta «Amistad», una fila que no puede ir, lo que se oye al abrirse la escena y al salir el premio | La URL de `preview` | La accesibilidad de la épica | pendiente |
+| 9. Revisar las decisiones y los puntos de debajo | `epic-amistad-entre-carogotchis.md`, «Decisiones del orquestador pendientes de revisión», y su diseño, «Puntos para el responsable de producto» | Cerrar las decisiones provisionales | pendiente |
+| 10. Con datos reales, en la semana 2 tras abrir (puntos por pareja) y en la 4 (huevos nacidos): decidir si cambian los números de `friendship.json` o de `limits.json` (E07-REQ-56, R-E07-01) | `GET /api/admin/metrics` y la tabla `friendships` | Cerrar R-E07-01 | pendiente |
+
+Además, junto con el paso 5 y con los casos de la E06 (paso 3 de «Épica E06»), verificar en `preview` los recorridos de la Cita y el huevo de amistad. De la E06 siguen sin verificar en ningún entorno desplegado «la tercera Ayuda cura a uno malito» y «una medicina regalada cura»: ningún documento dice cómo poner malito allí a un Carogotchi de forma segura, y esperar pide 40 horas o más sin ningún push (D-E06-45).
+
+Bloque del paso 6. Los ids de los dos Carogotchis salen de la primera orden. Sustituirlos en la segunda, que deja la pareja a 19 puntos y 4 corazones, sin ningún huevo concedido. Vale solo para dos Miembros de Familias distintas:
+
+```sh
+pnpm --filter @caromagotchi/api exec wrangler d1 execute DB --env preview --remote --command "SELECT c.id, c.name, m.display_name FROM carogotchis c JOIN members m ON m.id = c.member_id"
+UNO='<carogotchi-id-1>'; OTRO='<carogotchi-id-2>'; AHORA=$(($(date +%s) * 1000))
+pnpm --filter @caromagotchi/api exec wrangler d1 execute DB --env preview --remote --command "INSERT INTO friendships (id, carogotchi_a_id, carogotchi_b_id, cross_family, points, level, milestones_granted, created_at, last_date_at, version) VALUES ('$(uuidgen | tr 'A-Z' 'a-z')', min('$UNO', '$OTRO'), max('$UNO', '$OTRO'), 1, 19, 4, 0, $AHORA, $AHORA, 1)"
+```
+
+Decisiones de la E07 pendientes de revisión del responsable de producto:
+
+- **D-E07-01:** la Amistad solo crece con Citas.
+- **D-E07-02:** una Cita da 2 puntos, o 1 si el visitado está triste o malito.
+- **D-E07-03:** 1 Cita por Miembro y Día del Clan.
+- **D-E07-04:** 5 corazones de 4 puntos y huevo a los 20.
+- **D-E07-05:** otro huevo cada 30 puntos más.
+- **D-E07-06:** la Especie es una de amistad que ese dueño no tiene.
+- **D-E07-07:** en la misma Familia no hay huevo.
+- **D-E07-08:** la Amistad no baja nunca.
+- **D-E07-09:** el huevo espera sin caducar.
+- **D-E07-10:** como mucho un hito por Cita.
+- **D-E07-11:** una Cita no llena la Alegría del visitado.
+- **D-E07-12:** tampoco la del propio.
+- **D-E07-13:** la tarjeta va debajo de «Regalo», «Cita» y «Emote».
+- **D-E07-14:** «¡Vale!» espera 400 ms.
+- **D-E07-15:** «Cita» entra en «una Interacción cada vez».
+- **D-E07-16:** la escena no habla de la Alegría.
+- **D-E07-17:** los corazones de la escena van en triángulo (la posición, ya aprobada con D-E07-28).
+- **D-E07-18:** sin conexión no se cierra la hoja ni la pregunta.
+- **D-E07-19:** si el visitado se va con la escena abierta, al cerrarla se va a Clan.
+- **D-E07-21:** «Por una amistad» en «Huevos esperando».
+- **D-E07-22:** el huevo se enseña aunque el visitado se haya ido.
+- **D-E07-23:** el icono de huevo y su línea, solo en la tarjeta.
+- **D-E07-24:** si el visitado se va antes de la respuesta, no hay escena ni premio.
+- **D-E07-25:** al recargar, la app empieza sin el premio.
+- **D-E07-26:** a 320×480 el premio se puede desplazar.
+- **D-E07-29:** el número de la tarjeta cuenta con dos Carogotchis bien.
+- **D-E07-30:** el premio que sale de la escena espera un segundo.
+- **D-E07-31:** el cielo cede sitio a una cabecera alta.
+- **D-E07-32:** «Elige otro» solo si hay otro que pueda ir.
+- **R-E07-01:** el ritmo de la Amistad es la apuesta menos segura.
+- **R-E07-02:** un huevo concedido no se retira.
+
+Con ellas, lo marcado como PINNED o «Decidido por el orquestador» en `apps/api/test/CONTRACTS-7.1.md` y `CONTRACTS-7.2.md`.
+
+Puntos abiertos para el responsable de producto:
+
+- La tarjeta «Amistad» no dice de cuál de mis Carogotchis son los corazones.
+- En la primera Cita salen tres corazones de adorno en la escena mientras el medidor dice «0 de 5».
+- Rotar de pareja da algún huevo más (7, 8 o 10 en 56 días con una, tres o nueve parejas).
+- Con solo dos Familias, la alarma `okr4TopFamilyPair` salta siempre desde 6 huevos.
+- «Aún sin Carogotchi» sigue encima de «Está descansando» en la hoja.
+- Con los nombres más largos, la barra sigue tapando parte de los botones de enviar y hay que desplazar.
+- Si la conexión se pierde o va lenta con la escena abierta, el premio sale con el cielo sin huevo hasta que vuelve.
+- En horizontal, «¡Vale!» empieza fuera de la vista; con zoom al 200 %, los corazones se salen de su caja.
