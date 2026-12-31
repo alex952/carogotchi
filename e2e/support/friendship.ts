@@ -10,12 +10,15 @@ import { failure, LIST } from './adoption';
 import { drawingOf } from './backpack';
 import { drawnInDesign } from './collection';
 import {
+  FRIENDSHIP,
   giveFriendship,
   givePet,
   givePets,
   giveUses,
+  levelOf,
   localRow,
   localSql,
+  milestonesOf,
   type PetSeed,
 } from './database';
 import { prizeNamed } from './eggs';
@@ -25,6 +28,7 @@ import { comeBackToTheApp } from './pin-session';
 import {
   atClan,
   DATE,
+  expectUses,
   families,
   HOLD_MS,
   IRIS,
@@ -33,6 +37,9 @@ import {
   openVisit,
   PIN,
   petIdNamed,
+  sendKey,
+  sendOf,
+  squares,
   unfold,
   well,
 } from './social';
@@ -107,21 +114,13 @@ export const expectDate = (page: Page) =>
 /* ---------- «Cita» and the card ---------- */
 
 /** The button whatever its name is by now. */
-export const dateOf = (page: Page) => page.locator('button[data-interaction="date"]');
+export const dateOf = (page: Page) => sendOf(page, 'date');
 /** Found by its name, which says how many are left today. */
-export const dateKey = (page: Page, left = 1) =>
-  button(page, LABELS.sendButton(LABELS.dateRow as 'Cita', left));
-export const dateSquares = (page: Page) => page.locator('[data-limit="date"] [data-full]');
+export const dateKey = (page: Page, left = 1) => sendKey(page, 'date', left);
+export const dateSquares = (page: Page) => squares(page, 'date');
 
 /** With a use left, its square is in it; without, «Mañana» is (R174). */
-export async function expectDateUses(page: Page, left: 0 | 1) {
-  const key = dateKey(page, left);
-  await expect(key).toBeVisible();
-  await expect(key).toHaveAttribute('data-interaction', 'date');
-  await expect(dateSquares(page)).toHaveCount(left);
-  await expect(key.locator('[data-full]')).toHaveCount(left);
-  await expect(key.getByText(LABELS.tomorrow, { exact: true })).toHaveCount(1 - left);
-}
+export const expectDateUses = (page: Page, left: 0 | 1) => expectUses(page, 'date', left, 1);
 
 export const meterIn = (scope: Page | Locator) =>
   scope.getByRole('meter', { name: LABELS.friendship, exact: true });
@@ -397,7 +396,7 @@ export async function atFriendshipPrize(
 /** The pair, as if its dates had left it there. Every egg that waits stays. */
 export const setFriendship = (points: number, milestones: number) =>
   localSql(
-    `UPDATE friendships SET points = ${points}, level = ${Math.min(5, Math.floor(points / 4))}, ` +
+    `UPDATE friendships SET points = ${points}, level = ${levelOf(points)}, ` +
       `milestones_granted = ${milestones}, version = version + 1`,
   );
 
@@ -407,19 +406,11 @@ export const eggIcon = (scope: Page | Locator) => scope.locator('[data-friendshi
 export const eggDrawing = (scope: Page | Locator) =>
   eggIcon(scope).locator('xpath=descendant-or-self::*[local-name()="svg"]');
 
-/** The content is read as a file, as in `eggs.ts`. */
-const RULES: Record<'pointsWell' | 'pointsUnwell' | 'firstEggAt' | 'eggEvery', number> = JSON.parse(
-  readFileSync(
-    path.resolve(import.meta.dirname, '../../packages/content/src/friendship.json'),
-    'utf8',
-  ),
-);
-
 /** The dates that are left with these points if each one is with one that is well (R255). */
 export function datesLeft(points: number) {
-  let egg = RULES.firstEggAt;
-  while (egg <= points) egg += RULES.eggEvery;
-  return Math.ceil((egg - points) / Math.max(RULES.pointsWell, RULES.pointsUnwell));
+  const { firstEggAt, eggEvery, pointsWell, pointsUnwell } = FRIENDSHIP;
+  const egg = firstEggAt + eggEvery * milestonesOf(points);
+  return Math.ceil((egg - points) / Math.max(pointsWell, pointsUnwell));
 }
 
 /** The line under the hearts, whatever its number is. */
