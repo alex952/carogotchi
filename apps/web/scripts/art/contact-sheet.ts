@@ -49,22 +49,20 @@ function skyLines({ layers }: ArtSources, name: string): Grid[][] {
 
 /**
  * The whole sheet with one letter per pixel of the drawings: the PNG has 4×4 of its own for each.
- * `items`, those of the backpack, `visit`, those of a visit, and `wall`, those of the Muro, have each a
- * line of their own at the end, if there are any.
+ * Each of `more`, such as the icons of the backpack or those of a visit, is a line of its own at the end,
+ * unless it is empty.
  */
 export function contactSheet(
   sources: ArtSources,
   icons: readonly Grid[],
-  items: readonly Grid[] = [],
-  visit: readonly Grid[] = [],
-  wall: readonly Grid[] = [],
+  ...more: readonly (readonly Grid[])[]
 ): Grid {
   const { egg, baby, adult } = sources.unknown;
   const lines = [
     ...[...sources.species.keys()].sort().flatMap((id) => speciesLines(sources, id)),
     ...SCENES.flatMap((name) => skyLines(sources, name)),
     [egg, baby, adult, ...icons.map(centred)],
-    ...[items, visit, wall].filter((line) => line.length).map((line) => line.map(centred)),
+    ...more.filter((line) => line.length).map((line) => line.map(centred)),
   ];
   const gap = '.'.repeat(GAP);
   const between = emptyGrid(GAP + CELLS_PER_LINE * (SIDE + GAP), GAP);
@@ -91,11 +89,9 @@ const enlarge = (grid: Grid): Grid =>
 export function writeContactSheet(
   webDir: string,
   icons: readonly Grid[],
-  items: readonly Grid[] = [],
-  visit: readonly Grid[] = [],
-  wall: readonly Grid[] = [],
+  ...more: readonly (readonly Grid[])[]
 ): readonly string[] {
   const sources = soundSources(path.join(webDir, 'art'));
-  const png = encodePng(enlarge(contactSheet(sources, icons, items, visit, wall)));
+  const png = encodePng(enlarge(contactSheet(sources, icons, ...more)));
   return writeIfChanged(path.join(webDir, '../..', CONTACT_SHEET), png) ? [CONTACT_SHEET] : [];
 }

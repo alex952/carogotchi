@@ -1,7 +1,7 @@
 /**
  * The icons of a visit and of the Muro, of 16×16, letter by letter as DESIGN.md has them, «Visitar y
- * ayudar», «Amistad y Cita» and «Iconos del Muro»: with the legend of `apps/web/art`, as `item-icon-maps.ts`. Only data and without
- * imports, because the contact sheet loads it in plain Node.
+ * ayudar», «Amistad y Cita» and «Iconos del Muro»: with the legend of `apps/web/art`, as
+ * `item-icon-maps.ts`. Only data and without imports, because the contact sheet loads it in plain Node.
  */
 
 /** By the `kind` of the help. */
