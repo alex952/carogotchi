@@ -216,7 +216,7 @@ It has a receipt.
 - **R170. Where** (D-E07-13): a `card` under the row of «Regalo», «Cita» and «Emote», the last thing over the bar. It cannot be touched and is no stop for the keyboard. In an egg, or with one's own, there is none.
 - **R171. What**: the word `friendship` and five hearts, as many full as the `level` of the **best** of `friendships`: the one with the most `points` and, of two alike, the first of the list. It does not say whose it is. Without any, or with 0, the five are empty. The web works out no level.
 - **R172.** In this story it has neither the icon of the egg nor a line under the hearts, whatever `crossFamily` and `nextEggAt` say: both are of 7.2 (E07-REQ-48, 49). No points and no figure are seen. Revised by R233 to R235 of 7.2, which add both.
-- **R173.** As a visit opens, at 360×740 and 1280×800, the **three** buttons are whole over the bar, with a header of up to two lines, as R128 says of two: from D-E07-31 on, up to two of the name and two of whose it is (R257 of 7.2). The card may be under the bar, and is reached by scrolling.
+- **R173.** As a visit opens, at 360×740 and 1280×800, the **three** buttons are whole over the bar, with a header of up to two lines, as R128 says of two: from D-E07-31 on, up to two of the name and two of whose it is, with uses left or spent (R257 of 7.2, revised by D-E08-15). The card may be under the bar, and is reached by scrolling.
 
 ### The button «Cita» (E07-REQ-26)
 

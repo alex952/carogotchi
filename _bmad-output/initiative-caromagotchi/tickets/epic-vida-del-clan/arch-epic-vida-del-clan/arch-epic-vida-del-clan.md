@@ -36,6 +36,7 @@ companions:
 - [Spine impact and deferred](#spine-impact-and-deferred) – enmiendas a la columna y dependencias
 - [Antes de construir](#antes-de-construir) – inventario de hechos, desajustes corregidos, dependencias, privacidad, coste, arte, paso 0 de 8.1 y un defecto conocido
 - [Open questions](#open-questions) – lote de preguntas y decisiones pendientes de revisión
+- [Decisiones al empezar a construir](#decisiones-al-empezar-a-construir) – D-E08-15 en adelante
 - [Assumptions](#assumptions) – lo que nadie había fijado
 
 ## Context and inherited spine
@@ -712,6 +713,8 @@ No hay comparación de tuplas, `MAX` de dos valores, funciones de fecha o JSON n
 | Coste y capacidad | 11 filas por hecho desde los índices de E08 (8 hoy); el ranking lee unas 600 filas, sobre el presupuesto medio de 300 por petición (AD-116) |
 | `EXPERIENCE.md`, «Mientras no estabas» y UXQ-123; `DESIGN.md`, paso «Cita» | Con E07 construida ya no hay imagen fija salvo con movimiento reducido: el botón es «Seguir», hay «Saltar» y no sale «¡Ya tienen {n} corazones!» (D-E08-14) |
 | `EXPERIENCE.md`, «Entrada del Muro» | En un huevo de amistad, el avatar es el del dueño (D-E08-13) |
+| `DESIGN.md`, `pet-screen`, y D-E06-94 en la épica de E06 | El cielo de la Visita a 360×740 mide 232 px (244 hoy en el texto) y, con dos y dos líneas, 200 (212); deja de ceder desde 112 px de cabecera (124) (D-E08-15) |
+| `DESIGN.md`, botones de Ayuda y «Ayudas de hoy» | Los botones miden siempre 92 px, también con usos, y la fila, 40 (D-E08-15 y D-E08-25) |
 | PRD, «E08» | Sin cambios: su lista corta (visitas, eclosiones y evoluciones) la amplía D-E08-01 |
 
 **Dependencias de otras épicas.** Todas están construidas; lo que E08 toma de cada una está en [Codebase grounding](#codebase-grounding) y la forma de los hechos, en el [inventario](#inventario-de-hechos).
@@ -839,11 +842,10 @@ La quinta pestaña no entra en el paso 0: la añade la pista web, y la de prueba
 
 ### Defecto conocido
 
-Se arregla al empezar la rama, antes del paso 0 de la 8.1. A 360×740, con las 3 Ayudas gastadas y una cabecera de 80 px (dueño en dos líneas), «Regalo», «Cita» y «Emote» quedan bajo la barra al abrir la Visita: por cálculo, 8 px del botón y 12 con su sombra; 12 del botón si también están gastados. Incumple D-E06-94, R173 y R257.
+Arreglado al empezar la rama, antes del paso 0 de la 8.1 (D-E08-15). A 360×740, con las 3 Ayudas gastadas y una cabecera de 80 px o más (dueño en dos líneas), la barra cortaba «Regalo», «Cita» y «Emote» al abrir la Visita: 8 px del botón y 12 con su sombra, y 12 del botón si también estaban gastados. Lo mismo pasaba a 1280×800. Incumplía D-E06-94, R173 y R257.
 
-- **Causa:** `max-height` del cielo en `apps/web/src/app/styles.css` (`--visit-header`, `26.75rem`) reserva 72 px para la fila de Ayudas, que con «Mañana» mide 92, y solo sobran 8.
-- **Arreglo recomendado:** reservar siempre los 92 px (`28rem`). El cielo pierde 20 px, sin bajar de 200, y nada se mueve al gastar la tercera Ayuda. Cambian las alturas que fija R257. Encoger solo cuando se gastan movería los botones bajo el dedo.
-- **Prueba que faltó:** `e2e/specs/friendship.spec.ts`, «E07-REQ-26 (R173, R257): … the three buttons are whole as the visit opens», recorre cuatro cabeceras con todas las Ayudas sin gastar. Hay que repetirlas con las 3 gastadas, y también con los tres envíos gastados.
+- **Causa:** el `max-height` del cielo en `apps/web/src/app/styles.css` reservaba 72 px para la fila de Ayudas, que con «Mañana» mide 92, y solo sobraban 8.
+- **Prueba:** `e2e/specs/friendship.spec.ts`, «E07-REQ-26 (R173, R257)», recorre las cuatro cabeceras con todos los usos, con las 3 Ayudas gastadas y con los envíos gastados también, y comprueba que gastar la tercera Ayuda no mueve nada.
 
 ## Open questions
 
@@ -863,7 +865,14 @@ Lote del 2026-12-31 para antes del commit de contratos de la 8.1. Cada fila trae
 
 Además, el responsable de producto aprueba los cinco iconos `wall-*` antes del push (UXQ-131).
 
-Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad), D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias).
+Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25.
+
+## Decisiones al empezar a construir
+
+Tomadas el 2026-12-31, al empezar la rama. Cada una dice si el responsable de producto la ha aprobado.
+
+- **D-E08-15 – La Visita reserva siempre la fila de Ayudas gastadas:** los botones de Ayuda miden siempre 92 px, lo que ocupan con «Mañana», la fila «Ayudas de hoy», que no se toca, 40 px y no 48, y el cielo de la mascota deja siempre ese sitio (`27.5rem` en lugar de `26.75rem`). Así «Regalo», «Cita» y «Emote» se ven enteros al abrir la Visita con cabeceras de una, dos y tres líneas de dueño, con Ayudas o sin ellas y con los envíos gastados, y nada se mueve al gastar la tercera. A 360×740 el cielo mide 232 px y no 244 con una cabecera de hasta 80 px, 208 y no 220 con tres líneas de dueño y 200 y no 212 con dos líneas de nombre y dos de dueño. Los botones de enviar quedan donde estaban con Ayudas sin gastar. La fila «Ayudas de hoy» es D-E08-25. Revisa D-E07-31 (R257) y las cifras de D-E06-94. Alternativas: encoger el cielo solo cuando se gastan, que mueve los botones bajo el dedo, o quitar «Mañana» de los botones de Ayuda. Aprobado por el responsable de producto el 2026-12-31.
+- **D-E08-25 – «Ayudas de hoy», 40 px de alto:** en la Visita, esa fila mide 40 px y no 48. No se toca, así que no necesita el alto de un botón. Los 8 px hacen falta con dos líneas de nombre y dos de dueño, donde el cielo ya no puede ceder más; en los demás casos se los queda el cielo, que a 360×740 mide 232 px y no 224. Completa D-E08-15. Alternativas: dejar la fila en 48 px, con el cielo a 224 y sin que quepa todo con dos y dos líneas. Decidido durante la construcción; pendiente de revisión del responsable de producto.
 
 ## Assumptions
 
