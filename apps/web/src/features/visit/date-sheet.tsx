@@ -30,7 +30,7 @@ interface DateSheetProps {
   readonly asking: boolean;
   /** What was asked has been sent and has no answer yet. */
   readonly waiting: boolean;
-  /** The one that was asked about cannot go any more. A new object each time. */
+  /** What is said of the one that was asked about and could not go. A new object each time. */
   readonly refusal: Message | undefined;
   readonly onAsk: (own: CarogotchiView) => void;
   readonly onClose: () => void;
@@ -81,10 +81,7 @@ export function DateSheet({
   }, [asking]);
 
   useLayoutEffect(() => {
-    if (!refusal) return;
-    setReason(refusal);
-    // A read that is still on its way may be from before.
-    reading.retry();
+    if (refusal) setReason(refusal);
   }, [refusal]);
 
   // The one that was asked about is gone: as when the sheet opens. Before `useKeptFocus`, which would

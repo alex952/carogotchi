@@ -1861,20 +1861,107 @@ test.describe('a date that is refused', () => {
     });
   }
 
-  test('E07-REQ-30 (R185, PINNED): from «Reintentar», with no sheet, «Elige otro» is said on the page', async ({
-    page,
-  }) => {
-    await visiting(page);
-    await failedDate(page);
-    await helpsReady(page);
-    changeNamed(MUSGO, 'asleep = 1, energy = 100');
+  /** With nobody else to choose, only why the one that was asked about does not go (R258). */
+  for (const { what, own, change, text, list } of [
+    {
+      what: 'the only one has fallen asleep',
+      own: [well(MUSGO)],
+      change: () => changeNamed(MUSGO, 'asleep = 1, energy = 100'),
+      text: LABELS.isAsleep,
+      list: LABELS.nobodyCanGo,
+    },
+    {
+      what: 'it is sick, and the other one is asleep',
+      own: [well(MUSGO), asleep(ZARZA)],
+      change: () => changeNamed(MUSGO, "food = 0, wellbeing = 'sick'"),
+      text: LABELS.unwell,
+      list: LABELS.nobodyCanGo,
+    },
+    {
+      what: 'the only one has gone to rest',
+      own: [well(MUSGO)],
+      change: () => sendAway(MUSGO),
+      text: LABELS.isResting,
+      list: LABELS.noPetYet,
+    },
+    {
+      what: 'it does not exist any more, and the other one is asleep',
+      own: [well(MUSGO), asleep(ZARZA)],
+      change: () => givePets(NOA, [asleep(ZARZA)]),
+      text: LABELS.hasChanged,
+      list: LABELS.nobodyCanGo,
+    },
+    {
+      what: 'both have fallen asleep, and the other one was seen awake',
+      own: [well(MUSGO), well(NUBE)],
+      change: () => {
+        changeNamed(MUSGO, 'asleep = 1, energy = 100');
+        changeNamed(NUBE, 'asleep = 1, energy = 100');
+      },
+      text: LABELS.isAsleep,
+      list: LABELS.nobodyCanGo,
+    },
+  ]) {
+    test(`E07-REQ-30 (R258): ${what}: «${text}», and never «Elige otro»`, async ({ page }) => {
+      await visiting(page, { own });
+      const ever = await watchFor(page, [...FAILURES, LABELS.chooseAnother]);
+      await ask(page);
+      await letGo(page);
+      change();
 
-    await retry(page).click();
+      await goKey(page).click();
 
-    await expectSaid(page, LABELS.chooseAnother);
-    await expect(retry(page)).toHaveCount(0);
-    nothingWritten();
-  });
+      await expect(question(page)).toHaveCount(0);
+      const told = dateSheet(page).locator(LIVE).filter({ hasText: text });
+      await expect(told).toHaveCount(1);
+      await expectInSight(told.getByText(text).first());
+      await expect(dateSheet(page).getByText(list, { exact: true })).toBeVisible();
+      expect(await ever()).toEqual([]);
+      expect(datesWritten()).toEqual({ uses: 0, facts: 0 });
+    });
+  }
+
+  for (const [what, own, text] of [
+    ['another one known to be awake', [well(MUSGO), well(NUBE)], LABELS.chooseAnother],
+    ['no other one', [well(MUSGO)], LABELS.hasChanged],
+  ] as const) {
+    test(`E07-REQ-30 (R258): the list cannot be read again, with ${what}: «${text}»`, async ({
+      page,
+    }) => {
+      await visiting(page, { own });
+      await ask(page);
+      await letGo(page);
+      changeNamed(MUSGO, 'asleep = 1, energy = 100');
+      await page.route(`**${LIST}`, (route) => route.fulfill(failure(500, 'internal')));
+
+      await goKey(page).click();
+
+      await expect(dateSheet(page).locator(LIVE).filter({ hasText: text })).toHaveCount(1);
+      await expect(retry(page)).toHaveCount(0);
+      await expect(dateSheet(page)).toBeVisible();
+      nothingWritten();
+    });
+  }
+
+  for (const [what, own, text] of [
+    ['another one that can go', [well(MUSGO), well(NUBE)], LABELS.chooseAnother],
+    ['no other one', [well(MUSGO)], LABELS.isAsleep],
+  ] as const) {
+    test(`E07-REQ-30 (R185, R258): from «Reintentar», with no sheet and ${what}: «${text}» is said on the page`, async ({
+      page,
+    }) => {
+      await visiting(page, { own });
+      await failedDate(page);
+      await helpsReady(page);
+      changeNamed(MUSGO, 'asleep = 1, energy = 100');
+
+      await retry(page).click();
+
+      await expectSaid(page, text);
+      await expect(retry(page)).toHaveCount(0);
+      nothingWritten();
+    });
+  }
 
   test('E07-REQ-30 (R183): too many requests say so, with «Reintentar»', async ({ page }) => {
     await visiting(page);

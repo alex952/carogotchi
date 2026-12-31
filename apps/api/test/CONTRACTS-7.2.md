@@ -287,6 +287,15 @@ By the orchestrator, on 2026-12-31, after the independent review and the QA in a
 
 - **R256. The first second of the prize** (D-E07-30, revises R240). The prize that takes the place of the scene holds its buttons for 1000 ms and not for 400: neither a touch nor a key, with `aria-disabled` and looking as always (`settling`). If the list says meanwhile that the house is full, `myPets` does not come before that second either; a change after it waits the 400 ms of 5.2. `seeEgg` has the focus from the start, and Esc and back close it from the start. After it, R242: for 400 ms neither the bar nor any of the six takes a touch. The figure is one constant, `AFTER_SCENE_MS` of `use-settled.ts`. A prize that opens anywhere else is that of 5.2, with its 400 ms.
 - **R257. A taller header** (D-E07-31, revises R173 and completes R128). At 360×740, as the visit opens, the three buttons are whole over the bar with up to two lines of the name and two of «de {dueño} – {Familia}». `pet-screen` gives what the header has over 80 px, which is a name of one line and an owner of two, down to the height of its scene: 244 px up to there, 212 with two and two, 200 at least. With a header of up to 80 px no pixel changes. With one of more than 124 px the sky gives no more, and the buttons are reached by scrolling. The web measures the header (`useHeaderHeight`, `--visit-header`); hidden under the scene of a date it keeps the last measure, so the visit is where it was.
+- **R258. «Elige otro», only if there is another** (D-E07-32, revises R185). After `own_unavailable` or `validation_failed`, once the list of theirs has been read again, in the sheet as on the page. If the list cannot be read, or takes 10 s, what was known decides.
+
+| Of theirs, at home                                    | What is said                    |
+| ----------------------------------------------------- | ------------------------------- |
+| Another one that can go                               | `chooseAnother`                 |
+| No other one, and the one that was asked about sleeps | `isAsleep`                      |
+| The same, and it is sick and awake                    | `unwell`                        |
+| The same, and it has gone to rest                     | `isResting`, «Está descansando» |
+| The same, and it is gone, or nothing says why         | `hasChanged`                    |
 
 ## Tests to write
 
