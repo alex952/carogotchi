@@ -109,7 +109,7 @@ With `advance`, from 7200 in all four at `L`, a baby of the content; it is the s
 
 It has a receipt.
 
-- **R142. The answer** (E07-REQ-10). `carogotchi` is the visited one as it is left, with `version` + 1 and never with `actions`. `own` is own as it is left, with `version` + 1 and with its seven `actions`. `friendship` is `{ level, points, crossFamily, nextEggAt, leveledUp }` with this date counted: `nextEggAt` is `null` for two of one Family, and `leveledUp` says whether `level` is over that of the points of before. `granted` is always `[]` in this story, also when 20 points are reached. There are no `transitions`.
+- **R142. The answer** (E07-REQ-10). `carogotchi` is the visited one as it is left, with `version` + 1 and never with `actions`. `own` is own as it is left, with `version` + 1 and with its seven `actions`. `friendship` is `{ level, points, crossFamily, nextEggAt, leveledUp }` with this date counted: `nextEggAt` is `null` for two of one Family, and `leveledUp` says whether `level` is over that of the points of before. `granted` is always `[]` in this story, also when 20 points are reached. There are no `transitions`. In 7.2, `granted` has the egg of whoever asks when there is one (R218 of 7.2).
 - **R143.** `interactions` are the uses of whoever asks: `date.used` is what was read before the batch, plus 1, and `help.kinds` is of the visited one as it is left. `date` is `{ used, max }`, with `max` of `limits.json`.
 - **R144.** `interactions.date` now goes in every answer that has `interactions`: a visit, a help, a gift and an Emote. In the schema it may be absent, only for a receipt saved before E07: such a receipt is given back as it was, without `date`.
 
@@ -155,8 +155,8 @@ It has a receipt.
 
 ### What it saves
 
-- **R156. The row of the pair** (E07-REQ-08, 09): one, whoever visits whom. `carogotchi_a_id` is the lower of the two ids as texts. `cross_family` is fixed as it is created, `milestones_granted` is 0, `created_at` and `last_date_at` are `now` and `version` is 1. A later date adds its points, writes `level` of the new ones and `last_date_at`, and adds 1 to `version`. It touches neither `created_at`, `cross_family` nor `milestones_granted`.
-- **R157. One batch** (E07-REQ-17), through `save`:
+- **R156. The row of the pair** (E07-REQ-08, 09): one, whoever visits whom. `carogotchi_a_id` is the lower of the two ids as texts. `cross_family` is fixed as it is created, `milestones_granted` is 0, `created_at` and `last_date_at` are `now` and `version` is 1. A later date adds its points, writes `level` of the new ones and `last_date_at`, and adds 1 to `version`. It touches neither `created_at`, `cross_family` nor `milestones_granted`. Revised by R212 of 7.2: a date that reaches a milestone writes `milestones_granted` too.
+- **R157. One batch** (E07-REQ-17), through `save`: With a milestone, 7.2 adds two rows and two facts to it (R213 of 7.2).
 
 | Part                      | What it has                                                                                                                                                                                              |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -166,8 +166,8 @@ It has a receipt.
 
 - **R158.** The pending transitions have no author, and each has as owner that of its own Carogotchi, with its exact minute and the id of every transition.
 - **R159. The two facts** (E07-REQ-18, 19): who asks and their Family as actor; the owner of the visited one and theirs as owner; `carogotchi_id`, the visited one; `other_carogotchi_id`, own; `origin` null; `occurred_at` of `max(now, last_updated_at of both)`, the same in both facts. The payload of `interaction.date` is `{ points, level }`, the **total** and the hearts after it, and that of `friendship.level_up`, `{ level }`. In every other fact `other_carogotchi_id` is still null.
-- **R160. What it is not** (AD-101): no `visit.made`, `care.performed`, `interaction.help` nor item; nothing for the streak, `grants`, `item_stacks`, `visits` nor `members.version`. It makes the Family of who asks active in OKR-1, which already counts it.
-- **R161. INV-7.** `date` joins the closed list of R40 and R109. On a sick one it changes `happiness` and `version` and nothing more; on another, also `wellbeing` and `sad_since`; and whatever time had left to save. Nothing else of the owner of the visited one changes, nor any other Carogotchi of whoever asks.
+- **R160. What it is not** (AD-101): no `visit.made`, `care.performed`, `interaction.help` nor item; nothing for the streak, `grants`, `item_stacks`, `visits` nor `members.version`. It makes the Family of who asks active in OKR-1, which already counts it. Revised by R213 and R216 of 7.2: with a milestone it writes two rows in `grants`.
+- **R161. INV-7.** `date` joins the closed list of R40 and R109. On a sick one it changes `happiness` and `version` and nothing more; on another, also `wellbeing` and `sad_since`; and whatever time had left to save. Nothing else of the owner of the visited one changes, nor any other Carogotchi of whoever asks. With a milestone, the other owner has one row more in `grants` (R217 of 7.2).
 
 ### Twice, and at once
 
@@ -215,7 +215,7 @@ It has a receipt.
 
 - **R170. Where** (D-E07-13): a `card` under the row of «Regalo», «Cita» and «Emote», the last thing over the bar. It cannot be touched and is no stop for the keyboard. In an egg, or with one's own, there is none.
 - **R171. What**: the word `friendship` and five hearts, as many full as the `level` of the **best** of `friendships`: the one with the most `points` and, of two alike, the first of the list. It does not say whose it is. Without any, or with 0, the five are empty. The web works out no level.
-- **R172.** In this story it has neither the icon of the egg nor a line under the hearts, whatever `crossFamily` and `nextEggAt` say: both are of 7.2 (E07-REQ-48, 49). No points and no figure are seen.
+- **R172.** In this story it has neither the icon of the egg nor a line under the hearts, whatever `crossFamily` and `nextEggAt` say: both are of 7.2 (E07-REQ-48, 49). No points and no figure are seen. Revised by R233 to R235 of 7.2, which add both.
 - **R173.** As a visit opens, at 360×740 and 1280×800, the **three** buttons are whole over the bar, with a header of up to two lines, as R128 says of two: from D-E07-31 on, up to two of the name and two of whose it is (R257 of 7.2). The card may be under the bar, and is reached by scrolling.
 
 ### The button «Cita» (E07-REQ-26)
@@ -280,7 +280,7 @@ It has a receipt.
 - **R189. The drawing** is one image named `onADate(own, visited)`: own on the left and the visited one on the right, both in `happy`, without any layer of their state although one is sad or sick, and `date-hearts` over them, once. **The hearts** are those of this pair and not of the best one. They are all empty at first and the n-th is full after n × 400 ms, 2 s at most, up to `level`. Then all is still. With less motion they are full from the start, both drawings and the layer are on their first frame, and `hearts(level)` is seen written.
 - **R190.** It says nothing of Alegría, of points, of the next egg nor of why the visited one was worth 1 (D-E07-16). With 0 hearts, the text is the same.
 - **R191.** As it opens, `dateHeard` is announced once, in a polite live region, and not heart by heart (PINNED).
-- **R192. Closing it** (D-E07-14). It does not close by itself. For its first 400 ms «¡Vale!» takes neither a touch nor a key, with `aria-disabled` and looking as always (`settling`, as the prize screen). It has the focus from the start. Esc and back close it from the start. Then the visit is there, at the same scroll, with the focus on «Cita», which is still there without uses; for 400 ms neither the bar nor any of the six takes a touch, and the keyboard does not wait.
+- **R192. Closing it** (D-E07-14). It does not close by itself. For its first 400 ms «¡Vale!» takes neither a touch nor a key, with `aria-disabled` and looking as always (`settling`, as the prize screen). It has the focus from the start. Esc and back close it from the start. Then the visit is there, at the same scroll, with the focus on «Cita», which is still there without uses; for 400 ms neither the bar nor any of the six takes a touch, and the keyboard does not wait. With an egg in `granted`, closing it goes to the prize first (R238 of 7.2).
 - **R193. Double touch and layout.** «Cita» waits the 400 ms of R117 too, after every answer. «Cerrar», «No» and a reason start no wait. The order of the keyboard is «Atrás», pet, «Dar comida», «Limpiar», «Animar», `retry` if it is there, «Regalo», «Cita», «Emote», bar. At 360×740, 320×480 and 1280×800 there is no scroll sideways, no word is cut and each control is 48 px at least; the sheet scrolls inside, with its title and «Cerrar» in sight, and the scene reaches «¡Vale!» by scrolling if it does not fit. With forced colours a full heart can be told from an empty one, and a spent button and a row that cannot go have a dashed border.
 
 ### For the tests
@@ -313,7 +313,7 @@ By the orchestrator, on 2026-12-30, where this file said nothing or said it in t
 - **R197. A malformed `withCarogotchiId`** is of the body, so R146 and R149 hold: `validation_failed` before the session, whose the visited one is and `memberId`. `contract.yaml` had it with those that depend on the session, and says now the same as here.
 - **R198. An own of a Species without content** as `withCarogotchiId` is `validation_failed` with `["withCarogotchiId"]`, as that of another (R146, A-E07-14): nobody can see it, not even its owner.
 - **R199. The connection goes with the sheet or the question open** (D-E07-18): nothing closes by itself, «¡A la cita!» sends nothing, and «No» and «Cerrar» still work.
-- **R200. The visited one is gone while the scene is open** (D-E07-19): the scene stays as it is, because the date was had. Closing it, in any of the three ways, goes to Clan with `gone`.
+- **R200. The visited one is gone while the scene is open** (D-E07-19): the scene stays as it is, because the date was had. Closing it, in any of the three ways, goes to Clan with `gone`. With an egg, the prize comes first (R243 of 7.2, D-E07-22).
 - **R201. A visit whose `interactions` have no `date`** has no «Cita». The server always sends it (R144), so only an answer that a test writes by hand is like that; one of a command is of R177.
 
 - **R202. The icon of «Cita»** (D-E07-20). Decided by the product owner on 2026-12-31: two overlapping hearts, one `sky` and one `blush`, in place of the two faces of `DESIGN.md`. With forced colours on a dark page its line takes the colour of the text of its button, as R132 says of those of the helps.

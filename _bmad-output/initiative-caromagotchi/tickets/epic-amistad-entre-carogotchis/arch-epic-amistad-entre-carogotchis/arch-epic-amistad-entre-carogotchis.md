@@ -67,7 +67,7 @@ Este documento fija lo que comparten las historias 7.1 y 7.2 de [E07](../epic-am
 
 ## Codebase grounding
 
-Leído en este worktree el 2026-12-30, con E01 a E06 construidas y antes del paso 0 de la 7.1. Los nombres son los del código. Lo que fija el paso 0, regla a regla, está en `apps/api/test/CONTRACTS-7.1.md` (R133 a R202) y, para la 7.2, en `apps/api/test/CONTRACTS-7.2.md` (R203 a R248).
+Leído en este worktree el 2026-12-30, con E01 a E06 construidas y antes del paso 0 de la 7.1. Los nombres son los del código. Lo que fija el paso 0, regla a regla, está en `apps/api/test/CONTRACTS-7.1.md` (R133 a R202) y, para la 7.2, en `apps/api/test/CONTRACTS-7.2.md` (R203 a R259).
 
 | Costura | Qué hay hoy | Qué amplía esta épica |
 |---|---|---|
@@ -85,7 +85,7 @@ Leído en este worktree el 2026-12-30, con E01 a E06 construidas y antes del pas
 | `packages/rules/src/` | `care.ts` (el tope de un familiar, `relativeCap` y `raisedByRelative`, y `settled` no se exportan) y `pick.ts` (`pick` y `nextSeed`) | `friendship.ts`; `care.ts` exporta lo que `applyDate` necesita, sin copiar el tope |
 | `packages/content/src/` | `limits.json` `{ help, gift, emote, visit }`; Trenzo y Farolete con `origin` `friendship` | `date` y `friendship.json` |
 | `packages/contracts/src/` | `interactions.ts`, `clan-view.ts` (`carogotchiPageSchema`), `activity.ts` (un `payload` estricto por tipo), `collection.ts` (`eggGrantReasonSchema`, cerrado: `adoption`, `streak` y `evolve`), `carogotchi.ts` (`stateChangedDetailsSchema`) y `metrics.ts` | Ver [Rutas](#rutas) |
-| `apps/api/migrations/` | `0001` a `0012` | `0013_friendships` (número orientativo) |
+| `apps/api/migrations/` | `0001` a `0012` | `0013_friendships` (así se construyó) |
 | `apps/api/test/` | `entry/all-routes.test.ts`, `social/inv7.test.ts` (lista cerrada), `support/examples.ts`, `support/pending.ts` (rutas sin lógica todavía) y `support/database.ts` (`TABLES`) | Una entrada de la Cita en cada uno y `friendships` en `TABLES`. Carpeta `friendship` en `vitest.config.ts` |
 | `apps/web/src/features/visit/` | `visit-screen.tsx`, `send-buttons.tsx` (`SendKind`), `limit-row.tsx`, hojas de Regalo y Emote | Tarjeta «Amistad», botón «Cita», hoja, diálogo y escena |
 | `apps/web/src/features/home/prize-screen.tsx` y `features/entry/entry.tsx` | `PrizeScreen` con el título fijo «¡Huevo nuevo!» y paso `prize`; `becauseOf` no dice nada de un motivo que no conoce | 7.2: el título según el motivo y el paso desde la Visita |
@@ -196,7 +196,7 @@ erDiagram
     CAROGOTCHIS |o--o{ ACTIVITY : "other_carogotchi_id"
 ```
 
-**`0013_friendships.sql`** (número orientativo; la última construida es `0012_social`), historia 7.1. Una prueba existente exige numeración sin huecos; cada migración toma el siguiente número libre al fusionarse (AD-19).
+**`0013_friendships.sql`** (construida con ese número, tras `0012_social`), historia 7.1. Una prueba existente exige numeración sin huecos; cada migración toma el siguiente número libre al fusionarse (AD-19).
 
 ```sql
 CREATE TABLE friendships (
@@ -551,13 +551,13 @@ La carrera 1 con 18 puntos y el visitado de cada uno `sad` muestra que el hito p
 
 Textos y aspecto son de `EXPERIENCE.md` y `DESIGN.md`; aquí, lo que condiciona el código. La web no decide resultados. Lo decidido sobre ellas está en [Open questions](#open-questions).
 
-- **Visita** (`features/visit/`): debajo de la fila de «Regalo», «Cita» y «Emote» (D-E07-13), tarjeta «Amistad» con 5 corazones `blush` (llenos con relleno, vacíos solo contorno) de la **mejor** Amistad entre el visitado y mis Carogotchis (más puntos; a igualdad, el primero de la lista). Entre Familias distintas termina en el icono de Huevo y bajo ella «Faltan N citas para el huevo» o «Falta 1 cita para el huevo», que la web calcula con los puntos y `nextEggAt` de esa pareja y lo que da una Cita entre dos que están bien, de `@caromagotchi/content/friendship` (D-E07-27 y D-E07-29); misma Familia, sin Huevo y «Los huevos de amistad nacen entre familias distintas». Solo la tarjeta los lleva (D-E07-23). Sobre un Huevo no se muestran la tarjeta ni el botón.
+- **Visita** (`features/visit/`): debajo de la fila de «Regalo», «Cita» y «Emote» (D-E07-13), tarjeta «Amistad» con 5 corazones `blush` (llenos con relleno, vacíos solo contorno) de la **mejor** Amistad entre el visitado y mis Carogotchis (más puntos; a igualdad, el primero de la lista). Entre Familias distintas termina en el icono de Huevo y bajo ella «Faltan N citas para el huevo» o «Falta 1 cita para el huevo», que la web calcula con los puntos y `nextEggAt` de esa pareja y lo que da una Cita entre dos que están bien, de `@caromagotchi/content/friendship` (D-E07-27 y D-E07-29); misma Familia, sin Huevo y «Los huevos de amistad nacen entre familias distintas». Solo la tarjeta los lleva (D-E07-23). Sobre un Huevo no se muestran la tarjeta ni el botón. Con una cabecera alta, el cielo cede lo que pasa de 80 px: la web la mide y la deja en `--visit-header` (D-E07-31).
 - **Botón «Cita»** con su cuadrito de Límite; agotado, luna y «Mañana»; al tocarlo «Vuelve mañana». Entra en «una Interacción cada vez», con un solo «Reintentar» para los seis botones que repite el `commandId` (D-E07-15).
 - **Hoja** «¿Quién va a la cita?»: mis Carogotchis de casa (de `GET /api/carogotchis`), con los corazones de cada uno con el visitado (de `friendships`). Los no disponibles, desactivados con motivo: «Es un huevo», «Está dormido», «Está malito». El servidor vuelve a comprobarlo todo. Al elegir, diálogo «¿{mío} queda con {visitado}?» con «¡A la cita!» y «No».
 - **Escena** a pantalla completa tras la respuesta: los dos en `happy`, corazones subiendo uno a uno (con movimiento reducido, imagen fija y el número de corazones), título «¡Cita!», texto «{mío} y {visitado} son más amigos» y «¡Vale!». Si `leveledUp`, «¡Ya tienen {n} corazones!». No dice nada de la Alegría (D-E07-16) y «¡Vale!» no admite toques ni teclas durante los primeros 400 ms (D-E07-14).
 - **Huevo:** si `granted` trae un `egg`, pantalla «¡Huevo de amistad!»; es la pantalla de premio de E05 con ese título: «Ver huevo» (hace `egg.claim` y lo muestra en Casa) y «Luego»; con la casa llena, «Mis Carogotchis» en lugar de «Ver huevo» y «No caben más en casa. Manda uno a descansar.» solo si un descanso es posible o, si no, «No caben más en casa. Espera a que crezcan.». Un `home_full` al traerlo muestra el mismo texto. Se abre al cerrar la escena, de cualquiera de las tres maneras, también si el visitado ya no está (D-E07-22), y sus botones no admiten toques ni teclas durante el primer segundo (D-E07-30); «Luego» vuelve a la Visita. En «Huevos esperando» su fila dice «Por una amistad» (D-E07-21). El Huevo de quien hace la Cita puede volver a salirle en «Mientras no estabas» de E08 mientras siga `pending`: se acepta.
 - **Otro perfil:** `forbidden` por `memberId` se trata como en E06: la web empieza de nuevo con quien ha entrado (D-E06-12).
-- **Rechazos:** `asleep` «Está dormido», `egg` «Es un huevo», `daily_limit_reached` «Vuelve mañana», `own_unavailable` «Elige otro» o, sin ningún otro propio que pueda ir, solo el motivo (D-E07-32). Tras un `state_changed` se relee; ante `not_found`, se vuelve a Clan.
+- **Rechazos:** `asleep` «Está dormido», `egg` «Es un huevo», `daily_limit_reached` «Vuelve mañana», `own_unavailable` «Elige otro» o, sin ningún otro propio que pueda ir, solo el motivo (D-E07-32). Tras un `state_changed` se relee; ante `not_found`, se vuelve a Clan. Si el visitado se va antes de la respuesta, a Clan sin escena ni premio (D-E07-24); al recargar con el premio abierto, la app empieza sin él (D-E07-25). El huevo espera en los dos casos.
 - **Lector de pantalla:** «Amistad, 2 de 5»; «Cita, queda 1 hoy».
 - **Iconos 16×16:** `heart-full`, `heart-empty`, `friendship-egg` y `date`.
 - **Carodex** (E05): al eclosionar un Huevo de amistad su ficha pasa de «Nace de una amistad» a descubierta. No necesita cambios.
@@ -688,7 +688,7 @@ E07 no recoge ningún dato nuevo de la persona ni añade texto entre Miembros (I
 | La segunda Cita del día responde `daily_limit_reached` | Regresión de un comando rechazado (INV-8) |
 | Una Cita con el Carogotchi de otro como propio se rechaza | Regresión de acceso (INV-7) |
 
-Sin etiqueta: misma Familia, textos, 320 px, texto al 200 %, movimiento reducido y foco.
+Sin etiqueta: misma Familia, textos, 320 px, movimiento reducido y foco. El texto al 200 % no se exige (D-E05-47).
 
 ### Lo que no se puede comprobar en local
 
@@ -753,6 +753,13 @@ El SQL evita `rowid`, fechas, JSON y `AUTOINCREMENT`.
 | `EXPERIENCE.md`, Component Patterns, «¡Huevo de amistad! (E07)» | No dice qué pasa al recargar, ni si el visitado se va mientras la Cita espera su respuesta, ni a 320×480 | Al recargar, la app empieza sin el premio; si el visitado se va antes de la respuesta, a Clan sin escena ni premio; en los dos casos el huevo espera. A 320×480 el premio se puede desplazar (D-E07-24 a D-E07-26) |
 | `EXPERIENCE.md`, Component Patterns, «¡Huevo de amistad! (E07)» | «Luego» y «Atrás» vuelven a la Visita | Además, la barra y los seis botones no admiten toques durante 400 ms, como al cerrar la escena (D-E07-14). Al abrirse, los botones del premio no admiten toques ni teclas durante el primer segundo (D-E07-30) |
 | `EXPERIENCE.md`, State Patterns, «Cita rechazada (E07)» | `own_unavailable` y `validation_failed`, siempre «Elige otro» | Solo si otro de los míos puede ir. Si no, el motivo: «Está dormido», «Está malito», «Está descansando» o «Ha cambiado. Mira otra vez» (D-E07-32) |
+| `EXPERIENCE.md`, Accessibility Floor, «E07 – 320 px y texto al 200 %» | Con el texto al 200 %, los corazones pasan de línea y la escena no provoca scroll horizontal | El texto al 200 % no se exige (D-E05-47), como ya dicen las líneas de E05 y E06. Con el zoom al 200 %, los corazones de la tarjeta y de la escena se salen de su caja (QA 9) |
+
+**Escalado al PRD** (no se ha tocado; lo aplica el orquestador):
+
+| Dónde | Qué dice hoy | Qué debe decir |
+|---|---|---|
+| PRD, «Shared nouns and seams», «Amistad» | «crece con sus Interacciones» | Crece solo con Citas (D-E07-01); las Ayudas, los Regalos y los Emotes no la suben |
 
 **Aplazado**
 
@@ -778,7 +785,7 @@ No queda ninguna que impida construir; lo que dejaron la revisión y el QA está
 - **D-E07-20 – Icono de «Cita»: dos corazones solapados, aprobado por el responsable de producto:** el icono `date` de 16×16 son dos corazones, uno azul y otro rosa delante, en lugar de las dos caras con un corazón encima de `DESIGN.md`. Alternativas: las dos caras de `DESIGN.md`, que el responsable de producto rechazó, y otras cinco propuestas. Decidido por el responsable de producto el 2026-12-31.
 - **D-E07-21 – «Por una amistad» en «Huevos esperando»:** en «Huevos esperando», la fila de un huevo de amistad dice «Por una amistad», donde las demás dicen «Por tu racha» o «Por crecer». La pantalla «¡Huevo de amistad!» sigue sin línea de motivo. Alternativas: no decir ningún motivo. Motivo: cada fila dice por qué se ganó su huevo y la línea solo falta si la web no conoce el motivo, que ahora sí conoce; además, sin E08 es lo único que explica su huevo al dueño que no estaba. El texto es nuevo. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E07-22 – El huevo se enseña aunque el visitado se haya ido:** si el visitado deja de estar en casa, o su dueño se retira, con la escena «¡Cita!» o el premio abiertos, al cerrar la escena sale igual «¡Huevo de amistad!»; después, «Luego» y «Atrás» llevan a Clan con «Ya no está», y «Ver huevo» y «Mis Carogotchis», a Casa. Completa D-E07-19. Alternativas: ir a Clan al cerrar la escena y dejar el huevo esperando sin enseñarlo. Motivo: el huevo ya es de quien hizo la Cita y no depende de que el otro siga en casa. Decidido por el orquestador; pendiente de revisión del responsable de producto.
-- **D-E07-23 – El icono de huevo y su línea, solo en la tarjeta:** el icono `friendship-egg`, «Faltan citas para el huevo» y «Los huevos de amistad nacen entre familias distintas» están solo en la tarjeta «Amistad» de la Visita. Ni la escena «¡Cita!» ni la hoja «¿Quién va a la cita?» los llevan, y la escena no avisa de que viene un huevo. Alternativas: terminar también en huevo los corazones de la escena. Motivo: es lo que piden E07-REQ-48 y E07-REQ-49; la escena celebra la Cita y el huevo tiene su propia pantalla justo después. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E07-23 – El icono de huevo y su línea, solo en la tarjeta:** el icono `friendship-egg`, «Faltan citas para el huevo» y «Los huevos de amistad nacen entre familias distintas» están solo en la tarjeta «Amistad» de la Visita. Ni la escena «¡Cita!» ni la hoja «¿Quién va a la cita?» los llevan, y la escena no avisa de que viene un huevo. Alternativas: terminar también en huevo los corazones de la escena. Motivo: es lo que piden E07-REQ-48 y E07-REQ-49; la escena celebra la Cita y el huevo tiene su propia pantalla justo después. Decidido por el orquestador; pendiente de revisión del responsable de producto. **Revisada el mismo día por D-E07-27 y D-E07-29:** la línea entre Familias distintas dice cuántas Citas faltan.
 - **D-E07-24 – El visitado se va mientras la Cita espera su respuesta:** si el visitado deja de estar en casa, o su dueño se retira, antes de que llegue la respuesta de la Cita, se va directamente a Clan con «Ya no está», como en la 7.1, sin escena ni premio, aunque la respuesta traiga un huevo. El huevo espera en «Huevos esperando». Alternativas: enseñar la escena y el premio al llegar la respuesta. Motivo: todavía no se ha enseñado nada de la Cita, y el huevo no se pierde. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E07-25 – Recargar con el premio abierto:** al recargar la página con «¡Huevo de amistad!» abierto, la app empieza como siempre, sin el premio, y el huevo espera en «Huevos esperando». Alternativas: volver a abrir el premio. Motivo: es lo que hace el premio de la 5.2, y «Todos» ya avisa del huevo. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E07-26 – El premio en pantallas muy bajas:** a 320×480, «¡Huevo de amistad!» se puede desplazar, como el premio de la 5.2. Se abre por arriba, con su título a la vista, y se llega a los dos botones. Alternativas: encoger el dibujo hasta que quepa todo. Motivo: es el mismo premio con un título más largo, y en los móviles de hoy cabe entero. Decidido por el orquestador; pendiente de revisión del responsable de producto.
