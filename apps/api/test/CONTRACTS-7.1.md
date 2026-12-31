@@ -429,7 +429,7 @@ One that breaks and is not here is a fault of the track that broke it.
 
 ## Where the documents disagree (PINNED)
 
-The planning documents were brought into line with what was built on 2026-12-31 (commit `5b49fec`). Only what still differs is listed.
+The planning documents were brought into line with what was built on 2026-12-31 (commit `da3a938`). Only what still differs is listed.
 
 | What                                                                                                | Which holds                                                       |
 | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
