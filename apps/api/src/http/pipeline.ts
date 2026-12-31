@@ -1,6 +1,6 @@
 import type { RateLimitedDetails, UnauthenticatedDetails } from '@caromagotchi/contracts/auth';
 import { commandIdSchema } from '@caromagotchi/contracts/carogotchi';
-import type { ErrorCode, ValidationFailedDetails } from '@caromagotchi/contracts/errors';
+import type { ErrorCode } from '@caromagotchi/contracts/errors';
 import type { Context } from 'hono';
 import { type ZodError, type ZodType, z } from 'zod';
 import {
@@ -15,7 +15,7 @@ import { hashRequest, type ReceiptKey, readReceipt } from '../store/receipts';
 import type { Store } from '../store/store';
 import type { HttpEnv } from './context';
 import { type CookieChanges, readTokens, writeCookies } from './cookies';
-import { ApiError } from './errors';
+import { ApiError, invalidInput } from './errors';
 import type { AppConfig, ClientKey, Clock, RateLimiter, Seed } from './platform-ports';
 import {
   type Action,
@@ -186,11 +186,7 @@ function receiptOf(actor: Actor, input: unknown, requestHash: string): ReceiptKe
 async function replay(store: Store, key: ReceiptKey): Promise<RouteResult | undefined> {
   const found = await readReceipt(store, key);
   if (!found) return;
-  if (found.requestHash !== key.requestHash) {
-    throw new ApiError('validation_failed', {
-      fields: ['commandId'],
-    } satisfies ValidationFailedDetails);
-  }
+  if (found.requestHash !== key.requestHash) throw invalidInput('commandId');
   return { status: found.status, body: found.body };
 }
 
@@ -228,9 +224,7 @@ const MAX_INVALID_FIELDS = 10;
 function validInput(received: unknown, schema: ZodType): unknown {
   const parsed = schema.safeParse(received);
   if (parsed.success) return parsed.data;
-  throw new ApiError('validation_failed', {
-    fields: invalidFields(parsed.error),
-  } satisfies ValidationFailedDetails);
+  throw invalidInput(...invalidFields(parsed.error));
 }
 
 /** A parameter that is repeated arrives as a list, so that a schema of one value refuses it. */
