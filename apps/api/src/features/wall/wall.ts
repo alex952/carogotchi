@@ -96,10 +96,11 @@ function sickInstantOf(id: string): number | null {
  * the latest one saved (D-E08-16). One that has neither has no entry.
  */
 function sicknessesOf(carogotchis: readonly ClanCarogotchi[], saved: readonly SickFact[]) {
+  // From the oldest, so that the latest of each is the one that stays.
   const latest = new Map(
-    [...saved]
-      .sort(newestFirst)
-      .reverse()
+    saved
+      .toSorted(newestFirst)
+      .toReversed()
       .map((fact) => [fact.carogotchiId, fact]),
   );
   return carogotchis.flatMap(({ ownerId, mini, pendingTransitions }): SickFact[] => {

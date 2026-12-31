@@ -171,21 +171,17 @@ export async function readWhileAway(
     eggs: eggs.flatMap(({ key, ownCarogotchiId, otherCarogotchiId }) => {
       const grant = grants.get(key);
       if (!grant) return [];
-      return [
-        {
-          grantId: grant.grantId,
-          speciesId: grant.speciesId,
-          own: minis.get(ownCarogotchiId) ?? null,
-          other: minis.get(otherCarogotchiId) ?? null,
-        },
-      ];
+      const { grantId, speciesId } = grant;
+      const own = minis.get(ownCarogotchiId) ?? null;
+      const other = minis.get(otherCarogotchiId) ?? null;
+      return [{ grantId, speciesId, own, other }];
     }),
     people: people.flatMap(({ memberId: id, ...did }): PersonRow[] => {
       const member = members.get(id);
       return member ? [{ member, ...did }] : [];
     }),
     more,
-    dates: [...dates],
+    dates,
     carogotchis: visible
       .filter(({ ownerId }) => ownerId === memberId)
       .map(({ mini }) => ({ ...mini, gifted: gifted.has(mini.id) })),
