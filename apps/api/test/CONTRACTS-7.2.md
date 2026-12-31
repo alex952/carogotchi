@@ -3,7 +3,7 @@
 What the tracks of story 7.2 share: «La Amistad entre familias distintas concede huevos de amistad», E07-REQ-35 to 56. The design is `arch-epic-amistad-entre-carogotchis.md` (AD-102 to AD-106), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E07-01 to D-E07-28 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-7.1.md](./CONTRACTS-7.1.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. The product owner has yet to review it.
-- The rules go on from those of 7.1, **R203** to **R255**, so that a number names one rule in the whole project.
+- The rules go on from those of 7.1, **R203** to **R259**, so that a number names one rule in the whole project.
 - **Actor** is whoever has the date and **the other owner**, that of the visited one. **Own** and **visited** are the two Carogotchis, as in 7.1. A **milestone** is one egg for each of the two owners.
 
 Of E08 and not of this story: «Mientras no estabas», the Muro and any notice to the other owner. Nothing here waits for it. Text at 200 % is not a requirement (D-E05-47).
@@ -18,7 +18,7 @@ By the orchestrator, on 2026-12-31. Each one: Decidido por el orquestador; pendi
 | D-E07-22 | If the visited one is gone while the scene or the prize is open, the prize is still shown, and only «Luego» goes to Clan with «Ya no está»                | R243       |
 | D-E07-23 | The icon of the egg and its line are only on the card of the visit. Neither the scene nor the sheet «¿Quién va a la cita?» has them, nor says an egg came | R236, R237 |
 
-Three more came as the tracks met: D-E07-24 to D-E07-26, in «What was ruled when the tracks met». D-E07-27 and D-E07-28 are of the product owner, on 2026-12-31: the number of the line of the card (R255) and the approval of the art.
+Three more came as the tracks met: D-E07-24 to D-E07-26, in «What was ruled when the tracks met». D-E07-27 and D-E07-28 are of the product owner, on 2026-12-31: the number of the line of the card (R255) and the approval of the art. D-E07-29 to D-E07-32 came after the review and the QA (R255 to R258).
 
 ## Who writes what
 
@@ -332,6 +332,10 @@ E07-REQ-53, with the functions of 7.1: 18 to 19 and 18 to 20, 19 to 21, 48 to 50
 | The scene with an egg on its way is the same, and the sheet has no icon                                                                                                                                                                              | –          | 50             |
 | «¡Vale!», Esc and back lead to the prize; `later`, Esc and back, to the visit where it was; the second back, to Clan                                                                                                                                 | –          | 50             |
 | Quick second touches: over the prize, after closing it, on the bar and on the six                                                                                                                                                                    | –          | 50             |
+| R256: the prize takes nothing for a second, also if the house turns out to be full, nor from somebody who touches twice a second                                                                                                                     | –          | 50, 51         |
+| R257: at 360×740, the three buttons whole and the height of the sky with four headers, also after a date                                                                                                                                             | –          | 26             |
+| R258: each reason without «Elige otro», in the sheet and on the page; the list that cannot be read                                                                                                                                                   | –          | 30             |
+| R259: the six icons of the Emotes with the colours forced and without                                                                                                                                                                                | –          | E06-REQ-86     |
 | The house full, with a rest that can be and without it; `myPets`; it fills from another device before `seeEgg`                                                                                                                                       | –          | 51             |
 | The visited one gone with the scene open: the prize, and then Clan or Casa                                                                                                                                                                           | –          | 50             |
 | An answer that is lost, and `retry`: the same request, the scene, the prize, one egg; one that comes late, neither; brought home from elsewhere, `alreadyClaimed`                                                                                    | –          | 43, 50         |

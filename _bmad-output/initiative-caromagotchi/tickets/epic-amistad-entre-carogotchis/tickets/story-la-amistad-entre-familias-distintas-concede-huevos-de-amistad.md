@@ -84,7 +84,7 @@ Verify: Con una Amistad entre Familias sembrada con 19 puntos, una Cita muestra 
 
 ## Notes
 
-- Contratos de las tres pistas: `apps/api/test/CONTRACTS-7.2.md` (R203 a R248), con D-E07-21 a D-E07-23 pendientes de revisión del responsable de producto.
+- Contratos de las tres pistas: `apps/api/test/CONTRACTS-7.2.md` (R203 a R259), con D-E07-21 a D-E07-26 y D-E07-29 a D-E07-32 pendientes de revisión del responsable de producto.
 - Sin migración, sin ruta nueva, sin reglas nuevas y sin contenido nuevo: `milestones_granted`, `milestonesReached`, `nextEggAt`, `pick` y las dos Especies ya existen.
 - Orden de construcción: tras la 7.1 y la 5.3 (Carodex).
 - Puede ir a la vez que E08, que mostrará los hechos de E07 cuando existan.
