@@ -53,7 +53,8 @@ export function SendButtons({ uses, isEgg, isAsleep, sending, onSend }: SendButt
               unavailable={left === 0 || (kind === 'date' && isAsleep)}
               onClick={(button) => onSend(kind, button)}
             >
-              <PixelArt rows={art} scale={2} />
+              {/* Its `ink` is only its line, as in the helps (R132, R202). */}
+              <PixelArt rows={art} scale={2} inTextColour={kind === 'date'} />
               <span>{word}</span>
               {left === 0 ? <Tomorrow /> : <LimitCounter kind={kind} {...today} />}
             </Button>

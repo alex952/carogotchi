@@ -398,6 +398,8 @@ export async function expectRoom(page: Page) {
     const width = document.documentElement.clientWidth;
     if (document.documentElement.scrollWidth > width) found.push('the page scrolls sideways');
     for (const target of document.querySelectorAll('button')) {
+      // What is hidden behind the screen has no size: the visit, under the scene of a date.
+      if (!target.checkVisibility()) continue;
       const box = target.getBoundingClientRect();
       const name = target.getAttribute('aria-label') ?? target.textContent;
       if (Math.min(box.width, box.height) < 48) {

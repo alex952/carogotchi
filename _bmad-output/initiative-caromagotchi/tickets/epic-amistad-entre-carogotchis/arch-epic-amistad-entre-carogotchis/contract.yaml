@@ -18,9 +18,10 @@ paths:
     post:
       operationId: carogotchi_date
       summary: Una Cita con un Carogotchi propio
-      description: 'id es el visitado. Orden de las respuestas, tras sesión y PIN: visitado oculto, not_found; visitado
-        propio, forbidden; memberId que no es el de la sesión, forbidden (D-E06-12); withCarogotchiId mal formado, inexistente u oculto (de otro Miembro retirado o que descansa),
-        validation_failed; visible pero de otro Miembro, forbidden; motivo de juego, state_changed (own_unavailable, egg
+      description: 'id es el visitado. Orden de las respuestas: cuerpo que no cumple el esquema, también con withCarogotchiId mal formado,
+        validation_failed; sesión y PIN; visitado oculto, not_found; visitado propio, forbidden; memberId que no es el de la sesión,
+        forbidden (D-E06-12); withCarogotchiId inexistente, oculto (de otro Miembro retirado o que descansa) o de una Especie sin
+        contenido, también si es propio, validation_failed; visible pero de otro Miembro, forbidden; motivo de juego, state_changed (own_unavailable, egg
         o asleep, en ese orden); por último, daily_limit_reached (1 por Miembro y Día del Clan). No cuenta para el tope
         de 400 comandos ni anota visit.made. La Alegría de los dos sube como mucho hasta 5760 y, desde ahí, no sube
         ni baja; la Cita no se rechaza por eso (D-E07-12). Un rechazo no escribe nada. El Huevo de granted se trae con POST /api/eggs/{id}/claim

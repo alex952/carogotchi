@@ -1,7 +1,7 @@
 /**
  * The icons of a visit, of 16×16, letter by letter as DESIGN.md has them, «Visitar y ayudar» and
- * «Amistad y Cita»: with the legend of `apps/web/art`, as `item-icon-maps.ts`. Only data and without imports, because the contact
- * sheet loads it in plain Node.
+ * «Amistad y Cita»: with the legend of `apps/web/art`, as `item-icon-maps.ts`. Only data and without
+ * imports, because the contact sheet loads it in plain Node.
  */
 
 /** By the `kind` of the help. */
@@ -274,22 +274,25 @@ export const HEART_EMPTY: readonly string[] = [
   '................',
 ];
 
-/** The button «Cita»: two faces and a heart over them. */
+/**
+ * The button «Cita»: two hearts, one over the other. It is the one that the product owner approved, and
+ * not that of DESIGN.md.
+ */
 export const DATE_ICON: readonly string[] = [
   '................',
-  '.....KK..KK.....',
-  '....KHHKKHHK....',
-  '....KHHHHHHK....',
-  '.....KHHHHK.....',
-  '......KHHK......',
-  '.......KK.......',
-  '..KKK......KKK..',
-  '.KLLLK....KSSSK.',
-  'KLLLLLK..KSSSSSK',
-  'KLKLKLK..KSKSKSK',
-  'KLLLLLK..KSSSSSK',
-  'KLKLKLK..KSKSKSK',
-  'KLLKLLK..KSSKSSK',
-  '.KLLLK....KSSSK.',
-  '..KKK......KKK..',
+  '..KK..KK........',
+  '.KSSKKSSK.......',
+  'KSCSSSSSSK......',
+  'KSSSSSSSSK......',
+  'KSSSSSSSSK......',
+  '.KSSSSSSKK..KK..',
+  '..KSSSSKHHKKHHK.',
+  '...KSSKHCHHHHHHK',
+  '....KKKHHHHHHHHK',
+  '......KHHHHHHHHK',
+  '.......KHHHHHHK.',
+  '........KHHHHK..',
+  '.........KHHK...',
+  '..........KK....',
+  '................',
 ];

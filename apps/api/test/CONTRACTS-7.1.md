@@ -1,9 +1,9 @@
 # Contracts for the three tracks – story 7.1
 
-What the tracks of story 7.1 share: «Dos Carogotchis tienen una Cita y su Amistad sube», E07-REQ-01 to 34 and 57. The design is `arch-epic-amistad-entre-carogotchis.md` (AD-100 to AD-102, AD-105 and AD-106), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E07-01 to D-E07-16 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-6.3.md](./CONTRACTS-6.3.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
+What the tracks of story 7.1 share: «Dos Carogotchis tienen una Cita y su Amistad sube», E07-REQ-01 to 34 and 57. The design is `arch-epic-amistad-entre-carogotchis.md` (AD-100 to AD-102, AD-105 and AD-106), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E07-01 to D-E07-20 of the epic hold here. The contracts of earlier stories, up to [CONTRACTS-6.3.md](./CONTRACTS-6.3.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` or `packages/rules/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. The product owner has yet to review it.
-- The rules go on from those of E06, **R133** to **R194**, so that a number names one rule in the whole project.
+- The rules go on from those of E06, **R133** to **R202**, so that a number names one rule in the whole project.
 - **Own** is the Carogotchi of whoever visits, the one that goes (`withCarogotchiId`). **Visited** is the `{id}` of the route.
 
 Of story 7.2 and not of this one: every egg of friendship, `milestones_granted` over 0, the icon of the egg and the two lines under the hearts, «¡Huevo de amistad!» and `okr4TopFamilyPair`. Of E08: that the owner is told of a date. Text at 200 % is not a requirement (D-E05-47).
@@ -296,6 +296,49 @@ It has a receipt.
 | The scene                             | `main` named `dateScene`, and inside it the `img` named `onADate`, with two `[data-testid="pet-sprite"]` with `data-animation="happy"`, own first, and one `[data-layer="date-hearts"]`                   |
 | «¡Vale!»                              | Its name, `okay`                                                                                                                                                                                          |
 
+### Ruled when the tracks met
+
+By the orchestrator, on 2026-12-30, where this file said nothing or said it in two ways. Those with a decision: Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- **R195. Where the hearts of the scene are** (D-E07-17). The scene has a sun at its top left, and the heart of the left of `DESIGN.md` covered its lower half. In no frame does a heart cover or touch the sun of `sky-day` or the moon of `sky-night`: there is a pixel of sky between them at least, also in diagonal. The scene is always of day. The three are over the two and between them, in a triangle, each the heart of 7×6 of `DESIGN.md`. They come one by one, the last frame stays, and all is on rows 0 to 11:
+
+| Frame | The one of the middle, columns 14 to 20 | Left, columns 10 to 16 | Right, columns 18 to 24 |
+| ----- | --------------------------------------- | ---------------------- | ----------------------- |
+| 0     | Rows 3 to 8                             | –                      | –                       |
+| 1     | Rows 1 to 6                             | Rows 6 to 11           | –                       |
+| 2     | Rows 1 to 6                             | Rows 6 to 11           | Rows 6 to 11            |
+| 3     | Rows 0 to 5                             | Rows 6 to 11           | Rows 6 to 11            |
+
+- **R196. Where the new art goes.** `date-hearts` is the last row of `layers.png`, row 11, and the sheet is 128×384. The three icons go at the end of the line of the visit in the contact sheet: full heart, empty heart, date.
+- **R197. A malformed `withCarogotchiId`** is of the body, so R146 and R149 hold: `validation_failed` before the session, whose the visited one is and `memberId`. `contract.yaml` had it with those that depend on the session, and says now the same as here.
+- **R198. An own of a Species without content** as `withCarogotchiId` is `validation_failed` with `["withCarogotchiId"]`, as that of another (R146, A-E07-14): nobody can see it, not even its owner.
+- **R199. The connection goes with the sheet or the question open** (D-E07-18): nothing closes by itself, «¡A la cita!» sends nothing, and «No» and «Cerrar» still work.
+- **R200. The visited one is gone while the scene is open** (D-E07-19): the scene stays as it is, because the date was had. Closing it, in any of the three ways, goes to Clan with `gone`.
+- **R201. A visit whose `interactions` have no `date`** has no «Cita». The server always sends it (R144), so only an answer that a test writes by hand is like that; one of a command is of R177.
+
+- **R202. The icon of «Cita»** (D-E07-20). Decided by the product owner on 2026-12-31: two overlapping hearts, one `sky` and one `blush`, in place of the two faces of `DESIGN.md`. With forced colours on a dark page its line takes the colour of the text of its button, as R132 says of those of the helps.
+
+**`date`**, as approved:
+
+```text
+................
+..KK..KK........
+.KSSKKSSK.......
+KSCSSSSSSK......
+KSSSSSSSSK......
+KSSSSSSSSK......
+.KSSSSSSKK..KK..
+..KSSSSKHHKKHHK.
+...KSSKHCHHHHHHK
+....KKKHHHHHHHHK
+......KHHHHHHHHK
+.......KHHHHHHK.
+........KHHHHK..
+.........KHHK...
+..........KK....
+................
+```
+
 ### Texts
 
 All of them are in `LABELS`, «Story 7.1», each with its section of `EXPERIENCE.md`.
@@ -317,7 +360,7 @@ All of them are in `LABELS`, «Story 7.1», each with its section of `EXPERIENCE
 
 ### Art
 
-Three icons of 16×16, `heart-full`, `heart-empty` and `date`, and the layer `date-hearts`, letter by letter from `DESIGN.md`, «Amistad y Cita (E07)». `friendship-egg` is of 7.2. The names in the code: `HEART_FULL`, `HEART_EMPTY` and `DATE_ICON` of `visit-icon-maps.ts`. None is in this commit. A person approves them on the contact sheet before the first push.
+Three icons of 16×16, `heart-full`, `heart-empty` and `date`, and the layer `date-hearts`, letter by letter from `DESIGN.md`, «Amistad y Cita (E07)», but for the drawing of `date` (R202) and for where the hearts of the layer are (R195). `friendship-egg` is of 7.2. The names in the code: `HEART_FULL`, `HEART_EMPTY` and `DATE_ICON` of `visit-icon-maps.ts`. None is in this commit. A person approves them on the contact sheet before the first push.
 
 ## Tests to write
 
@@ -393,6 +436,8 @@ One that breaks and is not here is a fault of the track that broke it.
 | `EXPERIENCE.md`: the owner who is away sees their Carogotchi «más alegre»                                                     | Only if its Alegría was under the cap (D-E07-12)                  |
 | `EXPERIENCE.md` has the icon of the egg and the line under the hearts with the rest of the card; the stories give them to 7.2 | The stories (R172)                                                |
 | «Any answer closes the sheet» of D-E06-75; «la hoja sigue» of `EXPERIENCE.md` for `own_unavailable`                           | `EXPERIENCE.md`, for that one alone (R185)                        |
+| `DESIGN.md` puts the hearts of `date-hearts` at columns 3 to 28, with the one of the left over the sun                        | In a triangle over the two (R195, D-E07-17)                       |
+| `DESIGN.md` draws `date` as two faces with a heart over them, and says that it is not two hearts                              | Two overlapping hearts, by the product owner (R202, D-E07-20)     |
 | E07-REQ-57 asks for the scene in «Mientras no estabas» once 8.2 is built                                                      | It is not built: there is nothing to do here, and E08 connects it |
 
 ## Requirement → who builds it and who tests it

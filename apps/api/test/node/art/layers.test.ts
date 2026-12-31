@@ -313,39 +313,33 @@ describe('the layers of story 3.2', () => {
   });
 });
 
-/** Frame 0 is drawn in DESIGN.md. The others it says in words: where each heart is. */
-const FIRST_HEART =
+/** The heart is drawn in DESIGN.md, in the frame 0 that it had. Where each one is: R195. */
+const DRAWN_HEART =
   /\*\*`date-hearts`, fotograma 0\*\*\n\n```text\n([\s\S]*?)\n```/
     .exec(read('_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md'))?.[1]
     ?.split('\n') ?? [];
 
 /**
- * The frames of `date-hearts`. PINNED: the three hearts are the one of frame 0, moved. It is at
- * columns 12 to 18 of rows 5 to 10; the left one at columns 3 to 9 of those rows, the right one at
- * columns 22 to 28 of rows 4 to 9, and in the last frame the one of the middle is 2 rows higher.
+ * The frames of `date-hearts` (R195): the heart of DESIGN.md, moved, by its first row and column. The
+ * one of the middle comes first, at rows 3 to 8, and makes room as the others come under it.
  */
 const dateHearts = (): string[][] => {
   const heartAt = (top: number, left: number) =>
-    opaque(FIRST_HEART).map(
+    opaque(DRAWN_HEART).map(
       ({ row, column, letter }) => [row - 5 + top, column - 12 + left, letter] as const,
     );
-  const [middle, left, right, risen] = [
-    heartAt(5, 12),
-    heartAt(5, 3),
-    heartAt(4, 22),
-    heartAt(3, 12),
-  ];
+  const [left, right] = [heartAt(6, 10), heartAt(6, 18)];
   return [
-    [...middle],
-    [...middle, ...left],
-    [...middle, ...left, ...right],
-    [...risen, ...left, ...right],
+    heartAt(3, 14),
+    [...heartAt(1, 14), ...left],
+    [...heartAt(1, 14), ...left, ...right],
+    [...heartAt(0, 14), ...left, ...right],
   ].map((pixels) => paint(blank(), ...pixels));
 };
 
 describe('the layer of story 7.1', () => {
-  it('E07-REQ-31 (control): frame 0 of DESIGN.md is one heart of 7×6 at the centre', () => {
-    const pixels = opaque(FIRST_HEART);
+  it('E07-REQ-31 (control): the drawing of DESIGN.md is one heart of 7×6', () => {
+    const pixels = opaque(DRAWN_HEART);
     const rows = pixels.map(({ row }) => row);
     const columns = pixels.map(({ column }) => column);
 
@@ -366,8 +360,31 @@ describe('the layer of story 7.1', () => {
     }
   });
 
-  it('E07-REQ-31: its frames are those of DESIGN.md', () => {
+  it('E07-REQ-31, R195: its frames are the heart of DESIGN.md, one more each time up to three', () => {
     expect(layer('date-hearts').frames).toEqual(dateHearts());
+    const shines = layer('date-hearts').frames.map(
+      (frame) => opaque(frame).filter(({ letter }) => letter === 'C').length,
+    );
+    expect(shines, 'one shine for each heart').toEqual([1, 2, 3, 3]);
+  });
+
+  it.each([
+    ['sky-day', 'Y'],
+    ['sky-night', 'C'],
+    ['sky-rain', undefined],
+  ])('E07-REQ-31, R195: no heart covers nor touches the sun or the moon of `%s`', (sky, letter) => {
+    const lit = opaque(layer(sky).frames[0] as Grid).filter((pixel) => pixel.letter === letter);
+    expect(lit.length > 0).toBe(letter !== undefined);
+
+    for (const [at, frame] of layer('date-hearts').frames.entries()) {
+      const near = opaque(frame).filter((heart) =>
+        lit.some(
+          ({ row, column }) =>
+            Math.abs(row - heart.row) <= 1 && Math.abs(column - heart.column) <= 1,
+        ),
+      );
+      expect(near, `frame ${at}`).toEqual([]);
+    }
   });
 
   // PINNED: a new row goes after the others, which stay where they are.
