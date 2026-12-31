@@ -6,7 +6,7 @@ import { resetDatabase } from '../../../test/support/database';
 import { testEnv } from '../../../test/support/env';
 import { marks, seedMark, seedWallFact } from '../../../test/support/wall';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
-import { advanceMark, lastSeq, listReceivedFacts, readMark } from './seen';
+import { advanceMark, hasReceivedUpTo, listReceivedFacts, readMark } from './seen';
 
 // The rest of these is tried through its routes, in `wall/while-away.unit.test.ts`.
 
@@ -20,14 +20,13 @@ it('R330, R332: lists what others did, whole, after the mark and up to the limit
   const [pet, own] = [await seedBaby(other.id), await seedBaby(kid.id)];
   const theirs = { actor: kid, owner: other };
   await seedWallFact('visit.made', { ...theirs, pet });
+  const egg = { ...theirs, origin: 'friendship', payload: { speciesId: 'invented' } } as const;
+  // Before its date, and of another instant: neither is read (R377).
+  await seedWallFact('egg.granted', egg);
   const date = await seedWallFact('interaction.date', { ...theirs, pet, other: own });
   await seedWallFact('egg.granted', { ...theirs, origin: 'normal' });
-  const egg = await seedWallFact('egg.granted', {
-    ...theirs,
-    origin: 'friendship',
-    at: TEST_NOW - 1,
-    payload: { speciesId: 'invented' },
-  });
+  await seedWallFact('egg.granted', { ...egg, at: TEST_NOW - 1 });
+  const { seq: eggSeq } = await seedWallFact('egg.granted', egg);
   const read = (after: number, limit: number) =>
     listReceivedFacts(store, other.id, { after, limit });
   const of = { actorMemberId: kid.id, clanDay: '2026-01-15' };
@@ -43,18 +42,20 @@ it('R330, R332: lists what others did, whole, after the mark and up to the limit
     },
     {
       ...of,
-      seq: egg.seq,
+      seq: eggSeq,
       type: 'egg.granted',
       carogotchiId: null,
       otherCarogotchiId: null,
-      occurredAt: TEST_NOW - 1,
+      occurredAt: TEST_NOW,
       payload: { speciesId: 'invented' },
     },
   ];
 
   expect(await read(date.seq - 1, 200)).toStrictEqual(expected);
   expect(await read(date.seq - 1, 1)).toStrictEqual(expected.slice(0, 1));
-  expect(await read(egg.seq, 200)).toEqual([]);
+  // The mark parts the egg from its date.
+  expect(await read(date.seq, 200)).toEqual([]);
+  expect(await read(eggSeq, 200)).toEqual([]);
 });
 
 it('R335: a payload that is not JSON does not take the others with it', async () => {
@@ -81,12 +82,24 @@ it('R331: the mark is of each Member, and 0 without a row', async () => {
   expect(await readMark(store, world.other.id)).toBe(0);
 });
 
-it('R329: the last `seq` is that of the whole Activity, and 0 without any', async () => {
+it('R379: up to what somebody else did to theirs, and of nothing else', async () => {
   const { world } = await setUp();
-  expect(await lastSeq(store)).toBe(0);
-  await seedWallFact('care.performed', { actor: world.kid });
-  const { seq } = await seedWallFact('care.performed', { actor: world.other });
-  expect(await lastSeq(store)).toBe(seq);
+  const { kid, other } = world;
+  const [pet, own] = [await seedBaby(other.id), await seedBaby(kid.id)];
+  const has = (seq: number) => hasReceivedUpTo(store, other.id, seq);
+  expect(await has(1)).toBe(false);
+  const seed = { actor: kid, owner: other };
+  const date = await seedWallFact('interaction.date', { ...seed, pet, other: own });
+  const egg = await seedWallFact('egg.granted', { ...seed, origin: 'friendship' });
+  await seedWallFact('care.performed', { actor: other, pet });
+  await seedWallFact('visit.made', { actor: other, owner: kid, pet: own });
+  // Also once another device has marked the date: an egg that was told of can still be marked.
+  await seedMark(other.id, date.seq);
+  expect([await has(date.seq), await has(egg.seq), await has(egg.seq + 1)]).toEqual([
+    true,
+    true,
+    false,
+  ]);
 });
 
 it('R339: the mark only goes up, and only that of the Member', async () => {

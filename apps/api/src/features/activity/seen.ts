@@ -9,6 +9,29 @@ import { readPayload } from './wall-facts';
 
 const INTERACTIONS = Object.keys(WHILE_AWAY_COUNTS);
 
+/**
+ * What a Member can be told of with a `seq` over a given one: what somebody else did to one of theirs,
+ * and the egg that a date of that somebody gave them. That of a date of their own is not read, or 200 of
+ * them would keep the rest from being told (R377). An egg comes after its date, so with this no read has
+ * an egg without its date. Nobody has two dates at once, so its instant and its actor say which one it is;
+ * with its owner too, SQLite would look for it among all that the Member has.
+ */
+const RECEIVED = `a.owner_member_id = ? AND a.seq > ? AND a.actor_member_id <> ?
+       AND (a.type IN (${marksFor(INTERACTIONS)})
+         OR (a.type = 'egg.granted' AND a.origin = 'friendship' AND EXISTS (
+           SELECT 1 FROM activity d
+           WHERE d.occurred_at = a.occurred_at AND d.type = 'interaction.date'
+             AND d.actor_member_id = a.actor_member_id AND d.seq > ? AND d.seq < a.seq)))`;
+
+const receivedParams = (memberId: string, after: number, datesAfter: number) => [
+  memberId,
+  after,
+  // What time does has no actor, and `<>` leaves out a null too.
+  memberId,
+  ...INTERACTIONS,
+  datesAfter,
+];
+
 /** Of somebody else, on a Carogotchi of the Member or, in an egg of friendship, for the Member. */
 export interface ReceivedFact {
   readonly seq: number;
@@ -54,16 +77,13 @@ export async function listReceivedFacts(
     occurred_at: number;
     payload: string;
   }>(
-    // What time does has no actor, and `<>` leaves out a null too.
     `SELECT a.seq, a.type, a.actor_member_id, a.carogotchi_id, a.other_carogotchi_id, a.clan_day,
        a.occurred_at, a.payload
      FROM activity a
-     WHERE a.owner_member_id = ? AND a.seq > ? AND a.actor_member_id <> ?
-       AND (a.type IN (${marksFor(INTERACTIONS)})
-         OR (a.type = 'egg.granted' AND a.origin = 'friendship'))
+     WHERE ${RECEIVED}
      ORDER BY a.seq
      LIMIT ?`,
-    [memberId, after, memberId, ...INTERACTIONS, limit],
+    [...receivedParams(memberId, after, after), limit],
   );
   return rows.map((row) => ({
     seq: row.seq,
@@ -77,12 +97,19 @@ export async function listReceivedFacts(
   }));
 }
 
-/** The highest `seq` of the whole Activity; 0 while nothing has happened. */
-export async function lastSeq(store: Store): Promise<number> {
-  const [row] = await store.query<{ last: number }>(
-    'SELECT COALESCE(MAX(seq), 0) AS last FROM activity',
+/** Whether some read may have told the Member of a fact with that `seq` or a higher one. */
+export async function hasReceivedUpTo(
+  store: Store,
+  memberId: string,
+  seq: number,
+): Promise<boolean> {
+  const found = await store.query(
+    `SELECT a.seq FROM activity a
+     WHERE ${RECEIVED}
+     LIMIT 1`,
+    receivedParams(memberId, seq - 1, 0),
   );
-  return row?.last ?? 0;
+  return found.length > 0;
 }
 
 /** Two statements for one batch: the row if there is none, and then the mark, only if it goes up. */

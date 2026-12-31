@@ -28,7 +28,7 @@ export function NewSpeciesScreen({ pet, species, onSee, onClose }: NewSpeciesScr
   useLayoutEffect(() => main.current?.focus({ preventScroll: true }), []);
 
   return (
-    <Screen title="¡Nueva especie!">
+    <Screen title="¡Nueva especie!" settling={settling}>
       <PetScene carogotchi={pet} />
       <div class="new-species-name">
         <p class="title">{species.name}</p>

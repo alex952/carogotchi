@@ -124,7 +124,12 @@ it('E08-REQ-34 (R342): each by its index, and nothing is sorted apart', async ()
     await planOf('grants'),
     await planOf('activity_seen'),
   ];
-  expect(facts).toEqual([expect.stringMatching(/^SEARCH .*INDEX activity_owner_seq /)]);
+  expect(facts).toEqual([
+    expect.stringMatching(/^SEARCH a .*INDEX activity_owner_seq /),
+    // The date of an egg (R377), by its instant and not among all that is after the mark.
+    expect.stringMatching(/SUBQUERY/),
+    expect.stringMatching(/^SEARCH d .*INDEX activity_occurred \(occurred_at=\?\)/),
+  ]);
   expect(facts[0]).toContain('(owner_member_id=? AND seq>?)');
   expect(grants).toEqual([expect.stringMatching(/^SEARCH .*INDEX grants_member \(member_id=\?/)]);
   expect(mark).toEqual([

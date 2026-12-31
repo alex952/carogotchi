@@ -8,7 +8,7 @@ import { BADGE_EGG } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
 import { Segments, segmentId } from '../../app/segments';
 import { Shell, type Tab } from '../../app/shell';
-import { dropHeld } from '../../app/tab-hold';
+import { HELD_WITH_TABS } from '../../app/tab-hold';
 import { NOTHING_TO_SAY, TOAST_MS, type ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { type OnCover, useCover } from '../../app/use-cover';
@@ -198,7 +198,7 @@ export function CarodexScreen({
           class="stack"
           role="tabpanel"
           aria-labelledby={segmentId(tabId, segment)}
-          onClickCapture={dropHeld}
+          {...HELD_WITH_TABS}
         >
           <OpeningNotice opening={opening} isEmpty={!data} />
           {!data && !opening.failed && (

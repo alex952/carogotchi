@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { Button } from './button';
 import { dialogExits } from './dialog-exits';
-import { dropHeld, holdTabs } from './tab-hold';
+import { HELD_WITH_TABS, holdTabs } from './tab-hold';
 import { DOUBLE_TOUCH_MS, useSettled } from './use-settled';
 
 interface ConfirmDialogProps {
@@ -82,7 +82,7 @@ export function ConfirmDialog({
     >
       <p id={questionId}>{question}</p>
       {warning && <p id={warningId}>{warning}</p>}
-      <div class="row" onClickCapture={underFinger ? dropHeld : undefined}>
+      <div class="row" {...(underFinger && HELD_WITH_TABS)}>
         <Button
           variant={danger ? 'danger' : main === 'yes' ? 'primary' : undefined}
           pressed={busy}

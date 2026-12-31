@@ -14,11 +14,11 @@ import {
   untilSaid,
   watchFor,
 } from '../support/backpack';
-import { expectMeters } from '../support/care';
+import { expectMeters, scene } from '../support/care';
 import { everyWord, reading } from '../support/carodex';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
-import { bringIntoView, drawnInDesign, shown, touch } from '../support/collection';
+import { bringIntoView, drawnInDesign, shown, touch, touchesInVain } from '../support/collection';
 import {
   addFamily,
   addMembers,
@@ -1336,8 +1336,7 @@ test.describe('two quick touches (R50, D-E06-34, D-E06-56)', () => {
       await untilSaid(page, text);
       const left = answer === undefined ? 2 : 3;
 
-      for (const help of HELPS) await touch(helpKey(page, help, left));
-      await clanTab(page).click();
+      await touchesInVain(page, [...HELPS.map((help) => helpKey(page, help, left)), clanTab(page)]);
       // Less than what is left of the 400 ms, also if `untilSaid` has moved the clock a few steps.
       await page.clock.runFor(200);
       for (const help of HELPS) await touch(helpKey(page, help, left));
@@ -1668,7 +1667,9 @@ test.describe('focus', () => {
     for (const next of order) {
       await page.keyboard.press('Tab');
       await expect(next).toBeFocused();
-      await expect(next, 'its ring is seen').toHaveCSS('outline-style', 'solid');
+      // That of the drawing goes around its whole sky (R385).
+      const ring = next === order[0] ? scene(page) : next;
+      await expect(ring, 'its ring is seen').toHaveCSS('outline-style', 'solid');
       await expectInSight(next);
     }
     for (const next of order.toReversed().slice(1)) {

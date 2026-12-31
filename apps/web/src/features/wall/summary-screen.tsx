@@ -208,7 +208,9 @@ export function SummaryScreen({
                     sending={isLast && replying.busy}
                     message={said?.personId === id ? said.message : undefined}
                     onReply={(to, button) => open({ personId: id, to, button })}
-                    onRetry={isLast && replying.failed ? retry : undefined}
+                    failure={
+                      isLast && replying.failed ? { error: replying.error, retry } : undefined
+                    }
                   />
                 );
               })}
@@ -231,7 +233,11 @@ export function SummaryScreen({
             withButton
             reveal={marking.failed ? 'failed' : isRowGone && said.message.text}
           >
-            {marking.failed ? <FailureToast /> : isRowGone && <Toast message={said.message} />}
+            {marking.failed ? (
+              <FailureToast error={marking.error} />
+            ) : (
+              isRowGone && <Toast message={said.message} />
+            )}
           </Notice>
           <Button variant="primary" pressed={marking.busy} onClick={mark}>
             ¡Vale!

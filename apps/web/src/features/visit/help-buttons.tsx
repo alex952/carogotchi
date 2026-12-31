@@ -2,7 +2,7 @@ import type { HelpKind, Interactions } from '@caromagotchi/contracts/interaction
 import { fromArtLegend } from '../../app/art-legend';
 import { Button } from '../../app/button';
 import { PixelArt } from '../../app/pixel-art';
-import { dropHeld } from '../../app/tab-hold';
+import { HELD_WITH_TABS } from '../../app/tab-hold';
 import { HELP_ICONS } from '../../app/visit-icon-maps';
 import { HELPS } from './help-text';
 import { Tomorrow } from './limit-row';
@@ -30,7 +30,7 @@ export function HelpButtons({ uses, sending, onHelp }: HelpButtonsProps) {
   return (
     <div class="helps">
       {/* After an answer the second touch of a double one would spend another use (D-E06-56). */}
-      <div class="helps-grid" onClickCapture={dropHeld}>
+      <div class="helps-grid" {...HELD_WITH_TABS}>
         {HELPS.map(({ kind, word }) => (
           <Button
             key={kind}

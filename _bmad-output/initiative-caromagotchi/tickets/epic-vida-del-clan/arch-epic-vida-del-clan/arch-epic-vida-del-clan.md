@@ -115,7 +115,7 @@ Los esquemas van en `packages/contracts/src/wall.ts`, ruta canónica de la colum
 - **Nombres:** `displayName`, `avatarId`, `name`, `speciesId` y `stage` son los de ahora, no los del día del hecho. Un Huevo sin nombre lleva `name: null` y la web escribe «un huevo».
 - **`visitable`:** cierto solo si `carogotchi` existe, no es del actor y `care` lo da como visible (dueño activo y no descansa). Las entradas sobre quien no es visitable siguen con su nombre y dibujo.
 - **Consulta:** `scope` es obligatorio. Un `scope` distinto, un `cursor` no válido o una clave de más responden `validation_failed` con `details.fields` (`["scope"]`, `["cursor"]` o la clave).
-- **Cursor:** es el `id` de la última entrada servida. Uno con la forma `carogotchi.became_sick:{uuid}:{ms}` se analiza directamente y `ms` debe ser un entero seguro; cualquier otro se busca por la clave primaria de `activity` para saber su `occurred_at`; si no existe, `validation_failed` con `["cursor"]`. La comprobación está en el manejador (el esquema solo acota el texto a 100 caracteres) y añade una consulta en las páginas siguientes.
+- **Cursor:** es el `id` de la última entrada servida y una firma del servidor, `{id}.{firma}`: los primeros 128 bits de un HMAC de `cursor:v1:{id}` con `AUTH_PEPPER`, en base64url (96 caracteres como mucho). Primero se comprueba la firma, en tiempo constante; sin ella, `validation_failed` con `["cursor"]`, sea lo que sea (D-E08-48). Después, el de «ha enfermado» lleva su instante en el `id` y cualquier otro se busca por la clave primaria de `activity`, lo que añade una consulta en las páginas siguientes. El esquema solo acota el texto a 100 caracteres.
 - **Carga útil ilegible:** si el `payload` de un hecho no cumple el esquema tolerante de su tipo, la entrada va con `detail: {}`; nunca `internal`.
 
 Qué lleva cada entrada:
@@ -136,7 +136,7 @@ En `egg.granted` de amistad, `carogotchi` y `other` van a `null` aunque el `payl
 
 **Mientras no estabas**
 
-- **Hechos:** `seq` mayor que la marca, `owner_member_id` igual al actor, `actor_member_id` distinto y tipo `visit.made`, `interaction.*` o `egg.granted` con `origin = 'friendship'`. Como mucho 200, en orden de `seq` ascendente: si hay más, los siguientes salen la próxima vez y ninguno se pierde.
+- **Hechos:** `seq` mayor que la marca, `owner_member_id` igual al actor, `actor_member_id` distinto y tipo `visit.made`, `interaction.*` o `egg.granted` con `origin = 'friendship'` cuya Cita es de esa otra persona y también va tras la marca (D-E08-47). Como mucho 200, en orden de `seq` ascendente: si hay más, los siguientes salen la próxima vez y ninguno se pierde.
 - **`upToSeq`:** el `seq` más alto de los leídos o, sin ninguno, la marca actual.
 - **`today` y `nextDayAt`:** `today` es `clanDay(serverNow)` y `nextDayAt`, `startOfClanDay` del día siguiente, para que la web sepa sin zonas horarias que el Día del Clan ha cambiado.
 - **`people`:** un elemento por autor de `visit.made` e `interaction.*` (los huevos no crean fila), con `counts` de `visit`, `help`, `gift`, `date` y `emote` y el `clanDay` de su hecho más reciente. Orden por el `seq` más alto de cada autor, descendente. Se corta en 5 y `more` es cierto si había más.
@@ -146,7 +146,7 @@ En `egg.granted` de amistad, `carogotchi` y `other` van a `null` aunque el `payl
 - **`carogotchis`:** mis Carogotchis de casa como están ahora (`advance`), cada uno un `Mini` (con `version`) más `gifted`, cierto si entre los hechos leídos hay un `interaction.gift` sobre él.
 - **`emotes`:** `{ used, max }`: el uso `emote` del actor hoy (`dailyUsage`) y `limits.emote` del contenido (D-E08-12).
 - **Vacío:** `people` y `eggs` vacíos: la web no muestra la pantalla ni marca.
-- **Marcar:** `{ memberId, upToSeq }`, 200 `{}`. Con un `memberId` que no es el de la sesión, `forbidden` (`requireProfile`, D-E08-11). Si `upToSeq` es mayor que el último `seq` de `activity` (0 sin filas), `validation_failed` con `["upToSeq"]`. Sin recibo y sin contar para el tope diario: repetir no cambia nada.
+- **Marcar:** `{ memberId, upToSeq }`, 200 `{}`. Con un `memberId` que no es el de la sesión, `forbidden` (`requireProfile`, D-E08-11). Si `upToSeq` pasa de la marca y del último hecho que se le puede contar, `validation_failed` con `["upToSeq"]` (D-E08-49). Sin recibo y sin contar para el tope diario: repetir no cambia nada.
 
 **Ranking**
 
@@ -247,7 +247,7 @@ No se crean más índices. Nada se limpia: la marca es una fila por Miembro.
 
 ### Consultas
 
-**Cursor** (solo si no es un id de «ha enfermado»):
+**Cursor** (con la firma ya comprobada y solo si no es de «ha enfermado»):
 
 ```sql
 SELECT occurred_at FROM activity WHERE id = ?;
@@ -288,7 +288,10 @@ FROM activity a
 WHERE a.owner_member_id = ? AND a.seq > ? AND a.actor_member_id <> ?
   AND (a.type IN ('visit.made', 'interaction.help', 'interaction.gift',
                   'interaction.date', 'interaction.emote')
-       OR (a.type = 'egg.granted' AND a.origin = 'friendship'))
+       OR (a.type = 'egg.granted' AND a.origin = 'friendship' AND EXISTS (
+         SELECT 1 FROM activity d                                       -- su Cita
+         WHERE d.occurred_at = a.occurred_at AND d.type = 'interaction.date'
+           AND d.actor_member_id = a.actor_member_id AND d.seq > ? AND d.seq < a.seq)))
 ORDER BY a.seq
 LIMIT 200;
 ```
@@ -302,7 +305,7 @@ UPDATE activity_seen SET last_seen_seq = ?
   WHERE activity_seen.member_id = ? AND activity_seen.last_seen_seq < ?;
 ```
 
-El último `seq` se lee con `SELECT COALESCE(MAX(seq), 0) AS last FROM activity` (el agregado es portable; lo que no lo es es el `MAX` de dos valores, que aquí sustituye la condición `last_seen_seq < ?`).
+Antes se lee la marca y, si `upToSeq` la pasa, si hay algún hecho que contar con ese `seq` o uno mayor: la consulta de «Mientras no estabas» desde `upToSeq - 1`, con las Citas desde 0 y `LIMIT 1` (D-E08-49). La condición `last_seen_seq < ?` sustituye al `MAX` de dos valores, que no es portable.
 
 **Concesiones pendientes** del actor (se cruzan en código):
 
@@ -367,15 +370,15 @@ El Muro usa la misma lectura (D-E08-09): de cada visible que está `sick` ahora 
 | Caso | Entrada | Esperado |
 |---|---|---|
 | Mismo instante | `H`, `S` y `L` en `T` | Orden `H`, `S`, `L` (`f` > `c` > `0`) |
-| Página 1 | Sin cursor | 20 entradas: las 18, `H` y `S`. `nextCursor` es el id `S` (73 caracteres) |
-| Página 2 | Cursor `S`, analizado sin consulta: `(T, S)` | `L`, `B1`, `B2`, `B3`; `nextCursor` `null` |
+| Página 1 | Sin cursor | 20 entradas: las 18, `H` y `S`. `nextCursor` es el id `S` con su firma (96 caracteres) |
+| Página 2 | Cursor de `S`, sin consulta: `(T, S)` | `L`, `B1`, `B2`, `B3`; `nextCursor` `null` |
 | `S` se guarda entre las dos páginas | Se inserta `S` con `occurred_at = T` y se repite la página 2 | La misma respuesta: ni repetida ni perdida |
 | Guardada y pendiente a la vez | La petición lee el Carogotchi antes de guardarse y `activity` después | Una sola `S` |
 | Curado entre las dos páginas | `S` era el cursor y ya no está enfermo | La página 2 no cambia y `S` no sale en ninguna lectura posterior |
 | Hecho tardío anterior al cursor | Se inserta un hecho en `T - 90 s` tras la página 1 | Sale en la página 2, entre `B1` y `B2` |
 | Hecho tardío posterior al cursor | Se inserta en `T + 30 s` tras la página 1 | No sale en la página 2; sale en el siguiente refresco de la primera |
-| Cursor de un hecho guardado | Cursor `H` | Se busca por clave primaria, `(T, H)`; la página empieza en `S` |
-| Cursor no válido | `abc`, un UUID que no existe o `S` con `ms` = `99999999999999999999` | `validation_failed`, `["cursor"]` |
+| Cursor de un hecho guardado | Cursor de `H` | Se busca por clave primaria, `(T, H)`; la página empieza en `S` |
+| Cursor no válido | `abc`, `S` o `H` sin firma, o la firma de `S` con otro `ms` | `validation_failed`, `["cursor"]` |
 
 ### Ejemplos de la transición pendiente
 
@@ -457,7 +460,7 @@ En el cambio de hora, con `today = 2027-03-29`: `2027-03-28` es «Ayer» y `2027
 
 ### Orden de una petición
 
-El de E01 y E02. En las tres lecturas: validar la consulta, leer el reloj, resolver el actor, `authorise`, renovar la sesión salvo con `X-Refresh: auto` y el manejador, sin lote ni reintentos; el manejador del Muro resuelve además el cursor. En el `POST`: además `Origin` y esquema del cuerpo antes del reloj y, en el manejador, leer el último `seq` y confirmar el lote (3 intentos).
+El de E01 y E02. En las tres lecturas: validar la consulta, leer el reloj, resolver el actor, `authorise`, renovar la sesión salvo con `X-Refresh: auto` y el manejador, sin lote ni reintentos; el manejador del Muro resuelve además el cursor. En el `POST`: además `Origin` y esquema del cuerpo antes del reloj y, en el manejador, comprobar que `upToSeq` se puede marcar y confirmar el lote (3 intentos).
 
 ```mermaid
 sequenceDiagram
@@ -567,7 +570,7 @@ Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-117.
 
 - **Binds:** 8.1
 - **Prevents:** entradas repetidas o saltadas entre páginas y comparaciones de tuplas no portables.
-- **Rule:** Orden `occurred_at` descendente, `id` descendente. El cursor es el `id` de la última entrada: el de «ha enfermado» se analiza, cualquier otro se busca por clave primaria y, si no existe, `validation_failed`. Condición `occurred_at < ? OR (occurred_at = ? AND id < ?)`, `LIMIT 21` y páginas de 20. Los ids se comparan en orden binario en SQL y en código.
+- **Rule:** Orden `occurred_at` descendente, `id` descendente. El cursor es el `id` de la última entrada, firmado por el servidor (D-E08-48): sin su firma, `validation_failed`; el de «ha enfermado» dice su instante y cualquier otro se busca por clave primaria. Condición `occurred_at < ? OR (occurred_at = ? AND id < ?)`, `LIMIT 21` y páginas de 20. Los ids se comparan en orden binario en SQL y en código.
 - **Why:** AD-8 y la convención de paginación de la columna.
 
 ### AD-112 – Transiciones pendientes en el Muro
@@ -634,8 +637,8 @@ Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-117.
 | Leer el Muro o el ranking sin ser del Clan | `withSession` en las cuatro rutas (INV-1) | – |
 | Pedir la Familia de otros | No se acepta ningún id de Familia | `scope=clan` ya muestra todo lo del Clan, a propósito |
 | Adelantar la marca de otro | La marca es la del actor de la sesión | – |
-| Adelantar la marca propia más allá de lo que existe | `validation_failed` | Puede marcar lo que no ha visto; solo se perjudica a sí mismo |
-| Cursor manipulado | Texto acotado, entero seguro, búsqueda por clave y parámetros enlazados | Un cursor inventado solo lee otra página de lo mismo |
+| Adelantar la marca propia más allá de lo que se le puede contar, o deducir con ella que otros hacen algo | `validation_failed`, sin mirar los hechos de los demás (D-E08-49) | Puede marcar lo que no ha visto; solo se perjudica a sí mismo |
+| Cursor manipulado, para preguntar por un instante o por un hecho que el Muro no enseña | Firma del servidor, comprobada antes de leer nada, y texto acotado (D-E08-48) | Uno que el servidor dio vuelve a leer la misma página |
 | Deducir horarios de otros niños | Ninguna respuesta lleva horas: solo `clanDay` y `today` | El id de «ha enfermado» lleva su instante y refrescar a menudo dice aproximadamente cuándo ocurrió algo; se acepta |
 | Refrescar sin parar para agotar las lecturas | Sin escritura con `X-Refresh: auto`; consultas acotadas | Un cliente hostil con sesión puede gastar las filas leídas del día |
 | Petición desde otro sitio | `SameSite=Strict` y `Origin` exacto en el `POST` | – |
@@ -880,9 +883,9 @@ Lote del 2026-12-31, resuelto por el orquestador antes del commit de contratos d
 
 Además, el responsable de producto aprobó los cinco iconos `wall-*` el 2026-12-31 (UXQ-131, D-E08-27).
 
-Para el siguiente lote: un Carogotchi enfermo desde hace más de 30 Días del Clan sale malito en Clan y no tiene entrada en el Muro (D-E08-31); un límite de peticiones dice «No ha podido ser» en «Mientras no estabas» y «Vas muy deprisa» en otras pantallas (D-E08-46); y los huevos de las Citas propias ocupan sitio en los 200 hechos (D-E08-47).
+Para el siguiente lote: un Carogotchi enfermo desde hace más de 30 Días del Clan sale malito en Clan y no tiene entrada en el Muro (D-E08-31); y las lecturas crecen con los hechos que se leen y se descartan, sin límite de peticiones, hasta que las cifras de D1 pidan el índice con `type` (AD-116).
 
-Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25, D-E08-26 y D-E08-28 a D-E08-47.
+Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25, D-E08-26 y D-E08-28 a D-E08-54.
 
 ## Decisiones al empezar a construir
 
@@ -919,8 +922,15 @@ Tomadas el 2026-12-31, al empezar la rama. Cada una dice si el responsable de pr
 - **D-E08-43 – El foco en Casa, igual salga como salga (historia 8.2):** tras Esc o el botón atrás del navegador va a la mascota, como tras «Atrás». Alternativas: dejarlo en la pantalla. Motivo: son tres maneras de hacer lo mismo (D-E08-32). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E08-44 – Más Emotes usados que el tope (historia 8.2):** si el tope del contenido baja y ya se habían enviado más, «Responder» dice «Vuelve mañana», como sin usos. Alternativas: ninguna razonable. Motivo: es lo que contestaría el servidor. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E08-45 – Al volver, una respuesta sin novedades cuenta como leída (historia 8.2):** también si mientras tanto se ha abierto una hoja: ese día no se vuelve a pedir. Solo se descarta, y se pide otra vez, una que traía novedades. Alternativas: descartarla siempre. Motivo: no había nada que enseñar, así que nada se pierde. Decidido por el orquestador; pendiente de revisión del responsable de producto.
-- **D-E08-46 – Un límite de peticiones en el resumen dice «No ha podido ser» (historia 8.2):** en «Responder» y en «¡Vale!», como cualquier otro fallo. En otras pantallas ese mismo caso dice «Vas muy deprisa. Espera un minuto.». Alternativas: usar aquí también ese texto. Motivo: es lo que dicen R360 y R361; la diferencia queda para que la decida el responsable de producto. Decidido por el orquestador; pendiente de revisión del responsable de producto.
-- **D-E08-47 – Los huevos de las Citas propias ocupan sitio en los 200 (historia 8.2, límite conocido):** se leen y no se cuentan (D-E08-21), así que una lectura puede contar menos de 200 cosas y el resto sale la próxima vez. No se pierde nada. Alternativas: excluirlos en la consulta, que tendría que buscar la Cita de cada huevo. Motivo: hacen falta 200 hechos sin ver. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-46 – Un límite de peticiones en el resumen dice «Vas muy deprisa. Espera un minuto.» (historia 8.2, revisada en la ronda de arreglos):** en «Responder» y en «¡Vale!», como en el resto del juego; cualquier otro fallo sigue diciendo «No ha podido ser». Alternativas: «No ha podido ser» también aquí, que es lo que se decidió primero. Motivo: el mismo caso dice lo mismo en todas partes y explica qué hacer. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-47 – Los huevos de las Citas propias no se leen (historia 8.2, revisada en la ronda de arreglos):** la consulta solo toma un huevo si su Cita es de otra persona y va tras la marca, así que los propios no ocupan sitio en los 200. Todo lo que se lee tiene a alguien en `people`: sin novedades no se ha leído nada y no hay nada que marcar (E08-REQ-42). Alternativas: dejarlo como límite conocido, que es lo que se decidió primero, o que la web marque en silencio, que sería una escritura en cada entrada. Motivo: con 200 huevos propios seguidos, lo posterior no se contaba nunca. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-48 – El cursor del Muro va firmado (historia 8.1):** `nextCursor` es el `id` de la última entrada y una firma con el secreto que ya existe (`AUTH_PEPPER`, por `AppConfig`). Alternativas: buscar en los datos guardados el instante de una enfermedad; falla con una que nadie ha guardado si a su dueño lo retiran entre dos páginas, y no puede seguir valiendo tras la cura sin confirmar a la vez que esa enfermedad existió (D-E08-16). Motivo: con un instante a elección, cualquier Miembro averiguaba en 26 peticiones la hora exacta de lo que hace un niño, contra D-E08-03. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-49 – «¡Vale!» no pasa de lo que se le puede contar (historia 8.2):** `upToSeq` vale hasta la marca o hasta el último hecho de otros sobre lo propio; por encima, `validation_failed`. Alternativas: compararlo con el último `seq` de todo el Clan, que dice en directo que alguien ha hecho algo; con el del último hecho propio, que deja contar cuántos hay entre dos cuidados; o recortarlo y responder 200, contra E08-REQ-40. Motivo: así no dice nada que la lectura no diga ya. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-50 – Cada Cita del resumen espera 1000 ms (historia 8.2):** sus botones no toman ni toque ni tecla durante ese tiempo, como el premio que sigue a una Cita (D-E07-30); el huevo y el resumen siguen en 400 ms (D-E08-38). Alternativas: 400 ms. Motivo: a 360×740 «Saltar» sale donde estaba «Ver huevo», y un segundo toque a los 450 ms se saltaba todas las Citas. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-51 – «Salir» olvida el Muro (historia 8.1):** al salir o al entrar otro perfil se borra de la memoria de la página lo que se guardaba del Muro y de «Mientras no estabas» de los demás Miembros. Una sesión que caduca no lo borra si vuelve la misma persona. Alternativas: conservarlo hasta recargar. Motivo: el dispositivo puede ser de varios. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-52 – La banda «No hay conexión» se ve entera sobre los segmentos (historias 5.3 y 8.1):** los segmentos fijos bajan lo que mide la banda, en el Muro y en el Carodex. Alternativas: que la banda los tape. Motivo: sin conexión hacen falta las dos cosas. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-53 – Un toque que no cuenta no mueve el foco (historia 8.2 y todas las esperas anteriores):** el foco sigue donde lo puso la pantalla. Alternativas: devolverlo al acabar la espera. Motivo: con teclado o pulsador, el siguiente Intro saltaba las Citas o las daba por vistas. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-54 – El anillo de foco de la mascota rodea todo el cielo (historia 8.2, en Casa y en la Visita):** en `ink` y por fuera del borde; de noche, en `sun` como hasta ahora y justo por dentro, porque sobre el marco no se distingue; con colores forzados, el de fuera lleva el color del texto. Alternativas: dejarlo en el botón, más estrecho que el cielo. Motivo: parecía un marco suelto dentro de la escena. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ## Assumptions
 

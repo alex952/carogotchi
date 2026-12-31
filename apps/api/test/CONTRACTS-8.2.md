@@ -1,9 +1,9 @@
 # Contracts for the three tracks – story 8.2
 
-What the tracks of story 8.2 share: «Quien vuelve ve lo que pasó mientras no estaba», E08-REQ-30 to 53 and 68 to 71. The design is `arch-epic-vida-del-clan.md` (AD-113, AD-115 to AD-117), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md`, «Mientras no estabas», and the anatomy in `DESIGN.md`. The decisions D-E08-01 to D-E08-47 hold here. The contracts of earlier stories, up to [CONTRACTS-8.1.md](./CONTRACTS-8.1.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` beyond what this file names.
+What the tracks of story 8.2 share: «Quien vuelve ve lo que pasó mientras no estaba», E08-REQ-30 to 53 and 68 to 71. The design is `arch-epic-vida-del-clan.md` (AD-113, AD-115 to AD-117), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md`, «Mientras no estabas», and the anatomy in `DESIGN.md`. The decisions D-E08-01 to D-E08-54 hold here. The contracts of earlier stories, up to [CONTRACTS-8.1.md](./CONTRACTS-8.1.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. The product owner has yet to review it.
-- The rules go on from those of 8.1, **R327** to **R377**, so that a number names one rule in the whole project.
+- The rules go on from those of 8.1, **R327** to **R377**, so that a number names one rule in the whole project. The fix pass reworded R336, R352, R374 and R377 and added **R379**, **R381**, **R384** and **R385**, at the end; R380 is in [CONTRACTS-8.1.md](./CONTRACTS-8.1.md).
 - **Who returns** is the Member of the session. A **fact** is a row of the Activity. The **mark** is the `seq` up to which they have seen. The **summary** is the last screen, the one with the rows.
 - The invented names of the examples: Noa, Gil and Iris are Members, Brisa is of Iris, and Musgo, of Noa. Unless it says otherwise, who returns is Iris.
 
@@ -74,7 +74,7 @@ No file is in two tracks. Each track formats only its own.
 | A key too many                                                                                            | 422 `validation_failed`, with that key             |
 | The session, as in R327                                                                                   | 401, 403                                           |
 | `memberId` of another profile, whatever `upToSeq` is (D-E08-11)                                           | 403 `forbidden`                                    |
-| `upToSeq` over the last `seq` of the whole Activity, which is 0 while it is empty                         | 422 `validation_failed`, `["upToSeq"]`             |
+| `upToSeq` over the mark and over the last fact that they can be told of (R379)                            | 422 `validation_failed`, `["upToSeq"]`             |
 
 ## What the answer tells
 
@@ -82,12 +82,13 @@ No file is in two tracks. Each track formats only its own.
 - **R331. The mark** is one for each Member and holds on all their devices. **Seen** means that they have touched «¡Vale!» on what that answer told, and nothing else does it: neither reading it, nor opening the screens, nor leaving them. Without a row it is 0 (E08-REQ-68): so a new Member, who has no facts, is told nothing, and one who was there before this story is told of all that has happened.
 - **R332. In order of `seq`, 200 at most** (E08-REQ-34), from the oldest. `upToSeq` is the `seq` of the last one read or, without any, the mark. It is `seq` and never the instant that decides: a fact that is saved late, with an instant of long ago, is told the next time.
 
-| Mark | Facts after it, of others | Told          | `upToSeq`         | The next time, after marking |
-| ---- | ------------------------- | ------------- | ----------------- | ---------------------------- |
-| None | None                      | Nothing       | 0                 | Nothing                      |
-| 40   | Only of one's own         | Nothing       | 40                | Nothing                      |
-| 40   | 43, 44, 47, 50            | The four      | 50                | Nothing                      |
-| 40   | 230                       | The first 200 | That of the 200th | The other 30                 |
+| Mark | Facts after it, of others               | Told          | `upToSeq`         | The next time, after marking |
+| ---- | --------------------------------------- | ------------- | ----------------- | ---------------------------- |
+| None | None                                    | Nothing       | 0                 | Nothing                      |
+| 40   | Only of one's own                       | Nothing       | 40                | Nothing                      |
+| 40   | 200 eggs of one's own dates, and a help | The help      | That of the help  | Nothing                      |
+| 40   | 43, 44, 47, 50                          | The four      | 50                | Nothing                      |
+| 40   | 230                                     | The first 200 | That of the 200th | The other 30                 |
 
 - **R333. `people`** (E08-REQ-35): one row for each actor of what R330 has but the eggs, whose friend gets no row for them. `member` is `{ id, displayName, avatarId }`, with the names of now. `counts` has always its five keys, 0 included, and counts facts: which help, which Emote, which item and which Carogotchi are not said. `clanDay` is that of their fact with the highest `seq` (PINNED), and the order is by that `seq`, the highest first. Five rows at most, cut after ordering; `more` is true only if there were six or more.
 
@@ -118,7 +119,7 @@ So `upToSeq` is 50, `people` is Noa and then Gil, `more` is false and Brisa has 
 - **R335. `dates`** (E08-REQ-38): `{ own, other, level, clanDay }` for each `interaction.date` read, `own` the one that was visited and `other` that of the actor, both as they are now. `level` is that of the fact: what the pair had with that date, and not later. One is left out if the Clan does not see either of the two, or if its `payload` cannot be read (PINNED), **before** the cut: the five with the highest `seq`, in order of `seq`. In `counts` it is counted all the same. Two dates of the same pair are two.
 - **R336. `eggs`**: `{ grantId, speciesId, own, other }` for each `egg.granted` read, in order of `seq` (PINNED), if:
   - its grant, that of `friendship:{friendshipId}:{milestone}:{memberId}`, is still `pending`: one that is at home is not told of; and
-  - its date is among the facts read, of the same instant and of the same two Carogotchis (D-E08-21). So whoever **had** the date is not told of their egg, and whoever was visited is. If the date was the 200th and the egg comes in the next read, it is not told of either: it waits in «Huevos esperando» (D-E08-35).
+  - its date is among the facts read, of the same instant and of the same two Carogotchis (D-E08-21). So whoever **had** the date is not told of their egg, and whoever was visited is. An egg whose date is not over the mark and before it is not even read (R377). If the date was the 200th and the egg comes in the next read, it is not told of either: it waits in «Huevos esperando» (D-E08-35).
 
   `own` and `other` are those of its payload, null for one that the Clan does not see. `speciesId` is that of the grant. An egg whose payload cannot be read is left out. As its date is there, `eggs` never comes with `people` empty; the web does not count on it.
 - **R337. `carogotchis`**: those of who returns that the Clan sees, by `created_at` and `id`, **as they are at `serverNow`** and never as a fact says: one that has fallen sick and nobody has saved is `sick`. Each is a `Mini` and `gifted`, true if one of the facts **read** is an `interaction.gift` on it, also a toy. The list may be empty.
@@ -134,13 +135,13 @@ So `upToSeq` is 50, `people` is Noa and then Gil, `more` is false and Brisa has 
 
 - **R339. 200 `{}`** (E08-REQ-39), whether or not the mark has moved. It makes the row if there is none and then goes up to `upToSeq`, only if that is higher. It leaves no fact, no receipt and no use of the day, and does not count among the 400 commands. Repeating it changes nothing: that is all its idempotency, and why it has no `commandId`.
 
-| Mark | Arrives, in this order  | Stays                       |
-| ---- | ----------------------- | --------------------------- |
-| None | 0                       | A row, with 0               |
-| 40   | 30                      | 40                          |
-| 40   | 57, 52                  | 57                          |
-| 40   | 57, 57                  | 57                          |
-| 40   | One over the last `seq` | 40, and `validation_failed` |
+| Mark | Arrives, in this order | Stays                       |
+| ---- | ---------------------- | --------------------------- |
+| None | 0                      | A row, with 0               |
+| 40   | 30                     | 40                          |
+| 40   | 57, 52                 | 57                          |
+| 40   | 57, 57                 | 57                          |
+| 40   | One over the last fact | 40, and `validation_failed` |
 
 - **R340. At the same time as something else:**
 
@@ -193,7 +194,7 @@ This request has no `X-Refresh` (PINNED). That of R349 has `X-Refresh: auto`.
 ## Web: the steps
 
 - **R351. The order** (`stepsOf`): each of `eggs`, each of `dates`, both as they come, and the summary, which is always the last one. With 2 eggs and 3 dates, 6 screens. None goes on or closes by itself. There is no way back to the one before.
-- **R352. Every step** has «Atrás» (`back`) at its top left. «Atrás», Esc and the back of the browser go to Casa from any step, and mark nothing (D-E08-32); with a sheet open, Esc and back close only that. In an egg and in a date the buttons take neither a touch nor a key for the first 400 ms of **each** one, with `aria-disabled` and looking as always (`settling`); Esc and the back of the browser work from the start. In the summary nothing takes a touch for its first 400 ms (`holdTabs`, `dropHeld`), and the keyboard does not wait (D-E08-38). Each one opens at its top.
+- **R352. Every step** has «Atrás» (`back`) at its top left. «Atrás», Esc and the back of the browser go to Casa from any step, and mark nothing (D-E08-32); with a sheet open, Esc and back close only that. In an egg the buttons take neither a touch nor a key for the first 400 ms, and in **each** date, for the first 1000 ms (R381), with `aria-disabled` and looking as always (`settling`); Esc and the back of the browser work from the start. In the summary nothing takes a touch for its first 400 ms (`holdTabs`, `dropHeld`), and the keyboard does not wait (D-E08-38). Each one opens at its top.
 - **R353. An egg** (E08-REQ-43): the title, which is `h1` and the name of `main`, is `friendshipEgg`; the egg of its Species in `pet-screen`, in `wobble`, an image named `friendshipEggAlt`; `areFriends(own, other)`, or no line and no gap if either is null or has no name (`friendsText`); and `seeEgg`, `button-primary`, which only **goes on to the next step**. It does not bring the egg home, sends nothing and works without a connection: the egg waits in «Huevos esperando». There is no «Luego». No Species is named, seen or heard.
 - **R354. A date** (E08-REQ-44, E07-REQ-57, D-E08-14): the scene of 7.1 (R188 to R191 and R195) with `own` on the left, `other` on the right and the hearts of its `level`, and with these differences: «Atrás» over the title; `goOn`, «Seguir», in the place of «¡Vale!»; under it `skip`, «Saltar», `button-secondary`; and never `leveledUp`, neither seen nor heard. `goOn` goes to the next step. `skip` leaves out all the dates that are left and goes to the summary; it is there also in the last one (PINNED). `dateHeard(own, other, level)` is announced once for each. With less motion, the still image of R189. Each date starts its scene and its hearts again, also if it is of the same pair.
 - **R355. The summary** (E08-REQ-45 and 46), from top to bottom: «Atrás»; `whileAway`, `h1` and the name of `main`; the list of people, one `card` each in the order of the answer; `seeAllInWall`; `howTheyAre`; and «¡Vale!» (`okay`), `button-primary`, as wide as the screen. With `people` empty there is no list, and the rest stays.
@@ -395,7 +396,16 @@ By the orchestrator, on 2026-12-31. The decisions are in the design; each one: D
 - **R371. More Emotes used than the limit**, because the content has lowered it, is none left: the moon, «Mañana» and `comeBackTomorrow` (R359, D-E08-44).
 - **R372. One who is retired between the read and the mark** gets `unauthenticated`, and nothing is marked. The batch asks for an active Member, so on a D1 that runs one batch at a time it is always that answer, wherever the retirement comes in (R341). With snapshots the mark could still be saved, and it would do no harm (race 7 of the design).
 - **R373. On coming back, an answer without news counts as read**, also if something has been opened meanwhile: it is not asked for again that day. Only an answer with news is dropped (R349, D-E08-45).
-- **R374. `rate_limited` in this screen** says `actionFailed`, as any other failure (R360, R361, D-E08-46). Elsewhere it says «Vas muy deprisa. Espera un minuto.»: the difference is for the product owner.
+- **R374. `rate_limited` in this screen** says «Vas muy deprisa. Espera un minuto.», as everywhere else, in the place of `actionFailed` (R360, R361, D-E08-46). All the rest is as in any other failure: `retry` in the row of an Emote, and «¡Vale!» itself tries again. Reworded in the fix pass: it said `actionFailed`.
 - **R375. Esc works from the moment that the screen is on the page** (R352) in all that leaves with `useLeaveOnce`: also in the scene of a date, the prize and «¡Nueva especie!» of earlier stories. The scene of a visit proves it, in `friendship.spec.ts`.
 - **R376. `countedBy(icon)`** of `apps/web/src/features/wall/while-away.ts` is the key of `counts` that an icon of R356 counts, for `[data-count]` (R367). `countsText` keeps its shape.
-- **R377. Known limit: the eggs of one's own dates take places among the 200** (R332, R336). Their facts are received, and read, but never told of, so a read may tell of fewer than 200 things and the rest comes the next time. Nothing is lost (D-E08-47).
+- **R377. The eggs of one's own dates are not read** (R332, R336, D-E08-47), so they take none of the 200 places. Without this, 200 of them in a row left nothing to tell and no «¡Vale!» to touch, and what came after was never told. A read takes an egg only with its date, which is of somebody else and always comes before it, so **whatever is read has somebody in `people`**: an answer without news has read nothing, its `upToSeq` is the mark and nothing has to be marked (R345). Reworded in the fix pass: it was a known limit.
+
+## Rulings of the fix pass
+
+By the orchestrator, on 2026-12-31, after the review and the browser QA. Those with a decision, which is in the design: Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- **R379. `upToSeq` goes no further than what they can be told of** (D-E08-49): up to the mark, or up to the last fact of R330 and R377, whether or not it is in a read of 200. Over that it is `validation_failed`, the same whoever has done something meanwhile. Compared with the last `seq` of the whole Activity, it said live that somebody had done anything; with that of the last fact of one's own, how many there had been between two cares of one's own. Every `upToSeq` of an answer can be marked for ever, also after another device has marked less or more. It costs two queries, by the key of the mark and by `activity_owner_seq`, and only one if the mark does not go up.
+- **R381. A date of this screen takes neither a touch nor a key for its first 1000 ms** (D-E08-50), as the prize that comes after a date (R256). «Saltar» is where «Ver huevo» was: at 360×740 a second touch 450 ms later left out every date. That of a visit is still held 400 ms, and Esc and the back of the browser never wait.
+- **R384. A touch that is dropped moves no focus** (D-E08-53). The browser gives the focus to what is pressed before its click comes. Everything that is held, with `HELD_WITH_TABS` or with `settling`, keeps it now where the screen has put it (R364): the steps of this screen, Casa after them, the prize, «¡Nueva especie!», the helps and the sends of a visit, Clan, the Muro, the segments, the cards of the Carodex, the sheets, the questions and the bar.
+- **R385. The ring of the pet goes around its whole sky** (D-E08-54), in Casa and in a visit, in `ink`, outside its border. By night it is still `sun`, which does not stand out on the frame, so it is just inside the border. With forced colours the one outside has the colour of the text.

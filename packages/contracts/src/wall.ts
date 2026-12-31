@@ -4,9 +4,8 @@
  */
 import { z } from 'zod';
 import type { ActivityType } from './activity';
-import { profileSchema } from './auth';
 import { idSchema } from './clan';
-import { miniSchema } from './clan-view';
+import { miniSchema, personSchema } from './clan-view';
 import { speciesIdSchema } from './collection';
 import { levelSchema, usesSchema } from './interactions';
 
@@ -24,7 +23,7 @@ export type WallScope = z.infer<typeof wallScopeSchema>;
 /** The query of `GET /api/wall`. */
 export const wallQuerySchema = z.strictObject({
   scope: wallScopeSchema,
-  /** The `nextCursor` of the page before. That there is such an entry is for the handler to say. */
+  /** The `nextCursor` of the page before. Whether the server gave it is for the handler to say. */
   cursor: z.string().min(1).max(100).optional(),
 });
 
@@ -89,11 +88,11 @@ export const wallEntrySchema = z.object({
   /** The only thing that says when (D-E08-03). */
   clanDay: z.iso.date(),
   /** Null if nobody acted, and in an egg of friendship (D-E08-13). */
-  actor: profileSchema.nullable(),
+  actor: personSchema.nullable(),
   carogotchi: wallCarogotchiSchema.nullable(),
   /** In a date, the one of whoever had it. */
   other: wallCarogotchiSchema.nullable(),
-  owner: profileSchema.nullable(),
+  owner: personSchema.nullable(),
   detail: wallDetailSchema,
   /** Whoever asks may visit `carogotchi`. It does not say why not. */
   visitable: z.boolean(),
@@ -110,7 +109,7 @@ export const wallResponseSchema = z.object({
   today: z.iso.date(),
   /** From the newest to the oldest. */
   entries: z.array(wallEntrySchema).max(WALL_PAGE),
-  /** The `id` of the last one, or null when nothing is left. */
+  /** Where the page ends, signed by the server (R378): to be sent back as it is. Null when nothing is left. */
   nextCursor: z.string().min(1).max(100).nullable(),
 });
 
@@ -163,7 +162,7 @@ export type WhileAwayCounts = z.infer<typeof countsSchema>;
 
 const personRowSchema = z.object({
   /** With the name of now, also if they are retired. */
-  member: profileSchema,
+  member: personSchema,
   counts: countsSchema,
   /** That of the latest thing that they did. No screen shows it (A-E08-12). */
   clanDay: z.iso.date(),

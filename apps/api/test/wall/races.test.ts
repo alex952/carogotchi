@@ -11,7 +11,7 @@ import { MINUTE, seedNeglectedPet } from '../support/metrics';
 import { createD1Store, type Store, startOfClanDay } from '../support/seams';
 import { helped, sendHelp } from '../support/social';
 import { hookedStore } from '../support/store-hooks';
-import { seedWallFact, wallOf } from '../support/wall';
+import { cursorAt, seedWallFact, wallOf } from '../support/wall';
 import {
   entryWith,
   everyId,
@@ -210,7 +210,7 @@ describe('between two pages', () => {
       await resetDatabase();
       const { reader, phoneOf, sick, id, all } = await twoPages(place);
       const first = await wallOf(reader, { scope });
-      expect(first.nextCursor).toBe(all[19]);
+      expect(first.nextCursor).toBe(await cursorAt(all[19] as string));
       const phone = await phoneOf('kid');
       for (const kind of ['feed', 'clean', 'cheer'] as const) {
         await helped(await sendHelp(phone, sick.id, kind));

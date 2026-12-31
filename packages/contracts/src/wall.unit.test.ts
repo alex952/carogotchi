@@ -86,6 +86,12 @@ describe('the answer of the Muro', () => {
     expect(read.entries).toEqual([{ ...entries[0], detail: { kind: 'feed' } }]);
   });
 
+  it.each(['actor', 'owner'] as const)('AD-44 (R380): leaves out a new key of the %s', (who) => {
+    const newer = { ...sick, [who]: { ...LEO, nickname: 'invented' } };
+    const read = wallResponseSchema.parse({ ...response, entries: [newer] });
+    expect(read.entries).toEqual([{ ...sick, [who]: LEO }]);
+  });
+
   it('E08-REQ-07: has 20 entries at most', () => {
     const page = (count: number) => ({ ...response, entries: Array(count).fill(sick) });
     expect(wallResponseSchema.safeParse(page(20)).success).toBe(true);
@@ -227,11 +233,18 @@ describe('the answer of «Mientras no estabas»', () => {
     expect(whileAwayResponseSchema.safeParse(rest).success).toBe(false);
   });
 
-  it('AD-44: leaves out what it does not know, at any depth, and reads the rest', () => {
+  it('AD-44 (R380): leaves out what it does not know, at any depth, and reads the rest', () => {
     const newer = {
       ...back,
       weather: 'sun',
-      people: [{ ...person, mood: 'good', counts: { ...person.counts, song: 3 } }],
+      people: [
+        {
+          ...person,
+          member: { ...person.member, nickname: 'invented' },
+          mood: 'good',
+          counts: { ...person.counts, song: 3 },
+        },
+      ],
       dates: [{ ...dated, place: 'park' }],
       eggs: [{ ...waiting, reason: 'friendship' }],
       carogotchis: [{ ...OWN, gifted: true, helped: true }],

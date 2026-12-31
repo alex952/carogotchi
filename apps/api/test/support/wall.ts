@@ -20,7 +20,8 @@ import { SPECIES, seedPendingEgg } from './carogotchis';
 import { TEST_NOW } from './clock';
 import { testEnv } from './env';
 import { rows } from './inspect';
-import { clanDay } from './seams';
+import { clanDay, createPepperedCrypto } from './seams';
+import { TEST_SECRETS } from './secrets';
 
 export const WALL = '/api/wall';
 
@@ -37,6 +38,9 @@ export async function wallOf(
   expect(body, 'no key is left over').toStrictEqual(read);
   return read;
 }
+
+/** The cursor of a page that ended in that entry, as the server gives it (R378). */
+export const { sealCursor: cursorAt } = createPepperedCrypto(TEST_SECRETS.AUTH_PEPPER);
 
 /** Every page of a segment, from the first one to that without a `nextCursor`. */
 export async function everyPage(phone: Browser, scope: WallScope): Promise<readonly WallEntry[][]> {

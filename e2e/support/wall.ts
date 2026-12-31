@@ -107,6 +107,7 @@ export async function readingWall(
 
 export interface WallRead {
   readonly scope: string | null;
+  /** The `id` of the entry where the page before ended: the cursor without its signature (R378). */
   readonly cursor: string | null;
   readonly refresh: string | undefined;
 }
@@ -119,7 +120,7 @@ export function wallReads(page: Page): WallRead[] {
     const { searchParams } = new URL(request.url());
     reads.push({
       scope: searchParams.get('scope'),
-      cursor: searchParams.get('cursor'),
+      cursor: searchParams.get('cursor')?.replace(/\.[\w-]{22}$/, '') ?? null,
       refresh: request.headers()['x-refresh'],
     });
   });

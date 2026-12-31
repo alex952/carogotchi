@@ -33,8 +33,8 @@ paths:
       - name: cursor
         in: query
         required: false
-        description: 'El id de la última entrada servida (nextCursor). Un carogotchi.became_sick:{uuid}:{ms} se analiza; cualquier
-          otro se busca en activity. Si no existe, validation_failed con details.fields ["cursor"].'
+        description: 'El nextCursor de la página anterior, tal como llegó. Uno que el servidor no ha dado es validation_failed con
+          details.fields ["cursor"] (D-E08-48).'
         schema:
           type: string
           minLength: 1
@@ -93,7 +93,7 @@ paths:
                     avatarId: avatar-3
                   detail: {}
                   visitable: true
-                nextCursor: carogotchi.became_sick:7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17:1799064000000
+                nextCursor: carogotchi.became_sick:7b1d4f0a-9c2e-4a51-8f3b-2d6e0c9a4b17:1799064000000.b2xpdm8tdW5vLW9saXZvLWQ
         '401':
           description: unauthenticated
           x-codes:
@@ -238,7 +238,7 @@ paths:
                 upToSeq:
                   type: integer
                   minimum: 0
-                  description: El de GET /api/while-away; mayor que el último seq existente es validation_failed.
+                  description: El de GET /api/while-away; por encima de la marca y del último hecho que se le puede contar, validation_failed (D-E08-49).
             example:
               memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
               upToSeq: 50
@@ -622,7 +622,7 @@ components:
           oneOf:
           - type: string
             maxLength: 100
-            description: El id de la última entrada. null cuando no quedan en los últimos 30 Días del Clan.
+            description: El id de la última entrada, firmado por el servidor (D-E08-48). null cuando no quedan en los últimos 30 Días del Clan.
           - type: 'null'
     Counts:
       type: object

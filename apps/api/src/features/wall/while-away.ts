@@ -16,7 +16,7 @@ import { shiftDay } from '@caromagotchi/rules/streak';
 import { clanDay, startOfClanDay } from '../activity/clan-day';
 import {
   advanceMark,
-  lastSeq,
+  hasReceivedUpTo,
   listReceivedFacts,
   type ReceivedFact,
   readMark,
@@ -203,8 +203,11 @@ export async function markSeen(
   { memberId, upToSeq }: MarkSeenRequest,
 ): Promise<Record<string, never>> {
   requireProfile(actor, memberId);
-  // The Activity only grows, so what is not over the last one now will not be in the batch either.
-  if (upToSeq > (await lastSeq(store))) throw invalidInput('upToSeq');
+  // Not over the last `seq` of the Clan, nor of one's own: both say how much the others do (R379).
+  const isPossible =
+    upToSeq <= (await readMark(store, memberId)) ||
+    (await hasReceivedUpTo(store, memberId, upToSeq));
+  if (!isPossible) throw invalidInput('upToSeq');
   await store.commitBatch({
     guards: [{ name: 'memberActive', memberId }],
     statements: advanceMark(memberId, upToSeq),

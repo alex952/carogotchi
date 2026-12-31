@@ -1,5 +1,5 @@
 import { useRef } from 'preact/hooks';
-import { dropHeld } from './tab-hold';
+import { HELD_WITH_TABS } from './tab-hold';
 
 interface SegmentsProps<Segment extends string> {
   /** The name of the `tablist`. */
@@ -52,7 +52,7 @@ export function Segments<Segment extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      onClickCapture={dropHeld}
+      {...HELD_WITH_TABS}
     >
       {segments.map(({ segment, word }) => {
         const isCurrent = segment === current;

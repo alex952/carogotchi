@@ -1,5 +1,4 @@
 /** The Muro. It puts together what other modules read, and none of them imports it (AD-117). */
-import { idSchema } from '@caromagotchi/contracts/clan';
 import {
   SICK_TYPE,
   WALL_DAYS,
@@ -26,11 +25,12 @@ import { invalidInput } from '../api-error';
 import type { Services } from '../care/command-parts';
 import { type ClanCarogotchi, listClanCarogotchis, readWallCarogotchis } from '../care/queries';
 import type { Owner } from '../care/transition-facts';
+import type { PepperedCrypto } from '../clan/crypto';
 import { describeMembers, listRoster } from '../clan/roster';
 
 /** A page of the Muro for `reader`, whose Family is that of `scope` `family`. It never writes. */
 export async function readWall(
-  { store, now }: Services,
+  { store, now, peppered }: Services & { readonly peppered: PepperedCrypto },
   reader: Owner,
   { scope, cursor }: WallQuery,
 ): Promise<WallResponse> {
@@ -44,7 +44,7 @@ export async function readWall(
   const [visible, roster, after] = await Promise.all([
     listClanCarogotchis(store, now),
     ofFamily ? listRoster(store) : [],
-    cursor === undefined ? null : placeOf(store, cursor),
+    cursor === undefined ? null : placeOf(store, peppered, cursor),
   ]);
   const [facts, sickFacts] = await Promise.all([
     listWallFacts(store, {
@@ -63,29 +63,32 @@ export async function readWall(
   );
   const found = [...facts, ...sick].sort(newestFirst);
   const page = found.slice(0, WALL_PAGE);
+  const last = found.length > WALL_PAGE ? page.at(-1) : undefined;
   return {
     serverNow: now,
     memberId: reader.memberId,
     today,
     entries: await entriesOf(store, page, visible, reader),
-    nextCursor: found.length > WALL_PAGE ? (page.at(-1)?.id ?? null) : null,
+    nextCursor: last ? await peppered.sealCursor(last.id) : null,
   };
 }
 
-/** That of a sickness says its own place, also once it is healed and its entry is gone. */
-async function placeOf(store: Store, cursor: string): Promise<WallPlace> {
-  const occurredAt = sickInstantOf(cursor) ?? (await findWallInstant(store, cursor));
+/**
+ * The place where a page ended. That of a sickness is in its id, also once it is healed and its entry is
+ * gone. Whoever asks cannot write one of their own, or they could find out when anything happened (R378).
+ */
+async function placeOf(store: Store, peppered: PepperedCrypto, cursor: string): Promise<WallPlace> {
+  const id = await peppered.openCursor(cursor);
+  if (id === null) throw invalidInput('cursor');
+  const occurredAt = sickInstantOf(id) ?? (await findWallInstant(store, id));
   if (occurredAt === null) throw invalidInput('cursor');
-  return { occurredAt, id: cursor };
+  return { occurredAt, id };
 }
 
 /** The instant in an id of `transitionId`; null if it is not that of a sickness. */
-export function sickInstantOf(id: string): number | null {
-  const [type, carogotchiId, digits = '', ...rest] = id.split(':');
-  const isSickness =
-    type === SICK_TYPE && idSchema.safeParse(carogotchiId).success && rest.length === 0;
-  const instant = Number(digits);
-  return isSickness && /^\d+$/.test(digits) && Number.isSafeInteger(instant) ? instant : null;
+function sickInstantOf(id: string): number | null {
+  const [type, , instant] = id.split(':');
+  return type === SICK_TYPE ? Number(instant) : null;
 }
 
 /**

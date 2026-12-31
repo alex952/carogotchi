@@ -1,5 +1,6 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { Icon } from './icon';
+import { keepFocus } from './tab-hold';
 import { FOCUS_HOME } from './use-kept-focus';
 import { useOnline } from './use-online';
 
@@ -103,6 +104,7 @@ export function Button({
       data-interaction={interaction}
       {...(focusHome && FOCUS_HOME)}
       onKeyDown={dropRepeat}
+      onMouseDown={settling ? keepFocus : undefined}
       onClick={({ currentTarget }) => {
         if (!blocked && !settling) onClick?.(currentTarget);
       }}

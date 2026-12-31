@@ -9,7 +9,7 @@ import { seedStack } from '../support/items';
 import { MINUTE, phoneAt, seedNeglectedPet, seedSickness } from '../support/metrics';
 import { clanDay, startOfClanDay } from '../support/seams';
 import { gifted, helped, seedSick, sendGift, sendHelp } from '../support/social';
-import { everyPage, seedWallFact, wallOf } from '../support/wall';
+import { cursorAt, everyPage, seedWallFact, wallOf } from '../support/wall';
 import { DAY } from '../support/world';
 import {
   everyId,
@@ -291,8 +291,9 @@ describe('its place (R277)', () => {
     for (const scope of SCOPES) {
       const first = await wallOf(phone, { scope });
       expect(idsOf(first.entries)).toEqual([...seeded.slice(0, 19), sick]);
-      expect(first.nextCursor).toBe(sick);
-      const { entries, nextCursor } = await wallOf(phone, { scope, cursor: sick });
+      const cursor = await cursorAt(sick);
+      expect(first.nextCursor).toBe(cursor);
+      const { entries, nextCursor } = await wallOf(phone, { scope, cursor });
       expect([idsOf(entries), nextCursor]).toEqual([[seeded[19]], null]);
     }
   });
@@ -309,8 +310,8 @@ describe('its place (R277)', () => {
 
     for (const scope of SCOPES) {
       expect(await everyId(phone, scope)).toEqual([high.id, sick, low.id]);
-      const leftAfter = async (cursor: string) =>
-        idsOf((await wallOf(phone, { scope, cursor })).entries);
+      const leftAfter = async (id: string) =>
+        idsOf((await wallOf(phone, { scope, cursor: await cursorAt(id) })).entries);
       expect(await leftAfter(high.id)).toEqual([sick, low.id]);
       expect(await leftAfter(sick)).toEqual([low.id]);
       expect(await leftAfter(low.id)).toEqual([]);

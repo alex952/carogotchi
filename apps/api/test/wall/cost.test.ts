@@ -9,7 +9,7 @@ import { testEnv } from '../support/env';
 import { MINUTE, seedNeglectedPet } from '../support/metrics';
 import { seedClan, seedFamily, seedFamilyCode, seedMember } from '../support/seed';
 import { seedSick } from '../support/social';
-import { seedWallFact, wallOf } from '../support/wall';
+import { cursorAt, seedWallFact, wallOf } from '../support/wall';
 import { withSession } from '../support/world';
 import { idsOf, NOW, SCOPES, SECOND, SICK, sickIdOf } from './setup';
 
@@ -98,7 +98,8 @@ describe('how many queries (R289)', () => {
     async (scope) => {
       const clan = await clanOf(BIG);
       const first = await askedBy(clan, { scope });
-      const cursor = first.read.entries.findLast(({ type }) => type !== SICK)?.id as string;
+      const last = first.read.entries.findLast(({ type }) => type !== SICK)?.id as string;
+      const cursor = await cursorAt(last);
 
       const next = await askedBy(clan, { scope, cursor });
       expect(next.read.entries).toHaveLength(20);
@@ -106,7 +107,7 @@ describe('how many queries (R289)', () => {
 
       const after = await askedBy(clan, {
         scope,
-        cursor: sickIdOf(clan.reader, NOW - 30 * SECOND),
+        cursor: await cursorAt(sickIdOf(clan.reader, NOW - 30 * SECOND)),
       });
       expect(after.read.entries).toHaveLength(20);
       expect(after.game.length).toBeLessThanOrEqual(AT_MOST[scope]);
@@ -153,7 +154,8 @@ describe('how it goes into `activity` (R290)', () => {
   )('E08-REQ-15: %s, %s: each by its index, bounded and without sorting', async (scope, page) => {
     const clan = await clanOf(BIG);
     const first = await askedBy(clan, { scope });
-    const cursor = first.read.entries.findLast(({ type }) => type !== SICK)?.id as string;
+    const last = first.read.entries.findLast(({ type }) => type !== SICK)?.id as string;
+    const cursor = await cursorAt(last);
     const { game } = page === 'the first page' ? first : await askedBy(clan, { scope, cursor });
 
     const plans: string[] = [];

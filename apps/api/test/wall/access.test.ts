@@ -11,7 +11,7 @@ import { snapshot } from '../support/inspect';
 import { MINUTE, seedNeglectedPet } from '../support/metrics';
 import { LOG_KEYS } from '../support/seams';
 import { told } from '../support/social';
-import { seedWallFact, WALL, wallOf } from '../support/wall';
+import { cursorAt, seedWallFact, WALL, wallOf } from '../support/wall';
 import { AN_UNKNOWN_ID } from '../support/world';
 import { EVERYBODY, idsOf, NOW, neighbours, SCOPES, sickIdOf } from './setup';
 
@@ -192,7 +192,7 @@ describe('it never writes (R263)', () => {
     expect(idsOf((await wallOf(phone, { scope })).entries)).toContain(id);
 
     await expectOnlyRead(phone, `${WALL}?scope=${scope}`);
-    await expectOnlyRead(phone, `${WALL}?scope=${scope}&cursor=${id}`);
+    await expectOnlyRead(phone, `${WALL}?scope=${scope}&cursor=${await cursorAt(id)}`);
   });
 
   it('E08-REQ-28: a refusal does not write either', async () => {
@@ -211,7 +211,7 @@ describe('it never writes (R263)', () => {
 it('AD-16 (R294): the log has the route without its query, whatever it answers', async () => {
   const { phone, seedVisits, kid, other, pet } = await neighbours();
   const [fact] = await seedVisits(21);
-  const cursor = fact?.id as string;
+  const cursor = await cursorAt(fact?.id as string);
   const logs = captureConsole();
 
   await wallOf(phone, { scope: 'clan' });

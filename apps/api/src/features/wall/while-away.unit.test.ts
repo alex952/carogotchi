@@ -755,6 +755,8 @@ describe('what it costs and what it leaves', () => {
       }
       expect(plans.get('activity')).toEqual([
         'SEARCH a USING INDEX activity_owner_seq (owner_member_id=? AND seq>?)',
+        'CORRELATED SCALAR SUBQUERY 1',
+        'SEARCH d USING INDEX activity_occurred (occurred_at=?)',
       ]);
       expect(plans.get('grants')).toEqual([
         'SEARCH grants USING INDEX grants_member (member_id=? AND status=?)',
@@ -775,14 +777,19 @@ describe('what it costs and what it leaves', () => {
     expect(await cost()).toBe(6);
   });
 
-  it('R339: a mark is one query and one batch, by the last `seq`', async () => {
-    const { phoneOf, iris } = await neighbours();
+  it('R339, R379: a mark is two queries and one batch, and one if it does not go up', async () => {
+    const { phoneOf, noa, iris, brisa } = await neighbours();
+    const { seq } = await seedWallFact('visit.made', { actor: noa, owner: iris, pet: brisa });
     const { phone, asked } = watched(await phoneOf('other'));
-    await success(await sendSeen(phone, iris.id, 0));
-    const game = asked.filter(({ sql }) => !/\b(sessions|device_passes)\b/.test(sql));
-    expect(game.map(({ sql }) => sql)).toEqual([
-      'SELECT COALESCE(MAX(seq), 0) AS last FROM activity',
-    ]);
+    const tables = async (upToSeq: number) => {
+      asked.length = 0;
+      await success(await sendSeen(phone, iris.id, upToSeq));
+      const game = asked.filter(({ sql }) => !/\b(sessions|device_passes)\b/.test(sql));
+      return game.map(({ sql }) => /\bFROM (\w+)/.exec(sql)?.[1]);
+    };
+    expect(await tables(0)).toEqual(['activity_seen']);
+    expect(await tables(seq)).toEqual(['activity_seen', 'activity']);
+    expect(await tables(seq)).toEqual(['activity_seen']);
   });
 
   it('R328, R344: the read writes nothing, and the log has neither the mark nor who', async () => {

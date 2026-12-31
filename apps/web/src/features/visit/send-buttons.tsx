@@ -2,7 +2,7 @@ import type { HelpKind, Interactions } from '@caromagotchi/contracts/interaction
 import { fromArtLegend } from '../../app/art-legend';
 import { Button } from '../../app/button';
 import { PixelArt } from '../../app/pixel-art';
-import { dropHeld } from '../../app/tab-hold';
+import { HELD_WITH_TABS } from '../../app/tab-hold';
 import { DATE_ICON, EMOTE_ICON, GIFT_ICON } from '../../app/visit-icon-maps';
 import { LimitCounter, Tomorrow } from './limit-row';
 import { leftOf, leftText } from './limits';
@@ -40,7 +40,7 @@ export function SendButtons({ uses, isEgg, isAsleep, sending, onSend }: SendButt
   return (
     <div class="sends">
       {/* The second touch of a double one would open a sheet (D-E06-80). */}
-      <div class="sends-grid" onClickCapture={dropHeld}>
+      <div class="sends-grid" {...HELD_WITH_TABS}>
         {SENDS.filter(({ kind }) => !isEgg || kind === 'emote').map(({ kind, word, art, line }) => {
           const today = uses[kind];
           if (!today) return null;

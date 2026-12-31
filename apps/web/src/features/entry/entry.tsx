@@ -353,6 +353,18 @@ export function Entry() {
     walls.current.set(memberId, known);
     return known;
   };
+  /**
+   * Nobody but `memberId`, if there is one, has anything of the Muro nor of «Mientras no estabas» kept here
+   * any more (R382). A session that ends by itself is not this: its Member goes back to where they were.
+   */
+  const forgetOthers = (memberId?: string) => {
+    for (const kept of [walls.current, told.current]) {
+      for (const id of kept.keys()) if (id !== memberId) kept.delete(id);
+    }
+  };
+  useLayoutEffect(() => {
+    if (shownId) forgetOthers(shownId);
+  }, [shownId]);
   /** How the Muro opens next: as it was left, unless a visit that it opened has just been left. */
   const wallArrival = useRef<WallArrival>('as-it-was');
   /**
@@ -692,8 +704,10 @@ export function Entry() {
   const update = (me: Me) =>
     revise((past) => ('me' in past && past.me.id === me.id ? { ...past, me } : past));
 
-  const toProfiles = () =>
-    unsettled.current ? abandonLogin() : load({ find: findProfiles, show: reset });
+  const toProfiles = () => {
+    forgetOthers();
+    return unsettled.current ? abandonLogin() : load({ find: findProfiles, show: reset });
+  };
 
   const toHome = (me: Me) => rewind({ name: 'home', me });
   const toMe = (me: Me) => push({ name: 'me', me });

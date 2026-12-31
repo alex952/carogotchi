@@ -120,7 +120,7 @@ import {
   petButton,
   resting,
   shown,
-  touch,
+  touchesInVain,
 } from '../support/collection';
 import {
   addFamily,
@@ -136,7 +136,7 @@ import {
 } from '../support/database';
 import { prizeReady, seeEgg } from '../support/eggs';
 import { backButton, button, profile, redeemCode, signOut, tabTo, typePin } from '../support/entry';
-import { expectOfflineBand } from '../support/entry-notices';
+import { expectOfflineBand, offlineBand } from '../support/entry-notices';
 import {
   expectFocusOn,
   expectStill,
@@ -1163,8 +1163,13 @@ test.describe('touches that come twice (D-E05-58)', () => {
       for (const one of [seeInCarodex(page), okay(page)]) {
         await expect(one).toHaveCSS('border-top-style', 'solid');
         await expect(one).not.toHaveCSS('box-shadow', 'none');
-        await touch(one);
       }
+      await expect(seeInCarodex(page)).toBeFocused();
+      await touchesInVain(page, [
+        seeInCarodex(page),
+        okay(page),
+        newSpeciesScreen(page).getByRole('heading'),
+      ]);
       await expect(newSpeciesScreen(page)).toBeVisible();
     };
     await early();
@@ -1524,6 +1529,23 @@ test.describe('reading', () => {
     await expectCards(page, [COMMON]);
     await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
   });
+});
+
+test('E05-REQ-64 (R383): scrolled down, the whole band is seen over the segments', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 600 });
+  await atCarodex(page);
+  await scrollDown(page);
+  expect(await scrollTop(page), 'control').toBeGreaterThan(60);
+  await page.context().setOffline(true);
+
+  await expectOfflineBand(page);
+  await expectInSight(offlineBand(page));
+  await expectInSight(segment(page, LABELS.mine));
+  await page.context().setOffline(false);
+  await expect(offlineBand(page)).toHaveCount(0);
+  await expectInSight(segment(page, LABELS.mine));
 });
 
 test.describe('the Carodex of another Member (D-E05-22, INV-1)', () => {

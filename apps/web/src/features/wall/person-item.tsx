@@ -18,8 +18,8 @@ interface PersonItemProps {
   readonly message: Message | undefined;
   /** `to` is the Carogotchi that would get the Emote. */
   readonly onReply: (to: string, button: HTMLButtonElement) => void;
-  /** «Reintentar», if what was sent to them has failed. */
-  readonly onRetry: (() => void) | undefined;
+  /** What was sent to them has failed: what it threw, and «Reintentar». */
+  readonly failure: { readonly error: unknown; readonly retry: () => void } | undefined;
 }
 
 /** What one person did while whoever is here was away, and «Responder» if there is somebody to send to. */
@@ -29,7 +29,7 @@ export function PersonItem({
   sending,
   message,
   onReply,
-  onRetry,
+  failure,
 }: PersonItemProps) {
   const { member, counts, replyTo } = person;
   const isSpent = leftOf(emotes) === 0;
@@ -68,10 +68,10 @@ export function PersonItem({
           </Button>
         )}
       </div>
-      <Notice compact withButton reveal={onRetry ? 'failed' : (message?.text ?? false)}>
-        {onRetry ? <FailureToast /> : message && <Toast message={message} />}
+      <Notice compact withButton reveal={failure ? 'failed' : (message?.text ?? false)}>
+        {failure ? <FailureToast error={failure.error} /> : message && <Toast message={message} />}
       </Notice>
-      {onRetry && <RetryButton onRetry={onRetry} />}
+      {failure && <RetryButton onRetry={failure.retry} />}
     </li>
   );
 }

@@ -25,6 +25,7 @@ import {
   shown,
   thumbnail,
   touch,
+  touchesInVain,
 } from '../support/collection';
 import {
   addFamily,
@@ -58,6 +59,7 @@ import {
 import {
   drawingOfDate,
   expectFriendship,
+  PRIZE_HOLD_MS,
   running,
   visit,
   watchHearts,
@@ -76,6 +78,7 @@ import {
   FAMILY,
   families,
   GIL,
+  HOLD_MS,
   helpAnswered,
   helpKey,
   helpsReady,
@@ -765,11 +768,12 @@ test.describe('the steps (R351 to R354)', () => {
     await stopTheClock(page);
     await typePin(page, PIN);
     await untilThere(page, eggStep(page));
-    for (const [key, step, next] of [
-      [seeEggKey(page), eggStep(page), dateStep(page)],
-      [goOnKey(page), dateStep(page), summary(page)],
+    // A date waits longer (R381).
+    for (const [key, step, next, waits] of [
+      [seeEggKey(page), eggStep(page), dateStep(page), [200, 400]],
+      [goOnKey(page), dateStep(page), summary(page), [200, 700, 200]],
     ] as const) {
-      for (const wait of [200, 400]) {
+      for (const wait of waits) {
         await expect(key).toHaveAttribute('aria-disabled', 'true');
         await expect(key, 'it looks as always').toHaveCSS('border-top-style', 'solid');
         await touch(key);
@@ -807,6 +811,76 @@ test.describe('the steps (R351 to R354)', () => {
     await page.clock.runFor(500);
     await backpackTab(page).click();
     await untilThere(page, backpack(page));
+  });
+
+  test('E08-REQ-43, E08-REQ-44 (R364, R384): a double touch moves no focus, so the next Enter skips and marks nothing', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    eggAndDates(1, 2);
+    const marks = marksSent(page);
+    await atPin(page);
+    await stopTheClock(page);
+    await typePin(page, PIN);
+    await untilThere(page, eggStep(page));
+    await expect(seeEggKey(page)).toBeFocused();
+    await touchesInVain(page, [backAway(page), headingOne(page, LABELS.friendshipEgg)]);
+    await page.clock.runFor(HOLD_MS);
+    await seeEggKey(page).click();
+    await untilThere(page, dateStep(page));
+
+    await expect(goOnKey(page)).toBeFocused();
+    await touchesInVain(page, [
+      skipKey(page),
+      backAway(page),
+      headingOne(page, LABELS.dateScene),
+      goOnKey(page),
+    ]);
+    await page.clock.runFor(PRIZE_HOLD_MS);
+    await skipKey(page).click();
+    await untilThere(page, summary(page));
+
+    await expect(summaryTitle(page)).toBeFocused();
+    await touchesInVain(page, [okayAway(page), replyKey(page, NOA), backAway(page)]);
+    await page.keyboard.press('Enter');
+    await page.clock.runFor(HOLD_MS);
+    await expect(summary(page)).toBeVisible();
+    expect(marks).toEqual([]);
+
+    await okayAway(page).click();
+    await untilThere(page, shown(page, petNamed(BRISA)));
+    await expect(petButton(page, petNamed(BRISA))).toBeFocused();
+    await touchesInVain(page, [backpackTab(page), button(page, BRISA)]);
+  });
+
+  test('E08-REQ-44 (R352, R381): whoever touches again where «Ver huevo» was, slowly, still sees the dates', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    eggAndDates(1, 2);
+    await atPin(page);
+    await stopTheClock(page);
+    await typePin(page, PIN);
+    await untilThere(page, eggStep(page));
+    await page.clock.runFor(HOLD_MS);
+    const { x, y, width, height } = await boxOf(seeEggKey(page));
+    const finger = [x + width / 2, y + height / 2] as const;
+    await seeEggKey(page).click();
+    await untilThere(page, dateStep(page));
+    const under = await boxOf(skipKey(page));
+    expect(finger[1], 'control: «Saltar» is there').toBeGreaterThan(under.y);
+    expect(finger[1]).toBeLessThan(under.y + under.height);
+
+    for (const wait of [450, 450]) {
+      await page.clock.runFor(wait);
+      await page.mouse.click(...finger);
+      await page.clock.runFor(20);
+      await expect(dateStep(page)).toBeVisible();
+    }
+
+    await page.clock.runFor(100);
+    await page.mouse.click(...finger);
+    await untilThere(page, summary(page));
   });
 
   test('E08-REQ-48 (R352, D-E08-38): with nothing before it, the summary takes no touch for its first 400 ms either', async ({
@@ -1257,7 +1331,7 @@ test.describe('what is refused to an Emote and to «¡Vale!» (R360, R361)', () 
       expect(sendsWritten(IRIS, 'emote')).toEqual({ uses: 0, facts: 0 });
     });
 
-    test(`E08-REQ-47, E08-REQ-48 (R374): \`rate_limited\` to ${what}: «No ha podido ser», as any other failure`, async ({
+    test(`E08-REQ-47, E08-REQ-48 (R374): \`rate_limited\` to ${what}: «Vas muy deprisa. Espera un minuto.», as everywhere else`, async ({
       page,
     }) => {
       twoVisits();
@@ -1265,8 +1339,8 @@ test.describe('what is refused to an Emote and to «¡Vale!» (R360, R361)', () 
 
       await send(page, RATE_LIMITED);
 
-      await expect(said(page, LABELS.actionFailed)).toBeVisible();
-      await expect(summary(page).getByText(/muy deprisa/)).toHaveCount(0);
+      await expect(said(page, LABELS.rateLimited)).toBeVisible();
+      await expect(summary(page).getByText(LABELS.actionFailed)).toHaveCount(0);
       expect(markOf(IRIS)).toBe(0);
     });
   }

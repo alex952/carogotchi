@@ -29,11 +29,11 @@ beforeEach(resetDatabase);
 
 const UNAUTHENTICATED = { status: 401, code: 'unauthenticated' };
 
-/** Sixty facts, so that 57 exists, and what the mark of Iris is, or null without a row. */
+/** Sixty facts that Iris is told of, so that 57 exists, and what the mark of Iris is, or null without a row. */
 async function sixty() {
   const context = await returning();
-  const { iris, fillTo } = context;
-  await fillTo(60);
+  const { iris, noa, did } = context;
+  for (let seq = 1; seq <= 60; seq += 1) await did(noa, 'visit.made');
   const mark = async () =>
     (await marks()).find(({ member_id }) => member_id === iris.id)?.last_seen_seq ?? null;
   const send = (phone: Browser, upToSeq: number) => sendSeen(phone, iris.id, upToSeq);
@@ -76,7 +76,7 @@ describe('up to where it goes (R339)', () => {
     );
   });
 
-  it('E08-REQ-39: with 40, one over the last `seq` is refused and it is still 40', async () => {
+  it('E08-REQ-39: with 40, one over the last fact is refused and it is still 40', async () => {
     const { phone, iris, send, mark } = await sixty();
     await seedMark(iris.id, 40);
     expect(await told(await send(phone, 61))).toEqual(invalidSeq);

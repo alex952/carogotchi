@@ -39,7 +39,7 @@ import {
 } from '../support/database';
 import { CATALOGUE, RARE } from '../support/eggs';
 import { button, profile, signOut, tabTo, typePin } from '../support/entry';
-import { expectOfflineBand } from '../support/entry-notices';
+import { expectOfflineBand, offlineBand } from '../support/entry-notices';
 import {
   expectUncut,
   headingOne,
@@ -2006,7 +2006,48 @@ test.describe('the first read of each segment (R311)', () => {
   });
 });
 
+test('E08-REQ-25 (R311, R383): scrolled down, the whole band is seen over the segments', async ({
+  page,
+}) => {
+  givePet(IRIS, well(BRISA));
+  const ids = giveFacts(visitsTo(BRISA, 12));
+  await atWall(page);
+  await expectIds(page, ids);
+  await scrollDown(page);
+  expect(await scrollTop(page), 'control').toBeGreaterThan(100);
+  await page.context().setOffline(true);
+
+  await expectOfflineBand(page);
+  await expectInSight(offlineBand(page));
+  await expectInSight(segment(page, 'clan'));
+  await page.context().setOffline(false);
+  await expect(offlineBand(page)).toHaveCount(0);
+  await expectInSight(segment(page, 'clan'));
+});
+
 test.describe('somebody else on the same device (R296, R307)', () => {
+  test('E08-REQ-25 (R382): after «Salir» nothing is kept of the Muro, also for the same one', async ({
+    page,
+  }) => {
+    givePet(IRIS, well(BRISA));
+    giveFacts(visitsTo(BRISA, 25));
+    await atWall(page);
+    await homeTab(page).click();
+    await signOut(page);
+    await profile(page, NOA).click();
+    await typePin(page, PIN);
+    await expectBar(page, 'Casa');
+    const release = await holdWall(page);
+
+    await wallTab(page).click();
+
+    // As the first time: «Familia», and nothing until it is read.
+    await expectSegment(page, 'family');
+    await expect(entries(page)).toHaveCount(0);
+    release();
+    await expect(entries(page)).toHaveCount(20);
+  });
+
   test('E08-REQ-25 (INV-1): the next one starts in «Familia», without anything of who was there', async ({
     page,
   }) => {

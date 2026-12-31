@@ -159,7 +159,8 @@ Written from the requirements, without reading the implementation.
   `e2e/support/database.ts` stands for what has happened on other days. That one is sick is in the Muro
   only while it is, so a fact of it needs a Carogotchi that is sick.
   `access.test.ts` has who may read it, what its query says and the log, `entries.test.ts` each type whole
-  and what is never told, `pages.test.ts` the 30 days, the order and the cursor, `scopes.test.ts` the two
+  and what is never told, `pages.test.ts` the 30 days, the order and the cursor, `cursor.test.ts` that
+  nobody writes a cursor of their own (`cursorAt` signs one as the server does), `scopes.test.ts` the two
   segments, `sickness.test.ts` that one only while it is, `names.test.ts` the names of now and who can be
   visited, `races.test.ts` what happens between two queries and between two pages, and `cost.test.ts` how
   many queries there are and by which index. `node/art/wall-icons.test.ts` looks for the five icons in every

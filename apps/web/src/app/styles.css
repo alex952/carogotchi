@@ -842,11 +842,6 @@ button.pet-scene {
   background: var(--ink);
 }
 
-/* `ink` is not seen well on the night. */
-.pet-screen--night > .pet-scene:focus-visible {
-  outline-color: var(--sun);
-}
-
 /* The still drawing of a list, with its name. */
 .pet-thumb {
   display: flex;
@@ -984,6 +979,39 @@ button.pet-scene {
    (D-E05-27). */
 .device-frame:has(> .pet-strip) > .pet-screen {
   aspect-ratio: auto;
+}
+
+/* The button of the pet is narrower than the sky: its ring goes around the whole scene, on the frame,
+   where it does not look like a part of the drawing (R385). */
+.pet-scene:focus-visible {
+  outline: none;
+}
+
+.device-frame > .pet-screen:has(> .pet-scene:focus-visible) {
+  outline: 4px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* `pet-screen` keeps its own colours, but its ring is on the page. */
+@media (forced-colors: active) {
+  .device-frame > .pet-screen:has(> .pet-scene:focus-visible) {
+    outline-color: CanvasText;
+  }
+}
+
+/* By night it is `sun`, which is seen on the sky and not on the frame: just inside the border. Not an
+   outline, which would be under the ground and the scene. */
+.device-frame > .pet-screen--night:has(> .pet-scene:focus-visible) {
+  outline: none;
+}
+
+.pet-screen--night:has(> .pet-scene:focus-visible)::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 4px solid var(--sun);
+  content: "";
+  pointer-events: none;
 }
 
 /* At least a whole row over what is said of it, also with large text. */
@@ -1450,6 +1478,11 @@ button.pet-scene {
     margin: -8px;
     padding: 8px;
     background: var(--paper);
+  }
+
+  /* Under the band, which is over all that scrolls (R383). */
+  html:has(.band) .segments {
+    top: var(--band);
   }
 
   .species-card,

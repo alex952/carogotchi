@@ -28,6 +28,7 @@ export function FriendEggScreen({ egg, onNext, onBack }: FriendEggScreenProps) {
   return (
     <Screen
       title="¡Huevo de amistad!"
+      settling={settling}
       before={<BackRow settling={settling} onClick={() => leave(onBack)} />}
     >
       <PetScene carogotchi={unclaimedEgg(egg.speciesId)} label="Huevo de amistad" />

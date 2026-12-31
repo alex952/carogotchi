@@ -90,9 +90,11 @@ describe('whoever has entered (R327)', () => {
       const read = await whileAwayOf(phone);
       expect(read.memberId).toBe(world[who].id);
       expect(namesIn(read)).toEqual(told);
-      expect((await success(await sendSeen(phone, world[who].id, 1))).body).toStrictEqual({});
+      const { upToSeq } = read;
+      const marked = await success(await sendSeen(phone, world[who].id, upToSeq));
 
-      expect(await marks()).toEqual([{ member_id: world[who].id, last_seen_seq: 1 }]);
+      expect(marked.body).toStrictEqual({});
+      expect(await marks()).toEqual([{ member_id: world[who].id, last_seen_seq: upToSeq }]);
     },
   );
 
@@ -103,8 +105,9 @@ describe('whoever has entered (R327)', () => {
       const phone = newBrowser();
       await signInAs(phone, world[who], world.codeB.id, 'stale');
 
-      expect((await whileAwayOf(phone)).memberId).toBe(world[who].id);
-      await success(await sendSeen(phone, world[who].id, 1));
+      const { memberId, upToSeq } = await whileAwayOf(phone);
+      expect(memberId).toBe(world[who].id);
+      await success(await sendSeen(phone, memberId, upToSeq));
     },
   );
 });
@@ -228,19 +231,48 @@ describe('the body of the `POST` (R329)', () => {
     },
   );
 
-  it('E08-REQ-39: not over the last `seq` of the whole Activity, whosever that fact is', async () => {
+  it('E08-REQ-40 (R379): not over the last fact that she can be told of, whatever else there is', async () => {
     const { phone, iris } = await visitedBoth();
     const last = await lastSeqNow();
-    expect((await whileAwayOf(phone)).upToSeq, 'control: the last one is not told').toBe(last - 1);
+    const { upToSeq: lastTold } = await whileAwayOf(phone);
+    expect(lastTold, 'control: the last one is not told').toBe(last - 1);
     const before = await snapshotExceptRenewal();
 
-    for (const upToSeq of [last + 1, last + 100, Number.MAX_SAFE_INTEGER]) {
+    for (const upToSeq of [last, last + 1, last + 100, Number.MAX_SAFE_INTEGER]) {
       expect(await told(await sendSeen(phone, iris.id, upToSeq))).toEqual(invalid('upToSeq'));
     }
     expect(await snapshotExceptRenewal()).toEqual(before);
 
-    await success(await sendSeen(phone, iris.id, last));
-    expect(await marks()).toEqual([{ member_id: iris.id, last_seen_seq: last }]);
+    await success(await sendSeen(phone, iris.id, lastTold));
+    expect(await marks()).toEqual([{ member_id: iris.id, last_seen_seq: lastTold }]);
+  });
+
+  it('E08-REQ-40 (R379): what the others do, and what she does herself, changes no answer', async () => {
+    const { phone, iris, noa, gil, brisa, musgo } = await visitedBoth();
+    const { upToSeq: seen } = await whileAwayOf(phone);
+    await success(await sendSeen(phone, iris.id, seen));
+    const answers = async () => {
+      const got = [];
+      for (let ahead = 0; ahead < 12; ahead += 1) {
+        got.push((await sendSeen(phone, iris.id, seen + ahead)).status);
+      }
+      return got;
+    };
+    const quiet = [200, ...Array(11).fill(422)];
+    expect(await answers()).toEqual(quiet);
+
+    await seedWallFact('care.performed', { actor: noa, pet: musgo });
+    await seedWallFact('visit.made', { actor: gil, owner: noa, pet: musgo });
+    expect(await answers()).toEqual(quiet);
+    // Nor can she count what is between two things of her own, by the `seq` of the last one.
+    await seedWallFact('care.performed', { actor: iris, pet: brisa });
+    await seedWallFact('carogotchi.became_sad', { owner: iris, pet: brisa });
+    expect(await answers()).toEqual(quiet);
+
+    // What the next read tells her of, she can mark.
+    await seedWallFact('visit.made', { actor: noa, owner: iris, pet: brisa });
+    const next = (await whileAwayOf(phone)).upToSeq;
+    expect((await answers()).lastIndexOf(200)).toBe(next - seen);
   });
 
   it('E08-REQ-39: while the Activity is empty its last `seq` is 0', async () => {
@@ -326,7 +358,7 @@ describe('what a Member learns (R344)', () => {
   });
 
   it('E08-REQ-52 (INV-6): nobody is told that somebody has seen it', async () => {
-    const { phone, phoneOf, iris, facts } = await busy();
+    const { phone, phoneOf, iris } = await busy();
     const readAll = async () => {
       const answers = [];
       for (const who of ['kid', 'tutor', 'admin', 'otherTutor'] as const) {
@@ -339,7 +371,7 @@ describe('what a Member learns (R344)', () => {
     };
     const before = await readAll();
 
-    await success(await sendSeen(phone, iris.id, facts.at(-1)?.seq as number));
+    await success(await sendSeen(phone, iris.id, (await whileAwayOf(phone)).upToSeq));
 
     expect((await whileAwayOf(phone)).people, 'control').toEqual([]);
     expect(await readAll()).toEqual(before);

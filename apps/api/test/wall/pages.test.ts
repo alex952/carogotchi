@@ -6,7 +6,7 @@ import { resetDatabase } from '../support/database';
 import { phoneAt, seedNeglectedPet } from '../support/metrics';
 import { startOfClanDay } from '../support/seams';
 import { told } from '../support/social';
-import { everyPage, seedDateWithEggs, seedWallFact, WALL, wallOf } from '../support/wall';
+import { cursorAt, everyPage, seedDateWithEggs, seedWallFact, WALL, wallOf } from '../support/wall';
 import { AN_UNKNOWN_ID, DAY } from '../support/world';
 import {
   everyId,
@@ -26,8 +26,9 @@ beforeEach(resetDatabase);
 
 const INVALID = { status: 422, code: 'validation_failed', details: { fields: ['cursor'] } };
 
-const pageAfter = async (phone: Browser, cursor: string, scope: WallScope = 'clan') => {
-  const { entries, nextCursor } = await wallOf(phone, { scope, cursor });
+/** The page that comes after that entry. */
+const pageAfter = async (phone: Browser, id: string, scope: WallScope = 'clan') => {
+  const { entries, nextCursor } = await wallOf(phone, { scope, cursor: await cursorAt(id) });
   return { ids: idsOf(entries), nextCursor };
 };
 
@@ -49,7 +50,7 @@ describe('the pages (R270, R271)', () => {
       expect(pages.map((page) => page.length)).toEqual(sizes);
       expect(idsOf(pages.flat())).toEqual(seeded.map(({ id }) => id));
       const first = await wallOf(phone, { scope });
-      expect(first.nextCursor).toBe(count > 20 ? seeded[19]?.id : null);
+      expect(first.nextCursor).toBe(count > 20 ? await cursorAt(seeded[19]?.id as string) : null);
     }
   });
 
@@ -140,11 +141,11 @@ describe('the pages (R270, R271)', () => {
     const all = inOrder(facts);
 
     for (const scope of SCOPES) {
-      for (const [index, cursor] of all.entries()) {
+      for (const [index, id] of all.entries()) {
         const left = all.slice(index + 1);
-        expect(await pageAfter(phone, cursor, scope)).toEqual({
+        expect(await pageAfter(phone, id, scope)).toEqual({
           ids: left.slice(0, 20),
-          nextCursor: left.length > 20 ? left[19] : null,
+          nextCursor: left.length > 20 ? await cursorAt(left[19] as string) : null,
         });
       }
     }
@@ -254,22 +255,17 @@ describe('30 Clan days (R269, D-E08-17)', () => {
 });
 
 describe('what a cursor may be (R271)', () => {
-  it('E08-REQ-08: that of a sickness is a place, whatever is there', async () => {
+  it('E08-REQ-08: that of a sickness is a place, also if its entry is gone', async () => {
     const { phone, pet, seedVisits } = await neighbours();
     const seeded = (await seedVisits(5)).map(({ id }) => id);
     // The third one happened 2 s before `NOW`.
     const at = NOW - 2 * SECOND;
 
     for (const scope of SCOPES) {
-      for (const owner of [pet, { id: AN_UNKNOWN_ID }]) {
-        const before = await pageAfter(phone, sickIdOf(owner, at + 1), scope);
-        expect(before).toEqual({ ids: seeded.slice(2), nextCursor: null });
-        const after = await pageAfter(phone, sickIdOf(owner, at - 1), scope);
-        expect(after).toEqual({ ids: seeded.slice(3), nextCursor: null });
-      }
-      expect((await pageAfter(phone, sickIdOf(pet, 0), scope)).ids).toEqual([]);
-      const last = sickIdOf(pet, Number.MAX_SAFE_INTEGER);
-      expect((await pageAfter(phone, last, scope)).ids).toEqual(seeded);
+      const before = await pageAfter(phone, sickIdOf(pet, at + 1), scope);
+      expect(before).toEqual({ ids: seeded.slice(2), nextCursor: null });
+      const after = await pageAfter(phone, sickIdOf(pet, at - 1), scope);
+      expect(after).toEqual({ ids: seeded.slice(3), nextCursor: null });
     }
   });
 
@@ -284,27 +280,6 @@ describe('what a cursor may be (R271)', () => {
     for (const scope of SCOPES) {
       expect(await firstIds(phone, scope)).toEqual([high.id, low.id]);
       expect((await pageAfter(phone, sickIdOf(pet, NOW), scope)).ids).toEqual([low.id]);
-    }
-  });
-
-  it('E08-REQ-08: that of any stored fact is its place, also if it is not of the Muro', async () => {
-    const { phone, world, other, pet, seedVisits } = await neighbours();
-    const { otherTutor } = world;
-    const seeded = (await seedVisits(5)).map(({ id }) => id);
-    const at = NOW - 2 * SECOND - 1;
-    const places = [
-      await seedWallFact('care.performed', { actor: other, pet, at }),
-      await seedWallFact('carogotchi.became_sad', { owner: other, pet, at }),
-      // Of the other Family only.
-      await seedWallFact('item.granted', { actor: otherTutor, at }),
-      await seedWallFact('carogotchi.recovered', { actor: otherTutor, owner: other, pet, at }),
-    ];
-
-    for (const { id, type } of places) {
-      for (const scope of SCOPES) {
-        const found = await pageAfter(phone, id, scope);
-        expect(found, type).toEqual({ ids: seeded.slice(3), nextCursor: null });
-      }
     }
   });
 
@@ -332,6 +307,7 @@ describe('what a cursor may be (R271)', () => {
 
   it.each([
     ['a word', 'abc'],
+    ['the id of a sickness, without its signature', `${SICK}:${AN_UNKNOWN_ID}:1799064000000`],
     ['a UUID that there is not', AN_UNKNOWN_ID],
     ['more than a whole number can be', `${SICK}:${AN_UNKNOWN_ID}:99999999999999999999`],
     ['the first one that is not safe', `${SICK}:${AN_UNKNOWN_ID}:9007199254740992`],
@@ -364,13 +340,14 @@ describe('a fact that is saved late (R271)', () => {
       const seeded = (await seedVisits(23)).map(({ id }) => id);
       const first = await wallOf(phone, { scope });
       expect(idsOf(first.entries)).toEqual(seeded.slice(0, 20));
-      const cursor = first.nextCursor as string;
+      const last = seeded[19] as string;
+      expect(first.nextCursor).toBe(await cursorAt(last));
 
       const seed = { actor: kid, owner: other, pet };
       const before = await seedWallFact('visit.made', { ...seed, at: NOW - 20.5 * SECOND });
       const after = await seedWallFact('visit.made', { ...seed, at: NOW - 3.5 * SECOND });
 
-      expect(await pageAfter(phone, cursor, scope)).toEqual({
+      expect(await pageAfter(phone, last, scope)).toEqual({
         ids: [seeded[20], before.id, seeded[21], seeded[22]],
         nextCursor: null,
       });

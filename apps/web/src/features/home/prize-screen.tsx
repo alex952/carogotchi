@@ -130,7 +130,7 @@ export function PrizeScreen({
   const isOfFriendship = egg.reason === 'friendship';
   const because = isOfFriendship ? undefined : becauseOf(egg.reason);
   return (
-    <Screen title={isOfFriendship ? '¡Huevo de amistad!' : '¡Huevo nuevo!'}>
+    <Screen title={isOfFriendship ? '¡Huevo de amistad!' : '¡Huevo nuevo!'} settling={settling}>
       <PetScene carogotchi={unclaimedEgg(egg.speciesId)} />
       {because && <p class="hint">{because}</p>}
       <div ref={end} class="stack prize-end">

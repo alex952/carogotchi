@@ -283,16 +283,36 @@ describe('`eggs` (R336)', () => {
     const context = await returning();
     const { iris, noa, brisa, musgo } = context;
     await happens(context);
-    const { fact } = await seedFriendshipEgg({
-      owner: iris,
-      friend: noa,
-      own: brisa,
-      other: musgo,
-    });
+    await seedFriendshipEgg({ owner: iris, friend: noa, own: brisa, other: musgo });
 
-    const read = await whileAwayOf(context.phone);
-    expect(read.eggs).toEqual([]);
-    expect(read.upToSeq, 'it has been read all the same').toBe(fact.seq);
+    expect((await whileAwayOf(context.phone)).eggs).toEqual([]);
+  });
+
+  it("E08-REQ-34 (R377): the eggs of 200 dates of one's own keep nothing from being told", async () => {
+    const context = await returning();
+    const { phone, iris, noa, brisa, musgo, did } = context;
+    for (let index = 0; index < 200; index += 1) {
+      const at = NOW - (200 - index) * MINUTE;
+      // Iris had the date, so Noa was visited, and Iris saw her own egg then.
+      await did(iris, 'interaction.date', { owner: noa, pet: musgo, other: brisa, at });
+      await did(noa, 'egg.granted', { pet: undefined, origin: 'friendship', at });
+    }
+    const help = await did(noa, 'interaction.help');
+
+    const read = await whileAwayOf(phone);
+
+    expect(read.people).toMatchObject([{ member: { id: noa.id }, counts: countsOf({ help: 1 }) }]);
+    expect(read.upToSeq).toBe(help.seq);
+    await success(await sendSeen(phone, iris.id, read.upToSeq));
+    expect(await whileAwayOf(phone)).toMatchObject({ people: [], eggs: [], upToSeq: help.seq });
+  });
+
+  it('E08-REQ-42 (R377): without news nothing has been read, so nothing is left behind', async () => {
+    const context = await returning();
+    const { phone, noa, did } = context;
+    // Neither an egg without its date nor one whose date was seen can be told.
+    await did(noa, 'egg.granted', { pet: undefined, origin: 'friendship' });
+    expect(await whileAwayOf(phone)).toMatchObject({ people: [], eggs: [], upToSeq: 0 });
   });
 
   it('E08-REQ-35: the friend gets no row for an egg', async () => {
@@ -401,7 +421,7 @@ describe('`eggs` (R336)', () => {
     expect(first).toMatchObject({ upToSeq: 200, eggs: [], dates: [{}] });
     await success(await sendSeen(phone, iris.id, 200));
 
-    expect(await whileAwayOf(phone)).toMatchObject({ upToSeq: 201, eggs: [], people: [] });
+    expect(await whileAwayOf(phone)).toMatchObject({ upToSeq: 200, eggs: [], people: [] });
     expect(await friendshipEggsOf(iris.id), 'it waits').toMatchObject([{ status: 'pending' }]);
   });
 

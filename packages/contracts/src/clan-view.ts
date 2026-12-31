@@ -17,7 +17,8 @@ export const miniSchema = carogotchiViewSchema.pick({
 
 export type Mini = z.infer<typeof miniSchema>;
 
-const personSchema = z.object({
+/** Whoever is told of. An unknown key is left out, unlike in `profileSchema` (AD-44). */
+export const personSchema = z.object({
   id: idSchema,
   displayName: displayNameSchema,
   avatarId: avatarIdSchema,

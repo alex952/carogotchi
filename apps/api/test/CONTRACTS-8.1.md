@@ -3,7 +3,7 @@
 What the tracks of story 8.1 share: «El Muro cuenta lo que pasa en la Familia y en el Clan», E08-REQ-01 to 29. The design is `arch-epic-vida-del-clan.md` (AD-110 to AD-112 and AD-115 to AD-117), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E08-01 to D-E08-20 of the epic and of its design hold here. The contracts of earlier stories, up to [CONTRACTS-7.2.md](./CONTRACTS-7.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. The product owner has yet to review it.
-- The rules go on from those of 7.2, **R260** to **R326**, so that a number names one rule in the whole project.
+- The rules go on from those of 7.2, **R260** to **R326**, so that a number names one rule in the whole project. The fix pass added **R378**, **R380**, **R382** and **R383**, at the end.
 - An **entry** is one line of the Muro. The **actor** of an entry is who did it, and the **owner**, that of its Carogotchi. **Who reads** is the Member of the session.
 - The invented names of the examples: Noa, Gil and Iris are Members, Brisa and Musgo, Carogotchis.
 
@@ -63,12 +63,12 @@ It was checked on 2026-12-31 with a whole implementation of the API, since throw
 - **R261. No role adds anything**: an administrator sees what any Member sees.
 - **R262. The query goes first**, before the session, as in every route. These are 422 `validation_failed`, with `details.fields`:
 
-| Query                                                                                            | `fields`     |
-| ------------------------------------------------------------------------------------------------ | ------------ |
-| Without `scope`, with another one, with it twice                                                 | `["scope"]`  |
-| `cursor` empty, of more than 100 characters or twice                                             | `["cursor"]` |
-| Any other key, `familyId` for example                                                            | That key     |
-| With a session: a `cursor` that is neither the id of a sickness nor that of a stored fact (R271) | `["cursor"]` |
+| Query                                                           | `fields`     |
+| --------------------------------------------------------------- | ------------ |
+| Without `scope`, with another one, with it twice                | `["scope"]`  |
+| `cursor` empty, of more than 100 characters or twice            | `["cursor"]` |
+| Any other key, `familyId` for example                           | That key     |
+| With a session: a `cursor` that the server has not given (R378) | `["cursor"]` |
 
 - **R263. It never writes**: neither a row of the game nor the transitions that it works out. Only the session is renewed, as in any `GET`, and not even that with `X-Refresh: auto`.
 
@@ -99,13 +99,13 @@ It was checked on 2026-12-31 with a whole implementation of the API, since throw
 
 - **R269. 30 Clan days** (D-E08-17): `today` and the 29 before it. An entry whose `clanDay` is older is on no page, a sickness included (PINNED). With `today` `2027-01-30` the oldest day is `2027-01-01`. When only older ones are left, `nextCursor` is null.
 - **R270. The order**: by the instant of the fact, from the newest, and with the same instant, by `id` from the highest, compared character by character as `<` does and never by language. Pages of 20. The facts of one command have the same instant, so a date with a milestone leaves three entries whose order their ids decide: it is any of the six, and **the same in every read**, in both segments and across two pages (D-E08-20). `seq` never decides.
-- **R271. The cursor** is the `id` of the last entry of a page, and `nextCursor` is null when nothing is left after it. The next page starts right after its place, whether or not that entry is still there:
+- **R271. The cursor** is the `id` of the last entry of a page and the signature of the server (R378), and `nextCursor` is null when nothing is left after it. The next page starts right after its place, whether or not that entry is still there. Reworded in the fix pass: it was the bare `id`, and that of any sickness or fact was taken.
 
-| `cursor`                                                                                  | What it is                                                                                                    |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `carogotchi.became_sick:{uuid}:{ms}`, with a UUID and `ms` a safe whole number, 0 or more | The place `(ms, id)`, without looking for it: also of one that has been healed or of a Carogotchi that is not |
-| The `id` of any stored fact                                                               | Its place. Also of a type that is not of the Muro, of another Family or older than R269: it only says where   |
-| Anything else: `abc`, a UUID that there is not, `…:99999999999999999999`, `…:-1`, `…:1.5` | `validation_failed`, `["cursor"]`                                                                             |
+| `cursor`                                                                                            | What it is                                                                                              |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| One given for a sickness                                                                            | The place `(ms, id)` of its `id`: also if it has been healed since, or its Carogotchi is not seen now   |
+| One given for a fact                                                                                | Its place, which is read from what is stored: also in the other segment or if it is older than R269 now |
+| Anything else: `abc`, any `id` without its signature, a cursor with another `id` or another instant | `validation_failed`, `["cursor"]`                                                                       |
 
 With 41 entries, two of them with the same instant at the cut: 20, 20 and 1, each once. With exactly 20, one page and `nextCursor` null. One that is stored later with an instant before the cursor is on the next page; one after it, in the next read of the first.
 
@@ -153,7 +153,7 @@ With 41 entries, two of them with the same instant at the cut: 20, 20 and 1, eac
 
 ## What it costs
 
-- **R289.** Besides those of the session, as many queries whatever the size of the Clan or of its history (AD-116): at most **5** for the Clan (the Carogotchis, the facts, the sicknesses, the Members, the names of the Carogotchis) and **7** for a Family (`listRoster` and the second half of the facts besides), and **one more** with a cursor that is not of a sickness. Never one for each entry.
+- **R289.** Besides those of the session, as many queries whatever the size of the Clan or of its history (AD-116): at most **5** for the Clan (the Carogotchis, the facts, the sicknesses, the Members, the names of the Carogotchis) and **7** for a Family (`listRoster` and the second half of the facts besides), and **one more** with a cursor that is not of a sickness. A cursor that is refused costs the same whatever it is, because its signature goes first (R378). Never one for each entry.
 - **R290. Every query over `activity` goes in by an index**, bounded by the 30 days, and sorts nothing apart: `activity_occurred` for the Clan, `activity_owner_family` and `activity_actor_family` for the two halves of a Family, `activity_day_type` for the sicknesses and the primary key for the cursor. No query has more than 100 parameters.
 - **R291. The migration** adds those two indexes, on `(owner_family_id, occurred_at, id)` and `(actor_family_id, occurred_at, id)`, and nothing else.
 
@@ -170,7 +170,7 @@ With 41 entries, two of them with the same instant at the cut: 20, 20 and 1, eac
 - **R295. The bar has five tabs**, all of the same width: «Casa», «Mochila», «Clan», «Muro» and «Carodex» (E08-REQ-16). «Muro» has the icon `tab-wall`, which is already drawn, and never a news mark nor a number (E08-REQ-26). At 320 px no word is cut.
 - **R296. The screen**: with the bar and «Yo», without a red frame. The title (`h1`, and the name of `main`) is `wall` in «Familia» and **the saved name of the Clan** in «Clan», from `clanName` of `GET /api/me`. Then a `tablist` named `wall` with two `tab`, `ofFamily` and `clanTab`, and a `tabpanel` named by its tab. They behave as those of the Carodex (5.3): one stop for Tab, the arrows change it at once and go round, Home and End, 48 px high at least, half the width each, in view while the entries scroll except in a window lower than 560 px. Changing segment is not a step of the history.
 
-It opens in «Familia» the first time. The segment, its entries and its scroll are kept in memory, by Member, while the page is open: also on changing tab. A reload starts again.
+It opens in «Familia» the first time. The segment, its entries and its scroll are kept in memory, by Member, while the page is open: also on changing tab. A reload and «Salir» start again (R382).
 
 ### The entries
 
@@ -310,6 +310,15 @@ By the orchestrator, on 2026-12-31. The decisions are in the design; each one: D
 - **R325. One that has been sick for more than 30 Clan days has no entry**, although Clan shows it sick (R269, R273, D-E08-31). It is a point for the product owner.
 - **R326. What a refresh lacks is gone** (R308). Settled by the convergence, because R308 said both things. If the first page comes without a `nextCursor`, or goes further down than the only page that was loaded, it takes the place of everything, with its cursor: a sickness that was the last one of the page goes as the others do.
 
+## Rulings of the fix pass
+
+By the orchestrator, on 2026-12-31, after the review and the browser QA. Those with a decision, which is in the design: Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- **R378. A cursor is only what the server has given** (D-E08-48). It is `{id}.{signature}`, with the first 128 bits of an HMAC of `cursor:v1:{id}` with `AUTH_PEPPER`, in base64url: 96 characters at most. Whoever could write an instant of their own in one found out by halves, in 26 questions, the millisecond of anything that the Muro tells (D-E08-03); and an `id` that can be built, as that of a `became_sad`, said whether it had happened (R268). The signature is checked first and in constant time, and whatever does not have it gets the same answer with the same queries. A cursor does not expire, and it is of no Member nor segment: it only says a place. It is never in the log (R294). To the web it is a text that it sends back.
+- **R380. The people of an answer are tolerant** (AD-44, R320): an unknown key in `actor`, in `owner` or in the `member` of «Mientras no estabas» is left out. They are `personSchema` of `clan-view.ts`, as in Clan.
+- **R382. The Muro of a Member is forgotten** when they leave with «Salir» and when another Member is on the screen (D-E08-51), and so is when «Mientras no estabas» was last read (R348). A session that ends by itself forgets nothing if the same Member returns with their PIN (R305).
+- **R383. The band «No hay conexión» is always seen whole**: the segments that stay at the top, in the Muro and in the Carodex, stay under it (D-E08-52).
+
 ## Seeds and time
 
 **API**, in `support/wall.ts`:
@@ -330,18 +339,19 @@ By the orchestrator, on 2026-12-31. The decisions are in the design; each one: D
 
 ### API, `apps/api/test/wall/` unless it says otherwise
 
-| File                              | What it has                                                                                                                                                                                                                   | E08-REQ        |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `access.test.ts`                  | R260 to R263 and R294: each role; no session, a pass, a temporary PIN, retired; each query that is refused; that nothing is written, with and without `X-Refresh: auto`; the log                                              | 01, 02, 09, 28 |
-| `entries.test.ts`                 | R264 to R268, R282 and R283: each type whole, compared as it was sent; what is never there; a payload that cannot be read; no time at any depth; facts left by the real commands, one of each type, and not only by the seeds | 01, 05, 06     |
-| `pages.test.ts`                   | R269 to R271: 0, 20, 21 and 41; ties at the cut; both sides of the 30 days, in Madrid; each cursor; a late fact on each side of it; the three entries of a date                                                               | 07, 08, 09     |
-| `scopes.test.ts`                  | R278 and R279: the table, from both Families; an egg of friendship; both of one Family, once                                                                                                                                  | 03, 04         |
-| `sickness.test.ts`                | R272 to R277: the table of moments; before and after it is saved; healed by a help, a gift and its owner; sick for the second time; resting, retired; in the second page; older than 30 days                                  | 10, 11         |
-| `names.test.ts`                   | R280 and R281: renamed Member and Carogotchi, another avatar, grown; retired as actor and as owner, and back; each reason for `visitable` false, against `GET /api/carogotchis/{id}`                                          | 12, 13, 14     |
-| `races.test.ts`                   | R284 to R288                                                                                                                                                                                                                  | 11, 28         |
-| `cost.test.ts`                    | R289 and R290: as many queries with 3 Members and 10 facts as with 40 and 500; the plan of each one                                                                                                                           | 15             |
-| `node/sql-and-migrations.test.ts` | R291: `0014` has only those two indexes                                                                                                                                                                                       | 15             |
-| `node/art/wall-icons.test.ts`     | The five icons against `DESIGN.md`                                                                                                                                                                                            | 21             |
+| File                              | What it has                                                                                                                                                                                                                                                                      | E08-REQ        |
+| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `access.test.ts`                  | R260 to R263 and R294: each role; no session, a pass, a temporary PIN, retired; each query that is refused; that nothing is written, with and without `X-Refresh: auto`; the log                                                                                                 | 01, 02, 09, 28 |
+| `entries.test.ts`                 | R264 to R268, R282 and R283: each type whole, compared as it was sent; what is never there; a payload that cannot be read; no time at any depth; facts left by the real commands, one of each type, and not only by the seeds                                                    | 01, 05, 06     |
+| `cursor.test.ts`                  | R378: a binary search of an instant learns nothing in 26 nor in 200 questions; a cursor that was given, with another instant or id; what is stored and hidden gets the answer and the queries of what is not; one that was given serves when saved, healed or of a retired owner | 08, 09         |
+| `pages.test.ts`                   | R269 to R271: 0, 20, 21 and 41; ties at the cut; both sides of the 30 days, in Madrid; each cursor; a late fact on each side of it; the three entries of a date                                                                                                                  | 07, 08, 09     |
+| `scopes.test.ts`                  | R278 and R279: the table, from both Families; an egg of friendship; both of one Family, once                                                                                                                                                                                     | 03, 04         |
+| `sickness.test.ts`                | R272 to R277: the table of moments; before and after it is saved; healed by a help, a gift and its owner; sick for the second time; resting, retired; in the second page; older than 30 days                                                                                     | 10, 11         |
+| `names.test.ts`                   | R280 and R281: renamed Member and Carogotchi, another avatar, grown; retired as actor and as owner, and back; each reason for `visitable` false, against `GET /api/carogotchis/{id}`                                                                                             | 12, 13, 14     |
+| `races.test.ts`                   | R284 to R288                                                                                                                                                                                                                                                                     | 11, 28         |
+| `cost.test.ts`                    | R289 and R290: as many queries with 3 Members and 10 facts as with 40 and 500; the plan of each one                                                                                                                                                                              | 15             |
+| `node/sql-and-migrations.test.ts` | R291: `0014` has only those two indexes                                                                                                                                                                                                                                          | 15             |
+| `node/art/wall-icons.test.ts`     | The five icons against `DESIGN.md`                                                                                                                                                                                                                                               | 21             |
 
 **Mutations worth trying** once it is built: `<=` in place of `<` in the cursor; `localeCompare`; ordered by `seq`; the page cut before the sicknesses join it; the first stored sickness in place of the latest; that of one that is well; the bound of 30 days on one half only, or 31; the facts read before the Carogotchis; the actor of an egg of friendship; that egg in the Family of the friend; an entry twice with both of one Family; `visitable` true for one's own; the names of active Members only; `points` or `applied` in `detail`; a write in the `GET`.
 
