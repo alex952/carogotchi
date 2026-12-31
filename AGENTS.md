@@ -25,6 +25,7 @@ Private web game for one extended family (a "clan"): collectable pixel-art pets 
 - Hosting or portability to AWS: `_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md`.
 - Starting or closing an epic or story: `docs/process/epic-loop.md`. Steps only a person can do are queued in `docs/process/pasos-humanos.md`.
   - A contracts-first commit comes before the two tracks split. The test track works in its own worktree and never reads implementation source. Each track formats only its own files. One commit per story.
+  - From E08, `pnpm e2e` runs at the end of convergence, of the fix pass and of the simplify pass, and only the affected spec files while iterating; contracts commits run `e2e:ci` only. Never wait for a process with a shell loop on `pgrep` or `grep`. Details in «Cuándo se ejecutan las pruebas de navegador» of the loop.
   - No provisional answers to product questions: batch them for the product owner. Only one agent at a time edits the coupled planning documents (PRD, UX system, architecture spine, epic design).
 - Pixel art, sprite sheets or the pet scene (E03): `_bmad-output/initiative-caromagotchi/tickets/epic-escena-pixel-art/arch-epic-escena-pixel-art/`; what was pinned during the build is in `apps/api/test/CONTRACTS-3.1.md` to `CONTRACTS-3.4.md`.
 - Writing API tests: `apps/api/test/README.md`.
