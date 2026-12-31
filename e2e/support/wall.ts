@@ -237,3 +237,78 @@ export const hasShadow = (one: Locator) =>
         }),
       );
   });
+
+/* ---------- Colours (R315) ---------- */
+
+/** Which pixels of a map are its outline: `K`, and beside what is out of the drawing. */
+function outlineOf(map: readonly string[]): boolean[][] {
+  const side = map.length;
+  const isEmpty = (row: number, column: number) => map[row]?.[column] === '.';
+  const outside = map.map((line) => [...line].map(() => false));
+  const next: [number, number][] = [];
+  const visit = (row: number, column: number) => {
+    const line = outside[row];
+    if (!line || !isEmpty(row, column) || line[column]) return;
+    line[column] = true;
+    next.push([row, column]);
+  };
+  for (let place = 0; place < side; place += 1) {
+    visit(0, place);
+    visit(side - 1, place);
+    visit(place, 0);
+    visit(place, side - 1);
+  }
+  for (let one = next.pop(); one; one = next.pop()) {
+    const [row, column] = one;
+    visit(row - 1, column);
+    visit(row + 1, column);
+    visit(row, column - 1);
+    visit(row, column + 1);
+  }
+  const isOut = (row: number, column: number) =>
+    row < 0 || column < 0 || row >= side || column >= side || !!outside[row]?.[column];
+  return map.map((line, row) =>
+    [...line].map(
+      (letter, column) =>
+        letter === 'K' &&
+        (isOut(row - 1, column) ||
+          isOut(row + 1, column) ||
+          isOut(row, column - 1) ||
+          isOut(row, column + 1)),
+    ),
+  );
+}
+
+/** The `K` that touch nothing empty, not even in a corner: a window, or the eyes of a face. */
+const innerInkOf = (map: readonly string[]): boolean[][] =>
+  map.map((line, row) =>
+    [...line].map(
+      (letter, column) =>
+        letter === 'K' &&
+        [-1, 0, 1].every((down) =>
+          [-1, 0, 1].every((right) => (map[row + down]?.[column + right] ?? '.') !== '.'),
+        ),
+    ),
+  );
+
+/** The colours of the outline of a drawing, those of the pixels that are not `K`, and of its inner ink. */
+export const coloursIn = (drawing: Locator, map: readonly string[]) =>
+  drawing.evaluate(
+    (svg, [rows, outline, inner]) => {
+      const [line, inside, ink] = [new Set<string>(), new Set<string>(), new Set<string>()];
+      for (const pixel of svg.querySelectorAll('rect')) {
+        const read = (name: string, other: number) => Number(pixel.getAttribute(name) ?? other);
+        const [x, y] = [read('x', 0), read('y', 0)];
+        for (let row = y; row < y + read('height', 1); row += 1) {
+          for (let column = x; column < x + read('width', 1); column += 1) {
+            const { fill } = getComputedStyle(pixel);
+            if (inner[row]?.[column]) ink.add(fill);
+            if (outline[row]?.[column]) line.add(fill);
+            else if (rows[row]?.[column] !== 'K') inside.add(fill);
+          }
+        }
+      }
+      return { line: [...line], inside: [...inside].sort(), ink: [...ink] };
+    },
+    [map, outlineOf(map), innerInkOf(map)] as const,
+  );

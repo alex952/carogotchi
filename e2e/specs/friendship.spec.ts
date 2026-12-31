@@ -213,6 +213,7 @@ import {
   readsOf,
   untilThere,
 } from '../support/use-items';
+import { comeIn, goThrough, okayAway } from '../support/while-away';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -2562,7 +2563,12 @@ test('E07-REQ-42, E07-REQ-50, E07-REQ-52, E07-REQ-55: dos Miembros de Familias d
   try {
     await useOwnAddress(context, baseURL as string);
     const owner = await context.newPage();
-    await enter(owner, IRIS, OTHER_FAMILY.code);
+    // «Mientras no estabas» (E08) tells of the egg and of its date before Casa.
+    await comeIn(owner);
+    await goThrough(owner);
+    await okayAway(owner).click();
+    await expect(shown(owner, petNamed(BRISA))).toBeVisible();
+    await letGo(owner);
     await expectWaitingInCasa(owner, [LABELS.becauseFriendship]);
     await expect(claimButton(owner, 1, 1)).not.toHaveAttribute('aria-disabled', 'true');
     await letGo(owner);

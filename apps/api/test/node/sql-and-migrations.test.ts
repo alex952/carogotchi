@@ -155,6 +155,17 @@ it('E08-REQ-15 (R291): `0014` adds the two indexes of the Muro of a Family, and 
   ]);
 });
 
+it('E08-REQ-30, E08-REQ-68 (R343): `0015` creates the table of the marks, and nothing else', () => {
+  const file = 'apps/api/migrations/0015_activity_seen.sql';
+  const found = statements(file).map((sql) => stripSqlComments(sql).replace(/\s+/g, ' ').trim());
+
+  // Neither an index nor any data: whoever has no row has seen nothing (D-E08-23).
+  expect(found).toEqual([
+    'CREATE TABLE activity_seen ( member_id TEXT NOT NULL PRIMARY KEY REFERENCES members (id), ' +
+      'last_seen_seq INTEGER NOT NULL CHECK (last_seen_seq >= 0) ) STRICT',
+  ]);
+});
+
 describe('the Activity only grows (E02-REQ-29)', () => {
   it('no code but the store adapter writes in it, and that one only inserts', () => {
     const writers = sqlLiterals().filter(([, sql]) => WRITES_ACTIVITY.test(sql));

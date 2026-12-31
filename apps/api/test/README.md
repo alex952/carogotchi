@@ -171,6 +171,15 @@ Written from the requirements, without reading the implementation.
   has seen and an egg that waits for its date to tell of it. In the browser, a Member whose Carogotchi has
   been visited meets that screen before Casa: `markAsSeen` of `e2e/support/database.ts` keeps it out of a
   test that is about something else.
+  `while-away-access.test.ts` has who may and in which order a body is refused, what nobody learns and the
+  log, `while-away.test.ts` which facts are told, the 200, the people, how one's own are and the days,
+  `while-away-dates-eggs.test.ts` to whom «Responder» goes, the dates and the eggs, `mark.test.ts` the mark
+  and what happens at once, `while-away-cost.test.ts` how many queries there are and by which index, and
+  `seen-schema.test.ts` its table. What they share is in `wall/while-away-setup.ts`: Iris returns, and Noa
+  and Gil are of the other Family. `node/while-away.test.ts` has the pure functions of the web. The browser
+  tests are in `e2e/specs/while-away.spec.ts`, with their steps in `e2e/support/while-away.ts`: `comeIn`
+  goes as far as the PIN, and `enter` of `e2e/support/social.ts` calls `markAsSeen` by itself, as it waits
+  for Casa. A test that reloads the page of an owner after something new calls it again.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body, or its query in a `GET`, in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.
