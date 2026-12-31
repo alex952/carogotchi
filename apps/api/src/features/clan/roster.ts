@@ -1,4 +1,4 @@
-/** Who is in the Clan, for any Member. Only the active ones (AD-20). It never writes. */
+/** Who is in the Clan, for any Member. Only the active ones (AD-20), but for one. It never writes. */
 import type { Profile } from '@caromagotchi/contracts/auth';
 import type { Store } from '../../store/store';
 
@@ -48,6 +48,17 @@ export async function listRoster(store: Store): Promise<readonly RosterFamily[]>
     }
   }
   return [...families.values()];
+}
+
+/**
+ * How those Members are called now, by id, also the retired ones: what they did stays in the Muro with
+ * their name (AD-20). One query.
+ */
+export async function describeMembers(
+  _store: Store,
+  _ids: readonly string[],
+): Promise<ReadonlyMap<string, Profile>> {
+  throw new Error('not implemented');
 }
 
 export interface RosterMember extends Profile {

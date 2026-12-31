@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Caromagotchi – API de E08
-  version: 1.1.0
+  version: 1.2.0
   description: 'Contrato legible por máquina de arch-epic-vida-del-clan.md; las reglas que un esquema no expresa están allí.
     El POST exige Origin igual a PUBLIC_ORIGIN; si falta o es otro, forbidden. Toda respuesta de /api lleva Cache-Control:
     no-store. Una sesión con PIN temporal recibe forbidden en todas estas rutas. x-action es el nombre en http/policy.ts,
@@ -17,7 +17,8 @@ paths:
     get:
       operationId: wall_read
       summary: El Muro de la Familia o del Clan
-      description: 'occurred_at descendente y, a igualdad, id descendente. Une las transiciones became_sick pendientes. Ninguna
+      description: 'occurred_at descendente y, a igualdad, id descendente. Llega a los últimos 30 Días del Clan (D-E08-17). Un
+        carogotchi.became_sick sale solo mientras su Carogotchi sigue enfermo, guardado o pendiente (D-E08-16). Ninguna
         entrada lleva su hora. No escribe. La web refresca solo la primera página al recuperar el foco y cada 60 s con X-Refresh: auto.'
       parameters:
       - name: scope
@@ -130,7 +131,8 @@ paths:
     get:
       operationId: whileAway_read
       summary: Lo que pasó mientras no estaba
-      description: Hechos con seq mayor que la marca, 200 como máximo en orden de seq. No escribe.
+      description: Hechos con seq mayor que la marca, 200 como máximo en orden de seq. En eggs no sale el huevo de una Cita que
+        hizo quien pregunta (D-E08-21). No escribe.
       x-action: whileAway.read
       x-story: '8.2'
       x-caller: sesión
@@ -546,7 +548,9 @@ components:
           type: string
           description: normal o friendship. Solo en carogotchi.hatched y egg.granted.
         speciesId:
-          $ref: '#/components/schemas/SpeciesId'
+          allOf:
+          - $ref: '#/components/schemas/SpeciesId'
+          description: Solo en egg.granted, para dibujar el huevo. La web nunca la nombra (D-E08-18).
     WallEntry:
       type: object
       required:
@@ -618,7 +622,7 @@ components:
           oneOf:
           - type: string
             maxLength: 100
-            description: El id de la última entrada.
+            description: El id de la última entrada. null cuando no quedan en los últimos 30 Días del Clan.
           - type: 'null'
     Counts:
       type: object

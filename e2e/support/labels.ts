@@ -600,4 +600,42 @@ export const LABELS = {
   friendshipEgg: '¡Huevo de amistad!',
   /** PINNED (D-E07-21): why it was won, in «Huevos esperando» only. */
   becauseFriendship: 'Por una amistad',
+
+  // Story 8.1. The section is of EXPERIENCE.md. The segments are `ofFamily` and `clanTab`.
+
+  /** Information Architecture: the fourth tab, and the title of its segment «Familia». */
+  wall: 'Muro',
+  /** Component Patterns, «Muro: frases y día»: one sentence for each fact, with the names of now. */
+  wallVisited: (actor: string, pet: string) => `${actor} visitó a ${pet}`,
+  wallHelped: (actor: string, pet: string, kind?: 'feed' | 'clean' | 'cheer') => {
+    if (kind === 'feed') return `${actor} dio de comer a ${pet}`;
+    if (kind === 'clean') return `${actor} limpió a ${pet}`;
+    if (kind === 'cheer') return `${actor} animó a ${pet}`;
+    return `${actor} ayudó a ${pet}`;
+  },
+  wallGift: (actor: string, pet: string) => `${actor} hizo un regalo a ${pet}`,
+  /** That of whoever had the date goes first. */
+  wallDate: (own: string, visited: string) => `${own} y ${visited} tuvieron una cita`,
+  wallEmote: (actor: string, pet: string) => `${actor} saludó a ${pet}`,
+  wallHatched: (pet: string) => `Ha nacido ${pet}`,
+  wallGrown: (pet: string) => `${pet} ya es adulto`,
+  wallEgg: (owner: string) => `${owner} tiene un huevo nuevo`,
+  wallFriendshipEgg: (owner: string) => `${owner} tiene un huevo de amistad`,
+  wallSick: (pet: string) => `${pet} ha enfermado`,
+  /** In the place of the name of one that has none yet. */
+  anEgg: 'un huevo',
+  /** The other days are those of `dayLabel` of the contracts. */
+  today: 'Hoy',
+  yesterday: 'Ayer',
+  /** Accessibility Floor, «E08 – nombres y semántica»: an entry, with the name of its Emote if it has one. */
+  wallEntry: (sentence: string, day: string, emote?: string) =>
+    `${sentence}${emote ? `: ${emote}` : ''}, ${day}`,
+  /** That of «ha enfermado», and that of an empty Muro. */
+  visitSomebody: 'Visitar',
+  /** How the first one is heard. */
+  visitPet: (name: string) => `Visitar a ${name}`,
+  /** Component Patterns, «Ver más». */
+  seeMore: 'Ver más',
+  /** State Patterns, «Muro vacío». */
+  nothingYet: 'Aún no ha pasado nada',
 } as const;

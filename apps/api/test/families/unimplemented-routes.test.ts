@@ -7,7 +7,7 @@ import { newBrowser } from '../support/browser';
 import { seedCarogotchi, seedPendingEgg } from '../support/carogotchis';
 import { captureConsole } from '../support/console';
 import { resetDatabase } from '../support/database';
-import { exampleBody } from '../support/examples';
+import { exampleBody, exampleQuery } from '../support/examples';
 import { seedRoles, signInAs } from '../support/families';
 import { PENDING } from '../support/pending';
 import { registeredRoutes } from '../support/seams';
@@ -56,7 +56,7 @@ describe('the routes without logic', () => {
       };
       const statuses: number[] = [];
       for (const id of targets) {
-        const url = path.replace(':id', id);
+        const url = path.replace(':id', id) + exampleQuery(path);
         const response = method === 'GET' ? await phone.get(url) : await phone.post(url, body);
         if (response.status === 500) unimplemented.add(`${method} ${path}`);
         statuses.push(response.status);

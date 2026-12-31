@@ -4,6 +4,7 @@ import { findSpecies } from '@caromagotchi/content/species';
 import type { Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView, MemberCarogotchis } from '@caromagotchi/contracts/carogotchi';
 import type { Mini } from '@caromagotchi/contracts/clan-view';
+import type { WallCarogotchi } from '@caromagotchi/contracts/wall';
 import { availableHelps, type Transition } from '@caromagotchi/rules/care';
 import type { Store } from '../../store/store';
 import {
@@ -108,6 +109,18 @@ export async function listClanCarogotchis(
       pendingTransitions: advanced.transitions,
     };
   });
+}
+
+/**
+ * How those are called now, by id, also one that rests or whose owner is retired: the other exception
+ * to the filter of AD-46, and only for the past entries of the Muro. Whether it can be visited is for
+ * `listClanCarogotchis` to say. One query.
+ */
+export async function readWallCarogotchis(
+  _store: Store,
+  _ids: readonly string[],
+): Promise<ReadonlyMap<string, WallCarogotchi>> {
+  throw new Error('not implemented');
 }
 
 /** One Carogotchi for whoever looks at it, and what a help of each kind would get. */

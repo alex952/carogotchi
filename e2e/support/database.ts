@@ -493,6 +493,80 @@ export function almostHatch(displayName: string): void {
   );
 }
 
+/** What the seeded facts say when the test does not. That of an egg of friendship has no pair in it. */
+const PAYLOADS = {
+  'visit.made': {},
+  'interaction.help': { kind: 'feed' },
+  'interaction.gift': { itemId: 'tirita', applied: true },
+  'interaction.emote': { emoteId: 'hola' },
+  'interaction.date': { points: 2, level: 0 },
+  'carogotchi.hatched': { speciesId: SPECIES.id },
+  'carogotchi.evolved': {},
+  'carogotchi.became_sick': {},
+  'egg.granted': { speciesId: SPECIES.id, reason: 'streak' },
+  'care.performed': { action: 'feed' },
+} as const;
+
+/** One fact of the Muro (story 8.1). Members and Carogotchis go by their names, of which there is one. */
+export interface FactSeed {
+  readonly type: keyof typeof PAYLOADS;
+  /** Nobody in `carogotchi.became_sick`. */
+  readonly actor?: string;
+  /** Without it, the actor. In an egg of friendship the actor is the friend. */
+  readonly owner?: string;
+  /** Always of the owner. None in an egg that waits. */
+  readonly pet?: string;
+  /** Only in a date: that of the actor. */
+  readonly other?: string;
+  /** Clan days before today, 0 without it. */
+  readonly daysAgo?: number;
+  /** Without it, that of the type: `normal` in an egg and in a hatching, none in the others. */
+  readonly origin?: 'normal' | 'friendship';
+  readonly payload?: object;
+}
+
+/**
+ * Those facts have already been saved, from the newest to the oldest, each a millisecond before the one
+ * that is given before it on its day. Returns their ids. After `givePet`, which forgets them. That one
+ * is sick is in the Muro only while it is: it goes with a `sick(…)` in `givePet`.
+ */
+export function giveFacts(seeds: readonly FactSeed[]): string[] {
+  const now = Date.now();
+  const dayOf = (daysAgo: number) =>
+    new Date(Date.parse(`${clanDay(now)}T00:00:00Z`) - daysAgo * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+  return seeds.map((seed, index) => {
+    const { type, actor, owner = actor, pet, other, daysAgo = 0 } = seed;
+    const { origin = ['egg.granted', 'carogotchi.hatched'].includes(type) ? 'normal' : undefined } =
+      seed;
+    const day = dayOf(daysAgo);
+    // Noon UTC is of that same day in the zone of the Clan.
+    const at = (daysAgo === 0 ? now : Date.parse(`${day}T12:00:00Z`)) - index;
+    const petId = pet && String(localRow(`SELECT id FROM carogotchis WHERE name = '${pet}'`)?.id);
+    // That of `transitionId`, so that the change is never told twice.
+    const id = type === 'carogotchi.became_sick' ? `${type}:${petId}:${at}` : crypto.randomUUID();
+    const payload = seed.payload ?? {
+      ...PAYLOADS[type],
+      ...(type === 'egg.granted' && origin === 'friendship' && { reason: 'friendship' }),
+    };
+    const memberOf = (name: string | undefined, column: 'id' | 'family_id') =>
+      name ? `(SELECT ${column} FROM members WHERE display_name = '${name}')` : 'NULL';
+    localSql(
+      'INSERT INTO activity (seq, id, type, actor_member_id, actor_family_id, carogotchi_id, ' +
+        'other_carogotchi_id, owner_member_id, owner_family_id, origin, clan_day, occurred_at, ' +
+        'recorded_at, payload) SELECT COALESCE(MAX(seq), 0) + 1, ' +
+        `'${id}', '${type}', ${memberOf(actor, 'id')}, ${memberOf(actor, 'family_id')}, ` +
+        `${petId ? `'${petId}'` : 'NULL'}, ` +
+        `${other ? `(SELECT id FROM carogotchis WHERE name = '${other}')` : 'NULL'}, ` +
+        `${memberOf(owner, 'id')}, ${memberOf(owner, 'family_id')}, ` +
+        `${origin ? `'${origin}'` : 'NULL'}, '${clanDay(at)}', ${at}, ${at}, ` +
+        `'${JSON.stringify(payload)}' FROM activity`,
+    );
+    return id;
+  });
+}
+
 /** Removes an invented Family with all that hangs from it. Never the Family of the clan admin. */
 export function removeFamily(name: string): void {
   const family =

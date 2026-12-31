@@ -9,7 +9,7 @@ import { ORIGIN, operatorHeaders } from '../support/app';
 import { type Browser, newBrowser } from '../support/browser';
 import { resetDatabase } from '../support/database';
 import { expectEnvelope } from '../support/envelope';
-import { exampleBody } from '../support/examples';
+import { exampleBody, exampleQuery } from '../support/examples';
 import { snapshot } from '../support/inspect';
 import { INVENTED_CLAN_NAME, INVENTED_FAMILY_NAMES } from '../support/invented-names';
 import { registeredRoutes } from '../support/seams';
@@ -423,11 +423,18 @@ const CALLS: Call[] = [
     caller: 'session',
     anonymous: [401, 'unauthenticated'],
   },
+  {
+    method: 'GET',
+    path: '/api/wall',
+    action: 'wall.read',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
 ];
 
 const POSTS = CALLS.filter((c) => c.method === 'POST');
 
-const urlOf = (call: Call) => call.path.replace(':id', AN_UNKNOWN_ID);
+const urlOf = (call: Call) => call.path.replace(':id', AN_UNKNOWN_ID) + exampleQuery(call.path);
 
 const send = (browser: Browser, call: Call, headers: Record<string, string> = {}) =>
   call.method === 'GET'

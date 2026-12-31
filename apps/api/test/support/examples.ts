@@ -58,5 +58,11 @@ const BODIES: Record<string, object> = {
   },
 };
 
+/** What a `GET` cannot go without in its query, which is checked before the session as a body is. */
+const QUERIES: Record<string, string> = { '/api/wall': '?scope=clan' };
+
+/** By its registered path. Empty for those that need nothing. */
+export const exampleQuery = (path: string): string => QUERIES[path] ?? '';
+
 /** The routes that take no data receive an empty object. */
 export const exampleBody = (path: string): object => BODIES[path] ?? {};

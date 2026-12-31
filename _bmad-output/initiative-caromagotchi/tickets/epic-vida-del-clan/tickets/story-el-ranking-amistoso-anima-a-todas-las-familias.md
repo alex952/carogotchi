@@ -35,7 +35,7 @@ Cada Miembro ve en el segmento Ranking la posición amistosa de todas las Famili
 - **E08-REQ-65 – Cuándo se lee el ranking:** WHEN se abre el segmento «Ranking» o la aplicación recupera el foco con él a la vista, la web deberá leer el ranking (con `X-Refresh: auto` al recuperar el foco) y sustituir la semana entera, sin refresco cada 60 segundos ni mezcla de semanas distintas.
 - **E08-REQ-66 – Pruebas del ranking:** Las pruebas de API deberán comprobar un miércoles que una Familia de 2 con 5 días jugados (83,3 %) recibe 85, una de 10 con 20 (66,7 %) recibe 65, una de 1 que jugó los 3 días recibe 100, los empates, la exclusión de retirados y que el `GET` no escribe.
 - **E08-REQ-67 – Pruebas `@ci` del ranking:** La integración continua deberá ejecutar con la etiqueta `@ci` el caso «el ranking muestra todas las Familias».
-- **E08-REQ-72 – Índice del ranking:** El Sistema deberá crear con la migración `0017_activity_actor_day.sql` (número orientativo) el índice `activity_actor_day` sobre `(actor_member_id, clan_day, type)` de `activity`, sin tablas ni columnas nuevas.
+- **E08-REQ-72 – Índice del ranking:** El Sistema deberá crear con la migración `0016_activity_actor_day.sql` (número orientativo) el índice `activity_actor_day` sobre `(actor_member_id, clan_day, type)` de `activity`, sin tablas ni columnas nuevas.
 - **E08-REQ-73 – Lectura acotada del ranking:** El Sistema deberá calcular los días jugados recorriendo Miembros activos × días transcurridos con `EXISTS` sobre `activity_actor_day`, con los días pasados como `VALUES`, de modo que las filas leídas no crezcan con la historia de `activity`.
 
 ## Invariants & Boundaries
@@ -73,7 +73,8 @@ Verify: En local, un miércoles con las Familias sembradas de los ejemplos, `GET
 
 ## Notes
 
+- Se construye en su propia pull request; si sale en el primer lanzamiento se decide antes de la historia 1.6 (D-E08-24).
 - Orden de construcción: tercera y última historia, a propósito: el responsable de producto puede dejarla fuera del primer lanzamiento (R-E08-02, OQ-1) sin replanificar.
 - Puede ir en paralelo con la 8.2.
 - Choca con la 8.2 en `apps/api/src/http/policy.ts`, la tabla de rutas, `packages/contracts/src/wall.ts` y `e2e/support/labels.ts`; con la 8.1 comparte `apps/web/src/features/wall`.
-- Una migración de índice (`0017`, orientativo), que añade una fila escrita por hecho. Sin pasos de persona.
+- Una migración de índice (`0016`, orientativo), que añade una fila escrita por hecho. Sin pasos de persona.

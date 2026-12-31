@@ -152,8 +152,14 @@ Written from the requirements, without reading the implementation.
   `metrics/family-pairs.test.ts`. The schema of `friendships` is in `friendship/schema.test.ts` and the
   number of dates that the card says, in `node/dates-to-egg.test.ts`. In the browser, `prizeNamed` of
   `e2e/support/eggs.ts` gives the steps of a prize by its title.
+- `wall/` is for the tests of E08. The contracts of story 8.1 are in
+  [CONTRACTS-8.1.md](./CONTRACTS-8.1.md), whose rules go on from those of E07, with the map from
+  requirement to test. Its seeds and reads are in `support/wall.ts`: `seedWallFact` saves any fact with
+  the payload that the game would save. Its browser tests are in `e2e/specs/wall.spec.ts`; `giveFacts` of
+  `e2e/support/database.ts` stands for what has happened on other days. That one is sick is in the Muro
+  only while it is, so a fact of it needs a Carogotchi that is sick.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
-  needs its body in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
+  needs its body, or its query in a `GET`, in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
