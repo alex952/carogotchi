@@ -2,11 +2,11 @@
 title: "Vida del clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.0.0
+version: 1.1.0
 category: delivery
 status: final
 created: "2026-12-27"
-updated: "2026-12-27"
+updated: "2026-12-31"
 sources:
   - ../epic-vida-del-clan.md
   - ../tickets/story-el-muro-cuenta-lo-que-pasa-en-la-familia-y-en-el-clan.md
@@ -29,12 +29,13 @@ companions:
 - [Data schema and migrations](#data-schema-and-migrations) – la marca de visto, los índices y las consultas
 - [Reglas del Muro, del regreso y del ranking](#reglas-del-muro-del-regreso-y-del-ranking) – funciones puras y ejemplos
 - [Component and state flows](#component-and-state-flows) – orden de una petición, pantallas, lotes y carreras
-- [Invariants and decisions](#invariants-and-decisions) – AD-110 a AD-116
+- [Invariants and decisions](#invariants-and-decisions) – AD-110 a AD-117
 - [Security and privacy](#security-and-privacy) – amenazas, registros y datos de menores
 - [Test strategy](#test-strategy) – qué prueba cada capa y qué no se puede probar en local
 - [Portability](#portability) – qué cambia en la reserva de AWS
 - [Spine impact and deferred](#spine-impact-and-deferred) – enmiendas a la columna y dependencias
-- [Open questions](#open-questions) – decisiones pendientes de revisión
+- [Antes de construir](#antes-de-construir) – inventario de hechos, desajustes corregidos, dependencias, privacidad, coste, arte, paso 0 de 8.1 y un defecto conocido
+- [Open questions](#open-questions) – lote de preguntas y decisiones pendientes de revisión
 - [Assumptions](#assumptions) – lo que nadie había fijado
 
 ## Context and inherited spine
@@ -50,7 +51,7 @@ Este documento fija lo que comparten las historias 8.1 a 8.3 de [E08](../epic-vi
 - **Capacidad:** vida del clan (CAP-6).
 - **OKR:** OKR-1 (el ranking cuenta días jugados con los mismos hechos) y OKR-3 (el Muro y «Responder» llevan a la Visita y a las Interacciones).
 - **Invariantes:** INV-1, INV-4, INV-6 (el Muro guarda ids y resuelve nombres al leer, sin datos nuevos) e INV-10.
-- **Se construye sobre:** [E02](../../epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md) (`activity`, `advance`, Día del Clan, visibilidad y `metrics`) y [E06](../../epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md) (Interacciones, Visita, Emote, `Mini` y la lectura del Clan). Muestra los hechos de E05 y E07 cuando existan; no depende de ellas.
+- **Se construye sobre:** [E02](../../epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md) (`activity`, `advance`, Día del Clan, visibilidad y `metrics`) y [E06](../../epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md) (Interacciones, Visita, Emote, `Mini` y la lectura del Clan). Muestra los hechos de [E05](../../epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md) y [E07](../../epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md). Todas están construidas.
 
 | Decisión heredada de la [columna](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md) | Qué obliga aquí |
 |---|---|
@@ -65,7 +66,7 @@ Este documento fija lo que comparten las historias 8.1 a 8.3 de [E08](../epic-vi
 
 ## Codebase grounding
 
-Leído en este worktree el 2026-12-27. E02 a E06 no están construidas: de ellas se cita su diseño.
+Leído de nuevo el 2026-12-31, con E01 a E07 construidas: lo que se cita existe con ese nombre salvo donde dice «nuevo».
 
 | Costura | Qué hace hoy | Qué amplía esta épica |
 |---|---|---|
@@ -79,9 +80,15 @@ Leído en este worktree el 2026-12-27. E02 a E06 no están construidas: de ellas
 | `apps/api/vitest.config.ts` | Enumera las carpetas de pruebas una a una | Carpeta `wall` |
 | `apps/web/src/features/entry/entry.tsx` | Máquina de pasos; llega a `home` tras el PIN o con sesión abierta | «Mientras no estabas» antes de Casa |
 | `apps/web/src/app/api-client.ts`, `use-return.ts` | `apiGet`, `apiRefresh`, `apiPost`; aviso al volver a la página | Se reutilizan |
-| Diseño de E02: `care`, `activity` y `grants` | `advance`, `transitionId`, `clanDay`, `startOfClanDay`, índices `activity_occurred`, `activity_owner_seq` y `grants_member` | Lecturas nuevas y tres índices sobre `activity` |
-| Diseño de E06: `care`, `clan`, `usage` y `social` | `listClanCarogotchis(store, now)` devuelve `{ ownerId, mini, pendingTransitions }`; `Mini` lleva `version`; `social` exporta `needHelp`; `listRoster` devuelve las Familias con sus Miembros activos; `dailyUsage`; ruta `emote` | `listPendingSick` (misma consulta y filtro, 8.1) y `readWallCarogotchis` (8.1); reutilización de `listClanCarogotchis`, `listRoster`, `dailyUsage` y la hoja de Emotes |
-| Diseño de E05 | `resting` en `carogotchis`; quien descansa no se ve | Lo aplica `care`; E08 no filtra por su cuenta |
+| `apps/api/src/features/care/queries.ts` | `listClanCarogotchis(store, now)` devuelve `{ ownerId, mini, pendingTransitions }` de los visibles, sin las Especies desconocidas (D-E06-46) | Nuevo `readWallCarogotchis` (8.1); lo demás se reutiliza |
+| `apps/api/src/features/clan/roster.ts` | `listRoster` da las Familias, con `nameKey`, y sus Miembros activos | Nuevo `describeMembers`, con retirados (8.1); 8.3 reutiliza `listRoster` |
+| `apps/api/src/features/activity/{facts,clan-day}.ts` | `newFact`, `clanDay` y `startOfClanDay`; ningún módulo lee aún `activity` salvo `metrics` | Nuevos `wall-facts.ts` (8.1) y `seen.ts` (8.2), solo SQL |
+| `apps/api/src/features/grants/grants.ts` | `friendshipEggKey` y `listPendingEggs`, que no devuelve `grant_key` | Nueva lectura de los huevos de amistad `pending` con su clave (8.2) |
+| `apps/api/src/features/usage/daily-usage.ts` | `dailyUsage(store, memberId, clanDay)`; los máximos, en `limits.json` | Se reutiliza (8.2) |
+| `apps/api/src/features/metrics/{queries,weeks}.ts` | `ACTIVE_TYPES`, sin exportar; `weekOf(number)`, que cuenta desde la semana de apertura | Nuevos `currentWeek(today)`, `rankFamilies` y `readRanking` (8.3) |
+| `apps/api/src/features/social/clan.ts` | `needHelp`, exportada «para el Muro de E08» | E08 no la usa (D-E08-09): sobra fuera de sus pruebas |
+| `apps/web/src/features/visit` | `EmoteSheet`, `DateScreen`, `HeartMeter`, `LimitCounter` y `Tomorrow` | `DateScreen` admite otro botón final y «Saltar» (8.2); la Visita vuelve a la pestaña que la abrió (8.1) |
+| `apps/web/src/app` | `tab-wall` ya dibujado en `tab-icon-maps.ts`; `useRefresh`, `useReturn`, `useOwnRead` y `useSettled` | Cinco iconos `wall-*` (8.1) |
 
 ## Story seam contracts
 
@@ -101,9 +108,9 @@ Los esquemas van en `packages/contracts/src/wall.ts`, ruta canónica de la colum
 **Muro**
 
 - **Tipos:** solo `visit.made`, `interaction.help`, `interaction.gift`, `interaction.date`, `interaction.emote`, `carogotchi.hatched`, `carogotchi.evolved`, `egg.granted` y `carogotchi.became_sick`. La lista va en la consulta, así que un tipo desconocido o nuevo se ignora y los de una épica sin construir simplemente no existen.
-- **Ámbito:** `family` es el de los hechos cuyo `actor_family_id` u `owner_family_id` es la Familia de la sesión. No se acepta un id de Familia. `clan` son todos.
+- **Ámbito:** `family` es el de los hechos cuyo `actor_family_id` u `owner_family_id` es la Familia de la sesión. Un `egg.granted` cuenta solo por su dueño (D-E08-13): la mitad del autor lo excluye. No se acepta un id de Familia. `clan` son todos.
 - **Página:** 20 entradas, `occurred_at` descendente y, a igualdad, `id` descendente. `nextCursor` es `null` cuando no queda ninguna.
-- **Respuesta:** `{ serverNow, today, entries, nextCursor }`. `today` es `clanDay(serverNow)` y cada entrada lleva su `clanDay`, sin `occurredAt`: ninguna hora sale del servidor y la web no calcula zonas horarias (R-E08-01). Queda el instante en milisegundos dentro del id determinista de «ha enfermado»: no se muestra ni se convierte en hora, pero se puede leer en la respuesta y se acepta.
+- **Respuesta:** `{ serverNow, memberId, today, entries, nextCursor }`. `today` es `clanDay(serverNow)` y cada entrada lleva su `clanDay`, sin `occurredAt`: ninguna hora sale del servidor y la web no calcula zonas horarias (R-E08-01). Queda el instante en milisegundos dentro del id determinista de «ha enfermado»: no se muestra ni se convierte en hora, pero se puede leer en la respuesta y se acepta.
 - **Nombres:** `displayName`, `avatarId`, `name`, `speciesId` y `stage` son los de ahora, no los del día del hecho. Un Huevo sin nombre lleva `name: null` y la web escribe «un huevo».
 - **`visitable`:** cierto solo si `carogotchi` existe, no es del actor y `care` lo da como visible (dueño activo y no descansa). Las entradas sobre quien no es visitable siguen con su nombre y dibujo.
 - **Consulta:** `scope` es obligatorio. Un `scope` distinto, un `cursor` no válido o una clave de más responden `validation_failed` con `details.fields` (`["scope"]`, `["cursor"]` o la clave).
@@ -121,7 +128,7 @@ Qué lleva cada entrada:
 | `interaction.date` | Quien propone | El visitado | El de quien propone | Dueño del visitado | `{ level }` |
 | `carogotchi.hatched` | El dueño | El nacido | `null` | Dueño | `{ origin }` |
 | `carogotchi.evolved` | El dueño | El crecido | `null` | Dueño | `{}` |
-| `egg.granted` | El dueño; en uno de amistad, el otro dueño | El Huevo en una adopción; `null` si está pendiente | `null` | Quien lo recibe | `{ origin, speciesId }` |
+| `egg.granted` | El dueño; `null` en uno de amistad (D-E08-13) | El Huevo en una adopción; `null` en los demás, también cuando ya está en casa | `null` | Quien lo recibe | `{ origin, speciesId }` |
 | `carogotchi.became_sick` | `null` | El enfermo | `null` | Dueño | `{}` |
 
 En `egg.granted` de amistad, `carogotchi` y `other` van a `null` aunque el `payload` lleve ids. `detail.speciesId` sale del `payload` y sirve para dibujar el huevo de una concesión que aún no es un Carogotchi.
@@ -136,16 +143,16 @@ En `egg.granted` de amistad, `carogotchi` y `other` van a `null` aunque el `payl
 - **`dates`:** las 5 `interaction.date` leídas de mayor `seq`, en orden de `seq`: `own` es `carogotchi_id`, `other` es `other_carogotchi_id`, `level` sale del `payload` y `clanDay` del hecho. Si alguno de los dos no está visible, se omite antes de cortar en 5.
 - **`eggs`:** las concesiones `pending` de tipo `egg` del actor se leen de una vez por `member_id` (índice `grants_member`) y se cruzan en código con las claves `friendship:{friendshipId}:{milestone}:{memberId}` de los `egg.granted` leídos: `{ grantId, speciesId, own, other }`. `own` y `other` son `Mini` o `null`. El Huevo de quien propuso la Cita puede volver a salir mientras siga `pending`: se acepta.
 - **`carogotchis`:** mis Carogotchis de casa como están ahora (`advance`), cada uno un `Mini` (con `version`) más `gifted`, cierto si entre los hechos leídos hay un `interaction.gift` sobre él.
-- **`emotesLeft`:** el máximo de Emotes (5) menos el uso `emote` del actor en `daily_usage` hoy (`dailyUsage` de E06), nunca menos de 0.
+- **`emotes`:** `{ used, max }`: el uso `emote` del actor hoy (`dailyUsage`) y `limits.emote` del contenido (D-E08-12).
 - **Vacío:** `people` y `eggs` vacíos: la web no muestra la pantalla ni marca.
-- **Marcar:** `{ upToSeq }`, 200 `{}`. Si `upToSeq` es mayor que el último `seq` de `activity` (0 sin filas), `validation_failed` con `["upToSeq"]`. Sin recibo y sin contar para el tope diario: repetir no cambia nada.
+- **Marcar:** `{ memberId, upToSeq }`, 200 `{}`. Con un `memberId` que no es el de la sesión, `forbidden` (`requireProfile`, D-E08-11). Si `upToSeq` es mayor que el último `seq` de `activity` (0 sin filas), `validation_failed` con `["upToSeq"]`. Sin recibo y sin contar para el tope diario: repetir no cambia nada.
 
 **Ranking**
 
 - **Semana:** lunes a domingo del Día del Clan que contiene `clanDay(serverNow)`; `daysElapsed` de 1 a 7 contando hoy.
-- **Días jugados:** pares distintos (Miembro activo, `clan_day` transcurrido) con al menos un `care.performed`, `interaction.help`, `interaction.gift`, `interaction.emote` o `interaction.date` de ese autor: los de `okr1ActiveFamilies`. Ni visitas ni «Arriba» (no registra hecho).
+- **Días jugados:** pares distintos (Miembro activo, `clan_day` transcurrido) con al menos un `care.performed`, `interaction.help`, `interaction.gift`, `interaction.emote` o `interaction.date` de ese autor: los `ACTIVE_TYPES` de `metrics/queries.ts`, con los que se calcula OKR-1. Ni visitas ni «Arriba» (no registra hecho).
 - **Puntuación:** `score = 5 × floor((40 × memberDays + activos × daysElapsed) / (2 × activos × daysElapsed))`, con `activos` el número de Miembros activos: el porcentaje `100 × memberDays / (activos × daysElapsed)` redondeado al múltiplo de 5 más cercano, con las mitades hacia arriba, en aritmética entera. Solo sale la cifra redondeada.
-- **Familias:** las que tienen algún Miembro activo, por `score` (redondeado) descendente y, a igualdad, por `name_key` e `id` (`listRoster` devuelve también `name_key`). Los empates comparten posición y la siguiente no se salta.
+- **Familias:** las que tienen algún Miembro activo, por `score` (redondeado) descendente y, a igualdad, por `name_key` e `id` (`listRoster` ya las devuelve en ese orden). Los empates comparten posición y la siguiente no se salta.
 - **Cuándo se lee:** al abrir el segmento y al recuperar el foco, nunca cada 60 s. Vive en `metrics`.
 
 ### Matriz de permisos
@@ -168,9 +175,9 @@ El paso 0 se confirma antes de abrir las pistas. Las rutas de paso 0 quedan regi
 
 | Historia | Migración | Esquemas | Paso 0 |
 |---|---|---|---|
-| 8.1 | `0015_activity_wall_indexes.sql` (solo los dos índices) | `wall.ts`: `wallQuerySchema`, `wallEntrySchema`, `wallResponseSchema` y `dayLabel` | Migración, esquemas, ruta y acción `wall.read`, firmas de `readWall`, `listPendingSick` y `readWallCarogotchis`, ejemplo en `test/support/examples.ts`, carpeta `wall` en `apps/api/vitest.config.ts` y etiquetas en `e2e/support/labels.ts` |
-| 8.2 | `0016_activity_seen.sql` (estructura) y `0017_activity_seen_start.sql` (datos) | `wall.ts`: `whileAwayResponseSchema`, `markSeenRequestSchema` | Migraciones, esquemas, 2 rutas y 2 acciones, firmas de `summariseWhileAway`, `markSeen` y la lectura de concesiones `pending` por `member_id`, `activity_seen` en los dos soportes de vaciado (antes de `members`) |
-| 8.3 | `0018_activity_actor_day.sql` (solo el índice) | `wall.ts`: `rankingResponseSchema` | Migración, ruta y acción `ranking.read`, firmas de `weekOf`, `rankFamilies` y `readRanking` en `metrics` |
+| 8.1 | `0014_activity_wall_indexes.sql` (solo los dos índices) | `wall.ts`: `wallQuerySchema`, `wallEntrySchema`, `wallResponseSchema` y `dayLabel` | Migración, esquemas, ruta y acción `wall.read`, firmas de `readWall`, `readWallCarogotchis` y `describeMembers`, carpeta `wall` en `apps/api/vitest.config.ts` y etiquetas en `e2e/support/labels.ts` |
+| 8.2 | `0015_activity_seen.sql` (estructura) y `0016_activity_seen_start.sql` (datos) | `wall.ts`: `whileAwayResponseSchema`, `markSeenRequestSchema` | Migraciones, esquemas, 2 rutas y 2 acciones, firmas de `summariseWhileAway`, `markSeen` y la lectura de concesiones `pending` por `member_id`, cuerpo del `POST` en `test/support/examples.ts`, `activity_seen` en los dos soportes de vaciado (antes de `members`) |
+| 8.3 | `0017_activity_actor_day.sql` (solo el índice) | `wall.ts`: `rankingResponseSchema` | Migración, ruta y acción `ranking.read`, firmas de `currentWeek`, `rankFamilies` y `readRanking` en `metrics` |
 
 La carpeta `wall` la añade 8.1 y la reutilizan 8.2 y 8.3. Los números de migración son orientativos: una prueba exige numeración sin huecos y cada archivo toma el siguiente libre al fusionarse (AD-19). Son cuatro archivos porque cada historia trae los suyos, una migración aplicada no se edita y la prueba exige separar estructura de datos.
 
@@ -186,7 +193,7 @@ La carpeta `wall` la añade 8.1 y la reutilizan 8.2 y 8.3. Los números de migra
 
 ## Data schema and migrations
 
-Comprobado con SQLite el 2026-12-27 sobre las migraciones `0001` a `0003`, un sustituto de `member_retirements` y las de E02: el SQL se aplica y cada consulta usa su índice (el ranking recorre `members` y busca en `activity_actor_day`).
+Comprobado de nuevo con SQLite el 2026-12-31 sobre las migraciones reales `0001` a `0013`: el SQL se aplica y cada consulta usa su índice (el ranking recorre `members` y busca en `activity_actor_day`).
 
 ```mermaid
 erDiagram
@@ -208,7 +215,7 @@ CREATE INDEX activity_owner_family ON activity (owner_family_id, occurred_at, id
 CREATE INDEX activity_actor_family ON activity (actor_family_id, occurred_at, id);
 ```
 
-**`0016_activity_seen.sql`** (historia 8.2, estructura):
+**`0015_activity_seen.sql`** (historia 8.2, estructura):
 
 ```sql
 CREATE TABLE activity_seen (
@@ -218,7 +225,7 @@ CREATE TABLE activity_seen (
 ) STRICT;
 ```
 
-**`0017_activity_seen_start.sql`** (historia 8.2, solo datos): quien ya jugaba empieza con la marca al día. `updated_at` 0 significa «nunca marcado por la persona». `WHERE 1 = 1` es necesario: sin un `WHERE`, SQLite no puede distinguir el `ON CONFLICT` de un `INSERT … SELECT`. Un Miembro dado de alta después no tiene fila y vale 0.
+**`0016_activity_seen_start.sql`** (historia 8.2, solo datos): quien ya jugaba empieza con la marca al día. `updated_at` 0 significa «nunca marcado por la persona». `WHERE 1 = 1` es necesario: sin un `WHERE`, SQLite no puede distinguir el `ON CONFLICT` de un `INSERT … SELECT`. Un Miembro dado de alta después no tiene fila y vale 0.
 
 ```sql
 INSERT INTO activity_seen (member_id, last_seen_seq, updated_at)
@@ -226,7 +233,7 @@ SELECT id, (SELECT COALESCE(MAX(seq), 0) FROM activity), 0 FROM members WHERE 1 
 ON CONFLICT (member_id) DO NOTHING;
 ```
 
-**`0018_activity_actor_day.sql`** (historia 8.3):
+**`0017_activity_actor_day.sql`** (historia 8.3):
 
 ```sql
 CREATE INDEX activity_actor_day ON activity (actor_member_id, clan_day, type);
@@ -268,7 +275,7 @@ ORDER BY a.occurred_at DESC, a.id DESC
 LIMIT 21;
 ```
 
-**Muro de la Familia.** Dos veces la misma consulta, una con `a.owner_family_id = ?` delante y otra con `a.actor_family_id = ?`; el código las une y elimina duplicados por `id`. Un `OR` entre las dos columnas obligaría a leer toda la historia de la Familia y ordenarla.
+**Muro de la Familia.** Dos veces la misma consulta, una con `a.owner_family_id = ?` delante y otra con `a.actor_family_id = ? AND a.type <> 'egg.granted'` (D-E08-13); el código las une y elimina duplicados por `id`. Un `OR` entre las dos columnas obligaría a leer toda la historia de la Familia y ordenarla.
 
 **Mientras no estabas:**
 
@@ -335,12 +342,11 @@ mergePage<Row extends Cursor>(stored: Row[][], pending: Row[], cursor: Cursor | 
   // filtra las pendientes con isAfterCursor, une, elimina por id (gana la guardada),
   // ordena por (occurredAt, id) descendente, corta en 20; nextCursor = la fila 20 si había 21 (sale su id)
 mergeFirstPage(shown, fresh): { entries: Entry[]; nextCursor: string | null }   // en la web
-mayFallSick(state: CareState, now: number): boolean
 summariseWhileAway(facts, visible, actorId, mark):
   { upToSeq: number; people: PersonRow[]; more: boolean; dates: DateRow[];
     eggKeys: string[]; gifted: Set<string> }
 scoreOf(memberDays: number, activeMembers: number, daysElapsed: number): number
-weekOf(today: string): { firstDay: string; lastDay: string; daysElapsed: number }
+currentWeek(today: string): { firstDay: string; lastDay: string; daysElapsed: number }
 rankFamilies(roster, playedDays, daysElapsed, ownFamilyId): RankingFamily[]
 dayLabel(clanDay: string, today: string): string
 ```
@@ -349,9 +355,9 @@ Los ids se comparan por unidades de código (`<`), igual que la ordenación bina
 
 «Mientras no estabas» toma sus `Mini` (mis Carogotchis, los de las Citas y el primero de cada persona) de `listClanCarogotchis(store, now)` de E06, una sola consulta ordenada por Miembro, `created_at` e `id`.
 
-Para el Muro, `care` añade `listPendingSick(store, now, familyId | null)`, que comparte la consulta y el filtro de `listClanCarogotchis` (`LIMIT 500`) y devuelve `{ id, ownerId, ownerFamilyId, pendingSick: number | null }`, sin construir `Mini`. `pendingSick` es el instante de la transición `became_sick` de sus `pendingTransitions`, con id `transitionId(carogotchiId, transición)` y `clanDay(occurredAt)`. Solo ejecuta `advance` sobre los del ámbito (`familyId`) para los que `mayFallSick` es cierto. Los ids visibles sirven para `visitable`.
+El Muro usa la misma lectura (D-E08-09): de las `pendingTransitions` de cada visible toma la `carogotchi.became_sick`, con id `transitionId(carogotchiId, transición)` y `clanDay(occurredAt)`. Con `scope=family` se queda con las de los dueños que `listRoster` pone en la Familia de la sesión. Los ids visibles sirven para `visitable`.
 
-`mayFallSick` ahorra cálculo sin cambiar el resultado: falso para un Huevo y para quien ya está `sick`; en `sad`, cierto si `now - sad_since >= 1440 min`; en `well`, si `now - last_updated_at >= 1441 min` (como pronto se entristece en el primer minuto y enferma 1440 después).
+`currentWeek` parte del Día del Clan de hoy y no de `openingDay`: antes de la apertura, `latestClosedWeek` devuelve 0 y la semana 1 aún no ha empezado.
 
 ### Ejemplos del cursor y de la unión
 
@@ -373,12 +379,11 @@ Para el Muro, `care` añade `listPendingSick(store, now, familyId | null)`, que 
 
 Con las cifras de E02 (ejemplo B): cría de Musguín en 7200/7200/7200/7200, `well`, `last_updated_at = L`.
 
-| `now` | `mayFallSick` | Pendiente en el Muro |
-|---|---|---|
-| `L + 1440 min` | Falso | Ninguna |
-| `L + 1441 min` | Cierto | Ninguna: `advance` la da triste desde `L + 1920 min`, aún no alcanzado |
-| `L + 3360 min` | Cierto | `became_sick` en `L + 3360 min` |
-| `L + 4320 min` | Cierto | La misma, con el mismo instante e id |
+| `now` | Pendiente en el Muro |
+|---|---|
+| `L + 1441 min` | Ninguna: `advance` la da triste desde `L + 1920 min`, aún no alcanzado |
+| `L + 3360 min` | `became_sick` en `L + 3360 min` |
+| `L + 4320 min` | La misma, con el mismo instante e id |
 
 ### Ejemplos de «Mientras no estabas»
 
@@ -401,8 +406,8 @@ Resultado: `upToSeq = 50`; `people` = Sara `{visit 1, help 1, emote 1}` y despu�
 | Sin novedades | Solo hechos propios tras la marca | `upToSeq` = marca, `people` y `eggs` vacíos |
 | Más de 5 personas | 6 autores | 5 filas, `more` cierto |
 | Más de 5 Citas | 7 `interaction.date` | `dates` lleva las 5 de mayor `seq` |
-| Estreno | 300 hechos al aplicar `0017` | La marca vale 300: no se resume la historia anterior |
-| Emotes gastados | 3 usados hoy | `emotesLeft` 2 |
+| Estreno | 300 hechos al aplicar `0016` | La marca vale 300: no se resume la historia anterior |
+| Emotes gastados | 3 usados hoy | `emotes` `{ used: 3, max: 5 }` |
 | Más de 200 hechos | 230 pendientes | `upToSeq` es el del 200.º; los 30 restantes, la próxima vez |
 | `replyTo` con Cita | Sara propuso una Cita con «Nube» y tiene además «Bruma», más antigua | `replyTo` = Nube |
 | `replyTo` sin Cita | Sara solo ayudó | Bruma |
@@ -460,9 +465,9 @@ sequenceDiagram
     participant C as care
     participant D as D1
     W->>A: GET /api/wall?scope=clan
-    A->>C: listPendingSick(now)
+    A->>C: listClanCarogotchis(now)
     C->>D: Carogotchis visibles (1 consulta)
-    C-->>A: visibles y became_sick pendientes
+    C-->>A: visibles con sus transiciones pendientes
     A->>D: activity (1 o 2 consultas, LIMIT 21)
     A->>A: mergePage
     A->>D: nombres de Miembros y de Carogotchis (readWallCarogotchis)
@@ -471,7 +476,7 @@ sequenceDiagram
 
 El orden importa: **primero los Carogotchis y después `activity`**. Si un comando guarda la transición en medio, aparece en las dos lecturas y `mergePage` la deja una vez. Al revés, no estaría en ninguna.
 
-Consultas por petición, además de las del acceso: Muro del Clan 4 (una más en las páginas con cursor de un hecho guardado), Muro de la Familia 5 o 6, «Mientras no estabas» hasta 7 (marca, hechos, Carogotchis, uso de Emotes, Miembros, concesiones y sus nombres), ranking 2 (`listRoster` y días jugados). Ninguna crece con los Miembros ni con el tiempo.
+Consultas por petición, además de las del acceso: Muro del Clan 4 (una más en las páginas con cursor de un hecho guardado), Muro de la Familia 6 o 7 (una es `listRoster`), «Mientras no estabas» hasta 7 (marca, hechos, Carogotchis, uso de Emotes, Miembros, concesiones y sus nombres), ranking 2 (`listRoster` y días jugados). Ninguna crece con los Miembros ni con el tiempo.
 
 ### Pantallas
 
@@ -483,8 +488,8 @@ Textos y aspecto son de `EXPERIENCE.md` y `DESIGN.md`; aquí, lo que condiciona 
 |---|---|---|
 | `visit.made` | «{autor} visitó a {nombre}» | `wall-visit` |
 | Ayuda `feed`, `clean`, `cheer` | «{autor} dio de comer a {nombre}», «{autor} limpió a {nombre}», «{autor} animó a {nombre}» | Los de E06 |
-| Regalo | «{autor} hizo un regalo a {nombre}» | El de E06 |
-| Cita | «{propio} y {nombre} tuvieron una cita» (`other` y `carogotchi`) | El de E07 |
+| Regalo | «{autor} hizo un regalo a {nombre}» | `GIFT_ICON` |
+| Cita | «{propio} y {nombre} tuvieron una cita» (`other` y `carogotchi`) | `DATE_ICON` |
 | Emote | «{autor} saludó a {nombre}» | El del Emote |
 | Eclosión, evolución | «Ha nacido {nombre}», «{nombre} ya es adulto» | `wall-hatch`, `wall-evolve` |
 | Huevo | «{dueño} tiene un huevo nuevo»; con `origin` `friendship`, «{dueño} tiene un huevo de amistad» | `wall-egg` |
@@ -505,7 +510,7 @@ flowchart LR
   E[Entrada] --> G{people o eggs}
   G -- no --> H[Casa]
   G -- sí --> EG[Huevos de amistad, uno a uno]
-  EG --> CI[Citas: escena o imagen fija]
+  EG --> CI[Citas: escena de E07]
   CI --> R[Filas por persona y «Así están ahora»]
   R -- «¡Vale!» --> P[POST seen]
   P -- 200 --> H
@@ -513,8 +518,8 @@ flowchart LR
 ```
 
 - Huevo: «¡Huevo de amistad!», «{mío} y {otro} son amigos» (sin `own` u `other`, solo el título) y «Ver huevo», que pasa al paso siguiente; el Huevo queda entre los pendientes de Casa.
-- Cita: la escena de E07 si ya está construida; si no, una imagen fija con los dos Carogotchis juntos y sus corazones, sin animación. Con «Saltar». Quien se construya segundo conecta la escena: E07 en su historia 7.1 (E07-REQ-57) o esta historia si E07 ya está.
-- Fila: avatar, nombre, iconos con cantidad («2 ayudas», «1 regalo», corazón) y «Responder» si hay `replyTo`: abre la hoja de Emotes de E06 sobre ese Carogotchi, con los usos de `emotesLeft` y, sin usos, la luna con «Mañana»; `daily_limit_reached` dice «Vuelve mañana» y `not_found`, «Ha cambiado. Mira otra vez».
+- Cita: `DateScreen` de E07 con `own`, `other` y `level`, «Seguir» en lugar de «¡Vale!» y «Saltar», sin `leveledUp` (D-E08-14, E07-REQ-57). Con movimiento reducido, su imagen fija.
+- Fila: avatar, nombre, iconos con cantidad («2 ayudas», «1 regalo», corazón) y «Responder» si hay `replyTo`: abre la hoja de Emotes de E06 sobre ese Carogotchi, con los usos de `emotes` y, sin usos, la luna con «Mañana»; `daily_limit_reached` dice «Vuelve mañana» y `not_found`, «Ha cambiado. Mira otra vez».
 - «Ver todo en el Muro» (si `more`) abre el Muro de la Familia sin marcar: la pantalla volverá a salir en la siguiente entrada.
 - Si `seen` falla, «No ha podido ser» y se sigue en la pantalla. Tras marcar, Casa pinta durante esa sesión (estado en memoria) la capa de regalo en los `gifted`.
 
@@ -548,7 +553,7 @@ flowchart LR
 
 ## Invariants and decisions
 
-Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-116.
+Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-117.
 
 ### AD-110 – El Muro lee `activity` y resuelve nombres al leer
 
@@ -568,8 +573,8 @@ Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-116.
 
 - **Binds:** 8.1, E10
 - **Prevents:** que un enfermo no salga hasta que alguien actúe o que salga dos veces.
-- **Rule:** Antes de paginar, el servidor calcula con `advance` en memoria las `carogotchi.became_sick` pendientes de los Carogotchis visibles de casa del ámbito, las une a las guardadas por `occurred_at` e `id` y elimina duplicados por el id determinista. Lee los Carogotchis antes que `activity` y solo avanza a quien `mayFallSick`. No guarda nada.
-- **Why:** AD-3 y UJ-3. Sara ve «Musgo ha enfermado» aunque nadie haya actuado.
+- **Rule:** Antes de paginar, el servidor calcula con `advance` en memoria las `carogotchi.became_sick` pendientes de los Carogotchis visibles de casa del ámbito, las une a las guardadas por `occurred_at` e `id` y elimina duplicados por el id determinista. Usa `listClanCarogotchis` y lee los Carogotchis antes que `activity`. No guarda nada.
+- **Why:** AD-3, UJ-3 y D-E08-09. Sara ve «Musgo ha enfermado» aunque nadie haya actuado.
 
 ### AD-113 – «Mientras no estabas» avanza por `seq` y la marca no retrocede
 
@@ -582,7 +587,7 @@ Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-116.
 
 - **Binds:** 8.3
 - **Prevents:** que ganen siempre las Familias grandes, que se cuente otra cosa que en OKR-1 o que se señale a una casa.
-- **Rule:** `score` es `100 × memberDays / (miembrosActivos × daysElapsed)` sobre la semana en curso, de lunes a domingo, redondeado al múltiplo de 5 con las mitades hacia arriba. Cuentan los Miembros activos en el momento de la petición y sus hechos de `okr1ActiveFamilies`, buscados con `EXISTS` sobre `activity_actor_day` por Miembro y día. Empates con la misma posición y por nombre, sin Familias vacías, histórico ni premios; la web no muestra cifras y lee al abrir y al recuperar el foco. Vive en `metrics`.
+- **Rule:** `score` es `100 × memberDays / (miembrosActivos × daysElapsed)` sobre la semana en curso, de lunes a domingo, redondeado al múltiplo de 5 con las mitades hacia arriba. Cuentan los Miembros activos en el momento de la petición y sus hechos de OKR-1, buscados con `EXISTS` sobre `activity_actor_day` por Miembro y día. Empates con la misma posición y por nombre, sin Familias vacías, histórico ni premios; la web no muestra cifras y lee al abrir y al recuperar el foco. Vive en `metrics`.
 - **Why:** D-E08-06 y D-E08-07; cierra OQ-10.
 
 ### AD-115 – Qué se registra
@@ -596,10 +601,17 @@ Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-116.
 
 - **Binds:** 8.1 a 8.3
 - **Prevents:** que abrir el Muro no quepa en el plan gratuito.
-- **Rule:** El número de consultas no depende de los Miembros ni del tiempo y el ranking no recorre la historia: lee unas 600 filas en el peor caso y no se refresca cada 60 s (la columna presupuesta 300 por petición de media). La primera página del Muro del Clan debe caber en 10 ms de CPU, con el objetivo de 5 ms en el percentil 95 (AD-49), con hasta 120 Carogotchis. Si no cabe, las transiciones pendientes se limitan a los que `needHelp` de E06 ya calcula (riesgo anotado; se mide en `preview`). Ese recorte pierde enfermos propios y los que pasen de 20, así que antes de aplicarlo se mide.
+- **Rule:** El número de consultas no depende de los Miembros ni del tiempo y el ranking no recorre la historia: lee unas 600 filas en el peor caso y no se refresca cada 60 s (la columna presupuesta 300 por petición de media). La primera página del Muro del Clan debe caber en 10 ms de CPU, con el objetivo de 5 ms en el percentil 95 (AD-49), con hasta 120 Carogotchis. `GET /api/clan` ya hace la misma lectura de Carogotchis cada 60 s: si el Muro no cabe, tampoco cabe Clan, y se miden juntos en `preview`.
 - **Why:** AD-1. Las cifras son estimaciones sin medir.
 
-`advance` va por tramos (unos 12 como mucho por Carogotchi, AD-95): 120 Carogotchis son menos de 1 500 pasos de aritmética entera y `mayFallSick` salta a quien se cuidó en el último día. Lo que más pesa previsiblemente es leer 120 filas y validar la respuesta.
+### AD-117 – Quién compone y de quién es cada respuesta
+
+- **Binds:** 8.1 a 8.3, E10
+- **Prevents:** un círculo entre `activity` y los módulos que la importan y que un perfil marque como visto lo de otro en un dispositivo compartido.
+- **Rule:** `features/wall` compone el Muro y el regreso e importa `activity`, `care`, `clan`, `grants` y `usage`; ningún módulo lo importa. `activity` guarda el SQL sobre `activity` y es la única que escribe `activity_seen`; no importa ningún módulo. El ranking es de `metrics`, que importa además `clan`. Toda lectura lleva `memberId` y `seen` comprueba el del cuerpo con `requireProfile`. Los máximos de uso viajan en la respuesta.
+- **Why:** D-E08-10 a D-E08-12, AD-46 y D-E06-12.
+
+`advance` va por tramos (unos 12 como mucho por Carogotchi, AD-95): 120 Carogotchis son menos de 1 500 pasos de aritmética entera. Lo que más pesa previsiblemente es leer 120 filas y validar la respuesta.
 
 | Operación | Filas escritas estimadas | Filas leídas estimadas |
 |---|---|---|
@@ -609,7 +621,7 @@ Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-116.
 | `seen` | 7 la primera vez (guarda 2, fila e índice 2, subida 1, sesión 2); 5 después; 4 si no sube | Menos de 10 |
 | Ranking | 0 o 2 | Unos 50 de Familias y unas 600 de Miembros × días sobre `activity_actor_day` |
 
-- **Coste de los índices:** cada hecho pasa de unas 7 filas escritas a 10 (tres entradas más, también con la columna vacía). Un cuidado sube de unas 20 a 23; con 1 000 comandos al día son unas 3 000 filas más y un Miembro en el tope escribe unas 9 200, así que 11 en el tope el mismo día agotan las 100 000.
+- **Coste de los índices:** cada hecho pasa de 8 filas escritas (la fila, sus dos claves únicas y cinco índices, contando `0008`) a 10 con la 8.1 y a 11 con la 8.3, también con la columna vacía. Un cuidado sube de unas 20 a 23; con 1 000 comandos al día son unas 3 000 filas más y un Miembro en el tope escribe unas 9 200, así que 11 en el tope el mismo día agotan las 100 000.
 - **Riesgo de lectura:** las consultas filtran por tipo mientras recorren el índice y `care.performed` es lo más frecuente. Una Familia con menos de 21 entradas en toda su historia hace recorrer todos sus hechos (unos 27 000 al año con 3 Miembros) en cada refresco. Lo mismo, a menor escala, la lectura del regreso de quien nunca recibe nada, porque su marca no avanza. Se vigila el panel de D1; la salida es un índice que incluya el tipo.
 
 ## Security and privacy
@@ -641,10 +653,10 @@ Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-116.
 
 | Capa | Dónde | Qué demuestra |
 |---|---|---|
-| Funciones puras | `src/features/activity/*.unit.test.ts`, `metrics/*.unit.test.ts`, `packages/contracts/src/wall.unit.test.ts` y la web | `parseSickCursor`, `mergePage`, `mergeFirstPage`, `mayFallSick` (frente a la regla minuto a minuto), resumen del regreso, semanas, `scoreOf`, posiciones y `dayLabel`, con las tablas de arriba |
+| Funciones puras | `src/features/activity/*.unit.test.ts`, `metrics/*.unit.test.ts`, `packages/contracts/src/wall.unit.test.ts` y la web | `parseSickCursor`, `mergePage`, `mergeFirstPage`, resumen del regreso, semanas, `scoreOf`, posiciones y `dayLabel`, con las tablas de arriba |
 | Contenido | – | No hay contenido nuevo |
 | API 8.1 | `apps/api/test/wall/` | Política de la ruta (sin sesión y PIN temporal); tabla del cursor con `seq` sembrados; Muro de Familia como autor y como dueño; enfermo sin transición guardada antes y después de guardarla; carrera 5; retirado y en descanso; nombres tras renombrar; tipo desconocido ignorado; ninguna respuesta con `occurredAt`; índices y ninguna escritura en el `GET` |
-| API 8.2 | La misma | Política de las dos rutas; tabla del regreso; marca inicial de `0017`; marca que no retrocede y dos dispositivos; `upToSeq` imposible; 200, 5 personas y 5 Citas; huevo `pending` frente a entregado; `emotesLeft`; ningún `GET` escribe |
+| API 8.2 | La misma | Política de las dos rutas; tabla del regreso; marca inicial de `0016`; marca que no retrocede y dos dispositivos; `upToSeq` imposible; 200, 5 personas y 5 Citas; huevo `pending` frente a entregado; `emotes`; `memberId` de otro perfil; ningún `GET` escribe |
 | API 8.3 | La misma | Los tres ejemplos un miércoles (85, 65, 100), redondeo, empates, posiciones, retirados, Familia vacía, domingo a lunes; plan de la consulta con `activity_actor_day`; ningún `GET` escribe |
 | Navegador | `e2e/specs/wall.spec.ts`, `while-away.spec.ts`, `ranking.spec.ts` | Segmentos con flechas, frases y días (hoy, ayer, hace 4 y 10 días), «Ver más», vacío, paso antes de Casa, «Atrás», vuelta al cambiar el día (con `page.clock`), «Responder», «¡Vale!», tarjetas. Los hechos se siembran en D1; los días se calculan desde hoy |
 
@@ -676,7 +688,7 @@ Sin etiqueta: frases, etiquetas de día, 320 px, texto al 200 %, lector de panta
 |---|---|---|
 | Orden del cursor por `id` | Binario de SQLite | Las columnas `id` necesitan intercalación `C`, o el orden no coincidirá con el del código |
 | Índices nuevos | `CREATE INDEX` | `CREATE INDEX ASYNC`, una sentencia por transacción |
-| `WITH … VALUES` del ranking y `WHERE 1 = 1` de `0017` | SQLite | Iguales en PostgreSQL; el tipo de `?` en `VALUES` puede necesitar conversión |
+| `WITH … VALUES` del ranking y `WHERE 1 = 1` de `0016` | SQLite | Iguales en PostgreSQL; el tipo de `?` en `VALUES` puede necesitar conversión |
 | `UPDATE … last_seen_seq < ?` | Lotes de uno en uno | Los dos escriben la fila: conflicto `40001` y reintento |
 | `ON CONFLICT DO NOTHING` | Igual | Igual |
 | `seq` para el regreso | `MAX(seq) + 1` del adaptador | Fila contador: conserva el orden de confirmación, imprescindible aquí |
@@ -691,22 +703,18 @@ No hay comparación de tuplas, `MAX` de dos valores, funciones de fecha o JSON n
 
 | Dónde | Qué |
 |---|---|
-| AD-46 | `care` exporta además `listPendingSick` (con el filtro) y `readWallCarogotchis` (sin filtro, solo para nombrar entradas pasadas, excepción declarada como la de `metrics`) |
+| Tabla «Dueño de cada entidad» | Fila `wall`: ninguna entidad; compone el Muro y el regreso (AD-117) |
+| AD-46 | `care` exporta además `readWallCarogotchis` (sin filtro, solo para nombrar entradas pasadas, excepción declarada como la de `metrics`) |
 | AD-8 | El Muro es una lista cerrada de tipos; `egg.granted` de amistad lleva `ownCarogotchiId` y `otherCarogotchiId` en el `payload` |
 | AD-22 | Los ids que ordenan usan intercalación `C` |
 | Contract index | «Muro y «Mientras no estabas»»: `packages/contracts/src/wall.ts`, con el ranking y `dayLabel` dentro; además, este `contract.yaml` |
 | Explicitly deferred decisions | OQ-10 cerrada (AD-114); el archivo de Actividad queda con disparador 300 MB (AD-115) |
-| Coste y capacidad | 10 filas por hecho desde los índices de E08; el ranking lee unas 600 filas, sobre el presupuesto medio de 300 por petición (AD-116) |
-| `EXPERIENCE.md`, «Mientras no estabas» | Sin escena de eclosión ni insignia en mascotas visitadas: solo huevos de amistad, Citas y capa de regalo |
+| Coste y capacidad | 11 filas por hecho desde los índices de E08 (8 hoy); el ranking lee unas 600 filas, sobre el presupuesto medio de 300 por petición (AD-116) |
+| `EXPERIENCE.md`, «Mientras no estabas» y UXQ-123; `DESIGN.md`, paso «Cita» | Con E07 construida ya no hay imagen fija salvo con movimiento reducido: el botón es «Seguir», hay «Saltar» y no sale «¡Ya tienen {n} corazones!» (D-E08-14) |
+| `EXPERIENCE.md`, «Entrada del Muro» | En un huevo de amistad, el avatar es el del dueño (D-E08-13) |
+| PRD, «E08» | Sin cambios: su lista corta (visitas, eclosiones y evoluciones) la amplía D-E08-01 |
 
-**Dependencias de otras épicas** (sus diseños se corrigen en paralelo)
-
-| De | Qué necesita E08 | Si falta |
-|---|---|---|
-| E06 | `payload` `{ kind }`, `{ itemId, applied }`, `{ emoteId }` y `{}` en `visit.made`; columnas de autor, dueño, Familias y Carogotchi; `listClanCarogotchis` con `pendingTransitions`, `Mini` con `version`, `needHelp`, `listRoster` (que devuelve además `name_key`), `dailyUsage`, la ruta `emote` y la hoja «Envía un emote» como componente reutilizable | La hoja se extrae de `features/visit` en 8.2 |
-| E05 | `origin` en la columna de `egg.granted`; filtro de descanso dentro de `care`; `carogotchi_id` vacío en un Huevo pendiente | Sin E05 nadie descansa |
-| E07 | `interaction.date` con `carogotchi_id` del visitado, `other_carogotchi_id` del que propone y `payload.level`; `egg.granted` de amistad con `origin` `friendship` y `payload` `speciesId`, `friendshipId`, `milestone`, `ownCarogotchiId` y `otherCarogotchiId`; `friendship.level_up` (no sale en el Muro); la escena de Cita como componente reutilizable | Sin E07 no hay filas. Antes de E07 la Cita es una imagen fija; quien se construya segundo conecta la escena (E07-REQ-57) |
-| E02, 2.6 | Validación de la consulta de un `GET` en la tubería | Ya precede a E06 |
+**Dependencias de otras épicas.** Todas están construidas; lo que E08 toma de cada una está en [Codebase grounding](#codebase-grounding) y la forma de los hechos, en el [inventario](#inventario-de-hechos).
 
 **Aplazado**
 
@@ -717,11 +725,145 @@ No hay comparación de tuplas, `MAX` de dos valores, funciones de fecha o JSON n
 | Avisos en directo del Muro y del regreso | E10, desde `commitBatch` |
 | Notificaciones push, filtros, búsqueda, histórico y premios | Fuera del MVP |
 
+## Antes de construir
+
+Fases 1 y 2 del loop, 2026-12-31, contra el código con E01 a E07.
+
+### Inventario de hechos
+
+Lo que se escribe hoy (`packages/contracts/src/activity.ts` y quien llama a `newFact`). Ningún `payload` lleva nombres. «Propio» significa que autor y dueño son la misma persona. `carogotchi_id` es el del dueño.
+
+| Tipo | Quién lo escribe | Autor y dueño | `payload` | Muro | Regreso del dueño |
+|---|---|---|---|---|---|
+| `visit.made` | `social/visit.ts` | Visitante; dueño | `{}` | Sí | Sí |
+| `interaction.help` | `social/help.ts` | Quien ayuda; dueño | `{ kind }` | Sí | Sí |
+| `interaction.gift` | `social/gift.ts` | Quien regala; dueño | `{ itemId, applied }` | Sí, sin decir el Objeto | Sí |
+| `interaction.emote` | `social/emote.ts` | Quien saluda; dueño | `{ emoteId }` | Sí (Q-E08-4) | Sí |
+| `interaction.date` | `friendship/date.ts` | Quien propone; dueño del visitado. `other_carogotchi_id`, el de quien propone | `{ points, level }`, los de la pareja con esta Cita contada | Sí, sin puntos | Sí |
+| `friendship.level_up` | `friendship/date.ts` | Como la Cita | `{ level }` | No | No |
+| `egg.granted`, adopción | `care/commands.ts` | Propio, con `carogotchi_id` | `{ speciesId, reason }` | Sí | No |
+| `egg.granted`, `streak` o `evolve` | `collection/eggs.ts` | Propio, sin Carogotchi | `{ speciesId, reason }` | Sí (Q-E08-3) | No |
+| `egg.granted`, `friendship` | `friendship/eggs.ts`, uno por dueño | **Autor, el amigo**; dueño, quien lo recibe. Sin Carogotchi | `{ speciesId, reason, friendshipId, milestone, ownCarogotchiId, otherCarogotchiId }` | Sí (D-E08-13) | Sí |
+| `carogotchi.adopted` | `care/commands.ts` y `care/home.ts` | Propio | `{}` | No | No |
+| `carogotchi.hatched` | `care/commands.ts` | Propio; `origin` | `{ speciesId }` | Sí | No |
+| `carogotchi.evolved` | `care/commands.ts` | Propio | `{}` | Sí | No |
+| `carogotchi.became_sick` | `care/transition-facts.ts`, al guardar; antes, pendiente | Sin autor; dueño | `{}` | Sí (Q-E08-1) | No: «Así están ahora» |
+| `carogotchi.became_sad` | `care/transition-facts.ts` | Sin autor; dueño | `{ stats }` | No | No |
+| `carogotchi.recovered` | `care/transition-facts.ts` | Quien cura; dueño | `{ by }` | No: lo dice la Ayuda o el Regalo | No |
+| `care.performed` | `care/commands.ts` | Propio | `{ action, itemId? }` | No; cuenta en el ranking | No |
+| `item.granted`, `item.used` | `items/items.ts`, `care/commands.ts` | Propio | `{ itemId, reason }`, `{ itemId, action }` | No | No |
+
+- Los ids son UUID al azar, salvo los de las transiciones, que son `{type}:{carogotchiId}:{ms}`. Los hechos de un comando comparten instante, así que el Muro los ordena por id y solo `seq` conserva el orden en que se escribieron.
+- Una transición se guarda con su instante pasado y un `seq` nuevo: por eso el Muro ordena por instante y el regreso avanza por `seq`.
+- Nadie valida hoy un `payload` al leer: el Muro es el primer lector y trae sus esquemas tolerantes.
+
+### Desajustes corregidos
+
+| Qué decía el diseño | Qué hay | Cómo queda |
+|---|---|---|
+| Migraciones `0015` a `0018` | La última es `0013_friendships.sql` | `0014` a `0017` |
+| E02 a E07 por construir | Construidas | Nombres reales; la Cita usa su escena y su icono |
+| `listPendingSick` y `mayFallSick` en `care` | `listClanCarogotchis` ya da las transiciones pendientes | D-E08-09 |
+| Todo en `features/activity` | `care`, `clan` (por `care`) y `grants` importan `activity` | D-E08-10 |
+| Respuestas sin `memberId` | Clan, Visita, Carodex y Mochila lo llevan y `useNewest` y `useOwnRead` lo exigen | D-E08-11 |
+| `emotesLeft`, 5 como máximo | Los máximos vienen del contenido | D-E08-12 |
+| Autor de un huevo de amistad, el otro dueño | Así se guarda, pero la frase es del dueño | D-E08-13 |
+| `okr1ActiveFamilies` | No existe: es `listDeeds` con `ACTIVE_TYPES` | Citado así |
+| `weekOf(today)` | Ya hay un `weekOf(number)` que cuenta desde la apertura | `currentWeek(today)` |
+| 7 filas escritas por hecho, 10 con E08 | 8 desde `0008_activity_carogotchi_type.sql` | 8, 10 y 11 |
+
+Coinciden sin cambios: columnas y restricciones de `activity`, `activity_occurred`, `activity_owner_seq`, `grants_member`, `transitionId`, `friendshipEggKey`, los códigos de error, la validación de la consulta de un `GET`, `X-Refresh: auto` y las cuatro acciones nuevas con `withSession`.
+
+### Análisis de dependencias
+
+| Capa | 8.1 Muro | 8.2 Regreso | 8.3 Ranking |
+|---|---|---|---|
+| Migración | `0014`, dos índices | `0015`, tabla; `0016`, datos (Q-E08-8) | `0017`, un índice |
+| `rules`, contenido JSON y `store` | Nada | Nada: `memberActive` ya existe | Nada |
+| Contratos | `wall.ts` | `wall.ts`; exportar `usesSchema` de `interactions.ts` | `wall.ts` |
+| API | `wall.read`; `features/wall`, `activity/wall-facts.ts`, `readWallCarogotchis`, `describeMembers` | `whileAway.read` y `whileAway.markSeen`; `activity/seen.ts` y huevos de amistad `pending` en `grants` | `ranking.read`; `metrics`, que pasa a importar `clan/roster.ts` |
+| Web | `features/wall`; pasos `wall` y `visit` con su origen en `entry.tsx`; quinta pestaña | Paso `while-away`, `DateScreen` ampliada, capa `gift` en Casa | Tercer segmento |
+| Arte | Cinco iconos `wall-*` | Ninguno | Ninguno |
+| Necesita de las otras | – | De 8.1: `features/wall`, `describeMembers`, el icono `wall-visit` y la pestaña de «Ver todo en el Muro» | De 8.1: los segmentos |
+| Pruebas existentes que cambian | `expectBar` y las de cuatro pestañas (`backpack.spec.ts`, `clan.spec.ts`, `adoption.spec.ts`); filas de `policy.unit.test.ts` | `friendship.spec.ts`, `gifts-emotes.spec.ts` y `visit.spec.ts` donde un dueño entra tras una Interacción; `TABLES` y `forgetGame`; `examples.ts`; `policy.unit.test.ts` | `policy.unit.test.ts` |
+
+- **En paralelo:** la 8.2 y la 8.3, tras la 8.1, en worktrees distintos. Comparten `policy.ts`, la tabla de rutas, `wall.ts` y `labels.ts`; quien fusiona segundo renumera su migración. Dentro de la 8.1, API y web van a la vez desde el paso 0.
+- **Riesgos de círculo:** `activity` no importa a nadie y así sigue. `wall` importa y nadie lo importa. `metrics` → `clan` → `care` → `activity` no cierra nada. Solo `collection` tiene limitado lo que importa de `care`, y E08 no la toca.
+- **Riesgo mayor de la web:** la Visita supone que debajo está Clan (`leavingVisit`, `clanSpot`, `onGone` y la pestaña activa). Abrirla desde el Muro obliga a que el paso `visit` lleve su origen.
+- **Pull requests:** la 8.1 puede publicarse sola; las otras dos, solas tras ella. Recomendación: 8.1 y 8.2 juntas, porque la prueba con dos móviles necesita las dos y cada pull request vacía `preview`; la 8.3, aparte (Q-E08-9).
+
+### Privacidad y exposición
+
+Todos los hechos del Muro los ve cualquier Miembro con sesión, de cualquier Familia y sin distinción de rol. El segmento «Familia» acota lo que se lee, no lo que se puede saber.
+
+| Qué revela | A quién | Valoración |
+|---|---|---|
+| Nombre y avatar de quien actuó y del dueño, nombre y Especie del Carogotchi | Todo el Clan | Ya se ven en Clan (R-E06-01). El nombre es el de ahora |
+| Días en que un niño visitó o interactuó | Todo el Clan | Nuevo. Aceptado en R-E08-01; Q-E08-2 lo limita a 30 días |
+| Que un Carogotchi enfermó, es decir, más de dos días sin cuidados | Todo el Clan | El estado actual ya se ve en Clan; el historial es nuevo (Q-E08-1) |
+| Huevos esperando y su Especie | Todo el Clan | Nuevo: `egg.claim` responde `not_found` a los demás (Q-E08-3) |
+| Especies que quien mira no ha descubierto | Todo el Clan | Ya se ven dibujadas en Clan y en la Visita; el Muro no las nombra |
+| Qué Emote envió cada uno | Todo el Clan | Nuevo (Q-E08-4) |
+| Que un Carogotchi descansa: `visitable` falso con su dueño activo | Quien lo deduzca | Se acepta: también se nota porque falta en Clan. La respuesta no dice el motivo |
+| Hora de un hecho | Quien inspeccione el id de «ha enfermado» o refresque a menudo | Aceptado en D-E08-03. Ninguna respuesta lleva `occurredAt` ni `seq` de un hecho, salvo `upToSeq` del regreso, que es propio |
+| Cuidados propios, Objetos, tristeza, rachas y puntos | Nadie | No salen |
+
+- **Retirado:** sus entradas siguen, con nombre y avatar, sin Visita ni «Responder» (AD-20). No sale en el ranking.
+- **Cómo se sabe qué se vio:** con el `seq` del último hecho leído, un número de orden que no dice cuándo. No se usa `sessions.last_used_at`. Lo único que sobra es `updated_at` (Q-E08-7).
+- **Registros:** la ruta sin su consulta: ni `scope`, ni cursor, ni `upToSeq` (AD-16).
+
+### Coste
+
+Planes comprobados con SQLite sobre las migraciones reales: cada consulta entra por el índice que dice el diseño y ninguna ordena aparte. Las filas son estimaciones sin medir en D1.
+
+- **Muro del Clan:** recorre `activity_occurred` y descarta los cuidados: con 10 hechos por entrada, unas 210 entradas de índice y otras tantas filas por página.
+- **Muro de la Familia:** igual en cada mitad. Una Familia con menos de 21 entradas recorre toda su historia en cada refresco de 60 s; con la cota de Q-E08-2 recorre como mucho 30 días.
+- **«Mientras no estabas»:** lee los hechos del dueño posteriores a su marca, también sus cuidados. Quien nunca recibe nada no avanza la marca: con 40 hechos al día son unos 2 200 a las 8 semanas y 14 600 al año, por entrada. Cabe en el MVP y se vigila; la salida es un índice con el tipo.
+- **Ranking:** unas 600 filas, sin crecer con la historia.
+
+### Arte
+
+Cinco iconos de 16×16, a ×2 en la entrada del Muro, ya dibujados en `DESIGN.md` («Iconos del Muro»): `wall-visit` (también en las cantidades del regreso), `wall-hatch`, `wall-evolve`, `wall-egg` y `wall-sick`. `tab-wall`, `date`, `gift`, los de Ayuda y los de Emote ya están construidos. No hay hojas de sprites nuevas. El responsable de producto los aprueba antes del push.
+
+### Paso 0 de la 8.1
+
+Un commit, con las puertas de contratos del loop (`lint`, `typecheck`, `test`, `art:check` y `e2e:ci`), después de resolver Q-E08-1 a Q-E08-5:
+
+1. `0014_activity_wall_indexes.sql`.
+2. `packages/contracts/src/wall.ts` completo para la 8.1: `wallQuerySchema`, `wallEntrySchema`, `wallResponseSchema`, los esquemas tolerantes de `detail` y `dayLabel`, con sus pruebas de unidad.
+3. Acción `wall.read`, sus filas en `policy.unit.test.ts` y `http/wall-routes.ts`, que responde `internal`.
+4. Firmas sin lógica: `readWall` (`features/wall/wall.ts`), `listWallFacts` y `findWallInstant` (`activity/wall-facts.ts`), `readWallCarogotchis` y `describeMembers`.
+5. Carpeta `wall` en `apps/api/vitest.config.ts`, siembra de hechos en `test/support/wall.ts`, etiquetas en `e2e/support/labels.ts` y `apps/api/test/CONTRACTS-8.1.md` con el reparto de archivos.
+
+La quinta pestaña no entra en el paso 0: la añade la pista web, y la de pruebas cambia `expectBar`. Las pistas son API, web y pruebas; ningún archivo está en dos.
+
+### Defecto conocido
+
+Se arregla al empezar la rama, antes del paso 0 de la 8.1. A 360×740, con las 3 Ayudas gastadas y una cabecera de 80 px (dueño en dos líneas), «Regalo», «Cita» y «Emote» quedan bajo la barra al abrir la Visita: por cálculo, 8 px del botón y 12 con su sombra; 12 del botón si también están gastados. Incumple D-E06-94, R173 y R257.
+
+- **Causa:** `max-height` del cielo en `apps/web/src/app/styles.css` (`--visit-header`, `26.75rem`) reserva 72 px para la fila de Ayudas, que con «Mañana» mide 92, y solo sobran 8.
+- **Arreglo recomendado:** reservar siempre los 92 px (`28rem`). El cielo pierde 20 px, sin bajar de 200, y nada se mueve al gastar la tercera Ayuda. Cambian las alturas que fija R257. Encoger solo cuando se gastan movería los botones bajo el dedo.
+- **Prueba que faltó:** `e2e/specs/friendship.spec.ts`, «E07-REQ-26 (R173, R257): … the three buttons are whole as the visit opens», recorre cuatro cabeceras con todas las Ayudas sin gastar. Hay que repetirlas con las 3 gastadas, y también con los tres envíos gastados.
+
 ## Open questions
 
-Ninguna abierta.
+Lote del 2026-12-31 para antes del commit de contratos de la 8.1. Cada fila trae la respuesta recomendada; mientras no se resuelva, vale lo que el diseño dice hoy.
 
-Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias).
+| ID | Pregunta | Hoy | Recomendación y motivo | Bloquea |
+|---|---|---|---|---|
+| Q-E08-1 | ¿«Ha enfermado» se queda en el Muro para siempre o solo mientras sigue enfermo? | Para siempre | **Solo mientras sigue enfermo.** Clan ya enseña quién está malito ahora; un historial diría a todo el clan cuántas veces un niño ha dejado de cuidar al suyo. UJ-3 solo necesita el caso actual. Se quita el tipo de la consulta paginada y se unen los enfermos de ahora, con su instante (`activity_carogotchi_type`) | 8.1 |
+| Q-E08-2 | ¿Hasta cuándo se puede bajar con «Ver más»? | Toda la historia | **30 Días del Clan.** Nadie necesita la lista completa de los días en que jugó cada niño, y la cota limita también las filas que lee una Familia tranquila (ver «Coste») | 8.1 |
+| Q-E08-3 | ¿Ve todo el Clan que alguien tiene un huevo esperando, con el dibujo de su Especie? La Cita no le dice a quien la hace que su amigo también recibe uno | Sí, sin nombrar la Especie | **Sí.** El Huevo ya se ve en Clan en cuanto se trae a casa, con el mismo dibujo; la sorpresa es al nacer (D-E05-37). La Especie viaja en la respuesta aunque no se escriba | 8.1 |
+| Q-E08-4 | ¿Ve todo el Clan qué Emote envió cada uno? | Sí, con su icono | **Sí.** Son seis, cerrados y amables. Si se prefiere más reserva, el icono `emote` para quien no es ni autor ni dueño | 8.1 |
+| Q-E08-5 | Una Cita con hito deja tres entradas (la Cita y un huevo por dueño) con el mismo instante, en un orden que decide el id. ¿Vale? | Sí | **Sí.** Pasa como mucho una vez cada 20 o 30 puntos de una pareja y el orden es estable entre lecturas | 8.1 |
+| Q-E08-6 | Quien hizo la Cita ya vio «¡Huevo de amistad!». ¿Vuelve a salirle en «Mientras no estabas» si tocó «Luego»? | Sí, aceptado antes de construir E07 | **No.** Hoy abriría el resumen sin que nadie más haya hecho nada. El huevo sale solo si entre los hechos leídos está la `interaction.date` de ese instante sobre su Carogotchi, que solo tiene quien la recibió; no cuesta otra consulta | 8.2 |
+| Q-E08-7 | ¿Guarda `activity_seen` el instante en que se tocó «¡Vale!» (`updated_at`)? | Sí, y nada lo lee | **No.** Es una «última conexión» que no hace falta: basta `last_seen_seq` (AD-16) | 8.2 |
+| Q-E08-8 | ¿Hace falta la migración de datos de la marca inicial (E08-REQ-68)? | Sí | **No, si E08 llega antes que `production` (1.6).** `preview` se vacía con cada pull request, así que no habría a quién aplicársela. Quitarla ahorra una migración y un requisito; si 1.6 se adelanta, se queda | 8.2 |
+| Q-E08-9 | ¿Sale el ranking en el primer lanzamiento (OQ-1, R-E08-02)? | Se construye el último | **Construirlo en su propia pull request** y decidirlo con UXQ-132 antes de la 1.6 | 8.3 |
+
+Además, el responsable de producto aprueba los cinco iconos `wall-*` antes del push (UXQ-131).
+
+Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad), D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias).
 
 ## Assumptions
 
@@ -739,5 +881,4 @@ Decisiones tomadas por el orquestador y pendientes de revisión del responsable 
 - **A-E08-12 – `clanDay` del resumen:** cada persona y cada Cita llevan el día de su hecho, aunque hoy la pantalla no lo pinta.
 - **A-E08-13 – Ayuda desconocida:** «{autor} ayudó a {nombre}».
 - **A-E08-14 – Empate por nombre:** `name_key` e `id`, como las Familias en E06.
-- **A-E08-15 – `mayFallSick`:** atajo de cálculo que no cambia el resultado.
 - **A-E08-16 – Coste:** filas y CPU son estimaciones sin medir.

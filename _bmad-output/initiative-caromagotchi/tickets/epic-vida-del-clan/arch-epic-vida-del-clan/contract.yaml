@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Caromagotchi – API de E08
-  version: 1.0.0
+  version: 1.1.0
   description: 'Contrato legible por máquina de arch-epic-vida-del-clan.md; las reglas que un esquema no expresa están allí.
     El POST exige Origin igual a PUBLIC_ORIGIN; si falta o es otro, forbidden. Toda respuesta de /api lleva Cache-Control:
     no-store. Una sesión con PIN temporal recibe forbidden en todas estas rutas. x-action es el nombre en http/policy.ts,
@@ -9,7 +9,7 @@ info:
     ValidationFailedDetails y Error son los mismos componentes de E01 y E02; ClanDay, SpeciesId, Stage, Wellbeing y Mini,
     los de E02 y E06. Las peticiones rechazan claves desconocidas; las respuestas las toleran (AD-44).'
 x-status: final
-x-updated: '2026-12-27'
+x-updated: '2026-12-31'
 servers:
 - url: /
 paths:
@@ -53,6 +53,7 @@ paths:
                 $ref: '#/components/schemas/WallResponse'
               example:
                 serverNow: 1799067600000
+                memberId: 5c8e1d22-7b4a-4c9e-b1f3-2a6d8e0f4c33
                 today: '2027-01-04'
                 entries:
                 - id: f3000000-0000-4000-8000-000000000001
@@ -144,6 +145,7 @@ paths:
                 $ref: '#/components/schemas/WhileAwayResponse'
               example:
                 serverNow: 1799064000000
+                memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
                 today: '2027-01-04'
                 nextDayAt: 1799103600000
                 upToSeq: 50
@@ -184,7 +186,9 @@ paths:
                   asleep: false
                   version: 4
                   gifted: true
-                emotesLeft: 5
+                emotes:
+                  used: 0
+                  max: 5
         '401':
           description: unauthenticated
           x-codes:
@@ -222,13 +226,19 @@ paths:
               type: object
               additionalProperties: false
               required:
+              - memberId
               - upToSeq
               properties:
+                memberId:
+                  allOf:
+                  - $ref: '#/components/schemas/Id'
+                  description: El perfil que enseña la pantalla. Si no es el de la sesión, forbidden sin guardar (D-E08-11).
                 upToSeq:
                   type: integer
                   minimum: 0
                   description: El de GET /api/while-away; mayor que el último seq existente es validation_failed.
             example:
+              memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
               upToSeq: 50
       x-action: whileAway.markSeen
       x-story: '8.2'
@@ -304,6 +314,7 @@ paths:
                 $ref: '#/components/schemas/RankingResponse'
               example:
                 serverNow: 1799236800000
+                memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
                 week:
                   firstDay: '2027-01-04'
                   lastDay: '2027-01-10'
@@ -533,7 +544,7 @@ components:
           minimum: 0
         origin:
           type: string
-          description: normal o friendship.
+          description: normal o friendship. Solo en carogotchi.hatched y egg.granted.
         speciesId:
           $ref: '#/components/schemas/SpeciesId'
     WallEntry:
@@ -561,6 +572,7 @@ components:
         clanDay:
           $ref: '#/components/schemas/ClanDay'
         actor:
+          description: null si nadie actuó y en un huevo de amistad, cuyo hecho guarda como autor al amigo (D-E08-13).
           oneOf:
           - $ref: '#/components/schemas/PersonRef'
           - type: 'null'
@@ -584,12 +596,17 @@ components:
       type: object
       required:
       - serverNow
+      - memberId
       - today
       - entries
       - nextCursor
       properties:
         serverNow:
           $ref: '#/components/schemas/Instant'
+        memberId:
+          allOf:
+          - $ref: '#/components/schemas/Id'
+          description: El Miembro de la sesión; la web descarta la respuesta de otro perfil (D-E08-11).
         today:
           $ref: '#/components/schemas/ClanDay'
         entries:
@@ -696,6 +713,7 @@ components:
       type: object
       required:
       - serverNow
+      - memberId
       - today
       - nextDayAt
       - upToSeq
@@ -704,10 +722,14 @@ components:
       - more
       - dates
       - carogotchis
-      - emotesLeft
+      - emotes
       properties:
         serverNow:
           $ref: '#/components/schemas/Instant'
+        memberId:
+          allOf:
+          - $ref: '#/components/schemas/Id'
+          description: El Miembro de la sesión; la web descarta la respuesta de otro perfil (D-E08-11).
         today:
           $ref: '#/components/schemas/ClanDay'
         nextDayAt:
@@ -736,10 +758,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OwnMini'
-        emotesLeft:
+        emotes:
+          $ref: '#/components/schemas/Uses'
+    Uses:
+      type: object
+      description: Los Emotes de hoy de quien pregunta, como interactions.emote de E06. max es contenido, no contrato.
+      required:
+      - used
+      - max
+      properties:
+        used:
           type: integer
           minimum: 0
-          maximum: 5
+        max:
+          type: integer
+          minimum: 1
     Empty:
       type: object
     Week:
@@ -784,11 +817,16 @@ components:
       type: object
       required:
       - serverNow
+      - memberId
       - week
       - families
       properties:
         serverNow:
           $ref: '#/components/schemas/Instant'
+        memberId:
+          allOf:
+          - $ref: '#/components/schemas/Id'
+          description: El Miembro de la sesión; la web descarta la respuesta de otro perfil (D-E08-11).
         week:
           $ref: '#/components/schemas/Week'
         families:

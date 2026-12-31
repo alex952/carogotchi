@@ -21,12 +21,12 @@ Cada Miembro ve en la pestaña Muro, por Familia o por Clan, quién visitó y ay
 
 ## Requirements
 
-- **E08-REQ-01 – Leer el Muro:** WHEN un Miembro con sesión pide `GET /api/wall?scope=family` o `scope=clan`, el Sistema deberá responder 200 con `serverNow`, `today`, `entries` y `nextCursor`.
+- **E08-REQ-01 – Leer el Muro:** WHEN un Miembro con sesión pide `GET /api/wall?scope=family` o `scope=clan`, el Sistema deberá responder 200 con `serverNow`, `memberId`, `today`, `entries` y `nextCursor`.
 - **E08-REQ-02 – Permisos del Muro:** IF `GET /api/wall` (acción `wall.read`) llega sin sesión o con PIN temporal, THEN el Sistema deberá responder `unauthenticated` o `forbidden` respectivamente, sin exigir ningún rol a un Miembro activo.
-- **E08-REQ-03 – Ámbito de Familia:** WHEN se pide `scope=family`, el Sistema deberá devolver solo los hechos cuyo autor o dueño es de la Familia del actor, tomada de la sesión y sin aceptar un id de Familia.
+- **E08-REQ-03 – Ámbito de Familia:** WHEN se pide `scope=family`, el Sistema deberá devolver solo los hechos cuyo autor o dueño es de la Familia del actor, tomada de la sesión y sin aceptar un id de Familia; un `egg.granted` cuenta solo por su dueño (D-E08-13).
 - **E08-REQ-04 – Ámbito de Clan:** WHEN se pide `scope=clan`, el Sistema deberá devolver los hechos de todas las Familias, sin filtros ni búsqueda.
 - **E08-REQ-05 – Tipos del Muro:** El Sistema deberá incluir en el Muro solo `visit.made`, `interaction.help`, `interaction.gift`, `interaction.date`, `interaction.emote`, `carogotchi.hatched`, `carogotchi.evolved`, `egg.granted` y `carogotchi.became_sick`, sin cuidados propios, Objetos ganados ni el paso a triste.
-- **E08-REQ-06 – Forma de la entrada:** El Sistema deberá devolver cada entrada con `id`, `type`, `clanDay`, `actor`, `carogotchi`, `other`, `owner`, `detail` y `visitable`, con `null` en lo que el hecho no tiene y sin ninguna hora (`occurredAt` no sale del servidor).
+- **E08-REQ-06 – Forma de la entrada:** El Sistema deberá devolver cada entrada con `id`, `type`, `clanDay`, `actor`, `carogotchi`, `other`, `owner`, `detail` y `visitable`, con `null` en lo que el hecho no tiene, también el autor de un huevo de amistad (D-E08-13), y sin ninguna hora (`occurredAt` no sale del servidor).
 - **E08-REQ-07 – Orden y página:** El Sistema deberá ordenar las entradas por `occurred_at` descendente y, a igualdad, por `id` descendente, en páginas de 20.
 - **E08-REQ-08 – Cursor:** WHEN quedan entradas más antiguas, el Sistema deberá devolver en `nextCursor` el `id` de la última entrada servida, de modo que la página siguiente empiece justo después sin repetir ni saltar hechos con el mismo instante, y `null` cuando no quedan.
 - **E08-REQ-09 – Cursor o ámbito no válidos:** IF `cursor` no es un id de «ha enfermado» con instante entero seguro ni el `id` de un hecho existente, o `scope` no es `family` ni `clan`, THEN el Sistema deberá responder `validation_failed` con el campo no válido en `details.fields`.
@@ -35,9 +35,9 @@ Cada Miembro ve en la pestaña Muro, por Familia o por Clan, quién visitó y ay
 - **E08-REQ-12 – Nombres al leer:** El Sistema deberá resolver al leer los nombres y avatares de cada entrada a partir de los ids guardados, de modo que un renombrado se vea en todas las entradas del Carogotchi.
 - **E08-REQ-13 – Miembro retirado:** WHILE un Miembro está retirado, el Sistema deberá conservar sus entradas del Muro con su nombre y avatar, con `visitable` falso en sus Carogotchis.
 - **E08-REQ-14 – No visitable:** El Sistema deberá devolver `visitable` falso cuando el Carogotchi de la entrada es propio, es de un Miembro retirado, descansa o ya no es visible.
-- **E08-REQ-15 – Índices del Muro:** El Sistema deberá crear con una migración propia, `0015_activity_wall_indexes.sql` (número orientativo), solo los índices `activity_owner_family` y `activity_actor_family` sobre `(owner_family_id, occurred_at, id)` y `(actor_family_id, occurred_at, id)`, sin tablas ni columnas nuevas de datos del Miembro.
+- **E08-REQ-15 – Índices del Muro:** El Sistema deberá crear con una migración propia, `0014_activity_wall_indexes.sql` (número orientativo), solo los índices `activity_owner_family` y `activity_actor_family` sobre `(owner_family_id, occurred_at, id)` y `(actor_family_id, occurred_at, id)`, sin tablas ni columnas nuevas de datos del Miembro.
 - **E08-REQ-16 – Pestaña y segmentos:** La web deberá ofrecer la pestaña Muro en cuarto lugar con segmentos en forma de pestañas, recorribles con las flechas, «Familia» y «Clan», titulando el Muro del Clan con el nombre guardado del Clan.
-- **E08-REQ-17 – Entrada del Muro:** La web deberá pintar cada entrada con el avatar del autor, el icono del hecho, una frase, el día y el sprite a ×2 del Carogotchi, que es un huevo en `egg.granted` (el de su Especie si aún no hay Carogotchi), la cría en `carogotchi.hatched`, el adulto en `carogotchi.evolved` y la etapa actual en los demás.
+- **E08-REQ-17 – Entrada del Muro:** La web deberá pintar cada entrada con el avatar del autor (sin autor, el del dueño), el icono del hecho, una frase, el día y el sprite a ×2 del Carogotchi, que es un huevo en `egg.granted` (el de su Especie si aún no hay Carogotchi), la cría en `carogotchi.hatched`, el adulto en `carogotchi.evolved` y la etapa actual en los demás.
 - **E08-REQ-18 – Frases de Interacciones:** La web deberá escribir las visitas e Interacciones como «{autor} visitó a {nombre}», «{autor} dio de comer a {nombre}», «{autor} limpió a {nombre}», «{autor} animó a {nombre}», «{autor} hizo un regalo a {nombre}», «{propio} y {nombre} tuvieron una cita» o «{autor} saludó a {nombre}», esta última con el icono del Emote.
 - **E08-REQ-19 – Frases de la vida:** La web deberá escribir el resto de hechos como «Ha nacido {nombre}», «{nombre} ya es adulto», «{dueño} tiene un huevo nuevo», «{dueño} tiene un huevo de amistad» o «{nombre} ha enfermado», llamando «un huevo» al Carogotchi en Huevo sin nombre.
 - **E08-REQ-20 – Solo el día:** La web deberá mostrar en cada entrada solo «Hoy», «Ayer», el día de la semana hasta 6 días atrás o la fecha corta como «3 ene», nunca la hora.
@@ -60,7 +60,7 @@ Cada Miembro ve en la pestaña Muro, por Familia o por Clan, quién visitó y ay
 
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
-| E08-REQ-01, 02, 03, 04 | Miembro de «Olivo Uno» pide `family` y `clan`; después sin sesión y con PIN temporal | 200 con `serverNow`, `today`, `entries` y `nextCursor`; en `family` solo hechos de su Familia como autor o dueña y en `clan` todos; `unauthenticated` y `forbidden` | Pruebas de API |
+| E08-REQ-01, 02, 03, 04 | Miembro de «Olivo Uno» pide `family` y `clan`; después sin sesión y con PIN temporal | 200 con `serverNow`, `memberId`, `today`, `entries` y `nextCursor`; en `family` solo hechos de su Familia como autora o dueña, y un huevo de amistad solo en la de su dueño y en `clan` todos; `unauthenticated` y `forbidden` | Pruebas de API |
 | E08-REQ-05, 06, 07 | Hechos de los nueve tipos más `care.performed`, un Objeto ganado y `became_sad`, y dos con el mismo `occurred_at` | Salen solo los nueve, con todos los campos y sin `occurredAt`, por `occurred_at` e `id` descendentes | Pruebas de API |
 | E08-REQ-08, 09 | 41 hechos, dos empatados en el corte; `cursor=abc` (no existe) y `scope=otro` | Páginas de 20, 20 y 1 sin repetir ni saltar, con el `id` como cursor y `nextCursor` `null` al final; `validation_failed` con `["cursor"]` y `["scope"]` | Pruebas de API |
 | E08-REQ-10, 11 | Carogotchi en `sick` pendiente sin filas guardadas; después un comando guarda la transición | «became_sick» sale una vez antes y una vez después, con el mismo `id` y `clanDay` | Pruebas de API con `TestClock` |
@@ -83,7 +83,7 @@ Verify: En local, con un Carogotchi enfermo de otra Familia sin transición guar
 - experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#key-flows
 - mockup – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/muro.html
 - architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-3, AD-8, AD-9, AD-11, AD-16, AD-19, AD-20 y AD-22)
-- architecture – _bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md (AD-110 a AD-116)
+- architecture – _bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md (AD-110 a AD-117)
 - contract – _bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/contract.yaml
 - architecture – _bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md (`activity`, `advance` y Día del Clan)
 - architecture – _bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md (Interacciones, Visita y Emotes)
@@ -91,9 +91,11 @@ Verify: En local, con un Carogotchi enfermo de otra Familia sin transición guar
 ## Notes
 
 - Orden de construcción: primera historia; empieza cuando la 6.3 está `built` y bloquea a la 8.2 y la 8.3.
-- No se ejecuta en paralelo con otra historia de E08. Puede ir a la vez que E07: solo lee `activity`.
+- No se ejecuta en paralelo con otra historia de E08. E07 ya está construida: el icono `date` (`DATE_ICON`) y los hechos de Cita y de huevo de amistad existen (E07-REQ-57).
 - El paso 0 añade la carpeta `wall` a `apps/api/vitest.config.ts` y fija `packages/contracts/src/wall.ts`.
 - Choca en `apps/web/src/app/shell.tsx`, `apps/api/src/http/policy.ts`, la tabla de rutas, `packages/contracts`, `e2e/support/labels.ts` y el número de migración de los índices, que toma el siguiente libre al fusionarse (AD-19).
-- Los hechos de Cita y de huevo de amistad llegan con E07 y el descanso con E05; las pruebas los siembran en D1.
-- Medir en `preview` la primera página del Muro del Clan: debe caber en 10 ms de CPU; si no, las transiciones pendientes se limitan a las que `needHelp` de E06 ya calcula.
+- La barra pasa de cuatro a cinco pestañas: cambian `expectBar` de `e2e/support/backpack.ts` y las pruebas de cuatro pestañas de `backpack.spec.ts` y `clan.spec.ts`.
+- Antes de esta historia se arregla el defecto de la Visita descrito en «Defecto conocido» del diseño de la épica.
+- Los cinco iconos `wall-*` los aprueba el responsable de producto antes del push.
+- Medir en `preview` la primera página del Muro del Clan: debe caber en 10 ms de CPU; `GET /api/clan` ya hace la misma lectura de Carogotchis, así que se comparan las dos.
 - Pasos de persona: ninguno.
