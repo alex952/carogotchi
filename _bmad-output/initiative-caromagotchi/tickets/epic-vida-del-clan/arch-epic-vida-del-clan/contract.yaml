@@ -532,14 +532,14 @@ components:
           $ref: '#/components/schemas/Stage'
     WallDetail:
       type: object
+      description: 'Sin ninguna otra clave: un interaction.gift lleva {}, sin decir el Objeto (D-E08-26).'
       required: []
+      additionalProperties: false
       properties:
         kind:
           type: string
           description: 'Ayuda: feed, clean o cheer. La web tolera otros.'
         emoteId:
-          type: string
-        itemId:
           type: string
         level:
           type: integer

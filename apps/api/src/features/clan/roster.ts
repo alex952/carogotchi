@@ -1,5 +1,6 @@
 /** Who is in the Clan, for any Member. Only the active ones (AD-20), but for one. It never writes. */
 import type { Profile } from '@caromagotchi/contracts/auth';
+import { readWholeByIds } from '../../store/read-whole';
 import type { Store } from '../../store/store';
 
 /** One for each active Member and one for each Family without anybody. */
@@ -52,13 +53,27 @@ export async function listRoster(store: Store): Promise<readonly RosterFamily[]>
 
 /**
  * How those Members are called now, by id, also the retired ones: what they did stays in the Muro with
- * their name (AD-20). One query.
+ * their name (AD-20). One query for up to 90 ids, and none without any.
  */
 export async function describeMembers(
-  _store: Store,
-  _ids: readonly string[],
+  store: Store,
+  ids: readonly string[],
 ): Promise<ReadonlyMap<string, Profile>> {
-  throw new Error('not implemented');
+  const rows = await readWholeByIds<{
+    id: string;
+    display_name: string;
+    avatar_id: Profile['avatarId'];
+  }>(
+    store,
+    ids,
+    (marks) => `SELECT id, display_name, avatar_id FROM members WHERE id IN (${marks})`,
+  );
+  return new Map(
+    rows.map(({ id, display_name: displayName, avatar_id: avatarId }) => [
+      id,
+      { id, displayName, avatarId },
+    ]),
+  );
 }
 
 export interface RosterMember extends Profile {

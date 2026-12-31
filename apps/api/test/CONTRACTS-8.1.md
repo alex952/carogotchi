@@ -3,7 +3,7 @@
 What the tracks of story 8.1 share: «El Muro cuenta lo que pasa en la Familia y en el Clan», E08-REQ-01 to 29. The design is `arch-epic-vida-del-clan.md` (AD-110 to AD-112 and AD-115 to AD-117), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md` and the anatomy in `DESIGN.md`. The decisions D-E08-01 to D-E08-20 of the epic and of its design hold here. The contracts of earlier stories, up to [CONTRACTS-7.2.md](./CONTRACTS-7.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. The product owner has yet to review it.
-- The rules go on from those of 7.2, **R260** to **R318**, so that a number names one rule in the whole project.
+- The rules go on from those of 7.2, **R260** to **R319**, so that a number names one rule in the whole project.
 - An **entry** is one line of the Muro. The **actor** of an entry is who did it, and the **owner**, that of its Carogotchi. **Who reads** is the Member of the session.
 - The invented names of the examples: Noa, Gil and Iris are Members, Brisa and Musgo, Carogotchis.
 
@@ -83,7 +83,7 @@ It was checked on 2026-12-31 with a whole implementation of the API, since throw
 | ------------------------ | ---------------------------------------------- | ------------------------------------------ | ------------------------ | ------------------ | ------------------------------- |
 | `visit.made`             | Who visits                                     | The visited one                            | Null                     | Its owner          | `{}`                            |
 | `interaction.help`       | Who helps                                      | The helped one                             | Null                     | Its owner          | `{ kind }`                      |
-| `interaction.gift`       | Who gives                                      | The one that it was given to               | Null                     | Its owner          | `{ itemId }`, and not `applied` |
+| `interaction.gift`       | Who gives                                      | The one that it was given to               | Null                     | Its owner          | `{}`, and not which item (R319) |
 | `interaction.emote`      | Who sends it                                   | The one that it was sent to                | Null                     | Its owner          | `{ emoteId }`                   |
 | `interaction.date`       | Who had it                                     | The **visited** one                        | That of who had the date | Of the visited one | `{ level }`, and not `points`   |
 | `carogotchi.hatched`     | The owner                                      | The one that was born                      | Null                     | The owner          | `{ origin }`                    |
@@ -291,6 +291,8 @@ So a sickness of the first page goes as soon as it is healed. One that is furthe
 | `nothingYet`                | Aún no ha pasado nada                                       |
 
 `ofFamily`, `clanTab`, `loading`, `actionFailed`, `retry`, `gone` and `offline` are those of before.
+
+- **R319. The entry of a gift carries no item**: its `detail` is `{}`. The payload of the fact keeps its `itemId`, which never goes out, and the schema of the answer refuses one. By ruling of the orchestrator (D-E08-26): Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ### Art
 

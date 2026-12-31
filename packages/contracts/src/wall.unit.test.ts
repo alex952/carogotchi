@@ -72,6 +72,14 @@ describe('the answer of the Muro', () => {
     expect(wallResponseSchema.parse({ ...response, entries }).entries).toEqual(entries);
   });
 
+  it.each([
+    ['itemId', 'tirita'],
+    ['points', 19],
+  ])('R267, R319: refuses %s in a detail', (key, value) => {
+    const entries = [{ ...sick, type: 'interaction.gift', detail: { [key]: value } }];
+    expect(wallResponseSchema.safeParse({ ...response, entries }).success).toBe(false);
+  });
+
   it('E08-REQ-07: has 20 entries at most', () => {
     const page = (count: number) => ({ ...response, entries: Array(count).fill(sick) });
     expect(wallResponseSchema.safeParse(page(20)).success).toBe(true);
@@ -86,7 +94,7 @@ describe('what the Muro takes from a fact', () => {
     'interaction.help': { saved: { kind: 'feed' }, taken: { kind: 'feed' } },
     'interaction.gift': {
       saved: { itemId: 'tirita', applied: true },
-      taken: { itemId: 'tirita' },
+      taken: {},
     },
     'interaction.date': { saved: { points: 19, level: 4 }, taken: { level: 4 } },
     'interaction.emote': { saved: { emoteId: 'risa' }, taken: { emoteId: 'risa' } },

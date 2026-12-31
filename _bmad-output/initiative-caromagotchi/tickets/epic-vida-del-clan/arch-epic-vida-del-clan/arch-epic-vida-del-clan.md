@@ -124,7 +124,7 @@ Qué lleva cada entrada:
 |---|---|---|---|---|---|
 | `visit.made` | Quien visita | El visitado | `null` | Dueño | `{}` |
 | `interaction.help` | Quien ayuda | El ayudado | `null` | Dueño | `{ kind }` |
-| `interaction.gift` | Quien regala | El regalado | `null` | Dueño | `{ itemId }` |
+| `interaction.gift` | Quien regala | El regalado | `null` | Dueño | `{}` (D-E08-26) |
 | `interaction.emote` | Quien saluda | El saludado | `null` | Dueño | `{ emoteId }` |
 | `interaction.date` | Quien propone | El visitado | El de quien propone | Dueño del visitado | `{ level }` |
 | `carogotchi.hatched` | El dueño | El nacido | `null` | Dueño | `{ origin }` |
@@ -869,7 +869,7 @@ Lote del 2026-12-31, resuelto por el orquestador antes del commit de contratos d
 
 Además, el responsable de producto aprueba los cinco iconos `wall-*` antes del push (UXQ-131).
 
-Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25.
+Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25 y D-E08-26.
 
 ## Decisiones al empezar a construir
 
@@ -886,6 +886,7 @@ Tomadas el 2026-12-31, al empezar la rama. Cada una dice si el responsable de pr
 - **D-E08-23 – Sin migración de la marca inicial (Q-E08-8, historia 8.2):** no hay migración de datos: sin fila, la marca vale 0. E08 llega antes de que exista `production` y `preview` se vacía con cada pull request, así que no habría a quién aplicársela. Las migraciones de E08 son `0014` (8.1), `0015` (8.2, la tabla) y `0016` (8.3). Alternativas: `0016_activity_seen_start.sql`. Si la historia 1.6 se adelantara a la 8.2, esta decisión se revisa. Aprobado por el responsable de producto el 2026-12-31.
 - **D-E08-24 – El ranking, en su propia pull request (Q-E08-9, historia 8.3):** se construye aparte y, antes de la historia 1.6, se decide con UXQ-132 si sale en el primer lanzamiento (OQ-1). Alternativas: publicarlo con la 8.1 y la 8.2. Motivo: así se puede dejar fuera sin deshacer nada. Aprobado por el responsable de producto el 2026-12-31.
 - **D-E08-25 – «Ayudas de hoy», 40 px de alto:** en la Visita, esa fila mide 40 px y no 48. No se toca, así que no necesita el alto de un botón. Los 8 px hacen falta con dos líneas de nombre y dos de dueño, donde el cielo ya no puede ceder más; en los demás casos se los queda el cielo, que a 360×740 mide 232 px y no 224. Completa D-E08-15. Alternativas: dejar la fila en 48 px, con el cielo a 224 y sin que quepa todo con dos y dos líneas. Decidido durante la construcción; pendiente de revisión del responsable de producto.
+- **D-E08-26 – La entrada de un regalo no lleva el Objeto (historia 8.1):** el `detail` de `interaction.gift` es `{}` y el esquema de la respuesta rechaza un `itemId`. El hecho lo sigue guardando en su `payload`. Alternativas: mandarlo aunque la frase no lo diga. Motivo: la frase es «{autor} hizo un regalo a {nombre}» y ninguna pantalla lo usa, así que mandarlo solo enseñaría a todo el Clan algo que el Muro no cuenta. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ## Assumptions
 

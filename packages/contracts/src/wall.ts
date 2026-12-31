@@ -37,7 +37,8 @@ const nothing = z.object({});
 export const wallPayloadSchemas = {
   'visit.made': nothing,
   'interaction.help': z.object({ kind: z.string() }),
-  'interaction.gift': z.object({ itemId: z.string() }),
+  // Not which item it was (D-E08-26).
+  'interaction.gift': nothing,
   'interaction.date': z.object({ level: z.int().min(0) }),
   'interaction.emote': z.object({ emoteId: z.string() }),
   'carogotchi.hatched': nothing,
@@ -65,10 +66,10 @@ const wallCarogotchiSchema = miniSchema.pick({
 /** As it is now, also one that rests or whose owner is retired. */
 export type WallCarogotchi = z.infer<typeof wallCarogotchiSchema>;
 
-const wallDetailSchema = z.object({
+/** Strict, so that nothing else of a fact goes out by mistake, such as the item of a gift (D-E08-26). */
+const wallDetailSchema = z.strictObject({
   /** Of a help. Not `helpKindSchema`: the web has words for one that it does not know. */
   kind: z.string().optional(),
-  itemId: z.string().optional(),
   level: z.int().min(0).optional(),
   emoteId: z.string().optional(),
   /** Of an egg and of a hatching: `normal` or `friendship`. */
