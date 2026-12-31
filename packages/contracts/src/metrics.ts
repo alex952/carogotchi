@@ -21,6 +21,9 @@ export const metricsQuerySchema = z.strictObject({
 
 export type MetricsQuery = z.infer<typeof metricsQuerySchema>;
 
+/** How much of a total is of the one with the most, and whether that is too much. */
+const topSchema = z.object({ topCount: countSchema, total: countSchema, alarm: z.boolean() });
+
 export const metricsWeekSchema = z.object({
   week: weekSchema,
   latestClosedWeek: weekSchema,
@@ -44,12 +47,12 @@ export const metricsWeekSchema = z.object({
      * Of `crossFamilyInteractions`, those of the Member with the most; an alarm if they are more than
      * 40 % of 5 or more.
      */
-    okr3TopMember: z.object({ topCount: countSchema, total: countSchema, alarm: z.boolean() }),
+    okr3TopMember: topSchema,
     /**
      * Of all the eggs of friendship granted up to the end of the week, or of week 8 if it is earlier,
      * those of the pair of Families with the most; an alarm if they are more than half of 6 or more.
      */
-    okr4TopFamilyPair: z.object({ topCount: countSchema, total: countSchema, alarm: z.boolean() }),
+    okr4TopFamilyPair: topSchema,
   }),
   /** Helps, gifts and dates between different Families, and the active Members at the end of the week. */
   okr3: z.object({ crossFamilyInteractions: countSchema, members: countSchema }),

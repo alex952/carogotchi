@@ -68,9 +68,7 @@ export function crossFamilyFigures(
   active: readonly MemberInWeek[],
   found: readonly CrossFamily[],
 ): CrossFamilyFigures {
-  const counts = found.map(({ interactions }) => interactions);
-  const total = counts.reduce((sum, count) => sum + count, 0);
-  const topCount = Math.max(0, ...counts);
+  const { topCount, total } = topOf(found.map(({ interactions }) => interactions));
   return {
     okr3: { crossFamilyInteractions: total, members: active.length },
     okr3TopMember: { topCount, total, alarm: total >= 5 && topCount * 5 > total * 2 },
@@ -86,11 +84,14 @@ export function familyPairFigures(
     const pair = [actorFamilyId, ownerFamilyId].sort().join(':');
     eggsOf.set(pair, (eggsOf.get(pair) ?? 0) + eggs);
   }
-  const counts = [...eggsOf.values()];
-  const total = counts.reduce((sum, count) => sum + count, 0);
-  const topCount = Math.max(0, ...counts);
+  const { topCount, total } = topOf([...eggsOf.values()]);
   return { topCount, total, alarm: total >= 6 && topCount * 2 > total };
 }
+
+const topOf = (counts: readonly number[]) => ({
+  topCount: Math.max(0, ...counts),
+  total: counts.reduce((sum, count) => sum + count, 0),
+});
 
 /** What the counter of sickness needs of a Carogotchi. */
 interface Patient {
