@@ -1,4 +1,4 @@
-<!-- Verified 2026-12-27 against 0a566ea. -->
+<!-- Verified 2026-12-27 against fc6d382. -->
 
 # Caromagotchi
 

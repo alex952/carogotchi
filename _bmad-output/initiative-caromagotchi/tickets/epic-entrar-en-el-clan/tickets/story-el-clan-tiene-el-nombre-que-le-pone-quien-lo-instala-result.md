@@ -4,14 +4,14 @@ ticket: "8"
 status: done
 interactive: false
 review: "independent"
-baseline_revision: "a28597ced89e04dce1e05186e6ce70076a6f6823"
+baseline_revision: "8117bfb17513d37e96b5c19940af8f4dc2e0507a"
 ---
 
 # Story 1.8 – build result
 
 The six requirements are implemented and the two tracks have converged: every gate passes and no test is left undecided.
 
-Contracts commit: `2beb5a7`. Implementation: `29f016a`. Acceptance tests: `33fb45d`, merged in `432c0f4`. Convergence: the commit after the merge.
+Contracts commit: `b45985a`. Implementation: `e1226fe`. Acceptance tests: `e75fd8c`, merged in `3fa45f3`. Convergence: the commit after the merge.
 
 Phases 3 and 5 of `docs/process/epic-loop.md` are complete. The documentation drift check (phase 6) has run.
 

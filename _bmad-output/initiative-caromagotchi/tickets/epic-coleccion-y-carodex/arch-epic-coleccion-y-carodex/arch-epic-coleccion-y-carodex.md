@@ -66,7 +66,7 @@ Este documento fija lo que comparten las historias 5.1 a 5.3 de [E05](../epic-co
 
 ## Codebase grounding
 
-Releído el 2026-12-29 sobre `b99f809`, con E01 a E04 construidas.
+Releído el 2026-12-29 sobre `b9e3118`, con E01 a E04 construidas.
 
 | Costura | Qué hay hoy | Qué amplía esta épica |
 |---|---|---|

@@ -4,12 +4,12 @@ ticket: 6
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "ba01fdd"
+baseline_revision: "104dada"
 ---
 
 # Story 2.6 – build result
 
-Contracts commit: `e44c4db`. Implementation: `4703b80` (API) and `1ad5118` (web). Acceptance tests: `a178620`. Merge: `63d0b1d`. Convergence: `b0c7b6a`, `625765b` and `e3cf93d`.
+Contracts commit: `ee59c2f`. Implementation: `c234fd0` (API) and `203eb6a` (web). Acceptance tests: `892a1a3`. Merge: `4dd9339`. Convergence: `83b6cf8`, `213abd7` and `4f0202c`.
 
 ## Convergence
 
@@ -51,7 +51,7 @@ Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ## Fixes after the review and QA
 
-`69c93a4` (focus after «Reintentar»), `99dc55d`, `93ed657`.
+`2ab0354` (focus after «Reintentar»), `928efb7`, `8cf05d8`.
 
 ## NOT VERIFIED
 

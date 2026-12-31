@@ -68,7 +68,7 @@ Este documento fija lo que comparten las historias 6.1 a 6.3 de [E06](../epic-vi
 
 ## Codebase grounding
 
-Releído el 2026-12-30 sobre `a242202`, con E01 a E05 construidas (D-E06-20).
+Releído el 2026-12-30 sobre `e9c1988`, con E01 a E05 construidas (D-E06-20).
 
 | Costura | Qué hay hoy | Qué amplía esta épica |
 |---|---|---|
@@ -743,6 +743,8 @@ El SQL evita `rowid`, fechas y JSON en SQL. `advance` del Clan usa el mismo cód
 | Pintar `okr3` en «Cómo va el clan» | Ninguna prevista |
 
 ## Open questions
+
+> **Aprobadas por el responsable de producto el 2026-12-31.** Todas las decisiones D-E06-n marcadas en este documento como pendientes de revisión del responsable de producto quedaron aprobadas ese día, tal como está construido. Las marcas de cada línea se conservan como registro de quién tomó cada decisión.
 
 Ninguna abierta. Las decisiones D-E06-12 a D-E06-45, tomadas el 2026-12-30 antes de construir, y D-E06-46 a D-E06-96, tomadas al construir, están en la [épica](../epic-visitar-y-ayudar.md). D-E06-93 revisa D-E06-03 y D-E06-11.
 

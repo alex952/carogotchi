@@ -4,12 +4,12 @@ ticket: 1
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "a242202"
+baseline_revision: "e9c1988"
 ---
 
 # Story 6.1 – build result
 
-Decisions before the build: `7251d2a` (D-E06-12 to D-E06-45). Icons for approval: `ffa816a`. Contracts commit: `87fd879`. Implementation: `a762c94` (API and rules) and `00c2ba4` (web). Acceptance tests: `6274386` and `6c19449`. Merges: `8a8f2ef` and `08751b3`. Rulings of the convergence: `ac4df8a`. Later fix, from the mutation checks: `3da49db` (an answer that comes just after its screen is left).
+Decisions before the build: `d710acf` (D-E06-12 to D-E06-45). Icons for approval: `c6fd824`. Contracts commit: `9fd4646`. Implementation: `764b67a` (API and rules) and `092eed7` (web). Acceptance tests: `41d3f89` and `f680d88`. Merges: `f5449bb` and `586a28c`. Rulings of the convergence: `ba92454`. Later fix, from the mutation checks: `3e8275b` (an answer that comes just after its screen is left).
 
 ## Convergence
 
@@ -17,9 +17,9 @@ What was settled when the tracks met is in `apps/api/test/CONTRACTS-6.1.md`, «R
 
 ## Figures of the epic
 
-At `05c7ca1`, the last commit of code: `pnpm test` 8,129 tests (`apps/api` 6,958, `rules` 975, `contracts` 184, `content` 12), all green. In the browser, `clan.spec.ts`, `visit.spec.ts`, `gifts-emotes.spec.ts` and `visit-defects.spec.ts` are new, `pnpm e2e:ci` has 68 runs and `pnpm e2e` 2,044 passed, 1 skipped (E03-REQ-31, which needs the built output) and 0 failed. `pnpm e2e:all` was not run: it is only required before a production release. `pnpm lint` and `pnpm art:check` pass.
+At `02040e4`, the last commit of code: `pnpm test` 8,129 tests (`apps/api` 6,958, `rules` 975, `contracts` 184, `content` 12), all green. In the browser, `clan.spec.ts`, `visit.spec.ts`, `gifts-emotes.spec.ts` and `visit-defects.spec.ts` are new, `pnpm e2e:ci` has 68 runs and `pnpm e2e` 2,044 passed, 1 skipped (E03-REQ-31, which needs the built output) and 0 failed. `pnpm e2e:all` was not run: it is only required before a production release. `pnpm lint` and `pnpm art:check` pass.
 
-After the three stories: the review of the epic (M1, `a5c66a7`) and its browser QA (`c06303a`, `84a9e24`, `e5e4490`, `cce0bdf` and `4df0930`, with `cd8908d` in the older tests), ruled as R127 to R132 at the end of `apps/api/test/CONTRACTS-6.3.md` (D-E06-93 to D-E06-96). The simplification of the epic is `191dfa7`, `475df7f`, `0413f72`, `85e969e`, `ed52238`, `03fbea0`, `a16b46c`, `19db9cc`, `10110cd`, `9f78103`, `36b8f23`, `b28d03c` and `05c7ca1`.
+After the three stories: the review of the epic (M1, `86b473f`) and its browser QA (`aa7772b`, `f13783c`, `c3dd849`, `20b5e5c` and `311cafb`, with `56ccc56` in the older tests), ruled as R127 to R132 at the end of `apps/api/test/CONTRACTS-6.3.md` (D-E06-93 to D-E06-96). The simplification of the epic is `ac94984`, `0ee63eb`, `cf0481f`, `41f3d2f`, `2538f2e`, `4326ae9`, `7ba6be3`, `64b47ac`, `72ce5f6`, `781a648`, `d66d22f`, `fa2e0c4` and `02040e4`.
 
 ## Verification & AC Proof
 

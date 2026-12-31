@@ -4,14 +4,14 @@ ticket: "7"
 status: done
 interactive: false
 review: "security review and browser QA, 2026-12-26: fixed"
-baseline_revision: "e981021d8dc7b36c6f8a831c1f3acae1cd08633c"
+baseline_revision: "66312c6359608c2b2a0411617b265a998d8f2b1a"
 ---
 
 # Story 1.7 – build result
 
 The two tracks have converged, the findings of the security review and of the exploratory browser QA are fixed or recorded, and every gate passes. One decision awaits the product owner's acknowledgement (F1). The check on a phone is not done (see «NOT VERIFIED»).
 
-Contracts commit: `9a8335b`. Implementation: `d10576c`. Acceptance tests: `6451f7d`. Merge: `397dd22`. Convergence: `706bc5b`. Review fixes: the commit that says so in its message.
+Contracts commit: `4bb51d0`. Implementation: `3e1cf2d`. Acceptance tests: `ed990d9`. Merge: `63e8067`. Convergence: `57f9531`. Review fixes: the commit that says so in its message.
 
 ## Convergence
 
@@ -46,7 +46,7 @@ No test was found wrong and no assertion was changed. No defect of security was 
 
 ## Review fixes
 
-The specs are `e2e/specs/entry-notices.spec.ts` unless another file is named. «Old web» means the new browser tests run against `apps/web/src` of `706bc5b`: 22 of 61 failed there (project mobile). The icon check stops the tests of the band before the rest, so those were also proven with one mutation at a time.
+The specs are `e2e/specs/entry-notices.spec.ts` unless another file is named. «Old web» means the new browser tests run against `apps/web/src` of `57f9531`: 22 of 61 failed there (project mobile). The icon check stops the tests of the band before the rest, so those were also proven with one mutation at a time.
 
 | Finding | State | Covering test | Fails against |
 |---|---|---|---|

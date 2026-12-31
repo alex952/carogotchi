@@ -4,12 +4,12 @@ ticket: 1
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "935e7b9"
+baseline_revision: "95e2f7e"
 ---
 
 # Story 3.1 – build result
 
-Contracts commit: `c76aba5`. Implementation: `24888d1` (generator and CI gate) and `49e6bc6` (web). Acceptance tests: `71fe09d`. Merge: `22c96a3`. Rulings of the convergence: `6964471`, `60bb431` and `9faf3ef`. Later fixes: `6080821`, `cec0b22`, `2fb1d91`, `bf892ff`, `a986422`, `38c02ee` and `228ab96`.
+Contracts commit: `c20ceb2`. Implementation: `760cb93` (generator and CI gate) and `811f1aa` (web). Acceptance tests: `2e4fbea`. Merge: `463a9e5`. Rulings of the convergence: `e65db07`, `a9c62ca` and `4f3c9e7`. Later fixes: `3049048`, `49bb677`, `47969d3`, `6c03422`, `af59cb8`, `a61c709` and `d58ba45`.
 
 ## Convergence
 

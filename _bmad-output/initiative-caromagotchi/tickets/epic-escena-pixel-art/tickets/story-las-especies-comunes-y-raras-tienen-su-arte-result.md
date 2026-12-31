@@ -4,12 +4,12 @@ ticket: 3
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "d902f22"
+baseline_revision: "c270d33"
 ---
 
 # Story 3.3 – build result
 
-Contracts commit: `d1c8bae`. Implementation: `353fc0a` (rule 8), `8463984` and `89e39db` (drawings). Acceptance tests: `0a2c1f6`. Merge: `1dd0476`. Rulings of the convergence: `845c406`. Joined with stories 3.2 and 3.4 in `a2383be`.
+Contracts commit: `da9f518`. Implementation: `22e3762` (rule 8), `8e122f2` and `0a3962e` (drawings). Acceptance tests: `2fe2045`. Merge: `d073285`. Rulings of the convergence: `94ac2c9`. Joined with stories 3.2 and 3.4 in `cfc7367`.
 
 ## Convergence
 

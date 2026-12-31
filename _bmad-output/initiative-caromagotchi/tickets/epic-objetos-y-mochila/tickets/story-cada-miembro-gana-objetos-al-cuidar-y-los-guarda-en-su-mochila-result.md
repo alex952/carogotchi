@@ -4,12 +4,12 @@ ticket: 1
 status: done
 interactive: false
 review: "pending"
-baseline_revision: "a86022b"
+baseline_revision: "b3fd26c"
 ---
 
 # Story 4.1 – build result
 
-Decisions before the build: `8918db9`. Contracts commits: `332bf7c` and `0b401ea`. Implementation: `459f7ca`, `4af1048`, `013ee32` (API and rules), `2d4232a`, `2a5cdc4` and `82fcab0` (web). Acceptance tests: `1e92a89` and `b005c97`. Merges: `7e5e3c0` and `c9fff10`. Rulings of the convergence: `e0649ce` and `17990b7`. Later fixes: `15f0f8b`, `a08bf92`, `7a670f3`, `888ad71` and `4f36390`.
+Decisions before the build: `293ba3c`. Contracts commits: `6dd7e78` and `8956516`. Implementation: `1b1195e`, `0f236d8`, `45bb7be` (API and rules), `60c385d`, `9698a8c` and `9f97cf9` (web). Acceptance tests: `f52f9a1` and `01f4816`. Merges: `4ce5bfc` and `45ad4f3`. Rulings of the convergence: `cf824cf` and `b8b2bed`. Later fixes: `e825d4c`, `d32c029`, `f09162e`, `dca4793` and `f85af7e`.
 
 ## Convergence
 
