@@ -5,13 +5,13 @@ import type { ItemsResponse } from '@caromagotchi/contracts/items';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { Button } from '../../app/button';
 import { ItemIcon } from '../../app/item-icon';
-import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
 import { Sheet } from '../../app/sheet';
 import type { Message } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { useOwnRead } from '../../app/use-own-read';
 import { listMyItems } from '../backpack/backpack-api';
 import { heldOf, labelOf } from '../backpack/items';
+import { ChoiceNotice } from './choice-notice';
 import { giftReason } from './gift-text';
 
 /** How many boxes stand for a list that is on its way. */
@@ -83,9 +83,6 @@ export function GiftSheet({
     onAsk(item);
   };
 
-  // With something known to show, a read that fails says nothing.
-  const failed = !rows && reading.failed;
-
   return (
     <Sheet
       opener={opener}
@@ -120,23 +117,13 @@ export function GiftSheet({
         <div class="sheet-body stack gift-empty">
           {rows && <p>No tienes nada que regalar</p>}
           {!rows &&
-            !failed &&
+            !reading.failed &&
             Array.from({ length: BOXES }, (_, index) => (
               <div key={index} class="skeleton gift-box" aria-hidden="true" />
             ))}
         </div>
       )}
-      {/* Out of what scrolls, and with its room kept, so that what it says moves no row. */}
-      <Notice reveal={failed ? 'failed' : (reason?.text ?? false)}>
-        {failed ? (
-          <FailureToast error={reading.error} />
-        ) : !rows ? (
-          <p class="visually-hidden">Un momento…</p>
-        ) : (
-          reason && <Toast key={reason} message={reason} />
-        )}
-      </Notice>
-      {failed && <RetryButton onRetry={reading.retry} />}
+      <ChoiceNotice reading={reading} isUnknown={!rows} reason={reason} />
     </Sheet>
   );
 }
