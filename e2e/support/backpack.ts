@@ -64,13 +64,13 @@ export const carodexTab = (page: Page) => button(tabBar(page), LABELS.carodex);
 
 export const clanTab = (page: Page) => button(tabBar(page), LABELS.clanTab);
 
+/** The fourth one (story 8.1). It never has news nor a number: its name is only this. */
 export const wallTab = (page: Page) => button(tabBar(page), LABELS.wall);
 
+export type Tab = 'Casa' | 'Mochila' | 'Clan' | 'Muro' | 'Carodex';
+
 /** Five tabs since story 8.1, and the one of the screen is told from the others. */
-export async function expectBar(
-  page: Page,
-  current: 'Casa' | 'Mochila' | 'Clan' | 'Muro' | 'Carodex',
-) {
+export async function expectBar(page: Page, current: Tab) {
   await expect(tabBar(page)).toHaveCount(1);
   await expect(tabBar(page)).toBeVisible();
   const tabs = tabBar(page).getByRole('button');

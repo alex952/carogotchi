@@ -28,6 +28,7 @@ import {
   tabBar,
   tabsReady,
   untilSaid,
+  wallTab,
   watchFor,
 } from '../support/backpack';
 import { careKey, STATS, statMeter, tokenColour } from '../support/care';
@@ -1966,15 +1967,15 @@ test.describe('layout', () => {
     });
   }
 
-  test('E06-REQ-18 (D-E06-29): the four tabs at 320 px, whose words are already sized for five', {
+  test('E06-REQ-18, E08-REQ-16 (D-E06-29): the five tabs at 320 px, whose words were sized for them', {
     tag: '@desktop',
   }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 480 });
     await enter(page);
 
-    for (const tab of [homeTab(page), backpackTab(page), clanTab(page), carodexTab(page)]) {
+    for (const tab of [homeTab, backpackTab, clanTab, wallTab, carodexTab].map((of) => of(page))) {
       const box = await boxOf(tab);
-      expect(Math.abs(box.width - 80)).toBeLessThanOrEqual(1);
+      expect(Math.abs(box.width - 64)).toBeLessThanOrEqual(1);
       const word = await tab.evaluate((element) => {
         const texts = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
         const range = document.createRange();
@@ -2063,6 +2064,7 @@ test.describe('keyboard and colours', () => {
       homeTab(page),
       backpackTab(page),
       clanTab(page),
+      wallTab(page),
       carodexTab(page),
     ]) {
       await page.keyboard.press('Tab');

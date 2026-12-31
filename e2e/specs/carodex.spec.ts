@@ -44,6 +44,7 @@ import {
   tabBar,
   tabsReady,
   untilSaid,
+  wallTab,
   watchFor,
   wonText,
 } from '../support/backpack';
@@ -2044,6 +2045,7 @@ test.describe('keyboard and colours', () => {
       homeTab(page),
       backpackTab(page),
       clanTab(page),
+      wallTab(page),
       carodexTab(page),
     ]) {
       await page.keyboard.press('Tab');

@@ -16,7 +16,7 @@ import {
   retry,
   said,
 } from '../support/adoption';
-import { backpackTab, carodexTab, clanTab, homeTab } from '../support/backpack';
+import { backpackTab, carodexTab, clanTab, homeTab, wallTab } from '../support/backpack';
 import {
   badgeShape,
   careKey,
@@ -1103,6 +1103,7 @@ test.describe('keyboard and screen reader', () => {
       homeTab(page),
       backpackTab(page),
       clanTab(page),
+      wallTab(page),
       carodexTab(page),
     ];
 
