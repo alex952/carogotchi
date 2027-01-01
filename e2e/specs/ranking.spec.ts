@@ -1,6 +1,6 @@
 /**
  * Story 8.3: the friendly ranking of the Families. Screen and list of tests in
- * `apps/api/test/CONTRACTS-8.3.md`, whose rules go from R387 to R424; steps in `support/ranking.ts`; texts
+ * `apps/api/test/CONTRACTS-8.3.md`, whose rules go from R387 to R430; steps in `support/ranking.ts`; texts
  * in `support/labels.ts`. What each Family scores is in the tests of the API: most of these change the
  * answer on its way to the page, so that they do not depend on the day.
  */
@@ -79,6 +79,7 @@ import {
   GIL,
   IRIS,
   linesLeft,
+  memberIdOf,
   NOA,
   OTHER_FAMILY,
   PIN,
@@ -713,6 +714,7 @@ test.describe('the first time, and what is kept (R411 to R415)', () => {
 
       await expect(said(page, LABELS.actionFailed)).toBeVisible();
       await expect(retry(page)).toBeVisible();
+      expect(await boxesIn(page), 'nothing is on its way any more').toBe(0);
       await expectNoAnswer(page);
       await choose(page, 'clan');
       await expect(retry(page)).toHaveCount(0);
@@ -742,10 +744,11 @@ test.describe('the first time, and what is kept (R411 to R415)', () => {
     await expectFamilies(page, families);
     /** By the page itself: Playwright would scroll to touch it. */
     const touchIt = (target: Locator) => target.evaluate((one: HTMLElement) => one.click());
+    let top = 300;
     const expectKept = async () => {
       await expectRanking(page);
       expect(await idsInOrder(page)).toEqual(families.map(({ id }) => id));
-      await expect.poll(() => scrollTop(page)).toBe(300);
+      await expect.poll(() => scrollTop(page)).toBe(top);
     };
     await page.evaluate(() => window.scrollTo(0, 300));
 
@@ -769,9 +772,14 @@ test.describe('the first time, and what is kept (R411 to R415)', () => {
     }
     isHeld = false;
 
+    const looked = cardOf(page, families[4]?.id as string);
+    const before = await boxOf(looked);
     await page.context().setOffline(true);
     await expectOfflineBand(page);
     await expectInSight(offlineBand(page));
+    // The band comes over the page, which scrolls as much as that: what is looked at does not move.
+    await expect.poll(async () => (await boxOf(looked)).y).toBe(before.y);
+    top = await scrollTop(page);
     await touchIt(segment(page, 'clan'));
     await touchIt(rankingTab(page));
     await expectKept();
@@ -846,6 +854,66 @@ test.describe('the first time, and what is kept (R411 to R415)', () => {
     await expect(retry(page)).toBeVisible();
     await expect(cards(page)).toHaveCount(0);
   });
+
+  test('E08-REQ-65 (R410, R411): another profile finds nothing of what was there, and nor does the first one after it', async ({
+    page,
+  }) => {
+    await serving(page, { families: THREE });
+    await enter(page);
+    await openRanking(page);
+    await expectFamilies(page, THREE);
+    /** From another tab, so that «Salir» is never touched in this one. */
+    const nowIs = async (who: string) => {
+      await gilEnters(page, who);
+      await page.unroute('**/api/me');
+      const answer = rankingTaken(page);
+      answer.catch(() => {});
+      await comeBackToTheApp(page);
+      expect((await answer).memberId, 'control').toBe(memberIdOf(who));
+      await expectBar(page, 'Casa');
+      await expect(cards(page)).toHaveCount(0);
+    };
+    await nowIs(GIL);
+    /** The Muro opens as the first time, and the ranking has nothing until it is answered. */
+    const expectForgotten = async () => {
+      await openWall(page);
+      await expectSegment(page, 'family');
+      await page.route(RANKING, () => undefined);
+      await rankingTab(page).click();
+      await expect(announced(page, LABELS.loading)).toBeAttached();
+      await expectNoAnswer(page);
+      await page.unroute(RANKING);
+    };
+    await expectForgotten();
+    await nowIs(NOA);
+    await expectForgotten();
+  });
+
+  for (const [when, act] of [
+    ['on opening it', (page: Page) => rankingTab(page).click()],
+    ['on coming back to it', comeBackToTheApp],
+  ] as const) {
+    test(`E08-REQ-55, E08-REQ-65 (R410): \`forbidden\` ${when}: the web starts again and says nothing`, async ({
+      page,
+    }) => {
+      await serving(page, { families: THREE });
+      await enter(page);
+      await openWall(page);
+      if (act === comeBackToTheApp) await chooseRanking(page);
+      const ever = await watchFor(page, [LABELS.actionFailed, LABELS.retry]);
+      await page.route(RANKING, (route) => route.fulfill(failure(403, 'forbidden')), { times: 1 });
+
+      await act(page);
+
+      await expectBar(page, 'Casa');
+      await expect(rankingPanel(page)).toHaveCount(0);
+      expect(await ever()).toEqual([]);
+      // The same Member is still there, and it is read as ever.
+      await wallTab(page).click();
+      await expectRanking(page);
+      await expectFamilies(page, THREE);
+    });
+  }
 });
 
 test('E08-REQ-61 (R403): the Muro opens in «Familia», with the three segments in order', async ({

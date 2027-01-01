@@ -1,9 +1,9 @@
 # Contracts for the three tracks – story 8.3
 
-What the tracks of story 8.3 share: «El ranking amistoso anima a todas las Familias», E08-REQ-54 to 67, 72 and 73. The design is `arch-epic-vida-del-clan.md` (AD-114 to AD-117), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md`, «Tarjetas del ranking», and the anatomy in `DESIGN.md`, «Tarjeta del ranking». The decisions D-E08-01 to D-E08-72 hold here, but for D-E08-60 and D-E08-61, which others take the place of. The contracts of earlier stories, up to [CONTRACTS-8.2.md](./CONTRACTS-8.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` beyond what this file names.
+What the tracks of story 8.3 share: «El ranking amistoso anima a todas las Familias», E08-REQ-54 to 67, 72 and 73. The design is `arch-epic-vida-del-clan.md` (AD-114 to AD-117), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md`, «Tarjetas del ranking», and the anatomy in `DESIGN.md`, «Tarjeta del ranking». The decisions D-E08-01 to D-E08-74 hold here, but for D-E08-60 and D-E08-61, which others take the place of. The contracts of earlier stories, up to [CONTRACTS-8.2.md](./CONTRACTS-8.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. The product owner has yet to review it.
-- The rules go on from those of 8.2, **R387** to **R424**, so that a number names one rule in the whole project.
+- The rules go on from those of 8.2, **R387** to **R430**, so that a number names one rule in the whole project.
 - **Amended** twice on 2027-01-01, before any track started. First, with three decisions of the product owner, D-E08-62 to D-E08-64: R420 to R423 are new. Then, with D-E08-69 to D-E08-72, so that what is played on a Sunday counts: R424 is new. A rule that says «amended» is not as it was in the first commit of these contracts, and one that says «amended twice» is not as it was in the second either.
 - **Who reads** is the Member of the session. The **week shown** is this one or, on a Monday, the one before (R392). A **finished day** is a Clan day of the week shown that has ended: never today. A **played day** is one Member and one finished day on which they did something of R390, and a **possible day**, one on which they could (R420). The **bar** is that of a Family, and its **score**, how long it is.
 - The invented names of the examples: the Families «Olivo Uno», «Olivo Dos» and «Olivo Tres».
@@ -173,7 +173,7 @@ Nothing that anybody does in the game changes a `score` during the day: it chang
 | One Family only                                    | 1             |
 
 - **R397. `name` is that of now** and `own` is true in one only, that of who reads.
-- **R398. At the same time as something else** (amended): the whole answer is of one `serverNow`. If a Member arrives, is retired or comes back, or somebody plays, while it is read, it is as before or as after, and never `internal`. Who counts is whoever is **both** in `listRoster` (AD-20) and in `listMemberDays`: whoever is in one of them only adds neither played nor possible days, and a Family without anybody in both is left out.
+- **R398. At the same time as something else** (amended): the whole answer is of one `serverNow`. If a Member arrives, is retired or comes back, or somebody plays, while it is read, it is as before or as after, and never `internal`. Who counts is whoever is **both** in `listRoster` (AD-20) and in `listMemberDays`: whoever is in one of them only adds neither played nor possible days, and a Family without anybody in both is left out (R426 to R428).
 - **R422. Nobody to count** (D-E08-70; new, and amended). If **no** active Member of the whole Clan has a possible day in the week shown (R420), **`families` is empty**. It happens when everybody who is active arrived today: on the first day of a Clan, whatever day of the week it is, and so on its first Monday if it is created on one. With only one Member who arrived yesterday or before, every Family is listed (R395). It is a 200 like any other, with its `week`, whose `kind` is as in R392, and it asks the same two queries. That nobody has played is another thing: then there are Families (R413).
 
 ## What it costs
@@ -305,7 +305,7 @@ As low as it can be. «Node» is `node/ranking.test.ts`, which imports the pure 
 - `seedJoined(member, clanDay)`: that Member was created at noon of that day. The seeds create them in January of 2026, long before any week of these examples. What was seeded with `seedPlayed` must not be of before that day.
 - `seedHistory(members, clanDays, count)`: so many cares shared out among them, in one statement: 10 000 take less than a second. `rowsReadBy(query)`: how many rows D1 reads for one of `watched(phone)`.
 - `clanOf(...sizes)` and `phoneAt(instant, …)` of `support/metrics.ts`: Families of those sizes, up to six, and a phone at that instant. The dates of R392 can be written as they are: nothing here depends on the opening day.
-- `hookedStore({ read })` for R398, and `support/retirement.ts` for R393.
+- `rankingStore({ between, around })` of `support/store-hooks.ts` for R398 (R425), and `support/retirement.ts` for R393.
 
 **Browser**, in `e2e/support/database.ts`:
 
@@ -396,3 +396,16 @@ As low as it can be. «Node» is `node/ranking.test.ts`, which imports the pure 
 - What a real screen reader says of a list without its own numbers.
 - Whether a child understands, with `todayCounts`, why the bar does not move today, and that «La semana pasada» is another week.
 - Whether a child understands the bars, and whether a Family that plays little feels encouraged or pointed at (R-E08-02): people tell.
+
+## Rulings of the convergence
+
+By the orchestrator, on 2027-01-01. Those with a decision, which is in the design: Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- **R425. The hook of the ranking** is `rankingStore({ between, around })` of `support/store-hooks.ts` (R398). `hookedStore({ read })`, which «Seeds and time» named, waits for a read of a Carogotchi, and this route makes none: with it a test of R398 would pass without anything having happened between the two reads. `steps()` says what ran and in which order, and a test checks it.
+- **R426. Whoever is seen by only one of the two reads does not count** (R398), whichever of the two it is: neither above nor below the line, and their Family is left out if nobody else is in both.
+- **R427. Who reads is retired while it is read** (R387, R398, D-E08-74): that one answer is still a 200, with their `memberId`, and without their Family if they were alone in it, so none has `own`. It tells nothing that they could not have read a moment before. The next request is `unauthenticated`.
+- **R428. Somebody is created between the two reads**, in a Family that was there or in one of their own: the answer is the one of before. In the next one they add nothing until tomorrow (R420), and the new Family is there with its bar empty (R395).
+- **R429. Forced colours** (R417, D-E08-73): the filled part of a bar has another system colour as its background than the empty one, `CanvasText` over `Canvas`. Its edge and its name do not tell how full it is.
+- **R430. `forbidden` while «Ranking» is open** (R410), on opening it or on coming back: the web starts again without a word, in Casa if the same Member is still there, and the Muro still opens in «Ranking» for them. With another profile there is nothing left of what was read, neither for them nor for the first one if they come back (R411).
+
+Ties are as R396 says: they share `position` and the next one is not skipped, so 1, 1, 2, and if nobody has played every Family is 1 with its bar empty (R413). Nothing changes there.

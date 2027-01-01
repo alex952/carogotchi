@@ -6,7 +6,7 @@ import { watched } from '../support/carodex';
 import { resetDatabase, TABLES } from '../support/database';
 import { testEnv } from '../support/env';
 import { rowById, update } from '../support/inspect';
-import { seedMember } from '../support/seed';
+import { seedFamily, seedMember } from '../support/seed';
 import { type RankingRead, rankingStore } from '../support/store-hooks';
 import { rankingOf, rowsReadBy, seedHistory, seedPlayed } from '../support/wall';
 import { DAY } from '../support/world';
@@ -323,6 +323,45 @@ describe('at the same time as something else (R398)', () => {
       expect([before, after]).toContainEqual(during);
     },
   );
+
+  it('E08-REQ-58, E08-REQ-59 (R428): between the two reads somebody is created that same day, also with a Family of their own: nothing changes until it is read again', async () => {
+    const { world, phone } = await reading();
+    const usual = await rankingOf(phone);
+    const clan = await rowById('families', world.admin.family_id);
+    let hers = '';
+    const { reader, steps } = hooked(phone, {
+      between: async () => {
+        hers = (await seedFamily(clan?.clan_id as string, 'Olivo Tres')).id;
+        await seedMember(hers, { name: 'Nueva', createdAt: at(THU) });
+        await seedMember(world.families[0]?.id as string, { name: 'Nuevo', createdAt: at(THU) });
+      },
+    });
+
+    expect((await rankingOf(reader)).families).toEqual(usual.families);
+
+    expectBetween(steps());
+    // Whoever arrives today adds nothing, and their Family is there with its bar empty (R395, R420).
+    const after = await rankingOf(phone);
+    expect(after.families.slice(0, 2)).toEqual(usual.families);
+    expect(after.families.slice(2)).toEqual([
+      { id: hers, name: 'Olivo Tres', own: false, score: 0, position: 2 },
+    ]);
+  });
+
+  it('E08-REQ-55, E08-REQ-59 (R427): who reads is retired between the two reads: one last answer, without their Family if they were alone in it', async () => {
+    const { world, phone } = await reading();
+    const { reader, steps } = hooked(phone, {
+      between: (await retirementOf(world.admin.id)).apply,
+    });
+
+    const last = await rankingOf(reader);
+
+    expectBetween(steps());
+    expect(last.memberId).toBe(world.admin.id);
+    expect(told(last)).toEqual([[DOS, 65, 1]]);
+    expect(last.families.some(({ own }) => own)).toBe(false);
+    expect((await phone.get('/api/ranking')).status).toBe(401);
+  });
 
   it('E08-REQ-54, E08-REQ-56: it is all of one `serverNow`, also if midnight comes meanwhile', async () => {
     const { world } = await reading();
