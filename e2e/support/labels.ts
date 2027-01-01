@@ -686,4 +686,26 @@ export const LABELS = {
   /** The name of its bar: never how much it is. */
   rankBar: (position: number, shared: boolean) =>
     `Puesto ${position}${shared ? ', compartido' : ''}`,
+
+  // Story 9.1. The section is of EXPERIENCE.md. The rest are of before: `me`, `signOut`, `notNow`,
+  // `actionFailed`, `lessMotion`, `myFamily`, `administerClan` and `offline`.
+
+  /** Component Patterns, «Poner en la pantalla de inicio»: a text beside «Instalar», or the button itself. */
+  onHomeScreen: 'Poner en la pantalla de inicio',
+  install: 'Instalar',
+  /** Component Patterns, «Hoja "Ponlo en tu pantalla"»: the name of the dialog. */
+  installSheet: 'Ponlo en tu pantalla',
+  /** The list puts the numbers: they are not in the text. */
+  installSteps: [
+    'Toca Compartir (si no lo ves, toca antes “…”)',
+    'Elige “Añadir a pantalla de inicio”',
+    'Toca “Añadir”',
+  ],
+  ownDevice: 'Mejor en tu propio móvil o tableta',
+  understood: 'Entendido',
+  /** Component Patterns, «Tarjeta para instalar»: its heading, and the name of its region. */
+  installCard: 'Pon el juego en tu pantalla',
+  seeHow: 'Ver cómo',
+  /** Component Patterns, «Después de instalar». */
+  installed: '¡Listo! Ya está en tu pantalla',
 } as const;

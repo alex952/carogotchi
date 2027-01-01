@@ -29,7 +29,13 @@ export default defineConfig({
   fullyParallel: false,
   workers: workerCount,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL, locale: 'es-ES', trace: 'retain-on-failure' },
+  use: {
+    baseURL,
+    locale: 'es-ES',
+    trace: 'retain-on-failure',
+    // `page.route` sees nothing of what a service worker answers. Only its own spec file allows it.
+    serviceWorkers: 'block',
+  },
   projects: [
     {
       name: 'mobile',

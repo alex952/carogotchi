@@ -18,7 +18,7 @@ import { judge } from './validate.ts';
 import { overweight } from './weight.ts';
 
 const isComplete = (sources: ReadSources): sources is ArtSources =>
-  !!sources.faces && !!sources.unknown;
+  !!sources.faces && !!sources.unknown && !!sources.icon;
 
 /** Every problem of the sources and, if there is none, the sources. */
 function attempt(artDir: string) {

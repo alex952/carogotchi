@@ -196,6 +196,11 @@ Written from the requirements, without reading the implementation.
   `node/ranking.test.ts` has the pure functions of the web. The browser tests are in
   `e2e/specs/ranking.spec.ts`, with their steps in `e2e/support/ranking.ts`: `serveRanking` changes the
   answer on its way to the page, so that they do not depend on the day.
+- `node/install/` is for the tests of E09, which has no API. The contracts of story 9.1 are in
+  [CONTRACTS-9.1.md](./CONTRACTS-9.1.md), whose rules go on from those of 8.3. The pure functions of the web
+  are in `features/install/install-state.ts`. Chromium offers to install nothing in a test: in the browser,
+  `e2e/support/install.ts` stands for the offer, for an iPhone and for the game opened from its icon, and
+  the steps are in `e2e/specs/install.spec.ts`.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body, or its query in a `GET`, in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.
