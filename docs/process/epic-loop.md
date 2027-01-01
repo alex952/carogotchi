@@ -37,6 +37,7 @@ La suite completa (`pnpm e2e`) es lenta. Se ejecuta así:
 | Pista de tests (3b) | Ninguna: sus archivos pasan la comprobación de tipos y `playwright test --list` |
 | Convergencia (3c) | Mientras se itera, solo los archivos afectados. Al final, `pnpm e2e` una vez: es la ejecución completa de la historia |
 | Ronda de arreglos y ronda de simplificación (fase 5) | Mientras se itera, solo los archivos afectados. Al final de cada ronda, `pnpm e2e` una vez |
+| Cambios en el service worker, en su registro o en la recarga | Además, al final de cada ronda, `service-worker.spec.ts` contra el build, que `pnpm e2e` se salta casi entero (`CONTRACTS-9.2.md`, «The tags and the gates») |
 | Antes del push | La doble ejecución completa contra tests inestables, una vez por épica |
 
 - Decision: 2026-12-31 – Acordado con el responsable de producto. Vale desde E08.

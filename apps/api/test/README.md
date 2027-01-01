@@ -202,6 +202,8 @@ Written from the requirements, without reading the implementation.
   `e2e/support/install.ts` stands for the offer, for an iPhone and for the game opened from its icon, and
   the steps are in `e2e/specs/install.spec.ts`.
   The contracts of story 9.2, the service worker, are in [CONTRACTS-9.2.md](./CONTRACTS-9.2.md).
+  `register-sw.test.ts` has when and how the page reloads, and `node/web-answers.test.ts`, that the web
+  leaves out of every answer what it does not know.
   `worker-support.ts` runs the published code in Node with a browser that stands for the real one. What only
   a browser can tell is in `e2e/specs/service-worker.spec.ts`, with the deploys of
   `e2e/support/service-worker.ts`.
