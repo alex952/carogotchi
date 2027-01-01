@@ -1,4 +1,5 @@
 import type { AvatarId } from '@caromagotchi/contracts/clan';
+import type { RefObject } from 'preact';
 import { Button } from './button';
 import { mirror, PixelArt } from './pixel-art';
 
@@ -37,12 +38,15 @@ export function Avatar({ id }: { readonly id: AvatarId }) {
 /** To «Yo», from the screens with tabs. */
 export const MeButton = ({
   avatarId,
+  control,
   onClick,
 }: {
   readonly avatarId: AvatarId;
+  /** For whoever gives it the focus. */
+  readonly control?: RefObject<HTMLButtonElement | null>;
   readonly onClick: () => void;
 }) => (
-  <Button variant="avatar" onClick={onClick}>
+  <Button variant="avatar" control={control} onClick={onClick}>
     <Avatar id={avatarId} />
     <span class="visually-hidden">Yo</span>
   </Button>
