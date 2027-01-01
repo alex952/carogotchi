@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
-import { generate, SPRITES } from './build.ts';
+import { generate, ICONS, SPRITES } from './build.ts';
 import { type ReadSources, readSources } from './parse.ts';
 import { readPng } from './png.ts';
 import { ArtSourceError, problemLine } from './problem.ts';
@@ -44,9 +44,9 @@ export function buildArt(artDir: string): ReadonlyMap<string, string | Uint8Arra
   return generate(soundSources(artDir));
 }
 
-/** Every file under `public/sprites`, by its path from `webDir`. */
-const committedSprites = (webDir: string): string[] => {
-  const directory = path.join(webDir, SPRITES);
+/** Every file under a folder that is only for generated files, both by their path from `webDir`. */
+const committedIn = (webDir: string, folder: string): string[] => {
+  const directory = path.join(webDir, folder);
   if (!existsSync(directory)) return [];
   return readdirSync(directory, { recursive: true, withFileTypes: true })
     .filter((entry) => !entry.isDirectory())
@@ -82,7 +82,8 @@ export function writeIfChanged(file: string, content: string | Uint8Array): bool
 export function writeArt(webDir: string): readonly string[] {
   const files = buildArt(path.join(webDir, 'art'));
   const changed: string[] = [];
-  for (const orphan of committedSprites(webDir).filter((name) => !files.has(name))) {
+  const committed = [...committedIn(webDir, SPRITES), ...committedIn(webDir, ICONS)];
+  for (const orphan of committed.filter((name) => !files.has(name))) {
     rmSync(path.join(webDir, orphan));
     changed.push(orphan);
   }
@@ -103,8 +104,11 @@ export function checkArt(webDir: string): readonly string[] {
     const found = existsSync(file) ? difference(file, content) : 'is missing';
     if (found) say(name, found);
   }
-  const committed = committedSprites(webDir);
-  for (const name of committed.filter((one) => !files.has(one))) say(name, 'is not generated');
-  const sizes = committed.map((name) => [name, statSync(path.join(webDir, name)).size] as const);
+  const sprites = committedIn(webDir, SPRITES);
+  for (const name of [...sprites, ...committedIn(webDir, ICONS)]) {
+    if (!files.has(name)) say(name, 'is not generated');
+  }
+  // The budget is that of the sprites: the icons of the app do not count.
+  const sizes = sprites.map((name) => [name, statSync(path.join(webDir, name)).size] as const);
   return [...lines, ...overweight(new Map(sizes))];
 }

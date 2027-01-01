@@ -1,6 +1,7 @@
 /** Every generated file, from the sources already read and judged. */
 import { composeRows, gridOfFrames, RECIPES, silhouetteOf } from './compose.ts';
 import { spritesCss } from './css.ts';
+import { APP_ICONS, scaleIcon } from './icon.ts';
 import { LAYERS, SCENES } from './layout.ts';
 import { emptyGrid, SIDE } from './legend.ts';
 import { type ManifestData, manifestSource } from './manifest.ts';
@@ -9,6 +10,8 @@ import { encodePng, hashOf } from './png.ts';
 import type { ArtSources, Grid, Stage } from './types.ts';
 
 export const SPRITES = 'public/sprites';
+/** Where `APP_ICONS` are. */
+export const ICONS = 'public/icons';
 export const MANIFEST = 'src/scene/manifest.ts';
 
 const PET_CELLS = Object.values(RECIPES).map((row) => row.length);
@@ -79,5 +82,8 @@ export function generate(sources: ArtSources): ReadonlyMap<string, string | Uint
   const data: ManifestData = { species, unknown, layers, scenes };
   files.set(`${SPRITES}/sprites.css`, spritesCss(data));
   files.set(MANIFEST, manifestSource(data));
+  for (const { file, scale, size } of APP_ICONS) {
+    files.set(file, encodePng(scaleIcon(sources.icon, scale, size)));
+  }
   return files;
 }
