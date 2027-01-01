@@ -1,7 +1,7 @@
 ---
 title: "El Muro cuenta lo que pasa en la Familia y en el Clan"
 ticket: 1
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "66f4fdd"

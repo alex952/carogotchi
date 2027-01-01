@@ -1,7 +1,7 @@
 ---
 title: "Quien vuelve ve lo que pasó mientras no estaba"
 ticket: 2
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "66f4fdd"
