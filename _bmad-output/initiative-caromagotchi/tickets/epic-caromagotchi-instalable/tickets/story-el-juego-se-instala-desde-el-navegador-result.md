@@ -1,7 +1,7 @@
 ---
 title: "El juego se instala desde el navegador"
 ticket: 1
-status: built
+status: done
 baseline_revision: "7b3c802"
 ---
 
