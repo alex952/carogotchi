@@ -20,9 +20,13 @@ describe('the art of the repository', () => {
     expect(checkArt(WEB)).toEqual([]);
   });
 
-  it('E03-REQ-01, E03-REQ-12: `public/sprites/` and the manifest are what it generates', () => {
+  it('E03-REQ-01, E03-REQ-12, E09-REQ-05 (R439): `public/sprites/`, `public/icons/` and the manifest are what it generates', () => {
     const built = buildArt(path.join(WEB, 'art'));
-    const committed = [...walk('apps/web/public/sprites'), 'apps/web/src/scene/manifest.ts'];
+    const committed = [
+      ...walk('apps/web/public/sprites'),
+      ...walk('apps/web/public/icons'),
+      'apps/web/src/scene/manifest.ts',
+    ];
 
     expect([...built.keys()].map((name) => `apps/web/${name}`).sort()).toEqual(committed.sort());
     for (const [name, content] of built) {
