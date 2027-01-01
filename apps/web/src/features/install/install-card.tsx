@@ -1,6 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'preact/hooks';
 import { Button } from '../../app/button';
-import { useOnline } from '../../app/use-online';
 import { isHalfSeen, type Span } from './install-state';
 
 /** What can be seen of the page: under the band and over the bar of the tabs. */
@@ -30,15 +29,14 @@ interface InstallCardProps {
 export function InstallCard({ covered, seen, onCard, onSeeHow, onNotNow }: InstallCardProps) {
   const card = useRef<HTMLElement>(null);
   const titleId = useId();
-  // The band moves the page and covers part of it: the card looks again.
-  useOnline();
   const look = () => {
     if (covered || !card.current) return;
     if (isHalfSeen(card.current.getBoundingClientRect(), viewOfPage())) seen.current = true;
   };
   const latest = useRef(look);
   latest.current = look;
-  // With each render, because what is over the card may have moved it.
+  // With each render, because what is over the card may have moved it: the band too, with which `Entry`
+  // renders Casa again.
   useLayoutEffect(look);
   useLayoutEffect(() => {
     onCard(() => {

@@ -77,6 +77,7 @@ import {
   emoteSheet,
   FAMILY,
   families,
+  fingerOn,
   GIL,
   HOLD_MS,
   helpAnswered,
@@ -233,12 +234,6 @@ async function comeInStopped(page: Page, step: (page: Page) => Locator) {
   await stopTheClock(page);
   await typePin(page, PIN);
   await untilThere(page, step(page));
-}
-
-/** The middle of that key, where the finger stays. */
-async function fingerOn(key: Locator) {
-  const { x, y, width, height } = await boxOf(key);
-  return [x + width / 2, y + height / 2] as const;
 }
 
 /** The control of a test of a slow second touch: what comes next is where the finger stayed. */

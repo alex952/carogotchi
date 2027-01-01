@@ -31,6 +31,7 @@ import {
   artDir,
   artFiles,
   decodePng,
+  designed,
   fileOf,
   grammar,
   HEX,
@@ -134,15 +135,8 @@ describe('the four files (R437)', () => {
 });
 
 describe('the drawing (R438)', () => {
-  const designed = () => {
-    const design = read('_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md');
-    const map = /\*\*`app-icon`\*\*\n+```text\n([\s\S]*?)\n```/.exec(design)?.[1];
-    if (!map) throw new Error('DESIGN.md has no `app-icon`');
-    return map.split('\n');
-  };
-
   it('E09-REQ-02, E09-REQ-04 (R438): is the map of DESIGN.md, letter by letter', () => {
-    expect(drawing()).toEqual(designed());
+    expect(drawing()).toEqual(designed('app-icon'));
     expect(read(`apps/web/art/${SOURCE}`)).toMatch(/^# art v1 icon\n/);
   });
 

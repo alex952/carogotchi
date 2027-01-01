@@ -4,19 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { INSTALL_ADD, INSTALL_SHARE } from '../../../../web/src/app/install-icon-maps.ts';
-import { read } from '../../support/repo';
-import { LEGEND } from './support';
-
-const DESIGN = read('_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md');
-
-/** The map under that name in DESIGN.md. */
-function designed(name: string): string[] {
-  const map = new RegExp(
-    `\\*\\*\`${name}\`\\*\\*[^\\n]*\\n+\`\`\`text\\n([\\s\\S]*?)\\n\`\`\``,
-  ).exec(DESIGN)?.[1];
-  if (!map) throw new Error(`DESIGN.md has no «${name}»`);
-  return map.split('\n');
-}
+import { designed, LEGEND } from './support';
 
 describe.each([
   ['install-share', INSTALL_SHARE],

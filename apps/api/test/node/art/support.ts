@@ -20,10 +20,20 @@ import {
   type Stage,
   validate,
 } from '../../../../web/scripts/art/index.ts';
-import { ROOT } from '../../support/repo';
+import { ROOT, read } from '../../support/repo';
 import { ADULT_MAP, BABY_MAP, EGG_MAP, EYES, MOUTHS } from './musguin';
 
 export const WEB = path.join(ROOT, 'apps/web');
+
+/** The map under that name in DESIGN.md. */
+export function designed(name: string): string[] {
+  const design = read('_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md');
+  const map = new RegExp(
+    `\\*\\*\`${name}\`\\*\\*[^\\n]*\\n+\`\`\`text\\n([\\s\\S]*?)\\n\`\`\``,
+  ).exec(design)?.[1];
+  if (!map) throw new Error(`DESIGN.md has no «${name}»`);
+  return map.split('\n');
+}
 
 /* ---------- Grids ---------- */
 

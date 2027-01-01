@@ -124,6 +124,7 @@ import {
   boxOf,
   enter,
   FAMILY,
+  fingerOn,
   GIL,
   HOLD_MS,
   IRIS,
@@ -236,12 +237,6 @@ const expectSeen = (page: Page, value: string | null) =>
 
 /** Long enough for what must not come to have come. */
 const wait = (page: Page) => page.waitForTimeout(300);
-
-/** The middle of that key, where the finger stays. */
-async function fingerOn(key: Locator) {
-  const { x, y, width, height } = await boxOf(key);
-  return [x + width / 2, y + height / 2] as const;
-}
 
 /** An offer that `offerInstall` does not stand for. What `prompt()` gives is not what the person says. */
 async function oddOffer(
