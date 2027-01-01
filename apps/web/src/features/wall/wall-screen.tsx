@@ -1,5 +1,4 @@
 import type { Me } from '@caromagotchi/contracts/auth';
-import type { WallScope } from '@caromagotchi/contracts/wall';
 import { useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MeButton } from '../../app/avatar';
 import { Notice, Toast } from '../../app/notice';
@@ -13,7 +12,8 @@ import { useOwnRead } from '../../app/use-own-read';
 import { useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
 import type { ClanArrival } from '../clan/clan-screen';
-import type { WallMemory } from './wall-list';
+import { RankingPanel } from './ranking-panel';
+import type { WallMemory, WallSegment } from './wall-list';
 import { entryIn, WallPanel } from './wall-panel';
 
 /**
@@ -22,9 +22,10 @@ import { entryIn, WallPanel } from './wall-panel';
  */
 export type WallArrival = ClanArrival | 'segment' | 'as-it-was';
 
-const SEGMENTS: readonly { readonly segment: WallScope; readonly word: string }[] = [
+const SEGMENTS: readonly { readonly segment: WallSegment; readonly word: string }[] = [
   { segment: 'family', word: 'Familia' },
   { segment: 'clan', word: 'Clan' },
+  { segment: 'ranking', word: 'Ranking' },
 ];
 
 interface WallScreenProps {
@@ -46,7 +47,7 @@ interface WallScreenProps {
   readonly onClosed: (error: unknown) => void;
 }
 
-/** «Muro»: what has happened in the Family and in the Clan. */
+/** «Muro»: what has happened in the Family and in the Clan, and the friendly ranking of the Families. */
 export function WallScreen({
   me,
   tabs,
@@ -102,7 +103,7 @@ export function WallScreen({
     target?.focus({ preventScroll: true });
   }, []);
 
-  const choose = (next: WallScope) => {
+  const choose = (next: WallSegment) => {
     if (next === segment) return;
     memory.scrolls[segment] = window.scrollY;
     memory.segment = next;
@@ -112,7 +113,7 @@ export function WallScreen({
   return (
     <Shell tabs={tabs}>
       <Screen
-        title={segment === 'family' ? 'Muro' : me.clanName}
+        title={segment === 'clan' ? me.clanName : 'Muro'}
         holdsWithTabs
         before={
           <div class="row">
@@ -135,18 +136,22 @@ export function WallScreen({
           role="tabpanel"
           aria-labelledby={segmentId(tabId, segment)}
         >
-          <WallPanel
-            key={segment}
-            scope={segment}
-            memory={memory}
-            panel={panel}
-            read={read}
-            onVisit={(id, entry) => {
-              memory.opened = entry;
-              onVisit(id);
-            }}
-            onClan={onClan}
-          />
+          {segment === 'ranking' ? (
+            <RankingPanel memory={memory} read={read} />
+          ) : (
+            <WallPanel
+              key={segment}
+              scope={segment}
+              memory={memory}
+              panel={panel}
+              read={read}
+              onVisit={(id, entry) => {
+                memory.opened = entry;
+                onVisit(id);
+              }}
+              onClan={onClan}
+            />
+          )}
         </div>
         {/* Over the bar, wherever the list is, and under no entry. */}
         <div class="said">

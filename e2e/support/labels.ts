@@ -664,4 +664,26 @@ export const LABELS = {
   /** With more than 5 people. */
   seeAllInWall: 'Ver todo en el Muro',
   howTheyAre: 'Así están ahora',
+
+  // Story 8.3. The section is of EXPERIENCE.md. The title of the screen is still `wall`; the rest are of
+  // before: `loading`, `actionFailed`, `retry` and `offline`.
+
+  /** Component Patterns, «Segmentos del Muro»: the third one. */
+  rankingTab: 'Ranking',
+  /** Component Patterns, «Tarjetas del ranking»: over the list, under one's own Family and at the end. */
+  thisWeek: 'Esta semana',
+  /** On a Monday, in place of the one before. */
+  lastWeek: 'La semana pasada',
+  yourFamily: 'tu familia',
+  rankingFoot: 'Da igual ser muchos o pocos: cuenta jugar cada día',
+  /** Under the title of the week, whenever there are Families. */
+  todayCounts: 'Lo de hoy se cuenta mañana',
+  /** When nobody could have played yet, in place of the line of today, the list and the foot. */
+  weekStarts: 'Aún no hay días que contar. Mañana verás el ranking.',
+  /** How a Family is heard. Its name is seen as it is, without the word before it. */
+  rankHeard: (position: number | undefined, name: string) =>
+    `${position ? `${position}. ` : ''}${/^familia(\s|$)/i.test(name) ? '' : 'Familia '}${name}`,
+  /** The name of its bar: never how much it is. */
+  rankBar: (position: number, shared: boolean) =>
+    `Puesto ${position}${shared ? ', compartido' : ''}`,
 } as const;

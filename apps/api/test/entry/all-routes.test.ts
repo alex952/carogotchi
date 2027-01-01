@@ -445,6 +445,13 @@ const CALLS: Call[] = [
     body: exampleBody('/api/while-away/seen'),
     anonymous: [401, 'unauthenticated'],
   },
+  {
+    method: 'GET',
+    path: '/api/ranking',
+    action: 'ranking.read',
+    caller: 'session',
+    anonymous: [401, 'unauthenticated'],
+  },
 ];
 
 const POSTS = CALLS.filter((c) => c.method === 'POST');

@@ -1,5 +1,5 @@
 import { useRef } from 'preact/hooks';
-import { HELD_WITH_TABS } from './tab-hold';
+import { holdTabs } from './tab-hold';
 
 interface SegmentsProps<Segment extends string> {
   /** The name of the `tablist`. */
@@ -16,9 +16,10 @@ interface SegmentsProps<Segment extends string> {
 export const segmentId = (tabId: string, segment: string): string => `${tabId}-${segment}`;
 
 /**
- * The parts of a screen, one at a time: a single stop for Tab, and the arrows change it at once. As the
- * bar, they take no touch for a moment when the screen opens under the finger (D-E05-66). The current
- * one takes the focus of a control that goes away.
+ * The parts of a screen, one at a time: a single stop for Tab, and the arrows change it at once. Its
+ * screen has to be `holdsWithTabs`: as the bar, neither they nor the rest of it take a touch for a moment
+ * when it opens under the finger (D-E05-66), nor once one of them has been touched (R433). The current one
+ * takes the focus of a control that goes away.
  */
 export function Segments<Segment extends string>({
   label,
@@ -47,13 +48,7 @@ export function Segments<Segment extends string>({
   };
 
   return (
-    <div
-      class="segments"
-      role="tablist"
-      aria-label={label}
-      onKeyDown={onKeyDown}
-      {...HELD_WITH_TABS}
-    >
+    <div class="segments" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
       {segments.map(({ segment, word }) => {
         const isCurrent = segment === current;
         return (
@@ -70,7 +65,11 @@ export function Segments<Segment extends string>({
             aria-controls={panelId}
             tabIndex={isCurrent ? 0 : -1}
             data-focus-home={isCurrent ? '' : undefined}
-            onClick={() => onChoose(segment)}
+            onClick={() => {
+              // Each one has its own scroll: what comes under the finger may be «Yo» or a card.
+              if (!isCurrent) holdTabs();
+              onChoose(segment);
+            }}
           >
             {word}
           </button>

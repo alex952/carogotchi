@@ -1,4 +1,5 @@
 import { markSeenRequestSchema, wallQuerySchema } from '@caromagotchi/contracts/wall';
+import { readRanking } from '../features/metrics/ranking';
 import { readWall } from '../features/wall/wall';
 import { markSeen, readWhileAway } from '../features/wall/while-away';
 import type { Route } from './pipeline';
@@ -26,4 +27,10 @@ export const wallRoutes: readonly Route[] = [
     schema: markSeenRequestSchema,
     handler: async (call) => ({ body: await markSeen(call, memberOf(call.actor), call.input) }),
   }),
+  {
+    method: 'GET',
+    path: '/api/ranking',
+    action: 'ranking.read',
+    handler: async (call) => ({ body: await readRanking(call, memberOf(call.actor)) }),
+  },
 ];

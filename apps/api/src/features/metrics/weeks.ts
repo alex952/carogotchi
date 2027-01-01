@@ -1,5 +1,6 @@
 /** The weeks of the Clan: 7 Clan days from Monday to Sunday (AD-9). */
 import { clan } from '@caromagotchi/content/data';
+import type { RankingWeek } from '@caromagotchi/contracts/wall';
 import { clanDay, startOfClanDay } from '../activity/clan-day';
 
 export interface Week {
@@ -18,11 +19,16 @@ const DAY = 86_400_000;
 const dayNumber = (day: string): number => Date.parse(`${day}T00:00:00Z`) / DAY;
 const dayFrom = (number: number): string => new Date(number * DAY).toISOString().slice(0, 10);
 
+const daysFrom = (first: number, count: number): string[] =>
+  Array.from({ length: count }, (_, index) => dayFrom(first + index));
+
+/** From 0, on a Monday, to 6. */
+const daysSinceMonday = (number: number): number => (new Date(number * DAY).getUTCDay() + 6) % 7;
+
 /** The Monday of week 1, the one that contains the opening day. */
 function firstMonday(openingDay: string): number {
   const opening = dayNumber(openingDay);
-  const daysSinceMonday = (new Date(opening * DAY).getUTCDay() + 6) % 7;
-  return opening - daysSinceMonday;
+  return opening - daysSinceMonday(opening);
 }
 
 /** 0 if none has closed yet. */
@@ -35,8 +41,35 @@ export function weekOf(number: number, openingDay: string = clan.openingDay): We
   const monday = firstMonday(openingDay) + 7 * (number - 1);
   return {
     number,
-    days: Array.from({ length: 7 }, (_, index) => dayFrom(monday + index)),
+    days: daysFrom(monday, 7),
     start: startOfClanDay(dayFrom(monday)),
     end: startOfClanDay(dayFrom(monday + 7)),
   };
 }
+
+/**
+ * The week that the ranking shows on that Clan day, also before the opening day, and how many of its days
+ * have ended: the one that has it in it or, on a Monday, the whole of the one before (R392).
+ */
+export function weekShown(today: string): RankingWeek {
+  const number = dayNumber(today);
+  const daysEnded = daysSinceMonday(number);
+  const isMonday = daysEnded === 0;
+  const finishedDays = isMonday ? 7 : daysEnded;
+  const monday = number - finishedDays;
+  return {
+    kind: isMonday ? 'previous' : 'current',
+    firstDay: dayFrom(monday),
+    lastDay: dayFrom(monday + 6),
+    finishedDays,
+  };
+}
+
+/** The Clan days of that week that count, from its Monday. Never today. */
+export function finishedDaysOf({ firstDay, finishedDays }: RankingWeek): readonly string[] {
+  return daysFrom(dayNumber(firstDay), finishedDays);
+}
+
+/** On how many of the finished days of that week somebody could play, from the Clan day they joined (R420). */
+export const possibleDays = (week: RankingWeek, joinedOn: string): number =>
+  finishedDaysOf(week).filter((day) => day >= joinedOn).length;

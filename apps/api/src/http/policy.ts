@@ -277,6 +277,7 @@ const rules = {
   // Whose it is comes from the session, also the mark: nobody else has a say in it.
   'whileAway.read': withSession,
   'whileAway.markSeen': withSession,
+  'ranking.read': withSession,
 } satisfies Record<string, Rule>;
 
 export type Action = keyof typeof rules;

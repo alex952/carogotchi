@@ -26,7 +26,7 @@ export const WALL = /\/api\/wall\?/;
 export const FIRST_PAGE = /\/api\/wall\?(?!.*\bcursor=)/;
 export const NEXT_PAGE = /\/api\/wall\?.*\bcursor=/;
 
-/** Its segment, its `scope` and its title (R296). */
+/** Its segment, its `scope` and its title (R296). «Ranking», which has no `scope`, is in `ranking.ts`. */
 export const SEGMENTS = [
   { name: LABELS.ofFamily, scope: 'family', title: LABELS.wall },
   { name: LABELS.clanTab, scope: 'clan', title: INVENTED_CLAN_NAME },
@@ -50,11 +50,12 @@ export const panel = (page: Page) => page.getByRole('tabpanel');
 export const panelOf = (page: Page, scope: Scope) =>
   page.getByRole('tabpanel', { name: segmentOf(scope).name, exact: true });
 
-/** That segment is chosen and the other one is not, with its title and its panel. */
+/** That segment is chosen and no other one is, with its title and its panel. */
 export async function expectSegment(page: Page, scope: Scope) {
   for (const { scope: one } of SEGMENTS) {
     await expect(segment(page, one)).toHaveAttribute('aria-selected', String(one === scope));
   }
+  await expect(segments(page).getByRole('tab', { selected: true })).toHaveCount(1);
   await expect(panel(page)).toHaveCount(1);
   await expect(panelOf(page, scope)).toBeVisible();
   await expect(wallTitle(page, scope)).toBeVisible();
@@ -86,25 +87,31 @@ export const nothingYet = (page: Page) => panel(page).getByText(LABELS.nothingYe
 
 /* ---------- Reading ---------- */
 
-/** The next answer to a read of the Muro, once the page has it. */
-export async function wallTaken(page: Page, which: RegExp = WALL): Promise<WallResponse> {
+/** The next answer to a read of those, once the page has it. */
+export async function answerTaken<Answer>(page: Page, which: RegExp): Promise<Answer> {
   const response = await page.waitForResponse((answer) => which.test(answer.url()));
   await response.finished();
-  return (await response.json()) as WallResponse;
+  return (await response.json()) as Answer;
 }
 
-/** Does it, and gives the answer of the read of the Muro that it brings. */
-export async function readingWall(
-  page: Page,
+/** Does it, and gives the answer that `taken`, which has to be waiting already, takes from it. */
+export async function reading<Answer>(
+  taken: Promise<Answer>,
   act: () => Promise<unknown>,
-  which: RegExp = FIRST_PAGE,
-): Promise<WallResponse> {
-  const read = wallTaken(page, which);
+): Promise<Answer> {
   // If the act fails, that is what the test says.
-  read.catch(() => {});
+  taken.catch(() => {});
   await act();
-  return read;
+  return taken;
 }
+
+/** The next answer to a read of the Muro, once the page has it. */
+export const wallTaken = (page: Page, which: RegExp = WALL) =>
+  answerTaken<WallResponse>(page, which);
+
+/** Does it, and gives the answer of the read of the Muro that it brings. */
+export const readingWall = (page: Page, act: () => Promise<unknown>, which: RegExp = FIRST_PAGE) =>
+  reading(wallTaken(page, which), act);
 
 export interface WallRead {
   readonly scope: string | null;
@@ -146,10 +153,11 @@ export async function openWall(page: Page): Promise<WallResponse> {
   return read;
 }
 
-/** Touches that segment and waits for what it reads. */
+/** Touches that segment, and waits for what it reads and until the page takes a touch again (R433). */
 export async function choose(page: Page, scope: Scope): Promise<WallResponse> {
   const read = await readingWall(page, () => segment(page, scope).click(), firstPageOf(scope));
   await expectSegment(page, scope);
+  await wallReady(page);
   return read;
 }
 
@@ -165,7 +173,7 @@ export async function atWall(
   return scope === 'family' ? family : choose(page, 'clan');
 }
 
-/** Until the entries and the bar take a touch again (R306). Nothing on the page shows it. */
+/** Until the entries and the bar take a touch again (R306, R433). Nothing on the page shows it. */
 export const wallReady = (page: Page) => page.waitForTimeout(HOLD_MS + 100);
 
 /**

@@ -166,6 +166,15 @@ it('E08-REQ-30, E08-REQ-68 (R343): `0015` creates the table of the marks, and no
   ]);
 });
 
+it('E08-REQ-72 (R400): `0016` adds the index of the ranking, and nothing else', () => {
+  const file = 'apps/api/migrations/0016_activity_actor_day.sql';
+  const found = statements(file).map((sql) => stripSqlComments(sql).replace(/\s+/g, ' ').trim());
+
+  expect(found).toEqual([
+    'CREATE INDEX activity_actor_day ON activity (actor_member_id, clan_day, type)',
+  ]);
+});
+
 describe('the Activity only grows (E02-REQ-29)', () => {
   it('no code but the store adapter writes in it, and that one only inserts', () => {
     const writers = sqlLiterals().filter(([, sql]) => WRITES_ACTIVITY.test(sql));

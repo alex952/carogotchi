@@ -1,10 +1,12 @@
-/** Seeds and reads of the API tests of E08: `../CONTRACTS-8.1.md` and `../CONTRACTS-8.2.md`. */
+/** Seeds and reads of the API tests of E08: `../CONTRACTS-8.1.md` to `../CONTRACTS-8.3.md`. */
 import {
   type ActivityType,
   activityPayloadSchemas,
   type Origin,
 } from '@caromagotchi/contracts/activity';
 import {
+  type RankingResponse,
+  rankingResponseSchema,
   SICK_TYPE,
   type WallEntry,
   type WallResponse,
@@ -20,7 +22,7 @@ import { SPECIES, seedPendingEgg } from './carogotchis';
 import { TEST_NOW } from './clock';
 import { testEnv } from './env';
 import { rows } from './inspect';
-import { clanDay, createPepperedCrypto } from './seams';
+import { clanDay, createPepperedCrypto, startOfClanDay } from './seams';
 import { TEST_SECRETS } from './secrets';
 
 export const WALL = '/api/wall';
@@ -255,4 +257,82 @@ export async function seedFriendshipEgg({
     },
   });
   return { grant, fact };
+}
+
+/* ---------- The ranking (story 8.3) ---------- */
+
+export const RANKING = '/api/ranking';
+
+/** What the API sent, which is also of the contract, as in `wallOf`. */
+export async function rankingOf(
+  phone: Browser,
+  headers: Record<string, string> = {},
+): Promise<RankingResponse> {
+  const { body } = await success(await phone.get(RANKING, headers));
+  const read = rankingResponseSchema.parse(body);
+  expect(body, 'no key is left over').toStrictEqual(read);
+  return read;
+}
+
+/** 12 hours after that Clan day starts. */
+export const noonOf = (day: string): number => startOfClanDay(day) + 12 * 3_600_000;
+
+/** That Member did it once on each of those Clan days, at `noonOf` each. */
+export async function seedPlayed(
+  member: Person,
+  clanDays: readonly string[],
+  type: ActivityType = 'care.performed',
+) {
+  for (const day of clanDays) {
+    await seedWallFact(type, { actor: member, at: noonOf(day) });
+  }
+}
+
+/** That Member was created at that instant; the seeds leave them long before. */
+export const seedCreatedAt = (memberId: string, instant: number) =>
+  testEnv.DB.prepare('UPDATE members SET created_at = ?1 WHERE id = ?2')
+    .bind(instant, memberId)
+    .run();
+
+/** That Member was created on that Clan day, at `noonOf` it. */
+export const seedJoined = (member: Person, day: string) => seedCreatedAt(member.id, noonOf(day));
+
+/**
+ * So many cares, shared out among those Members and those Clan days, with one statement: a long history,
+ * to see that what a read costs does not grow with it.
+ */
+export async function seedHistory(
+  members: readonly Person[],
+  clanDays: readonly string[],
+  count: number,
+) {
+  await testEnv.DB.prepare(
+    `WITH RECURSIVE
+       numbers (n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM numbers WHERE n + 1 < ?1),
+       people AS (SELECT key AS place, value AS id FROM json_each(?2)),
+       days AS (SELECT key AS place, value ->> 0 AS day, value ->> 1 AS start FROM json_each(?3))
+     INSERT INTO activity (seq, id, type, actor_member_id, actor_family_id, owner_member_id,
+       owner_family_id, clan_day, occurred_at, recorded_at, payload)
+     SELECT (SELECT COALESCE(MAX(seq), 0) FROM activity) + 1 + n, 'history-' || hex(randomblob(16)),
+       'care.performed', members.id, members.family_id, members.id, members.family_id, days.day,
+       days.start + n, days.start + n, '{"action":"feed"}'
+     FROM numbers
+     JOIN people ON people.place = n % json_array_length(?2)
+     JOIN days ON days.place = (n / json_array_length(?2)) % json_array_length(?3)
+     JOIN members ON members.id = people.id`,
+  )
+    .bind(
+      count,
+      JSON.stringify(members.map(({ id }) => id)),
+      JSON.stringify(clanDays.map((day) => [day, startOfClanDay(day)])),
+    )
+    .run();
+}
+
+/** How many rows D1 reads for that query, one of those of `watched`. */
+export async function rowsReadBy({ sql, values }: { sql: string; values: readonly unknown[] }) {
+  const { meta } = await testEnv.DB.prepare(sql)
+    .bind(...values)
+    .run();
+  return meta.rows_read;
 }

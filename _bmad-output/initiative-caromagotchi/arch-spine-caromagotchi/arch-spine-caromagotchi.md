@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.14
+version: 1.5.15
 category: delivery
 status: final
 created: "2026-12-26"
@@ -891,7 +891,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Número máximo de Carogotchis (OQ-7), rachas y rareza | E05 | Decidido en el refinamiento de E05 (D-E05-01 a D-E05-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Efecto de la Ayuda y la medicina (OQ-6) y Límites diarios (OQ-8) | E06 | Decidido en el refinamiento de E06 (D-E06-01 a D-E06-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Decidido en el refinamiento de E07 (D-E07-01 a D-E07-10 de su épica) y cerrado en AD-100 y AD-103 de su diseño. Decidido por el orquestador; pendiente de revisión del responsable de producto |
-| Fórmula del ranking (OQ-10) y archivo de Actividad | E08 | Fórmula decidida en el refinamiento de E08 (D-E08-06 y D-E08-07); el archivo no se construye en el MVP y se revisa cuando D1 llegue a 300 MB (D-E08-08). Decidido por el orquestador; pendiente de revisión del responsable de producto |
+| Fórmula del ranking (OQ-10) y archivo de Actividad | E08 | Fórmula decidida en el refinamiento de E08 (D-E08-06 y D-E08-07) y cambiada por el responsable de producto el 2027-01-01 (D-E08-62 a D-E08-64); el archivo no se construye en el MVP y se revisa cuando D1 llegue a 300 MB (D-E08-08). Lo demás, decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Caché de la aplicación, actualización e instalación | E09 | Decidido en el refinamiento de E09 (AD-80 a AD-87 de su diseño y D-E09-01 a D-E09-08 de su épica); se construye cuando el MVP esté en uso. Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Protocolo de avisos, presencia y cierre de conexiones al revocar una sesión | E10 | Decidido a nivel de decisión en el refinamiento de E10; las medidas del plan gratuito y los valores de trabajo los fija su spike 10.1, que empieza cuando OKR-3 alcanza Good y el clan lo pide |
 | Notificaciones push | Posterior a E09 | El product owner las pide |

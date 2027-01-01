@@ -641,6 +641,34 @@ export function giveDateWithEgg(
 }
 
 /**
+ * How many days of the week that the ranking shows have ended, in the Clan: from 1 on Tuesday to 6 on
+ * Sunday and, on Monday, the 7 of the week before.
+ */
+export const finishedDays = (): number =>
+  (new Date(`${clanDay(Date.now())}T00:00:00Z`).getUTCDay() + 6) % 7 || 7;
+
+/**
+ * That Member has been in the Clan since before the week that the ranking shows, and has cared for theirs on the last `days`
+ * finished days of it, or on all of them; with 0, on none. Without this, whoever a test has just created
+ * has no day that counts until tomorrow. Nothing is of today nor of an earlier week, which do not count.
+ */
+export function givePlayedDays(displayName: string, days = finishedDays()): void {
+  const finished = finishedDays();
+  if (days > finished) throw new Error(`That week has ${finished} finished days, not ${days}`);
+  localSql(
+    `UPDATE members SET created_at = ${Date.now() - 8 * 86_400_000} ` +
+      `WHERE display_name = '${displayName}'`,
+  );
+  giveFacts(
+    Array.from({ length: days }, (_, index) => ({
+      type: 'care.performed',
+      actor: displayName,
+      daysAgo: index + 1,
+    })),
+  );
+}
+
+/**
  * Nothing has ever happened in the Clan: the Muro is empty in both segments, also when other spec files
  * have used this database (`pnpm e2e:ci` and a whole run against the built output).
  */

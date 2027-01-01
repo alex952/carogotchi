@@ -18,7 +18,8 @@ import { DAY, withSession } from './world';
 
 const HOUR = DAY / 24;
 
-const addDays = (day: string, days: number): string =>
+/** A Clan day so many days after another one: dates of a calendar, which know of no clock. */
+export const addDays = (day: string, days: number): string =>
   new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 
 const daysSinceMonday = (new Date(`${clan.openingDay}T00:00:00Z`).getUTCDay() + 6) % 7;

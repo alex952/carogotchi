@@ -1,14 +1,24 @@
-import { WALL_PAGE, type WallResponse, type WallScope } from '@caromagotchi/contracts/wall';
+import {
+  type RankingResponse,
+  WALL_PAGE,
+  type WallResponse,
+  type WallScope,
+} from '@caromagotchi/contracts/wall';
+
+/** The segments of the screen. The ranking is no `scope` of the Muro, and has a route of its own (R403). */
+export type WallSegment = WallScope | 'ranking';
 
 /** What a segment has loaded, in one or more pages. */
 export type WallList = Pick<WallResponse, 'serverNow' | 'today' | 'entries' | 'nextCursor'>;
 
 /** What the Muro of a Member keeps while the page is open. The screen changes it. */
 export interface WallMemory {
-  segment: WallScope;
+  segment: WallSegment;
   readonly lists: Partial<Record<WallScope, WallList>>;
+  /** The last answer, whole: it stays until another one takes its place (R410). */
+  ranking?: RankingResponse;
   /** Where the page was in each segment. */
-  readonly scrolls: Record<WallScope, number>;
+  readonly scrolls: Record<WallSegment, number>;
   /** The entry that opened the last visit. */
   opened?: string;
 }
@@ -16,7 +26,7 @@ export interface WallMemory {
 export const newWallMemory = (): WallMemory => ({
   segment: 'family',
   lists: {},
-  scrolls: { family: 0, clan: 0 },
+  scrolls: { family: 0, clan: 0, ranking: 0 },
 });
 
 /**
