@@ -3,7 +3,8 @@
 import type { RankingWeek } from '@caromagotchi/contracts/wall';
 import { marksFor, readWhole, readWholeByIds } from '../../store/read-whole';
 import type { Store } from '../../store/store';
-import type { Week } from './weeks';
+import { clanDay } from '../activity/clan-day';
+import { finishedDaysOf, type Week } from './weeks';
 
 export interface Retirement {
   readonly retiredAt: number;
@@ -89,8 +90,30 @@ export interface MemberDays {
  * Each active Member, also those who have not played, in the finished days of that week. It looks for
  * each Member and day by `activity_actor_day`: it does not grow with the history (R399).
  */
-export function listMemberDays(_store: Store, _week: RankingWeek): Promise<readonly MemberDays[]> {
-  throw new Error('not implemented');
+export async function listMemberDays(
+  store: Store,
+  week: RankingWeek,
+): Promise<readonly MemberDays[]> {
+  const days = finishedDaysOf(week);
+  const rows = await readWhole<{ id: string; created_at: number; played_days: number }>(
+    store,
+    `WITH days (clan_day) AS (VALUES ${days.map(() => '(?)').join(', ')})
+     SELECT members.id, members.created_at,
+       SUM(CASE WHEN EXISTS (
+         SELECT 1 FROM activity
+         WHERE activity.actor_member_id = members.id AND activity.clan_day = days.clan_day
+           AND activity.type IN (${marksFor(ACTIVE_TYPES)})
+       ) THEN 1 ELSE 0 END) AS played_days
+     FROM members CROSS JOIN days
+     WHERE members.status = 'active'
+     GROUP BY members.id, members.created_at`,
+    [...days, ...ACTIVE_TYPES],
+  );
+  return rows.map(({ id, created_at, played_days }) => ({
+    memberId: id,
+    joinedOn: clanDay(created_at),
+    playedDays: played_days,
+  }));
 }
 
 /** What OKR-3 counts. */
