@@ -30,16 +30,24 @@ export function apiRefresh(path: ApiPath): Promise<unknown> {
 
 /** The only way the web sends a `POST`. */
 export function apiPost(path: ApiPath, body: unknown, signal?: AbortSignal): Promise<unknown> {
-  return send(path, {
+  const answer = send(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
     signal,
   });
+  posts += 1;
+  const settle = () => {
+    posts -= 1;
+  };
+  answer.then(settle, settle);
+  return answer;
 }
 
-/** How many `POST` have left and have no answer yet, whichever screen sent them. STUB. */
-export const pendingPosts = (): number => 0;
+let posts = 0;
+
+/** How many `POST` have left and have no answer yet, whichever screen sent them. */
+export const pendingPosts = (): number => posts;
 
 async function send(path: ApiPath, init?: RequestInit): Promise<unknown> {
   const response = await fetch(path, init);

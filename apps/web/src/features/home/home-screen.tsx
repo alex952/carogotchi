@@ -17,6 +17,7 @@ import { MeButton } from '../../app/avatar';
 import { Button } from '../../app/button';
 import { asksLessMotion } from '../../app/less-motion';
 import { FailureToast, Notice, RetryButton, Toast } from '../../app/notice';
+import { letReload } from '../../app/reload-gate';
 import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
@@ -37,7 +38,7 @@ import { heldOf, winsOf } from '../backpack/items';
 import { LoadingScreen } from '../entry/loading-screen';
 import { InstallCard, type OnCard } from '../install/install-card';
 import { InstallSheet } from '../install/install-sheet';
-import { onInstalled, useInstall } from '../install/install-store';
+import { isInstalling, onInstalled, useInstall } from '../install/install-store';
 import { installedMessage, notOpenedMessage } from '../install/install-text';
 import { CareSheet } from './care-sheet';
 import { changedText, HAS_CHANGED, RESULTS, refusalText, refusedText } from './changed-text';
@@ -209,6 +210,18 @@ export function HomeScreen({
   const isFree = useRef(false);
   isFree.current = !!known && !isCovered && !action.busy && !prize;
   useReturn(() => onReturn(() => alive.current && isFree.current));
+  const isRetrying = useRef(false);
+  isRetrying.current = action.failed;
+  useLayoutEffect(
+    () =>
+      letReload(() => ({
+        free: isFree.current,
+        retrying: isRetrying.current,
+        untold: untold().length,
+        installing: isInstalling(),
+      })),
+    [],
+  );
 
   /** False if the answer is of another profile. */
   const take = (answer: MyCarogotchis | CarogotchiResponse): boolean => {

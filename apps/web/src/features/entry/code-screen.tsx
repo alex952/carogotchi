@@ -7,6 +7,7 @@ import { ErrorCard, FailureToast, Notice, RateLimitedCard, RetryButton } from '.
 import { Screen } from '../../app/screen';
 import { useAction } from '../../app/use-action';
 import { usePause } from '../../app/use-pause';
+import { standalone } from '../install/install-store';
 import { redeemCode } from './entry-api';
 
 export function CodeScreen({ onRedeemed }: { readonly onRedeemed: () => void }) {
@@ -54,12 +55,19 @@ export function CodeScreen({ onRedeemed }: { readonly onRedeemed: () => void }) 
           autocapitalize="characters"
           spellcheck={false}
           aria-invalid={invalid}
-          aria-describedby="family-code-notice"
+          aria-describedby={
+            standalone ? 'family-code-help family-code-notice' : 'family-code-notice'
+          }
           onInput={() => {
             setInvalid(false);
             dismiss();
           }}
         />
+        {standalone && (
+          <p id="family-code-help" class="hint">
+            ¿No tienes el código? Pídelo a quien lleva el clan
+          </p>
+        )}
         <div id="family-code-notice">
           <Notice>
             {invalid && <ErrorCard>Ese código no vale. Pide otro.</ErrorCard>}
