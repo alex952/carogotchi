@@ -8,6 +8,10 @@ export const SLOW_MS = 10_000;
 /** The signal fires when nobody waits for the action any more. */
 type Action = (signal: AbortSignal) => Promise<void>;
 
+/** Resolves when nobody waits for the action any more. */
+export const givenUp = (signal: AbortSignal): Promise<undefined> =>
+  new Promise((resolve) => signal.addEventListener('abort', () => resolve(undefined)));
+
 /**
  * Runs one action at a time. An action handles the answers it expects; anything it throws is a
  * failure, and `retry` runs the same action again, also instead of one that is slow. With `givesUp`

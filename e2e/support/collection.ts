@@ -174,6 +174,19 @@ export async function touch(target: Locator) {
   await target.click({ force: true });
 }
 
+/**
+ * The second touch of a double one, also where there is nothing: it does nothing, and the focus stays where
+ * the screen has put it (R384).
+ */
+export async function touchesInVain(page: Page, targets: readonly Locator[]) {
+  const focused = await page.evaluateHandle(() => document.activeElement);
+  const isStillThere = () => focused.evaluate((element) => element === document.activeElement);
+  for (const target of targets) {
+    await touch(target);
+    expect(await isStillThere(), `the focus after ${target}`).toBe(true);
+  }
+}
+
 const LIVE = '[aria-live="polite"], [role="status"], [role="log"], output';
 
 /** It is read inside the sheet, in its live region and in view, and not as a message of the page. */
@@ -273,9 +286,7 @@ export const drawnBadge = (name: Badge): string[] =>
 
 /** That of any other drawing, whose letters are already those of `drawingOf`. */
 export function drawnInDesign(name: string): string[] {
-  const art = new RegExp(`\\*\\*\`${name}\`\\*\\*[^\\n]*\\n+\`\`\`text\\n([^\`]+)\`\`\``).exec(
-    DESIGN,
-  );
+  const art = new RegExp(`\\*\\*\`${name}\`[^\\n]*\\n+\`\`\`text\\n([^\`]+)\`\`\``).exec(DESIGN);
   if (!art?.[1]) throw new Error(`DESIGN.md has no «${name}»`);
   return art[1].trim().split('\n');
 }

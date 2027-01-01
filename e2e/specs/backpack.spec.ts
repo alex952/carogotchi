@@ -76,6 +76,7 @@ import {
   tile,
   tiles,
   untilSaid,
+  wallTab,
   watchFor,
   winNext,
   wonText,
@@ -818,7 +819,7 @@ test.describe('where the bar is', () => {
     });
   }
 
-  test('E04-REQ-21, E06-REQ-18: four tabs, icon over word, the same width, and not a `tablist`', {
+  test('E04-REQ-21, E06-REQ-18, E08-REQ-16: five tabs, icon over word, the same width, and not a `tablist`', {
     tag: '@desktop',
   }, async ({ page }) => {
     await atHome(page);
@@ -830,6 +831,7 @@ test.describe('where the bar is', () => {
       [homeTab(page), LABELS.home],
       [backpackTab(page), LABELS.backpack],
       [clanTab(page), LABELS.clanTab],
+      [wallTab(page), LABELS.wall],
       [carodexTab(page), LABELS.carodex],
     ] as const) {
       const icon = one.locator('svg');
@@ -848,6 +850,10 @@ test.describe('where the bar is', () => {
       expect(left).toBeLessThan(box?.x ?? 0);
       left = box?.x ?? 0;
     }
+    // Each is a fifth of the bar.
+    const last = boxes.at(-1);
+    const whole = (last?.x ?? 0) + (last?.width ?? 0) - (first?.x ?? 0);
+    expect(Math.abs((first?.width ?? 0) - whole / 5)).toBeLessThanOrEqual(1);
   });
 
   test('E04-REQ-21: the current tab is told by `sun` and by more than its colour', async ({
@@ -1788,7 +1794,7 @@ test.describe('layout', () => {
 });
 
 test.describe('keyboard', () => {
-  test('E04-REQ-26: in Mochila the focus goes «Yo», the items by rows and the four tabs', {
+  test('E04-REQ-26, E08-REQ-16: in Mochila the focus goes «Yo», the items by rows and the five tabs', {
     tag: '@desktop',
   }, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 480 });
@@ -1799,6 +1805,7 @@ test.describe('keyboard', () => {
       homeTab(page),
       backpackTab(page),
       clanTab(page),
+      wallTab(page),
       carodexTab(page),
     ];
 

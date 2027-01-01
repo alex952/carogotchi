@@ -8,9 +8,9 @@ import {
 import { TEST_NOW } from '../../../test/support/clock';
 import { resetDatabase } from '../../../test/support/database';
 import { seedRoles } from '../../../test/support/families';
-import { rows } from '../../../test/support/inspect';
+import { rows, update } from '../../../test/support/inspect';
 import { createD1Store } from '../../platform/cloudflare/d1-store';
-import { listPendingEggs, loadEggGrant } from './grants';
+import { listPendingEggKeys, listPendingEggs, loadEggGrant } from './grants';
 
 beforeEach(resetDatabase);
 
@@ -26,6 +26,33 @@ it('lists the eggs of the Member that wait, from the oldest to the newest', asyn
     { grantId: early.id, speciesId: 'invented', reason: 'streak' },
     { grantId: late.id, speciesId: late.content_id, reason: 'evolve' },
   ]);
+});
+
+it('R336: gives the keys of the eggs of the Member that wait, and no other grant', async () => {
+  const { kid, other } = await seedRoles();
+  const pet = await seedCarogotchi(kid.id);
+  await seedAdoptionGrant(kid.id, pet.id);
+  // No item waits today, but the table would take one.
+  const item = await seedPendingEgg(kid.id);
+  await update('grants', String(item.id), { kind: 'item' });
+  await seedPendingEgg(other.id);
+  const waiting = [
+    await seedPendingEgg(kid.id, { content_id: 'invented', reason: 'friendship' }),
+    await seedPendingEgg(kid.id),
+  ];
+
+  const found = await listPendingEggKeys(createD1Store(env.DB), kid.id);
+
+  expect(found).toHaveLength(2);
+  expect(found).toEqual(
+    expect.arrayContaining(
+      waiting.map(({ id, grant_key: key, content_id: speciesId }) => ({
+        grantId: id,
+        key,
+        speciesId,
+      })),
+    ),
+  );
 });
 
 it('finds the grant of an egg with its Member, also once it is at home, and nothing else', async () => {

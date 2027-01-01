@@ -7,7 +7,7 @@ import { newBrowser } from '../support/browser';
 import { evolve, hatch, seedBaby, seedGrownBaby, seedReadyEgg } from '../support/carogotchis';
 import { captureConsole } from '../support/console';
 import { resetDatabase } from '../support/database';
-import { exampleBody } from '../support/examples';
+import { exampleBody, exampleQuery } from '../support/examples';
 import { seedRoles, signInAs } from '../support/families';
 import { rows } from '../support/inspect';
 import { forgetItemGrants, listItems, seedStack } from '../support/items';
@@ -72,7 +72,7 @@ describe('every route but those of the game', () => {
 
           const response =
             route.method === 'GET'
-              ? await phone.get(url, headers)
+              ? await phone.get(url + exampleQuery(route.path), headers)
               : await phone.post(url, exampleBody(route.path), headers);
 
           expect(await response.text(), `${url} for ${caller}`).not.toContain(String(HERS));

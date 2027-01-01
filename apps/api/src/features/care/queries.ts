@@ -4,7 +4,9 @@ import { findSpecies } from '@caromagotchi/content/species';
 import type { Profile } from '@caromagotchi/contracts/auth';
 import type { CarogotchiView, MemberCarogotchis } from '@caromagotchi/contracts/carogotchi';
 import type { Mini } from '@caromagotchi/contracts/clan-view';
+import type { WallCarogotchi } from '@caromagotchi/contracts/wall';
 import { availableHelps, type Transition } from '@caromagotchi/rules/care';
+import { readWholeByIds } from '../../store/read-whole';
 import type { Store } from '../../store/store';
 import {
   advanceTo,
@@ -108,6 +110,25 @@ export async function listClanCarogotchis(
       pendingTransitions: advanced.transitions,
     };
   });
+}
+
+/**
+ * How those are called now, by id, also one that rests or whose owner is retired: the other exception
+ * to the filter of AD-46, and only for the past entries of the Muro. Whether it can be visited is for
+ * `listClanCarogotchis` to say. One query for up to 90 ids, and none without any.
+ */
+export async function readWallCarogotchis(
+  store: Store,
+  ids: readonly string[],
+): Promise<ReadonlyMap<string, WallCarogotchi>> {
+  // Nothing is advanced: neither of the four changes by itself, only with a command.
+  const rows = await readWholeByIds<WallCarogotchi>(
+    store,
+    ids,
+    (marks) => `SELECT id, name, species_id AS "speciesId", stage FROM carogotchis
+     WHERE id IN (${marks})`,
+  );
+  return new Map(rows.map((row) => [row.id, row]));
 }
 
 /** One Carogotchi for whoever looks at it, and what a help of each kind would get. */

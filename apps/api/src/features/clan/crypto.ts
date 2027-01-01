@@ -21,6 +21,10 @@ export interface PepperedCrypto {
   verifyPin(credential: PinCredential, pinHmac: string): Promise<boolean>;
   /** Compares in constant time. */
   isOperatorToken(received: string, expected: string): Promise<boolean>;
+  /** The cursor of a page that ends in `id`: it and a signature, which only the server can make. */
+  sealCursor(id: string): Promise<string>;
+  /** The `id` of a cursor of `sealCursor`; null for anything else. Compares in constant time. */
+  openCursor(cursor: string): Promise<string | null>;
 }
 
 export function createPepperedCrypto(authPepper: string): PepperedCrypto {
@@ -36,12 +40,22 @@ export function createPepperedCrypto(authPepper: string): PepperedCrypto {
   const sign = async (text: string) => crypto.subtle.sign('HMAC', await key(), utf8(text));
   const verify = async (text: string, signature: BufferSource) =>
     crypto.subtle.verify('HMAC', await key(), signature, utf8(text));
+  const isSame = async (received: string, expected: string) =>
+    verify(received, await sign(expected));
+  // 128 bits: with all 256, the longest id would not fit in the 100 characters of a cursor.
+  const sealCursor = async (id: string) =>
+    `${id}.${toBase64Url(new Uint8Array(await sign(`cursor:v1:${id}`), 0, 16))}`;
 
   return {
     hashFamilyCode: async (code) => toHex(await sign(`code:v1:${code}`)),
     hashPin: async (credential) => toHex(await sign(pinMessage(credential))),
     verifyPin: (credential, pinHmac) => verify(pinMessage(credential), fromHex(pinHmac)),
-    isOperatorToken: async (received, expected) => verify(received, await sign(expected)),
+    isOperatorToken: isSame,
+    sealCursor,
+    openCursor: async (cursor) => {
+      const id = cursor.slice(0, Math.max(0, cursor.lastIndexOf('.')));
+      return (await isSame(cursor, await sealCursor(id))) ? id : null;
+    },
   };
 }
 
@@ -53,10 +67,7 @@ export async function hashToken(token: string): Promise<string> {
 }
 
 export function newToken(): string {
-  return btoa(String.fromCharCode(...randomBytes(32)))
-    .replaceAll('+', '-')
-    .replaceAll('/', '_')
-    .replaceAll('=', '');
+  return toBase64Url(randomBytes(32));
 }
 
 /** Without the hyphen. */
@@ -87,6 +98,12 @@ export async function drawTemporaryPin(peppered: PepperedCrypto, memberId: strin
 const randomBytes = (length: number) => crypto.getRandomValues(new Uint8Array(length));
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
+
+const toBase64Url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replaceAll('=', '');
 
 const toHex = (bytes: ArrayBuffer | Uint8Array) =>
   Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('');

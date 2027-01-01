@@ -25,6 +25,7 @@ import {
   MIDDLE,
   petButton,
   petImage,
+  petRing,
   tokenColour,
 } from '../support/care';
 import { freshClanAdmin } from '../support/clan';
@@ -1730,10 +1731,9 @@ test.describe('the ring of the focus', () => {
   }, async ({ page }) => {
     await atHome(page);
     await tabTo(page, petButton(page, 'está bien'));
-    await expect(petButton(page, 'está bien')).toHaveCSS(
-      'outline-color',
-      await tokenColour(page, 'ink'),
-    );
+    // It goes around the whole sky (R385 of 8.2).
+    const ink = await tokenColour(page, 'ink');
+    await expect.poll(() => petRing(page)).toBe(`outside 4px ${ink}`);
 
     for (const [change, words, token] of [
       ['asleep = 1', 'está dormido', 'sun'],
@@ -1746,10 +1746,9 @@ test.describe('the ring of the focus', () => {
     ] as const) {
       changePet(KID, change);
       await comeBackToTheApp(page);
-      const ring = petButton(page, words);
-      await expect(ring).toBeFocused();
-      await expect(ring).toHaveCSS('outline-color', await tokenColour(page, token));
-      await expect(ring).toHaveCSS('outline-width', '4px');
+      await expect(petButton(page, words)).toBeFocused();
+      const ring = `${token === 'sun' ? 'inside' : 'outside'} 4px ${await tokenColour(page, token)}`;
+      await expect.poll(() => petRing(page)).toBe(ring);
     }
   });
 

@@ -64,20 +64,27 @@ export const carodexTab = (page: Page) => button(tabBar(page), LABELS.carodex);
 
 export const clanTab = (page: Page) => button(tabBar(page), LABELS.clanTab);
 
-/** Four tabs since story 6.1, and the one of the screen is told from the others. */
-export async function expectBar(page: Page, current: 'Casa' | 'Mochila' | 'Clan' | 'Carodex') {
+/** The fourth one (story 8.1). It never has news nor a number: its name is only this. */
+export const wallTab = (page: Page) => button(tabBar(page), LABELS.wall);
+
+export type Tab = 'Casa' | 'Mochila' | 'Clan' | 'Muro' | 'Carodex';
+
+/** Five tabs since story 8.1, and the one of the screen is told from the others. */
+export async function expectBar(page: Page, current: Tab) {
   await expect(tabBar(page)).toHaveCount(1);
   await expect(tabBar(page)).toBeVisible();
   const tabs = tabBar(page).getByRole('button');
-  await expect(tabs).toHaveCount(4);
+  await expect(tabs).toHaveCount(5);
   await expect(tabs.nth(0)).toHaveText(LABELS.home);
   await expect(tabs.nth(1)).toContainText(LABELS.backpack);
   await expect(tabs.nth(2)).toHaveText(LABELS.clanTab);
-  await expect(tabs.nth(3)).toHaveText(LABELS.carodex);
+  await expect(tabs.nth(3)).toHaveText(LABELS.wall);
+  await expect(tabs.nth(4)).toHaveText(LABELS.carodex);
   for (const [name, tab] of [
     [LABELS.home, homeTab(page)],
     [LABELS.backpack, eitherTab(page)],
     [LABELS.clanTab, clanTab(page)],
+    [LABELS.wall, wallTab(page)],
     [LABELS.carodex, carodexTab(page)],
   ] as const) {
     if (name === current) await expect(tab).toHaveAttribute('aria-current', 'page');

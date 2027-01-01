@@ -39,6 +39,7 @@ else if (mode === '--check') {
     HEART_FULL,
     HELP_ICONS,
     MOON,
+    WALL_ICONS,
   } = await import('../src/app/visit-icon-maps.ts');
   const { BADGE_EGG, BADGE_REST, BADGE_SAD, BADGE_SICK, BADGE_SLEEP } = await import(
     '../src/app/provisional-art.ts'
@@ -62,5 +63,6 @@ else if (mode === '--check') {
     DATE_ICON,
     FRIENDSHIP_EGG,
   ];
-  write(() => writeContactSheet(WEB, [...Object.values(TAB_ICONS), ...badges], items, visit));
+  const icons = [...Object.values(TAB_ICONS), ...badges];
+  write(() => writeContactSheet(WEB, icons, items, visit, Object.values(WALL_ICONS)));
 } else fail([`Unknown option: ${mode}`]);

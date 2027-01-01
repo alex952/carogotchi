@@ -24,6 +24,16 @@ export const petImage = (page: Page, state: PetState, stage: 'cría' | 'adulto' 
 export const petButton = (page: Page, state: PetState, stage: 'cría' | 'adulto' = 'cría') =>
   button(page, LABELS.petAlt(PET, stage, state));
 export const scene = (page: Page) => page.locator('.pet-screen');
+
+/** The ring of the focus of the pet, around its whole sky: out of its border, or inside it by night (R385). */
+export const petRing = (page: Page) =>
+  scene(page).evaluate((element) => {
+    const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(element);
+    if (outlineStyle !== 'none') return `outside ${outlineWidth} ${outlineColor}`;
+    const inside = getComputedStyle(element, '::after');
+    if (inside.content === 'none') return 'none';
+    return `inside ${inside.borderBottomWidth} ${inside.borderBottomColor}`;
+  });
 export const careKey = (page: Page, key: KeyName) => button(page, LABELS.keys[key]);
 export const statMeter = (page: Page, stat: Stat) =>
   page.getByRole('meter', { name: LABELS.meters[stat], exact: true });

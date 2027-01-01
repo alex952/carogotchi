@@ -16,7 +16,7 @@ import {
   retry,
   said,
 } from '../support/adoption';
-import { backpackTab, carodexTab, clanTab, homeTab } from '../support/backpack';
+import { backpackTab, carodexTab, clanTab, homeTab, wallTab } from '../support/backpack';
 import {
   badgeShape,
   careKey,
@@ -39,6 +39,7 @@ import {
   paintOf,
   petButton,
   petImage,
+  petRing,
   raiseButton,
   readList,
   STATS,
@@ -1076,18 +1077,37 @@ test.describe('less motion', () => {
 });
 
 test.describe('keyboard and screen reader', () => {
-  test('E03: the focus is seen over the night of a sleeper, in `sun`', { tag: '@desktop' }, async ({
-    page,
-  }) => {
+  test('E03: the focus is seen over the night of a sleeper, in `sun`', {
+    tag: '@desktop',
+  }, async ({ page }) => {
     give({ stats: MIDDLE, asleep: true });
     await enter(page);
 
     await tabTo(page, petButton(page, 'está dormido'));
 
-    const ring = petButton(page, 'está dormido');
-    await expect(ring).toHaveCSS('outline-color', await tokenColour(page, 'sun'));
-    await expect(ring).toHaveCSS('outline-width', '4px');
+    // Around the whole sky, inside its border (R385).
+    const sun = await tokenColour(page, 'sun');
+    await expect.poll(() => petRing(page)).toBe(`inside 4px ${sun}`);
+    await expect(petButton(page, 'está dormido')).toHaveCSS('outline-style', 'none');
   });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`E03 (R385): the ring is around the sky, and is seen with forced colours on a ${colorScheme} page`, async ({
+      page,
+    }) => {
+      give({ stats: MIDDLE });
+      await enter(page);
+      const pet = petButton(page, 'está bien');
+      await expect(scene(page)).toHaveCSS('outline-style', 'none');
+      await tabTo(page, pet);
+      await expect(scene(page)).toHaveCSS('outline-style', 'solid');
+      await expect(pet).toHaveCSS('outline-style', 'none');
+
+      await page.emulateMedia({ forcedColors: 'active', colorScheme });
+      const text = await page.evaluate(() => getComputedStyle(document.body).color);
+      await expect(scene(page)).toHaveCSS('outline-color', text);
+    });
+  }
 
   test('E02-REQ-83, E02-REQ-89, E04-REQ-26: the focus goes «Yo», the name, the drawing, the meters, the keys and the tabs', {
     tag: '@desktop',
@@ -1103,6 +1123,7 @@ test.describe('keyboard and screen reader', () => {
       homeTab(page),
       backpackTab(page),
       clanTab(page),
+      wallTab(page),
       carodexTab(page),
     ];
 

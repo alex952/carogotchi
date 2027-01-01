@@ -8,7 +8,8 @@ interface LoadingScreenProps {
   readonly failed: boolean;
   /** What made it fail. */
   readonly error?: unknown;
-  readonly onRetry: () => void;
+  /** Without it, what is waited for goes on by itself, and there is nothing to try again. */
+  readonly onRetry?: () => void;
 }
 
 export function LoadingScreen({ failed, error, onRetry }: LoadingScreenProps) {
@@ -21,7 +22,7 @@ export function LoadingScreen({ failed, error, onRetry }: LoadingScreenProps) {
     <main class="screen screen-centred">
       <PixelArt class={failed ? undefined : 'wobble'} rows={EGG} scale={6} />
       <Notice>{failed ? <FailureToast error={error} /> : <p>Un momento…</p>}</Notice>
-      {(failed || slow) && <RetryButton onRetry={onRetry} />}
+      {onRetry && (failed || slow) && <RetryButton onRetry={onRetry} />}
     </main>
   );
 }

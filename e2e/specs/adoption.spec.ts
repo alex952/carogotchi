@@ -50,7 +50,7 @@ import {
   watchBirth,
   writePinOf,
 } from '../support/adoption';
-import { backpackTab, carodexTab, clanTab, expectBar, homeTab } from '../support/backpack';
+import { backpackTab, carodexTab, clanTab, expectBar, homeTab, wallTab } from '../support/backpack';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
@@ -868,7 +868,7 @@ test.describe('keyboard and screen reader', () => {
     givePet(LEO, { warmth: 5 });
     await enterAs(page, LEO);
     await expect(hatchButton(page)).toBeVisible();
-    // The four tabs come last (E04-REQ-26, E06-REQ-18).
+    // The five tabs come last (E04-REQ-26, E06-REQ-18, E08-REQ-16).
     const controls = [
       meButton(page),
       hatchButton(page),
@@ -876,6 +876,7 @@ test.describe('keyboard and screen reader', () => {
       homeTab(page),
       backpackTab(page),
       clanTab(page),
+      wallTab(page),
       carodexTab(page),
     ];
 

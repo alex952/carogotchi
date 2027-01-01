@@ -5,7 +5,7 @@ What the acceptance tests of story 2.1 can use without reading the bodies in `sr
 - **PINNED**: not written in the design in so many words. This file fixes it so that both tracks agree. It was decided during the build and the product owner has yet to review it.
 - **OPEN**: a question without an answer. Do not assert it either way.
 
-The contract commit had the types, the signatures, the schemas and the final content. `care.ts` and `clan-day.ts` are implemented since `4e1b5bd`.
+The contract commit had the types, the signatures, the schemas and the final content. `care.ts` and `clan-day.ts` are implemented since `e96c43d`.
 
 ## Where things are
 

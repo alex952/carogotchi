@@ -272,6 +272,11 @@ const rules = {
   // Without a route: that of a date asks it of the one that would go.
   'carogotchi.joinDate': ownerOnly,
   'metrics.read': administration(CLAN_ADMIN),
+  // The Family of `scope` `family` comes from the session too.
+  'wall.read': withSession,
+  // Whose it is comes from the session, also the mark: nobody else has a say in it.
+  'whileAway.read': withSession,
+  'whileAway.markSeen': withSession,
 } satisfies Record<string, Rule>;
 
 export type Action = keyof typeof rules;

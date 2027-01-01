@@ -8,6 +8,7 @@ export const TABLES = [
   'streaks',
   'item_stacks',
   'activity',
+  'activity_seen',
   'visits',
   'friendships',
   'carogotchis',

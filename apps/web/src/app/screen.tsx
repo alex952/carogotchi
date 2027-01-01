@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useId, useLayoutEffect, useRef } from 'preact/hooks';
 
-import { dropHeld } from './tab-hold';
+import { HELD_WITH_TABS, keepFocus } from './tab-hold';
 import { FOCUS_HOME, useKeptFocus } from './use-kept-focus';
 
 interface ScreenProps {
@@ -17,6 +17,8 @@ interface ScreenProps {
   readonly frame?: (title: ComponentChildren) => ComponentChildren;
   /** Takes no touch while the bar of the tabs takes none (`holdTabs`). */
   readonly holdsWithTabs?: boolean;
+  /** Its buttons take no touch for a moment (`settling`), and one beside them moves no focus either. */
+  readonly settling?: boolean;
 }
 
 /**
@@ -30,6 +32,7 @@ export function Screen({
   focusableTitle = false,
   frame,
   holdsWithTabs = false,
+  settling = false,
   children,
 }: ScreenProps) {
   const main = useRef<HTMLElement>(null);
@@ -53,7 +56,8 @@ export function Screen({
       class="screen"
       tabIndex={-1}
       aria-labelledby={titleId}
-      onClickCapture={holdsWithTabs ? dropHeld : undefined}
+      onMouseDown={settling ? keepFocus : undefined}
+      {...(holdsWithTabs && HELD_WITH_TABS)}
     >
       {frame ? (
         frame(heading)

@@ -175,6 +175,14 @@ const APPEND_ONLY = readFileSync(
 );
 
 /**
+ * Without the newest facts the next ones take their `seq` again: a mark that stayed over them would hide
+ * what is seeded later.
+ */
+const MARKS_IN_REACH =
+  'UPDATE activity_seen SET last_seen_seq = (SELECT COALESCE(MAX(seq), 0) FROM activity) ' +
+  'WHERE last_seen_seq > (SELECT COALESCE(MAX(seq), 0) FROM activity); ';
+
+/**
  * The statements that delete everything that the game holds of those Members, so that they can be
  * deleted next. The Activity refuses it, so its triggers go away and come back in the same command.
  * `members` is a query for their ids.
@@ -187,6 +195,7 @@ function forgetGame(members: string): string {
     'streaks',
     'item_stacks',
     'carogotchis',
+    'activity_seen',
   ];
   return (
     'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
@@ -202,6 +211,7 @@ function forgetGame(members: string): string {
     `DELETE FROM visits WHERE visitor_member_id IN (${members}) ` +
     `OR carogotchi_id IN (SELECT id FROM carogotchis WHERE member_id IN (${members})); ` +
     own.map((table) => `DELETE FROM ${table} WHERE member_id IN (${members}); `).join('') +
+    MARKS_IN_REACH +
     `${APPEND_ONLY}\n`
   );
 }
@@ -492,6 +502,163 @@ export function almostHatch(displayName: string): void {
       `(SELECT id FROM members WHERE display_name = '${displayName}')`,
   );
 }
+
+/** What the seeded facts say when the test does not. That of an egg of friendship has no pair in it. */
+const PAYLOADS = {
+  'visit.made': {},
+  'interaction.help': { kind: 'feed' },
+  'interaction.gift': { itemId: 'tirita', applied: true },
+  'interaction.emote': { emoteId: 'hola' },
+  'interaction.date': { points: 2, level: 0 },
+  'carogotchi.hatched': { speciesId: SPECIES.id },
+  'carogotchi.evolved': {},
+  'carogotchi.became_sick': {},
+  'egg.granted': { speciesId: SPECIES.id, reason: 'streak' },
+  'care.performed': { action: 'feed' },
+} as const;
+
+/** One fact of the Muro (story 8.1). Members and Carogotchis go by their names, of which there is one. */
+export interface FactSeed {
+  readonly type: keyof typeof PAYLOADS;
+  /** Nobody in `carogotchi.became_sick`. */
+  readonly actor?: string;
+  /** Without it, the actor. In an egg of friendship the actor is the friend. */
+  readonly owner?: string;
+  /** Always of the owner. None in an egg that waits. */
+  readonly pet?: string;
+  /** Only in a date: that of the actor. */
+  readonly other?: string;
+  /** Clan days before today, 0 without it. */
+  readonly daysAgo?: number;
+  /** Without it, that of the type: `normal` in an egg and in a hatching, none in the others. */
+  readonly origin?: 'normal' | 'friendship';
+  readonly payload?: object;
+}
+
+/** In SQL: that column of the only Member of that name. */
+const ofMember = (name: string, column: 'id' | 'family_id') =>
+  `(SELECT ${column} FROM members WHERE display_name = '${name}')`;
+
+export const petIdNamed = (name: string) =>
+  String(localRow(`SELECT id FROM carogotchis WHERE name = '${name}'`)?.id);
+
+/**
+ * Those facts have already been saved, from the newest to the oldest, each a millisecond before the one
+ * that is given before it on its day. Returns their ids. After `givePet`, which forgets them. That one
+ * is sick is in the Muro only while it is: it goes with a `sick(…)` in `givePet`.
+ */
+export function giveFacts(seeds: readonly FactSeed[]): string[] {
+  const now = Date.now();
+  const dayOf = (daysAgo: number) =>
+    new Date(Date.parse(`${clanDay(now)}T00:00:00Z`) - daysAgo * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+  return seeds.map((seed, index) => {
+    const { type, actor, owner = actor, pet, other, daysAgo = 0 } = seed;
+    const { origin = ['egg.granted', 'carogotchi.hatched'].includes(type) ? 'normal' : undefined } =
+      seed;
+    const day = dayOf(daysAgo);
+    // Noon UTC is of that same day in the zone of the Clan.
+    const at = (daysAgo === 0 ? now : Date.parse(`${day}T12:00:00Z`)) - index;
+    const petId = pet && petIdNamed(pet);
+    // That of `transitionId`, so that the change is never told twice.
+    const id = type === 'carogotchi.became_sick' ? `${type}:${petId}:${at}` : crypto.randomUUID();
+    const payload = seed.payload ?? {
+      ...PAYLOADS[type],
+      ...(type === 'egg.granted' && origin === 'friendship' && { reason: 'friendship' }),
+    };
+    const memberOf = (name: string | undefined, column: 'id' | 'family_id') =>
+      name ? ofMember(name, column) : 'NULL';
+    localSql(
+      'INSERT INTO activity (seq, id, type, actor_member_id, actor_family_id, carogotchi_id, ' +
+        'other_carogotchi_id, owner_member_id, owner_family_id, origin, clan_day, occurred_at, ' +
+        'recorded_at, payload) SELECT COALESCE(MAX(seq), 0) + 1, ' +
+        `'${id}', '${type}', ${memberOf(actor, 'id')}, ${memberOf(actor, 'family_id')}, ` +
+        `${petId ? `'${petId}'` : 'NULL'}, ` +
+        `${other ? `(SELECT id FROM carogotchis WHERE name = '${other}')` : 'NULL'}, ` +
+        `${memberOf(owner, 'id')}, ${memberOf(owner, 'family_id')}, ` +
+        `${origin ? `'${origin}'` : 'NULL'}, '${clanDay(at)}', ${at}, ${at}, ` +
+        `'${JSON.stringify(payload)}' FROM activity`,
+    );
+    return id;
+  });
+}
+
+/** The mark of the only Member of that name: the `seq` up to which they have seen; 0 without a row. */
+export const markOf = (displayName: string): number =>
+  Number(
+    localRow(
+      `SELECT last_seen_seq FROM activity_seen WHERE member_id = ${ofMember(displayName, 'id')}`,
+    )?.last_seen_seq ?? 0,
+  );
+
+/**
+ * As if that Member had just said «¡Vale!» on another device: nothing that has happened up to now opens
+ * «Mientras no estabas» for them. After `givePet`, which forgets the mark, and after what has happened.
+ */
+export const markAsSeen = (displayName: string): void =>
+  localSql(
+    'INSERT INTO activity_seen (member_id, last_seen_seq) SELECT id, ' +
+      '(SELECT COALESCE(MAX(seq), 0) FROM activity) FROM members ' +
+      `WHERE display_name = '${displayName}' ` +
+      'ON CONFLICT (member_id) DO UPDATE SET last_seen_seq = excluded.last_seen_seq',
+  );
+
+/**
+ * `actor` took `other` to a date with `pet`, of `owner`, and it gave `owner` an egg that waits: the date,
+ * the egg and its grant, of one instant. That of the actor is not seeded. Returns the id of the grant.
+ */
+export function giveDateWithEgg(
+  date: Required<Pick<FactSeed, 'actor' | 'owner' | 'pet' | 'other'>> &
+    Pick<FactSeed, 'daysAgo' | 'payload'>,
+  speciesId = SPECIES.id,
+): string {
+  const [dateId] = giveFacts([{ ...date, type: 'interaction.date' }]);
+  const { actor, owner, pet, other } = date;
+  const [grantId, friendshipId] = [crypto.randomUUID(), crypto.randomUUID()];
+  const payload = JSON.stringify({
+    speciesId,
+    reason: 'friendship',
+    friendshipId,
+    milestone: 1,
+    ownCarogotchiId: petIdNamed(pet),
+    otherCarogotchiId: petIdNamed(other),
+  });
+  localSql(
+    'INSERT INTO grants (id, grant_key, member_id, kind, content_id, reason, status, ' +
+      'carogotchi_id, clan_day, created_at, delivered_at, version) ' +
+      `SELECT '${grantId}', 'friendship:${friendshipId}:1:' || ${ofMember(owner, 'id')}, ` +
+      `${ofMember(owner, 'id')}, 'egg', '${speciesId}', 'friendship', 'pending', NULL, clan_day, ` +
+      `occurred_at, NULL, 1 FROM activity WHERE id = '${dateId}'; ` +
+      'INSERT INTO activity (seq, id, type, actor_member_id, actor_family_id, owner_member_id, ' +
+      'owner_family_id, origin, clan_day, occurred_at, recorded_at, payload) ' +
+      `SELECT (SELECT MAX(seq) + 1 FROM activity), '${crypto.randomUUID()}', 'egg.granted', ` +
+      `${ofMember(actor, 'id')}, ${ofMember(actor, 'family_id')}, ${ofMember(owner, 'id')}, ` +
+      `${ofMember(owner, 'family_id')}, 'friendship', clan_day, occurred_at, recorded_at, ` +
+      `'${payload}' FROM activity WHERE id = '${dateId}'`,
+  );
+  return grantId;
+}
+
+/**
+ * Nothing has ever happened in the Clan: the Muro is empty in both segments, also when other spec files
+ * have used this database (`pnpm e2e:ci` and a whole run against the built output).
+ */
+export const forgetFacts = (): void =>
+  localSql(
+    'DROP TRIGGER activity_no_update; DROP TRIGGER activity_no_delete; ' +
+      `DELETE FROM activity; ${MARKS_IN_REACH}${APPEND_ONLY}\n`,
+  );
+
+/**
+ * The only Carogotchi of that name is an egg without a name from now on: `giveFacts` finds them by it,
+ * and an egg has none. After `giveFacts`.
+ */
+export const turnIntoEgg = (name: string): void =>
+  localSql(
+    "UPDATE carogotchis SET stage = 'egg', name = NULL, warmth = 0, hatched_at = NULL, " +
+      `evolved_at = NULL, version = version + 1 WHERE name = '${name}'`,
+  );
 
 /** Removes an invented Family with all that hangs from it. Never the Family of the clan admin. */
 export function removeFamily(name: string): void {

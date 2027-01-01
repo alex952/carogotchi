@@ -47,6 +47,20 @@ it('tells the operator token from any other text', async () => {
   expect(await peppered.isOperatorToken('', token)).toBe(false);
 });
 
+it('opens only the cursors that it has sealed, which fit in 100 characters', async () => {
+  const id = `carogotchi.became_sick:${credential.memberId}:1799064000000`;
+  const sealed = await peppered.sealCursor(id);
+  expect(sealed).toMatch(/^carogotchi\.became_sick:[0-9a-f-]{36}:1799064000000\.[\w-]{22}$/);
+  expect(sealed.length).toBeLessThanOrEqual(100);
+  expect(await peppered.openCursor(sealed)).toBe(id);
+  const [, signature] = sealed.split(/\.(?=[^.]*$)/);
+  for (const invented of ['', '.', id, `${id}.`, `.${signature}`, `${id}1.${signature}`]) {
+    expect(await peppered.openCursor(invented), invented).toBeNull();
+  }
+  const another = createPepperedCrypto('ff'.repeat(32));
+  expect(await another.openCursor(sealed)).toBeNull();
+});
+
 it('hashes the text of a token with SHA-256', async () => {
   expect(await hashToken('abc')).toBe(
     'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',

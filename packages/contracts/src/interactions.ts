@@ -20,7 +20,8 @@ export const helpStateSchema = z.enum(['ok', 'resting', 'egg', 'asleep', 'not_ne
 
 export type HelpState = z.infer<typeof helpStateSchema>;
 
-const usesSchema = z.object({
+/** A limit of the day. Also that of the Emotes in «Mientras no estabas» (E08). */
+export const usesSchema = z.object({
   /** Those accepted on the Clan day of `serverNow`. */
   used: z.int().min(0),
   /** Of the content. Not a constant: a page left open reads another limit (D-E06-15). */
@@ -135,8 +136,8 @@ export const dateRequestSchema = z.strictObject({
 
 export type DateRequest = z.infer<typeof dateRequestSchema>;
 
-/** 5 in the content, and in the table of friendships. */
-const levelSchema = z.int().min(0).max(5);
+/** Hearts. 5 in the content, and in the table of friendships. */
+export const levelSchema = z.int().min(0).max(5);
 
 const friendshipSchema = z.object({
   /** Hearts, worked out as it is read: the web never does it. */

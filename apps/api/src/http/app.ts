@@ -13,6 +13,7 @@ import { metricsRoutes } from './metrics-routes';
 import type { PipelinePorts, Route } from './pipeline';
 import { assertRouteTable, registerRoutes } from './routes';
 import { socialRoutes } from './social-routes';
+import { wallRoutes } from './wall-routes';
 
 export interface AppDependencies extends Omit<PipelinePorts, 'peppered'> {
   /** Added to the built-in routes. */
@@ -41,6 +42,7 @@ export const builtInRoutes: readonly Route[] = [
   ...socialRoutes,
   ...itemRoutes,
   ...metricsRoutes,
+  ...wallRoutes,
 ];
 
 export function createApp({ routes = [], ...dependencies }: AppDependencies): App {

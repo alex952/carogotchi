@@ -26,7 +26,7 @@ import { Screen } from '../../app/screen';
 import { Shell, type Tab } from '../../app/shell';
 import { holdTabs } from '../../app/tab-hold';
 import { type Message, TOAST_MS } from '../../app/toast-queue';
-import { SLOW_MS, useAction } from '../../app/use-action';
+import { givenUp, SLOW_MS, useAction } from '../../app/use-action';
 import { useAlive } from '../../app/use-alive';
 import { type OnCover, useCover } from '../../app/use-cover';
 import { useExpiry } from '../../app/use-expiry';
@@ -186,10 +186,6 @@ type Changed = Pick<CarogotchiPage, 'serverNow'> &
   Partial<Pick<CarogotchiPage, 'carogotchi' | 'friendships'>> & {
     readonly interactions: NonNullable<CarogotchiPage['interactions']>;
   };
-
-/** Resolves when nobody waits for the action any more. */
-const givenUp = (signal: AbortSignal): Promise<undefined> =>
-  new Promise((resolve) => signal.addEventListener('abort', () => resolve(undefined)));
 
 /** «Visita»: the Carogotchi of another, to look at, to help and to send it something. */
 export function VisitScreen({
@@ -791,7 +787,13 @@ export function VisitScreen({
         (scene.prize ? (
           prizeOf(scene.prize, closeScene)
         ) : (
-          <DateScreen date={scene.date} onClose={closeScene} />
+          <DateScreen
+            own={scene.date.own}
+            other={scene.date.carogotchi}
+            level={scene.date.friendship.level}
+            leveledUp={scene.date.friendship.leveledUp}
+            onClose={closeScene}
+          />
         ))}
     </>
   );

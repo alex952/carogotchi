@@ -1,7 +1,7 @@
 import type { CarogotchiView } from '@caromagotchi/contracts/carogotchi';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
-import { type Look, lookOf } from './look';
+import { GIFTED_LAYER, type Look, lookOf } from './look';
 import { manifest, type SceneName } from './manifest';
 import { eggText, NEST_TEXT, petText } from './pet-text';
 import { askForSheet, sheetOf } from './sheets';
@@ -15,6 +15,16 @@ type UnclaimedEgg = Pick<
   'speciesId' | 'stage' | 'egg' | 'asleep' | 'wellbeing' | 'hatchReady'
 >;
 
+/** What a screen gives `PetScene` for it. */
+export const unclaimedEgg = (speciesId: string): UnclaimedEgg => ({
+  speciesId,
+  stage: 'egg',
+  egg: null,
+  asleep: false,
+  wellbeing: 'well',
+  hatchReady: false,
+});
+
 export interface PetSceneProps {
   /** Null is «Sin Carogotchi»: an egg in a nest. */
   readonly carogotchi: CarogotchiView | UnclaimedEgg | null;
@@ -22,6 +32,10 @@ export interface PetSceneProps {
   readonly playing?: Played;
   /** The first frame, without moving. */
   readonly still?: boolean;
+  /** The name of the drawing, in the place of what it says of how it is. */
+  readonly label?: string;
+  /** A box still over its state, while nothing that is played has a layer of its own (D-E08-39). */
+  readonly gifted?: boolean;
   /** Whose it is, for one that is visited: its drawing says it (D-E06-30). */
   readonly owner?: string;
   /** Makes a baby or an adult a button. Called only when it is well and nothing is played. */
@@ -49,7 +63,16 @@ const textOf = (
 };
 
 /** The square with the background, the shadow and the pet, from back to front (AD-54). */
-export function PetScene({ carogotchi, playing, still, owner, onTouch, children }: PetSceneProps) {
+export function PetScene({
+  carogotchi,
+  playing,
+  still,
+  label,
+  gifted = false,
+  owner,
+  onTouch,
+  children,
+}: PetSceneProps) {
   const sheet = carogotchi ? sheetOf(carogotchi.speciesId, carogotchi.stage) : undefined;
   const step = usePlaying(playing, sheet);
 
@@ -77,7 +100,7 @@ export function PetScene({ carogotchi, playing, still, owner, onTouch, children 
 
   const look = lookOf(carogotchi, step);
   const image = (
-    <span class="pet-image" role="img" aria-label={textOf(carogotchi, look.stage, owner)}>
+    <span class="pet-image" role="img" aria-label={label ?? textOf(carogotchi, look.stage, owner)}>
       <span class={`scene scene-${look.scene}`} data-scene={look.scene} aria-hidden="true" />
       <span class="pet-shadow" aria-hidden="true" />
       <Sprite
@@ -92,8 +115,10 @@ export function PetScene({ carogotchi, playing, still, owner, onTouch, children 
       {look.stateLayers.map((layer) => (
         <SheetLayer key={layer.name} name={layer.name} scale="home" still={still || layer.still} />
       ))}
-      {look.actionLayer && (
+      {look.actionLayer ? (
         <SheetLayer key={`action-${count}`} name={look.actionLayer} scale="home" />
+      ) : (
+        gifted && <SheetLayer key="gifted" {...GIFTED_LAYER} scale="home" />
       )}
     </span>
   );

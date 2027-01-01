@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { GiftDot } from './item-icon';
-import { isTabHeld } from './tab-hold';
+import { HELD_WITH_TABS } from './tab-hold';
 import { TabIcon } from './tab-icon';
 import type { TabIconName } from './tab-icon-maps';
 
@@ -25,7 +25,7 @@ export function Shell({ tabs, children }: ShellProps) {
     <>
       {children}
       {tabs.length > 1 && (
-        <nav class="tab-bar">
+        <nav class="tab-bar" {...HELD_WITH_TABS}>
           {/* Not a `Button`: without connection a tab still shows what was read. */}
           {tabs.map(({ label, icon, news, current, onSelect }) => (
             <button
@@ -34,9 +34,7 @@ export function Shell({ tabs, children }: ShellProps) {
               class="tab"
               aria-label={news && `${label}, ${news}`}
               aria-current={current ? 'page' : undefined}
-              onClick={({ detail }) => {
-                if (!isTabHeld(detail)) onSelect();
-              }}
+              onClick={onSelect}
             >
               <span class="tab-icon">
                 <TabIcon name={icon} />

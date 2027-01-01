@@ -2,11 +2,11 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.13
+version: 1.5.14
 category: delivery
 status: final
 created: "2026-12-26"
-updated: "2026-12-31"
+updated: "2027-01-01"
 sources:
   - ../initiative-caromagotchi.md
   - ../prd-caromagotchi/prd-caromagotchi.md
@@ -115,12 +115,13 @@ flowchart TD
 | `clan` | Clan, Familia, Código de Familia, Miembro, periodos de retirada, sesiones, pases de dispositivo y registro de seguridad | E01 |
 | `care` | Carogotchi | E02 |
 | `grants` | Concesiones de Huevos y Objetos | E02 |
-| `activity` | Actividad y marca de «visto» | E02 (la marca, E08) |
+| `activity` | Actividad y marca de «visto» (`activity_seen`) | E02 (la marca, E08) |
 | `items` | Objetos y su cantidad por Miembro | E04 |
 | `collection` | Rachas y consultas del Carodex (vista derivada de `carogotchis`) | E05 |
-| `usage` | Uso diario (`daily_usage`) | E02 (tope de comandos); lo usan E06 y E07 |
+| `usage` | Uso diario (`daily_usage`) | E02 (tope de comandos); lo usan E06 y E07, y E08 lo lee |
 | `social` | Interacciones, visitas y Límites diarios sobre `daily_usage` | E06 |
 | `friendship` | Amistad, sus hitos y el comando de Cita | E07 |
+| `wall` | Ninguna; compone el Muro y «Mientras no estabas». `activity_seen` es de `activity` | E08 |
 | `metrics` | Ninguna; solo lee | E02 y siguientes |
 
 **Registro de seguridad.** Es una tabla de D1, propiedad de `clan`, con los sucesos de seguridad del acceso. Cada fila guarda solo el tipo de suceso, el id del Miembro, el id de la Familia, el id del pase de dispositivo y el instante; un id que no aplique queda vacío. Nunca guarda PIN, códigos, nombres ni direcciones IP (AD-16). Las filas se conservan 90 días y después las borra el flujo semanal de [copias y recuperación](#structural-seed-and-operations). Solo las lee el operador, quien mantiene el juego, directamente en D1: ninguna ruta ni pantalla las muestra.
@@ -264,6 +265,8 @@ sequenceDiagram
 
 **Enmienda de E07** ([AD-101 y AD-102 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#invariants-and-decisions)): `usage_type` admite `date`, con Límite 1 por Miembro y Día del Clan, que tampoco cuenta para el tope de 400. Las `interactions` de una respuesta ganan `date`, y `social/interactions.ts` sirve también al comando `carogotchi.date`, que es de `friendship`. La Cita lleva `memberId` como las demás Interacciones y entra en la lista cerrada de lo que un Miembro puede cambiar de un Carogotchi ajeno (INV-7). **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E07-03).**
 
+**Enmienda de E08** ([AD-113 de `arch-epic-vida-del-clan`](../tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md#invariants-and-decisions)): `whileAway.markSeen` es un `POST` sin `commandId` ni recibo, que no cuenta para el tope de 400 ni gasta ningún Límite: solo sube la marca (`last_seen_seq < ?`) con la guarda `memberActive`, así que repetirlo no cambia nada. Lleva el `memberId` del perfil que la pantalla enseña (D-E08-11, aprobado por el responsable de producto el 2026-12-31). Su `upToSeq` llega como mucho hasta la marca o hasta el último hecho que se le puede contar a quien pregunta; por encima, `validation_failed`, sin mirar lo que hacen los demás (D-E08-49). **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E08-49).**
+
 ### AD-7 – Concesiones y Amistad con clave única
 
 - **Binds:** E02, E04, E05, E07
@@ -308,7 +311,7 @@ sequenceDiagram
 | `visit.made`, `interaction.help`, `interaction.gift`, `interaction.emote` | E06 | OKR-1, OKR-3 |
 | `interaction.date`, `friendship.level_up` | E07 | OKR-3 |
 
-**Enmienda de E08** ([AD-110 a AD-116 de `arch-epic-vida-del-clan`](../tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md#invariants-and-decisions)): el Muro y «Mientras no estabas» envían a la web solo el Día del Clan de cada hecho, nunca su hora, y el cursor del Muro es el id de la última entrada. La marca de «visto» es una fila por Miembro que nunca retrocede. El ranking semanal es el porcentaje de días jugados por Miembro activo (D-E08-06), se lee con un índice propio por autor y día, no se sondea y su puntuación viaja redondeada a múltiplos de 5. No se construye archivo de Actividad en el MVP. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E08-01 a D-E08-08).**
+**Enmienda de E08** ([AD-110 a AD-116 de `arch-epic-vida-del-clan`](../tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md#invariants-and-decisions)): el Muro es una vista de `activity` con una lista cerrada de tipos (`visit.made`, `interaction.help`, `interaction.gift`, `interaction.date`, `interaction.emote`, `carogotchi.hatched`, `carogotchi.evolved`, `egg.granted` y `carogotchi.became_sick`) y llega a 30 Días del Clan (D-E08-17); «ha enfermado» sale solo mientras el Carogotchi sigue enfermo, sin historial (D-E08-16); `egg.granted` de amistad lleva `ownCarogotchiId` y `otherCarogotchiId` en su `payload` y en el Muro es de su dueño, sin autor (D-E08-13). El Muro y «Mientras no estabas» envían a la web solo el Día del Clan de cada hecho, nunca su hora. El cursor del Muro es el id de la última entrada más una firma del servidor (D-E08-48). La marca de «visto» es una fila de `activity_seen` por Miembro, sin instante (D-E08-22), que nunca retrocede; solo la escribe `features/activity`, y sin fila vale 0, sin migración de datos (D-E08-23). Con los dos índices de la migración `0014`, `activity` tiene siete y cada hecho escribe unas 10 filas, 11 con el índice del ranking. El ranking semanal (historia 8.3, sin construir) es el porcentaje de días jugados por Miembro activo (D-E08-06), se lee con un índice propio por autor y día, no se sondea y su puntuación viaja redondeada a múltiplos de 5. No se construye archivo de Actividad en el MVP. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E08-01 a D-E08-08 y D-E08-48).** Aprobado por el responsable de producto el 2026-12-31: D-E08-13, D-E08-16, D-E08-17, D-E08-22 y D-E08-23.
 
 **Enmienda de E06** ([AD-96 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): `visit.made` lleva `{}`, `interaction.help` `{ kind }`, `interaction.gift` `{ itemId, applied }` e `interaction.emote` `{ emoteId }`. `carogotchi.recovered` distingue `by` `owner`, `help` y `gift`, y su autor es quien ha curado. `okr3CrossFamily` cuenta las Ayudas y los Regalos entre Familias; E07 le sumará las Citas.
 
@@ -421,6 +424,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 - **Why:** con 10 000 combinaciones, ninguna función de derivación lenta resiste a quien tenga la base de datos y el pepper, y el plan gratuito limita la CPU a 10 ms. Protegen el secreto fuera de la base de datos y el bloqueo en línea: 10 intentos sobre 10 000 dan un 0,1 % con un PIN al azar. Un PIN elegido por una persona es más fácil de acertar. El Administrador del Clan no tiene a nadie por encima, así que un bloqueo definitivo dejaría que un niño lo expulsara. No hay contador por dispositivo: canjear de nuevo el código lo pondría a cero.
 
 **Enmienda de E01** ([AD-23 de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#ad-23--la-reserva-de-un-intento-de-pin-es-la-única-escritura-fuera-de-commitbatch)): el `UPDATE ... RETURNING` de la reserva no pasa por `commitBatch`; es la única excepción a AD-5.
+
+**Enmienda de E08** ([AD-111 de `arch-epic-vida-del-clan`](../tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md#invariants-and-decisions)): `AUTH_PEPPER` firma además el cursor del Muro: `nextCursor` es `{id}.{firma}`, con los primeros 128 bits de `HMAC-SHA-256(AUTH_PEPPER, "cursor:v1:" + id)` en base64url, 96 caracteres como mucho. Llega por `AppConfig`, sin secreto nuevo. El servidor comprueba la firma en tiempo constante antes de leer nada: un texto que él no ha dado es `validation_failed`, sea cual sea. El cursor no caduca, no es de ningún Miembro ni segmento y no se registra. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E08-48).**
 
 ### AD-14 – Sesiones opacas y dispositivo compartido
 
@@ -548,6 +553,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
 **Enmienda de E01** ([«Open questions» de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#open-questions), resuelta por el product owner): «ya retirado» responde `state_changed` solo a quien puede gestionar al Miembro; los demás reciben `not_found`.
 
 **Enmienda de E06** ([AD-95 y AD-98 de `arch-epic-visitar-y-ayudar`](../tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md#invariants-and-decisions)): `care` expone `listClanCarogotchis`, con los filtros de retirados y de quien descansa, y todo comando que actúa sobre el Carogotchi de otro exige en su lote `memberActive` del dueño.
+
+**Enmienda de E08** ([AD-110 y AD-117 de `arch-epic-vida-del-clan`](../tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md#invariants-and-decisions)): el Muro nombra además hechos pasados de quien ya no se ve: `clan` expone `describeMembers`, con los retirados, y `care`, `readWallCarogotchis`, sin filtro de visibilidad y de uso exclusivo del Muro, que solo da id, nombre, Especie y etapa. La visibilidad (`visitable` y «ha enfermado») sigue saliendo de `listClanCarogotchis`. `features/wall` compone e importa `activity`, `care`, `clan`, `grants` y `usage`, y ningún módulo lo importa; `activity` no importa ninguno. Aprobado por el responsable de producto el 2026-12-31 (D-E08-09 y D-E08-10).
 
 ### AD-21 – AWS como alojamiento de reserva
 
@@ -685,7 +692,7 @@ caromagotchi/
   apps/
     api/
       src/http/            rutas, sesión, policy.ts y errores
-      src/features/        clan, care, grants, activity, items, collection, social, friendship, metrics
+      src/features/        clan, care, grants, activity, items, collection, social, friendship, wall, metrics
       src/store/           contrato de almacén, commitBatch y guardas
       src/platform/cloudflare/  arranque, adaptador de D1, AppConfig y limitador
       migrations/          0001_*.sql
@@ -780,7 +787,7 @@ La dirección es `*.workers.dev`, sin coste. Un dominio propio es opcional y no 
 | Filas leídas (300 por petición) | 2,4 millones | 5 millones | 48 % |
 | Crecimiento de D1 (unos 3 000 hechos de 400 bytes con índices) | 1,2 MB | 500 MB en total | Más de un año |
 
-- **Filas por comando:** el diseño de E02 estima unas 21 filas escritas por comando de cuidado (recibo, tope diario e índices de `activity`), no 12: con las mismas 1 600 acciones son unas 33 600 filas, un 34 % del límite. Un Miembro en el tope diario de 400 comandos escribe unas 8 400. **Enmienda de E07** ([AD-106 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#ad-106--presupuesto-de-cpu-y-de-filas)): la primera Cita de una pareja escribe 33 filas y una que concede el primer hito, 64, según midió la revisión independiente de la E07; AD-106 estimaba 30 y 58. Con 40 Citas al día son unas 1 300 filas, algo más del 1 % del límite.
+- **Filas por comando:** el diseño de E02 estima unas 21 filas escritas por comando de cuidado (recibo, tope diario e índices de `activity`), no 12: con las mismas 1 600 acciones son unas 33 600 filas, un 34 % del límite. Un Miembro en el tope diario de 400 comandos escribe unas 8 400. **Enmienda de E07** ([AD-106 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#ad-106--presupuesto-de-cpu-y-de-filas)): la primera Cita de una pareja escribe 33 filas y una que concede el primer hito, 64, según midió la revisión independiente de la E07; AD-106 estimaba 30 y 58. Con 40 Citas al día son unas 1 300 filas, algo más del 1 % del límite. **Enmienda de E08** ([AD-116 de `arch-epic-vida-del-clan`](../tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md#ad-116--presupuesto-de-cpu-y-de-filas)): desde la migración `0014`, cada hecho escribe 2 filas más (unas 10), y 11 con el índice del ranking. Las consultas de las lecturas no crecen con los Miembros ni con el tiempo: además de las del acceso, el Muro del Clan hace 5 como mucho y el de la Familia 7, una más con el cursor de un hecho guardado, «Mientras no estabas» 6 y marcar 2 antes de su lote, 1 si la marca no sube. **Límite conocido:** las filas leídas sí crecen. El Muro filtra por tipo mientras recorre el índice, así que una Familia con menos de 21 entradas recorre sus 30 días en cada refresco de 60 s, y «Mientras no estabas» lee todos los hechos propios posteriores a la marca de quien nunca recibe nada. No hay límite de peticiones por sesión. Se vigila el panel de D1; la salida es un índice que incluya `type`.
 - **Tope de gasto:** el plan gratuito rechaza el exceso y no lo factura. Un abuso puede parar el juego hasta las 00:00 UTC, no generar una factura.
 - **Presupuesto de CPU:** E01 y E02 miden en producción que el percentil 95 no pase de 5 ms. Si se supera de forma sostenida, se simplifica la ruta antes de pagar.
 - **Salida de pago:** Workers Paid cuesta 5 USD al mes. Con impuestos puede rozar o superar los 5 € de Passable, así que la decide el product owner.
@@ -801,6 +808,7 @@ La dirección es `*.workers.dev`, sin coste. Un dominio propio es opcional y no 
 | Archivos del Worker | S3 privado tras CloudFront | Las rutas de la web se resuelven con una CloudFront Function, no con páginas de error, que afectarían también a `/api` |
 | Worker con Hono | Lambda con el adaptador de Hono y Function URL con control de acceso de origen | El cliente de API añade `x-amz-content-sha256` a cada `POST`. Concurrencia reservada baja como freno al gasto |
 | D1 y `batch()` | Aurora DSQL y una transacción | Las guardas leen con `SELECT ... FOR UPDATE`. El error `40001` entra en los 3 intentos de AD-5 |
+| Orden binario de los ids (cursor del Muro, E08) | Columnas `id` con intercalación `C` | Sin ella, el orden de la base de datos no coincide con el del código |
 | `activity.seq` | Fila contador actualizada en la misma transacción | Una secuencia no garantiza el orden de confirmación, y «Mientras no estabas» podría saltarse hechos |
 | Disparadores de SQLite | Disparadores en PL/pgSQL | Se reescriben los de `activity` |
 | Migraciones | Ejecutor propio | Una sentencia de estructura por transacción; `CREATE INDEX ASYNC` |
@@ -856,7 +864,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Concesiones (`grant_key`) | Definido aquí | E02; usan E04, E05 y E07 | `apps/api/src/features/grants/` |
 | Interacciones, Límites diarios, Clan y Visita | Reglas aquí; valores y rutas en E06 | E06 | `packages/contracts/src/interactions.ts` y `clan-view.ts`, `packages/content/src/limits.json` y `emotes.json` y `_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/contract.yaml` |
 | Progresión de Amistad, Cita y huevos de amistad | Reglas aquí; valores y ruta en E07 | E07 | `packages/rules/src/friendship.ts`, `packages/content/src/friendship.json` y `_bmad-output/initiative-caromagotchi/tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/contract.yaml` |
-| Muro, «Mientras no estabas» y ranking | Orden y cursor aquí; esquema y rutas en E08 | E08 | `packages/contracts/src/wall.ts` y `_bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/contract.yaml` |
+| Muro, «Mientras no estabas» y ranking | Orden y cursor aquí; esquemas, `dayLabel` y rutas en E08 | E08 | `packages/contracts/src/wall.ts` y `_bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/contract.yaml` |
 
 ## Capability map
 
@@ -869,7 +877,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | E05 | CAP-4 | `collection`, rareza y catálogo de Especies | `care`, `grants`, `activity`, retirada en `clan` | AD-3, AD-7, AD-9, AD-10, AD-20 |
 | E06 | CAP-5 | `social`, uso diario y Límites | `care`, `items`, `activity` | AD-4 a AD-6, AD-9, AD-11, AD-20 |
 | E07 | CAP-5, CAP-4 | `friendship` | `social`, `grants`, `care`, `activity` | AD-5, AD-7, AD-8, AD-18, AD-20 |
-| E08 | CAP-6 | Pantallas del Muro, ranking y marca de «visto» | `activity`, `metrics` | AD-3, AD-8, AD-9, AD-20 |
+| E08 | CAP-6 | `wall`, pantallas del Muro y del regreso, ranking y marca de «visto» | `activity`, `care`, `clan`, `grants`, `usage`, `metrics` | AD-3, AD-8, AD-9, AD-20 |
 | E09 | CAP-8 | Manifiesto, iconos y service worker | Base de `web`, sesión | AD-14, AD-18, AD-21 |
 | E10 | CAP-9 | Durable Object de difusión y presencia | `store`, sesión, `web` | AD-14, AD-18, AD-20, AD-21 |
 

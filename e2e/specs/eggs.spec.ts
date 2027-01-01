@@ -62,6 +62,7 @@ import {
   strip,
   thumbnail,
   touch,
+  touchesInVain,
 } from '../support/collection';
 import {
   addFamily,
@@ -1902,8 +1903,9 @@ test.describe('touches that come twice (D-E05-31, D-E05-53)', () => {
       for (const one of [seeEgg(page), later(page)]) {
         await expect(one).toHaveCSS('border-top-style', 'solid');
         await expect(one).not.toHaveCSS('box-shadow', 'none');
-        await touch(one);
       }
+      await expect(seeEgg(page)).toBeFocused();
+      await touchesInVain(page, [seeEgg(page), later(page), prize(page).getByRole('heading')]);
       await expect(prize(page)).toBeVisible();
     };
     await early();

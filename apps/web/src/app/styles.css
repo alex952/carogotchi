@@ -842,11 +842,6 @@ button.pet-scene {
   background: var(--ink);
 }
 
-/* `ink` is not seen well on the night. */
-.pet-screen--night > .pet-scene:focus-visible {
-  outline-color: var(--sun);
-}
-
 /* The still drawing of a list, with its name. */
 .pet-thumb {
   display: flex;
@@ -984,6 +979,39 @@ button.pet-scene {
    (D-E05-27). */
 .device-frame:has(> .pet-strip) > .pet-screen {
   aspect-ratio: auto;
+}
+
+/* The button of the pet is narrower than the sky: its ring goes around the whole scene, on the frame,
+   where it does not look like a part of the drawing (R385). */
+.pet-scene:focus-visible {
+  outline: none;
+}
+
+.device-frame > .pet-screen:has(> .pet-scene:focus-visible) {
+  outline: 4px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* `pet-screen` keeps its own colours, but its ring is on the page. */
+@media (forced-colors: active) {
+  .device-frame > .pet-screen:has(> .pet-scene:focus-visible) {
+    outline-color: CanvasText;
+  }
+}
+
+/* By night it is `sun`, which is seen on the sky and not on the frame: just inside the border. Not an
+   outline, which would be under the ground and the scene. */
+.device-frame > .pet-screen--night:has(> .pet-scene:focus-visible) {
+  outline: none;
+}
+
+.pet-screen--night:has(> .pet-scene:focus-visible)::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 4px solid var(--sun);
+  content: "";
+  pointer-events: none;
 }
 
 /* At least a whole row over what is said of it, also with large text. */
@@ -1433,7 +1461,7 @@ button.pet-scene {
   }
 }
 
-/* The two segments of the Carodex: half the width each. */
+/* The two segments of the Carodex and of the Muro: half the width each. */
 .segments {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1452,7 +1480,13 @@ button.pet-scene {
     background: var(--paper);
   }
 
-  .species-card {
+  /* Under the band, which is over all that scrolls (R383). */
+  html:has(.band) .segments {
+    top: var(--band);
+  }
+
+  .species-card,
+  .wall-list {
     --over-top: calc(var(--touch-min) + 16px);
   }
 }
@@ -1721,7 +1755,7 @@ button.pet-scene {
 }
 
 /* The sky gives the room for «Regalo», «Cita» and «Emote» to be whole over the bar as the visit
-   opens: 26.75rem is all the rest, with a header of 5rem, that of a name and a Family of two lines.
+   opens: 27.5rem is all the rest, with a header of 5rem, that of a name and a Family of two lines.
    What a taller one has more, the sky gives too (`useHeaderHeight`). The scene keeps its size. In a
    lower window they do not fit anyway. */
 @media (min-height: 560px) {
@@ -1729,7 +1763,7 @@ button.pet-scene {
   .visit-pet-box {
     --scene: 200px;
     --more: max(0px, var(--visit-header, 0px) - 5rem);
-    max-height: max(var(--scene), 100dvh - var(--tab-bar) - 26.75rem - var(--more));
+    max-height: max(var(--scene), 100dvh - var(--tab-bar) - 27.5rem - var(--more));
   }
 }
 
@@ -1751,7 +1785,8 @@ button.pet-scene {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: var(--touch-min);
+  /* Nobody touches it: what it has less than a button is for the sky. */
+  min-height: 40px;
   font-weight: 700;
 }
 
@@ -1806,6 +1841,11 @@ button.pet-scene {
   padding: 8px 4px;
   /* Brought into view with its shadow and its focus ring. */
   scroll-margin-block: 8px;
+}
+
+/* As tall as with «Mañana», so that nothing moves when the last help is spent (D-E08-15). */
+.help-button {
+  min-height: 5.75rem;
 }
 
 .help-tomorrow {
@@ -2005,4 +2045,200 @@ button.pet-scene {
 
 .date-level {
   font-weight: 700;
+}
+
+/* The Muro keeps what is being looked at in its place by itself, in every browser. */
+html:has(.wall-list) {
+  overflow-anchor: none;
+}
+
+.wall-list {
+  gap: 8px;
+}
+
+/* A `card` in columns: who did what, the words and the Carogotchi. The margins are what the segments
+   take, and the shadow and the focus ring. */
+.wall-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+  box-shadow: 0 2px 0 var(--ink);
+  text-align: start;
+  scroll-margin-block: calc(8px + var(--over-top, 0px)) 8px;
+}
+
+.wall-flat {
+  box-shadow: none;
+}
+
+.wall-card:active:not(.wall-flat) {
+  box-shadow: none;
+  transform: translateY(2px);
+}
+
+.wall-who {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.wall-avatar,
+.wall-icon,
+.wall-pet {
+  display: flex;
+  flex: none;
+}
+
+/* At 32 px, as the icon under it, and without the frame. */
+.wall-avatar > .avatar {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.wall-avatar svg {
+  width: 32px;
+  height: 32px;
+}
+
+/* The drawing goes under the words where they would have less than 9rem, or a name would break. */
+.wall-told {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wall-words {
+  display: flex;
+  flex: 1 1 9rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: min-content;
+  max-width: 100%;
+}
+
+.wall-sentence {
+  font: 700 1rem / 1.5rem var(--font-text);
+}
+
+.wall-day {
+  color: var(--stone);
+  font: 700 0.875rem / 1rem var(--font-text);
+}
+
+/* It takes the touch of its whole entry, which is what sinks: with a `transform` of its own what covers
+   the entry would shrink to the button before the touch ends. */
+.wall-visit {
+  margin-block: 4px;
+  scroll-margin-block: calc(8px + var(--over-top, 0px)) 8px;
+}
+
+.wall-visit::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.wall-visit:active {
+  transform: none;
+}
+
+/* As tall as an entry with its sentence in two lines. */
+.wall-box {
+  height: 88px;
+}
+
+.wall-empty {
+  text-align: center;
+}
+
+/* «Mientras no estabas»: what one person did. «Responder» goes under the words where they would have
+   less than 9rem. */
+.away-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.away-words {
+  display: flex;
+  flex: 1 1 9rem;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.away-name {
+  font-size: 1.25rem;
+  line-height: 2rem;
+  overflow-wrap: anywhere;
+}
+
+.away-counts,
+.away-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.away-counts:empty {
+  display: none;
+}
+
+.away-count {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+
+.away-reply {
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 100%;
+  margin: 0 0 4px auto;
+  scroll-margin-block: 8px;
+}
+
+/* «Así están ahora»: as the strip of Casa, but nothing scrolls and nothing is a button. */
+.away-pets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.away-pets > li {
+  display: flex;
+}
+
+.away-pet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 76px;
+  min-height: 96px;
+  padding: 4px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+}
+
+/* Nothing scrolls here, so a long name has the whole width before it breaks. */
+.away-pet > .pet-choice-name {
+  max-width: 100%;
 }

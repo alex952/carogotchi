@@ -152,8 +152,37 @@ Written from the requirements, without reading the implementation.
   `metrics/family-pairs.test.ts`. The schema of `friendships` is in `friendship/schema.test.ts` and the
   number of dates that the card says, in `node/dates-to-egg.test.ts`. In the browser, `prizeNamed` of
   `e2e/support/eggs.ts` gives the steps of a prize by its title.
+- `wall/` is for the tests of E08. The contracts of story 8.1 are in
+  [CONTRACTS-8.1.md](./CONTRACTS-8.1.md), whose rules go on from those of E07, with the map from
+  requirement to test. Its seeds and reads are in `support/wall.ts`: `seedWallFact` saves any fact with
+  the payload that the game would save. Its browser tests are in `e2e/specs/wall.spec.ts`; `giveFacts` of
+  `e2e/support/database.ts` stands for what has happened on other days. That one is sick is in the Muro
+  only while it is, so a fact of it needs a Carogotchi that is sick.
+  `access.test.ts` has who may read it, what its query says and the log, `entries.test.ts` each type whole
+  and what is never told, `pages.test.ts` the 30 days, the order and the cursor, `cursor.test.ts` that
+  nobody writes a cursor of their own (`cursorAt` signs one as the server does), `scopes.test.ts` the two
+  segments, `sickness.test.ts` that one only while it is, `names.test.ts` the names of now and who can be
+  visited, `races.test.ts` what happens between two queries and between two pages, and `cost.test.ts` how
+  many queries there are and by which index. `node/art/wall-icons.test.ts` looks for the five icons in every
+  `*-maps.ts` of the web, with `node/art/wall-maps.ts`. The steps in the browser are in
+  `e2e/support/wall.ts`; `forgetFacts` and `turnIntoEgg` of `e2e/support/database.ts` empty the Muro and
+  take the name of an egg away once its facts are saved.
+  The contracts of story 8.2, «Mientras no estabas», are in [CONTRACTS-8.2.md](./CONTRACTS-8.2.md), whose
+  rules go on from those of 8.1. `seedMark` and `seedFriendshipEgg` of `support/wall.ts` seed what somebody
+  has seen and an egg that waits for its date to tell of it. In the browser, a Member whose Carogotchi has
+  been visited meets that screen before Casa: `markAsSeen` of `e2e/support/database.ts` keeps it out of a
+  test that is about something else.
+  `while-away-access.test.ts` has who may and in which order a body is refused, what nobody learns and the
+  log, `while-away.test.ts` which facts are told, the 200, the people, how one's own are and the days,
+  `while-away-dates-eggs.test.ts` to whom «Responder» goes, the dates and the eggs, `mark.test.ts` the mark
+  and what happens at once, `while-away-cost.test.ts` how many queries there are and by which index, and
+  `seen-schema.test.ts` its table. What they share is in `wall/while-away-setup.ts`: Iris returns, and Noa
+  and Gil are of the other Family. `node/while-away.test.ts` has the pure functions of the web. The browser
+  tests are in `e2e/specs/while-away.spec.ts`, with their steps in `e2e/support/while-away.ts`: `comeIn`
+  goes as far as the PIN, and `enter` of `e2e/support/social.ts` calls `markAsSeen` by itself, as it waits
+  for Casa. A test that reloads the page of an owner after something new calls it again.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
-  needs its body in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
+  needs its body, or its query in a `GET`, in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.
 - `support/seams.ts` is the only file that names implementation modules.
 - `support/app.ts` builds the app with test secrets, a clock that only the test moves (`support/clock.ts`) and a fake limiter (`support/limiter.ts`).
@@ -470,3 +499,23 @@ on `mobile` cannot. In doubt, tag it:
 | E06-REQ-80, 83 | Both sheets on a real phone, Safari included, and the back of the system   | `__Host-` cookies do not work over plain http in WebKit             |
 | E06-REQ-80, 82 | A screen reader says both sheets, a row that cannot be given and why       | Only roles, names, `aria-disabled`, live regions and focus are read |
 | E06-REQ-84     | Whether a family misses knowing who gave a toy or sent an Emote, until E08 | People tell, in the first weeks                                     |
+
+## Not automatable locally – story 8.1
+
+| Requirement    | What a person or a deployed environment must check                                         | Reason                                                |
+| -------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| E08-REQ-15     | The CPU of the first page of the Clan with 120 Carogotchis, and the rows it reads (AD-116) | Only the panel of Cloudflare says it                  |
+| E08-REQ-15     | `0014` is applied to a D1 that already has facts                                           | A remote D1 needs a real deploy                       |
+| E08-REQ-21     | The five icons are understood (UXQ-131)                                                    | The product owner approved them (D-E08-27)            |
+| E08-REQ-22, 27 | A screen reader says the list, and the back of a real phone from a visit                   | Only roles, names and the back of Chromium are tested |
+| E08-REQ-10     | Whether a family misses a sickness that is gone once it is healed (D-E08-16)               | People tell, in the first weeks                       |
+
+## Not automatable locally – story 8.2
+
+| Requirement    | What a person or a deployed environment must check                                    | Reason                                         |
+| -------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| E08-REQ-53     | With two phones, one helps and the other sees it on coming back the next day          | A person                                       |
+| E08-REQ-30     | `0015` is applied to a deployed D1                                                    | A remote D1 needs a real deploy                |
+| E08-REQ-39     | Two marks at the same instant on a deployed D1                                        | Local D1 is one process                        |
+| E08-REQ-70     | An app left open for days, with the phone asleep, asks for the summary                | The tests move the clock of the page           |
+| E08-REQ-43, 48 | What a real screen reader says of each step, and the back of a real phone, Safari too | Only roles, names, focus and Chromium are read |

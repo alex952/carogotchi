@@ -197,6 +197,7 @@ import {
   sendKey,
   sendOf,
   sick,
+  spentKeys,
   storedNamed,
   unfold,
   visitMain,
@@ -210,8 +211,10 @@ import {
   expectNothingBehind,
   gilEnters,
   readsOf,
+  stopped,
   untilThere,
 } from '../support/use-items';
+import { comeIn, goThrough, okayAway } from '../support/while-away';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
 test.beforeEach(({ context, baseURL }) => useOwnAddress(context, baseURL as string));
@@ -430,8 +433,9 @@ async function expectWholeAsItOpens(page: Page) {
   for (const kind of ['gift', 'date', 'emote'] as const) {
     await expectInSight(sendOf(page, kind));
     const { y, height } = await boxOf(sendOf(page, kind));
-    // Its shadow is 4 px more.
-    expect(y + height + 4, `«${kind}» over the bar`).toBeLessThanOrEqual(bar);
+    // Its shadow is 4 px more. One that is spent has none.
+    const shadow = (await sendOf(page, kind).getAttribute('aria-disabled')) === 'true' ? 0 : 4;
+    expect(y + height + shadow, `«${kind}» over the bar`).toBeLessThanOrEqual(bar);
   }
 }
 
@@ -445,53 +449,89 @@ test.describe('a header of more than one line', () => {
   const skyHeight = async (page: Page) => (await boxOf(page.locator('main .pet-screen'))).height;
 
   /** At 360×740: the lines of the name and of whose it is, and the height of the sky. */
-  for (const [what, name, owner, family, lines, sky] of [
-    ['one line each', BRISA, 'Iris', 'Olivo Dos', [1, 1], 244],
-    ['a long Family', BRISA, 'Iris', 'Olivo Cincuenta y Dos', [1, 2], 244],
-    ['a long name and a long Family', 'WWWWWWWWWWWW', 'Iris', 'Olivo Cuatro', [2, 2], 212],
+  const HEADERS = [
+    ['one line each', BRISA, 'Iris', 'Olivo Dos', [1, 1], 232],
+    ['a long Family', BRISA, 'Iris', 'Olivo Cincuenta y Dos', [1, 2], 232],
+    ['a long name and a long Family', 'WWWWWWWWWWWW', 'Iris', 'Olivo Cuatro', [2, 2], 200],
     [
       'a long owner and a long Family',
       BRISA,
       'Abuela Olivo',
       'Olivo Uno y el Olivo Dos',
       [1, 3],
-      220,
+      208,
     ],
-  ] as const) {
-    test(`E07-REQ-26 (R173, R257): ${what}: the three buttons are whole as the visit opens`, async ({
-      page,
-    }) => {
-      removeFamily(OTHER_FAMILY.name);
-      addFamily(family, OTHER_FAMILY.code);
-      addMembers(family, [owner], PIN);
-      try {
-        givePet(owner, well(name));
-        givePet(NOA, well(MUSGO));
-        await atClan(page);
-        await unfold(page, family, owner);
-        await openVisit(page, listed(page, petNamed(name)), name);
+  ] as const;
+  /** What Noa has already done today. */
+  const SPENT = [
+    ['with every use left', {}],
+    ['with the helps spent', { help: 3 }],
+    ['with the helps and the sends spent', { help: 3, gift: 1, date: 1, emote: 5 }],
+  ] as const;
 
-        const main = visitMain(page, name);
-        expect(await lineCount(main.getByRole('heading', { level: 1 }))).toBe(lines[0]);
-        expect(await lineCount(main.getByText(`de ${owner} – ${family}`))).toBe(lines[1]);
-        await expectWholeAsItOpens(page);
-        expect(await skyHeight(page)).toBe(sky);
-        await expectRoom(page);
+  for (const [what, name, owner, family, lines, sky] of HEADERS) {
+    for (const [when, uses] of SPENT) {
+      test(`E07-REQ-26 (R173, R257): ${what}, ${when}: the three buttons are whole as the visit opens`, async ({
+        page,
+      }) => {
+        removeFamily(OTHER_FAMILY.name);
+        addFamily(family, OTHER_FAMILY.code);
+        addMembers(family, [owner], PIN);
+        try {
+          givePet(owner, well(name));
+          givePet(NOA, well(MUSGO));
+          for (const [kind, count] of Object.entries(uses)) {
+            giveUses(NOA, kind as keyof typeof uses, count);
+          }
+          await atClan(page);
+          await unfold(page, family, owner);
+          await openVisit(page, listed(page, petNamed(name)), name);
 
-        // Nor does a date change it: the visit is hidden meanwhile.
-        await openDate(page);
-        await dateRow(page).click();
-        await letGo(page);
-        await button(page, LABELS.goOnDate).click();
-        await expectScene(page, MUSGO, name);
-        await closeScene(page);
-        await expectWholeAsItOpens(page);
-        expect(await skyHeight(page)).toBe(sky);
-      } finally {
-        removeFamily(family);
-      }
-    });
+          const main = visitMain(page, name);
+          expect(await lineCount(main.getByRole('heading', { level: 1 }))).toBe(lines[0]);
+          expect(await lineCount(main.getByText(`de ${owner} – ${family}`))).toBe(lines[1]);
+          await expect(spentKeys(page)).toHaveCount(
+            Object.keys(uses).length && (Object.keys(uses).length === 1 ? 3 : 6),
+          );
+          await expectWholeAsItOpens(page);
+          expect(await skyHeight(page)).toBe(sky);
+          await expectRoom(page);
+          if (Object.keys(uses).length) return;
+
+          // Nor does a date change it: the visit is hidden meanwhile.
+          await openDate(page);
+          await dateRow(page).click();
+          await letGo(page);
+          await button(page, LABELS.goOnDate).click();
+          await expectScene(page, MUSGO, name);
+          await closeScene(page);
+          await expectWholeAsItOpens(page);
+          expect(await skyHeight(page)).toBe(sky);
+        } finally {
+          removeFamily(family);
+        }
+      });
+    }
   }
+
+  test('E07-REQ-26 (R257): nothing of the visit moves when the third help is spent', async ({
+    page,
+  }) => {
+    await visiting(page);
+    const places = async () => [
+      await skyHeight(page),
+      ...(await Promise.all(
+        [helpOf(page, 'feed'), sendOf(page, 'gift'), meterIn(page)].map(boxOf),
+      )),
+    ];
+    const before = await places();
+
+    giveUses(NOA, 'help', 3);
+    await refresh(page);
+    await expect(spentKeys(page)).toHaveCount(3);
+
+    expect(await places()).toEqual(before);
+  });
 });
 
 test('E07-REQ-27 to E07-REQ-29 (R181, R182, R192, R193): with the keyboard: the order, the sheet, the question, the scene, Esc and the focus after each one', {
@@ -1152,6 +1192,7 @@ test.describe('«¿Quién va a la cita?»', () => {
     await expect(closeSheet(page), 'there is nobody to take').toBeFocused();
     const nobody = sheet.getByText(LABELS.nobodyCanGo, { exact: true });
     await expect(nobody).toBeVisible();
+    await stopped(nobody);
     expect((await boxOf(nobody)).y).toBeLessThan((await boxOf(dateRows(page).first())).y);
     await expect(dateRows(page)).toHaveCount(3);
     await expect(eggRow(page).getByText(LABELS.egg, { exact: true })).toBeVisible();
@@ -1770,6 +1811,36 @@ test.describe('«¡Vale!»', () => {
     // The keyboard does not wait.
     await sendOf(page, 'emote').press('Enter');
     await untilThere(page, emoteSheet(page));
+  });
+
+  test('E07-REQ-29 (R192, R375): an Esc that comes as soon as the scene is on the page is not lost', async ({
+    page,
+  }) => {
+    await visiting(page);
+    // In the same turn as the scene comes, before anything of it has been painted.
+    await page.evaluate((title) => {
+      const pressed = { times: 0 };
+      Object.assign(window, { pressed });
+      const observer = new MutationObserver(() => {
+        const titles = [...document.querySelectorAll('h1')].map(({ textContent }) => textContent);
+        if (!titles.includes(title)) return;
+        observer.disconnect();
+        pressed.times += 1;
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    }, LABELS.dateScene);
+
+    await goOnDate(page);
+
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as { pressed: { times: number } }).pressed.times),
+      )
+      .toBe(1);
+    await expect(sceneMain(page)).toHaveCount(0);
+    await expect(visitMain(page, BRISA)).toBeVisible();
+    await expect(dateKey(page, 0)).toBeFocused();
   });
 
   for (const [how, leave] of [
@@ -2524,7 +2595,12 @@ test('E07-REQ-42, E07-REQ-50, E07-REQ-52, E07-REQ-55: dos Miembros de Familias d
   try {
     await useOwnAddress(context, baseURL as string);
     const owner = await context.newPage();
-    await enter(owner, IRIS, OTHER_FAMILY.code);
+    // «Mientras no estabas» (E08) tells of the egg and of its date before Casa.
+    await comeIn(owner);
+    await goThrough(owner);
+    await okayAway(owner).click();
+    await expect(shown(owner, petNamed(BRISA))).toBeVisible();
+    await letGo(owner);
     await expectWaitingInCasa(owner, [LABELS.becauseFriendship]);
     await expect(claimButton(owner, 1, 1)).not.toHaveAttribute('aria-disabled', 'true');
     await letGo(owner);

@@ -7,12 +7,14 @@ import type {
 import type { ClanView } from '@caromagotchi/contracts/clan-view';
 import type { FamilyCarodex, MyCarodex } from '@caromagotchi/contracts/collection';
 import type { Granted, ItemsResponse } from '@caromagotchi/contracts/items';
+import type { WhileAwayResponse } from '@caromagotchi/contracts/wall';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ApiError, isApiError, isSessionExpired } from '../../app/api-client';
 import { ForbiddenScreen } from '../../app/forbidden-screen';
 import type { ProfileDraft } from '../../app/profile-form';
 import type { Tab } from '../../app/shell';
 import { type Message, NOTHING_TO_SAY, say, type ToastQueue, win } from '../../app/toast-queue';
+import { SLOW_MS } from '../../app/use-action';
 import { useOnline } from '../../app/use-online';
 import { useReturn } from '../../app/use-return';
 import { AFTER_SCENE_MS } from '../../app/use-settled';
@@ -39,6 +41,11 @@ import { ConfirmPinScreen } from '../me/confirm-pin-screen';
 import { changePin } from '../me/me-api';
 import { MeScreen } from '../me/me-screen';
 import { VisitScreen } from '../visit/visit-screen';
+import { newWallMemory, type WallMemory } from '../wall/wall-list';
+import { type WallArrival, WallScreen } from '../wall/wall-screen';
+import { hasNews, isAnotherDay } from '../wall/while-away';
+import { readWhileAway, refreshWhileAway } from '../wall/while-away-api';
+import { WhileAwayScreen } from '../wall/while-away-screen';
 import { isSessionConfirmed, onSessionChanged } from './browser-session';
 import { ChoosePinScreen } from './choose-pin-screen';
 import { CodeScreen } from './code-screen';
@@ -56,6 +63,9 @@ import { NewProfileScreen, type ProfileRefusal } from './new-profile-screen';
 import { PinScreen } from './pin-screen';
 import { ProfilesScreen } from './profiles-screen';
 
+/** The tabs that open a visit. */
+type VisitOpener = 'clan' | 'wall';
+
 type Step =
   | { readonly name: 'code' }
   | {
@@ -67,6 +77,8 @@ type Step =
   | { readonly name: 'pin'; readonly profile: Profile }
   | { readonly name: 'choose-pin'; readonly me: Me; readonly repeat: boolean }
   | { readonly name: 'home'; readonly me: Me }
+  /** «Mientras no estabas», on top of `home`: all its screens are one step (R350). */
+  | { readonly name: 'while-away'; readonly me: Me; readonly answer: WhileAwayResponse }
   /** «Mochila», on top of `home`. */
   | { readonly name: 'backpack'; readonly me: Me }
   /** «¡Va a nacer!», from `home`. */
@@ -84,8 +96,15 @@ type Step =
   | { readonly name: 'carodex'; readonly me: Me }
   /** «Clan», on top of `home`, as `backpack`. */
   | { readonly name: 'clan'; readonly me: Me }
-  /** «Visita», on top of `clan`. */
-  | { readonly name: 'visit'; readonly me: Me; readonly id: string }
+  /** «Muro», on top of `home`, as `backpack`. */
+  | { readonly name: 'wall'; readonly me: Me }
+  /** «Visita», on top of the tab that opened it, which is the one that it goes back to (R305). */
+  | {
+      readonly name: 'visit';
+      readonly me: Me;
+      readonly id: string;
+      readonly from: VisitOpener;
+    }
   /** «¡Nueva especie!», in the place of `hatch`. */
   | {
       readonly name: 'new-species';
@@ -101,7 +120,7 @@ type Step =
     }
   /** Its PIN, twice. */
   | { readonly name: 'new-profile-pin'; readonly draft: ProfileDraft; readonly repeat: boolean }
-  /** «Yo», from `home`, `backpack`, `carodex` or `clan`. */
+  /** «Yo», from any of the tabs. */
   | { readonly name: 'me'; readonly me: Me }
   /** «Cambiar PIN», from `me`: the current PIN and then the new one, twice. */
   | { readonly name: 'change-pin'; readonly me: Me; readonly wrong?: boolean }
@@ -123,6 +142,8 @@ type Step =
 interface Search {
   readonly find: () => Promise<Step>;
   readonly show: (found: Step) => void;
+  /** To Casa without asking for «Mientras no estabas». */
+  readonly quiet?: boolean;
 }
 
 /** What a lost answer leaves open: any other step needs the session that may exist to be closed. */
@@ -133,6 +154,7 @@ const RETURNS: readonly Step['name'][] = [
   'backpack',
   'carodex',
   'clan',
+  'wall',
   'visit',
   'me',
   'admin-clan',
@@ -188,10 +210,32 @@ async function findProfiles(expired = false): Promise<Step> {
   }
 }
 
+/**
+ * What `get` says of «Mientras no estabas», or nothing if it fails in any way, is of another profile or
+ * takes too long: it never keeps anybody out of Casa (R347).
+ */
+async function newsOf(
+  me: Me,
+  get: () => Promise<WhileAwayResponse>,
+): Promise<WhileAwayResponse | undefined> {
+  const tooLong = new Promise<undefined>((resolve) =>
+    setTimeout(() => resolve(undefined), SLOW_MS),
+  );
+  const answer = await Promise.race([get().catch(() => undefined), tooLong]);
+  return answer?.memberId === me.id ? answer : undefined;
+}
+
 export function Entry() {
   /** Covers the step while the next one is not known. */
   const [loading, setLoading] = useState<
-    { attempt: number; failed: boolean; error?: unknown } | undefined
+    | {
+        attempt: number;
+        failed: boolean;
+        error?: unknown;
+        /** Casa is what comes next, and it opens whatever the answer is. */
+        goesOn?: boolean;
+      }
+    | undefined
   >({ attempt: 0, failed: false });
   /** An action is on its way: leaving now would not stop it. */
   const held = useRef(false);
@@ -216,6 +260,7 @@ export function Entry() {
     if (to.name === 'grown' && from.name !== 'grown') return false;
     if (to.name === 'prize' && from.name !== 'prize') return false;
     if (to.name === 'new-species' && from.name !== 'new-species') return false;
+    if (to.name === 'while-away' && from.name !== 'while-away') return false;
     // Choosing a PIN cannot be skipped. Casa needs no rule: it is always the first step.
     return from.name !== 'choose-pin' || to.name === 'choose-pin';
   };
@@ -231,8 +276,23 @@ export function Entry() {
           // Also forward, with the browser: it is left again from where it is now.
           clanSpot.current = { ...clanSpot.current, y: window.scrollY };
         }
-        if (step.name === 'visit' && next.name === 'clan') {
-          clanArrival.current = leavingVisit.current;
+        if (step.name === 'wall' && !loading) {
+          // A scroll that no event has told yet, such as that of the touch that leaves it.
+          const wall = wallOf(step.me.id);
+          wall.scrolls[wall.segment] = window.scrollY;
+        }
+        if (step.name === 'while-away' && next.name === 'home') {
+          // Whichever way it is left, also with the back of the browser.
+          setArrival({
+            memberId: step.me.id,
+            queue: NOTHING_TO_SAY,
+            focusPet: true,
+            held: true,
+          });
+        }
+        if (step.name === 'visit' && next.name === step.from) {
+          if (step.from === 'clan') clanArrival.current = leavingVisit.current;
+          else wallArrival.current = leavingVisit.current;
           leavingVisit.current = 'card';
         }
       },
@@ -286,7 +346,31 @@ export function Entry() {
   const clanSpot = useRef<ClanSpot | undefined>(undefined);
   /** How Clan opens next: at its top, unless a visit has just been left. */
   const clanArrival = useRef<ClanArrival>('top');
-  /** And how it opens after the visit on the screen: with «Atrás» it is as it was left. */
+  /** What the Muro keeps of each Member, while the page is open. */
+  const walls = useRef(new Map<string, WallMemory>());
+  const wallOf = (memberId: string) => {
+    const known = walls.current.get(memberId) ?? newWallMemory();
+    walls.current.set(memberId, known);
+    return known;
+  };
+  /**
+   * Nobody but `memberId`, if there is one, has anything of the Muro nor of «Mientras no estabas» kept here
+   * any more (R382). A session that ends by itself is not this: its Member goes back to where they were.
+   */
+  const forgetOthers = (memberId?: string) => {
+    for (const kept of [walls.current, told.current]) {
+      for (const id of kept.keys()) if (id !== memberId) kept.delete(id);
+    }
+  };
+  useLayoutEffect(() => {
+    if (shownId) forgetOthers(shownId);
+  }, [shownId]);
+  /** How the Muro opens next: as it was left, unless a visit that it opened has just been left. */
+  const wallArrival = useRef<WallArrival>('as-it-was');
+  /**
+   * And how the one that opened the visit on the screen opens after it: with «Atrás» it is as it was
+   * left.
+   */
   const leavingVisit = useRef<ClanArrival>('card');
 
   const isBackpack = step.name === 'backpack';
@@ -359,8 +443,10 @@ export function Entry() {
     readonly queue: ToastQueue;
     /** Casa opens with «Todos» open. */
     readonly allPets?: boolean;
-    /** Casa gives the focus to its pet, from the prize or from «¡Nueva especie!». */
+    /** Casa gives the focus to its pet, from the prize, «¡Nueva especie!» or «Mientras no estabas». */
     readonly focusPet?: boolean;
+    /** Casa takes no touch for a moment. */
+    readonly held?: boolean;
     /** The Carodex gives the focus to this card, from «Ver en el Carodex». */
     readonly card?: string;
   }>();
@@ -399,6 +485,47 @@ export function Entry() {
       focusPet: !allPets,
     }));
     toHome(me);
+  };
+
+  /** Those that «¡Vale!» has just told that were given something, and whose they are. In memory only. */
+  const [gifts, setGifts] = useState<{
+    readonly memberId: string;
+    readonly ids: readonly string[];
+  }>();
+  useLayoutEffect(() => {
+    // The session is over.
+    setGifts((now) => (now?.memberId === shownId ? now : undefined));
+  }, [shownId]);
+
+  /**
+   * The last answer of «Mientras no estabas» for each Member, and when it came. By the clock of the
+   * device: that of `performance` may stop while a phone sleeps (R348).
+   */
+  const told = useRef(
+    new Map<
+      string,
+      Pick<WhileAwayResponse, 'serverNow' | 'nextDayAt'> & { readonly cameAt: number }
+    >(),
+  );
+  const keepTold = ({ memberId, serverNow, nextDayAt }: WhileAwayResponse) =>
+    told.current.set(memberId, { serverNow, nextDayAt, cameAt: Date.now() });
+
+  /** It is being asked for: a return is told more than once. */
+  const asking = useRef(false);
+  /** Somebody is back in Casa: on another day it is asked for again (R349). */
+  const askAgain = async (me: Me, isFree: () => boolean) => {
+    const last = told.current.get(me.id);
+    if (asking.current || !isFree()) return;
+    if (!isAnotherDay(last, last ? Date.now() - last.cameAt : 0)) return;
+    asking.current = true;
+    const answer = await newsOf(me, refreshWhileAway);
+    asking.current = false;
+    if (!answer) return;
+    if (!hasNews(answer)) return keepTold(answer);
+    // Something has been opened or sent meanwhile: it is still to be asked for.
+    if (!isFree()) return;
+    keepTold(answer);
+    push({ name: 'while-away', me, answer });
   };
 
   /** Where the session of a Member ended, for when they write their PIN (E01-REQ-36). */
@@ -441,8 +568,19 @@ export function Entry() {
       return;
     }
     if (isLate()) return;
+    let news: Step | undefined;
+    if (found.name === 'home' && !search.quiet) {
+      setLoading({ attempt, failed: false, goesOn: true });
+      const { me } = found;
+      const answer = await newsOf(me, readWhileAway);
+      if (isLate()) return;
+      if (answer) keepTold(answer);
+      if (answer && hasNews(answer)) news = { name: 'while-away', me, answer };
+    }
     setLoading(undefined);
     search.show(found);
+    // Over Casa, which has not been seen yet.
+    if (news) push(news);
   }, []);
 
   useEffect(() => {
@@ -526,7 +664,10 @@ export function Entry() {
     return isFull ? 'family_full' : 'name_taken';
   };
 
-  /** To Casa, or to where the session of the same person ended. */
+  /** To Casa, once it is known whether there is something to tell before. */
+  const toFirstHome = (me: Me) => load({ find: async () => ({ name: 'home', me }), show: reset });
+
+  /** To Casa, or to where the session of the same person ended, and then nothing is told. */
   const entered = (me: Me) => {
     unsettled.current = false;
     lostName.current = undefined;
@@ -534,8 +675,8 @@ export function Entry() {
     origin.current = undefined;
     const next = stepOf(me);
     if (next.name !== 'home') return replace(next);
+    if (from?.memberId !== me.id || !from.steps.length) return toFirstHome(me);
     reset(next);
-    if (from?.memberId !== me.id) return;
     for (const past of from.steps) push({ ...past, me } as Step);
   };
 
@@ -563,24 +704,36 @@ export function Entry() {
   const update = (me: Me) =>
     revise((past) => ('me' in past && past.me.id === me.id ? { ...past, me } : past));
 
-  const toProfiles = () =>
-    unsettled.current ? abandonLogin() : load({ find: findProfiles, show: reset });
+  const toProfiles = () => {
+    forgetOthers();
+    return unsettled.current ? abandonLogin() : load({ find: findProfiles, show: reset });
+  };
 
   const toHome = (me: Me) => rewind({ name: 'home', me });
   const toMe = (me: Me) => push({ name: 'me', me });
 
   /**
    * From one of the tabs beside Casa to another it takes its place: back goes to Casa. From a visit
-   * it goes through Casa, because in its place it would leave Clan underneath.
+   * it goes through Casa, because in its place it would leave underneath the tab that opened it.
    */
-  const toTab = (name: 'backpack' | 'clan' | 'carodex', me: Me) => {
+  const toTab = (name: 'backpack' | VisitOpener | 'carodex', me: Me) => {
     if (step.name === name) return;
     if (step.name === 'visit') toHome(me);
     if (step.name === 'home' || step.name === 'visit') push({ name, me });
     else replace({ name, me });
   };
 
-  /** The four of the bar. */
+  /** From a visit that it opened, back to it at its top. */
+  const toOpener = (name: VisitOpener, me: Me) => {
+    if (step.name !== 'visit' || step.from !== name) return toTab(name, me);
+    leavingVisit.current = 'top';
+    rewind({ name, me });
+  };
+
+  /** The tab of what is on the screen. */
+  const currentTab = step.name === 'visit' ? step.from : step.name;
+
+  /** The five of the bar. */
   const tabsFor = (me: Me): readonly Tab[] => [
     {
       label: 'Casa',
@@ -600,12 +753,14 @@ export function Entry() {
     {
       label: 'Clan',
       icon: 'tab-clan',
-      current: step.name === 'clan' || step.name === 'visit',
-      onSelect: () => {
-        if (step.name !== 'visit') return toTab('clan', me);
-        leavingVisit.current = 'top';
-        rewind({ name: 'clan', me });
-      },
+      current: currentTab === 'clan',
+      onSelect: () => toOpener('clan', me),
+    },
+    {
+      label: 'Muro',
+      icon: 'tab-wall',
+      current: currentTab === 'wall',
+      onSelect: () => toOpener('wall', me),
     },
     {
       label: 'Carodex',
@@ -645,7 +800,7 @@ export function Entry() {
         key={loading.attempt}
         failed={loading.failed}
         error={loading.error}
-        onRetry={() => load(last.current)}
+        onRetry={loading.goesOn ? undefined : () => load(last.current)}
       />
     );
   }
@@ -693,7 +848,7 @@ export function Entry() {
           onFirst={() => push({ ...step, repeat: true })}
           onBack={back}
           save={(newPin, signal) => choosePin({ newPin }, signal)}
-          onChosen={() => reset({ name: 'home', me: { ...me, mustChoosePin: false } })}
+          onChosen={() => toFirstHome({ ...me, mustChoosePin: false })}
           onRejected={() => load({ find: findStart, show: resume })}
         />
       );
@@ -727,12 +882,40 @@ export function Entry() {
           onPrize={(prize) => showPrize(step.me, prize)}
           startWithAll={!!arrivalHere?.allPets}
           startOnPet={!!arrivalHere?.focusPet}
+          startHeld={!!arrivalHere?.held}
+          gifted={gifts?.memberId === step.me.id ? gifts.ids : []}
+          onReturn={(isFree) => askAgain(step.me, isFree)}
           onHold={hold}
           onCover={cover}
           onSomebodyElse={startAgain}
           onClosed={closed}
         />
       );
+    case 'while-away': {
+      const { me, answer } = step;
+      return (
+        <WhileAwayScreen
+          key={answer.serverNow}
+          answer={answer}
+          onRead={keepTold}
+          onBack={back}
+          onSeen={() => {
+            const given = answer.carogotchis.filter(({ gifted }) => gifted).map(({ id }) => id);
+            setGifts((now) => ({ memberId: me.id, ids: [...(now?.ids ?? []), ...given] }));
+            toHome(me);
+          }}
+          onWall={() => {
+            wallOf(me.id).segment = 'family';
+            wallArrival.current = 'segment';
+            toTab('wall', me);
+          }}
+          onHold={hold}
+          onCover={cover}
+          onSomebodyElse={startAgain}
+          onClosed={closed}
+        />
+      );
+    }
     case 'backpack':
       return (
         <BackpackScreen
@@ -820,7 +1003,7 @@ export function Entry() {
           onMe={() => toMe(me)}
           onVisit={(id, card) => {
             clanSpot.current = { memberId: me.id, card, y: window.scrollY };
-            push({ name: 'visit', me, id });
+            push({ name: 'visit', me, id, from: 'clan' });
           }}
           onOwn={(id) => {
             choice.choose(id);
@@ -831,8 +1014,28 @@ export function Entry() {
         />
       );
     }
+    case 'wall': {
+      const { me } = step;
+      return (
+        <WallScreen
+          key={me.id}
+          me={me}
+          tabs={tabsFor(me)}
+          memory={wallOf(me.id)}
+          arrival={wallArrival.current}
+          onArrived={() => {
+            wallArrival.current = 'as-it-was';
+          }}
+          onMe={() => toMe(me)}
+          onVisit={(id) => push({ name: 'visit', me, id, from: 'wall' })}
+          onClan={() => toTab('clan', me)}
+          onSomebodyElse={startAgain}
+          onClosed={closed}
+        />
+      );
+    }
     case 'visit': {
-      const { me, id } = step;
+      const { me, id, from } = step;
       return (
         <VisitScreen
           key={id}
@@ -850,7 +1053,7 @@ export function Entry() {
           onCover={cover}
           onGone={() => {
             leavingVisit.current = 'gone';
-            rewind({ name: 'clan', me });
+            rewind({ name: from, me });
           }}
           onSomebodyElse={startAgain}
           onClosed={closed}
@@ -1004,6 +1207,8 @@ export function Entry() {
       );
     case 'forbidden':
       // Read again: what this person may do has changed.
-      return <ForbiddenScreen onHome={() => load({ find: findStart, show: resume })} />;
+      return (
+        <ForbiddenScreen onHome={() => load({ find: findStart, show: resume, quiet: true })} />
+      );
   }
 }

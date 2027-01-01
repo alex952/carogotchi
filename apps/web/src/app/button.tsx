@@ -1,5 +1,6 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { Icon } from './icon';
+import { keepFocus } from './tab-hold';
 import { FOCUS_HOME } from './use-kept-focus';
 import { useOnline } from './use-online';
 
@@ -103,6 +104,7 @@ export function Button({
       data-interaction={interaction}
       {...(focusHome && FOCUS_HOME)}
       onKeyDown={dropRepeat}
+      onMouseDown={settling ? keepFocus : undefined}
       onClick={({ currentTarget }) => {
         if (!blocked && !settling) onClick?.(currentTarget);
       }}
@@ -112,16 +114,16 @@ export function Button({
   );
 }
 
-interface BackRowProps extends Pick<ButtonProps, 'onClick' | 'disabled'> {
+interface BackRowProps extends Pick<ButtonProps, 'onClick' | 'disabled' | 'settling'> {
   /** Beside «Atrás». */
   readonly children?: ComponentChildren;
 }
 
 /** What a screen that can be left has above its title. */
-export function BackRow({ onClick, disabled, children }: BackRowProps) {
+export function BackRow({ onClick, disabled, settling, children }: BackRowProps) {
   return (
     <div class="row">
-      <Button worksOffline disabled={disabled} onClick={onClick}>
+      <Button worksOffline disabled={disabled} settling={settling} onClick={onClick}>
         <Icon name="back" />
         Atrás
       </Button>

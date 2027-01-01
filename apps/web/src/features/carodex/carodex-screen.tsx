@@ -6,8 +6,9 @@ import { Notice, OpeningNotice, Toast } from '../../app/notice';
 import { PixelArt } from '../../app/pixel-art';
 import { BADGE_EGG } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
+import { Segments, segmentId } from '../../app/segments';
 import { Shell, type Tab } from '../../app/shell';
-import { dropHeld } from '../../app/tab-hold';
+import { HELD_WITH_TABS } from '../../app/tab-hold';
 import { NOTHING_TO_SAY, TOAST_MS, type ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { type OnCover, useCover } from '../../app/use-cover';
@@ -86,7 +87,6 @@ export function CarodexScreen({
   /** The card whose sheet was opened last. */
   const opener = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
-  const tabRefs = useRef<Partial<Record<Segment, HTMLButtonElement | null>>>({});
   const scrolls = useRef<Record<Segment, number>>({ mine: 0, family: 0 });
   const wanted = useRef(card);
   /** The card that has taken the focus by itself, which shows it also after a touch (D-E05-72). */
@@ -126,22 +126,6 @@ export function CarodexScreen({
     shownSegment.current = segment;
     window.scrollTo(0, scrolls.current[segment]);
   }, [segment]);
-
-  const onKeyDown = (event: KeyboardEvent) => {
-    const at = SEGMENTS.findIndex((one) => one.segment === segment);
-    const count = SEGMENTS.length;
-    const to = {
-      ArrowLeft: (at + count - 1) % count,
-      ArrowRight: (at + 1) % count,
-      Home: 0,
-      End: count - 1,
-    }[event.key];
-    const next = to === undefined ? undefined : SEGMENTS[to]?.segment;
-    if (!next) return;
-    event.preventDefault();
-    tabRefs.current[next]?.focus({ preventScroll: true });
-    show(next);
-  };
 
   // As soon as the cards are drawn, unless the person has moved the focus by then.
   useLayoutEffect(() => {
@@ -200,43 +184,21 @@ export function CarodexScreen({
       >
         {/* From «Ver en el Carodex», what is under the finger is a card or a segment: as the bar, they
             take no touch for a moment (D-E05-66). */}
-        <div
-          class="segments"
-          role="tablist"
-          aria-label="Carodex"
-          onKeyDown={onKeyDown}
-          onClickCapture={dropHeld}
-        >
-          {SEGMENTS.map((one) => {
-            const current = one.segment === segment;
-            return (
-              <button
-                key={one.segment}
-                ref={(element) => {
-                  tabRefs.current[one.segment] = element;
-                }}
-                id={`${tabId}-${one.segment}`}
-                type="button"
-                role="tab"
-                class="button segment"
-                aria-selected={current}
-                aria-controls={panelId}
-                tabIndex={current ? 0 : -1}
-                data-focus-home={current ? '' : undefined}
-                onClick={() => show(one.segment)}
-              >
-                {one.word}
-              </button>
-            );
-          })}
-        </div>
+        <Segments
+          label="Carodex"
+          segments={SEGMENTS}
+          current={segment}
+          panelId={panelId}
+          tabId={tabId}
+          onChoose={show}
+        />
         <div
           ref={panel}
           id={panelId}
           class="stack"
           role="tabpanel"
-          aria-labelledby={`${tabId}-${segment}`}
-          onClickCapture={dropHeld}
+          aria-labelledby={segmentId(tabId, segment)}
+          {...HELD_WITH_TABS}
         >
           <OpeningNotice opening={opening} isEmpty={!data} />
           {!data && !opening.failed && (
