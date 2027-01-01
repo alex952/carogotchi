@@ -1,0 +1,1213 @@
+openapi: 3.1.0
+info:
+  title: Caromagotchi – API de E12
+  version: 1.0.0
+  description: 'Contrato legible por máquina de arch-epic-invitar-con-qr.md; las reglas que un esquema no expresa están allí.
+    Todo POST exige Origin igual a PUBLIC_ORIGIN; si falta o es otro, forbidden. Toda respuesta de /api lleva Cache-Control:
+    no-store. Una sesión con PIN temporal recibe forbidden en las rutas que exigen sesión. x-action es el nombre en http/policy.ts,
+    x-story la historia que crea o amplía la ruta, x-codes los códigos posibles por estado, x-refusal-order el orden en que
+    se comprueban y x-state-changed-reasons los motivos que puede llevar state_changed. Las peticiones rechazan claves desconocidas;
+    la web lee las respuestas con tolerant. Las tres rutas ampliadas son de E01: hasta que su contrato se corrija al construir,
+    manda este. Ningún secreto va en una dirección.'
+x-status: final
+x-updated: '2027-01-01'
+servers:
+- url: /
+paths:
+  /api/device-pass/redeem:
+    post:
+      operationId: devicePass_redeem
+      summary: Canjear un Código de Familia o una invitación para unirse
+      description: Amplía la ruta de E01 sin cambiar su forma. Se calculan los dos HMAC y se hacen las dos búsquedas siempre.
+        Toda invitación que no vale responde family_code_invalid, igual que un código erróneo, sin details. Cuenta en el límite
+        por cliente.
+      x-action: devicePass.redeem
+      x-story: '12.1'
+      x-caller: cualquiera
+      x-idempotency: Repetir crea otro pase. Con una invitación suma otro uso, salvo si la cookie presenta un pase vigente
+        de la misma Familia.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - code
+              properties:
+                code:
+                  type: string
+                  minLength: 1
+                  maxLength: 64
+                  description: 'Texto libre: se normaliza como un Código de Familia. Nunca un enlace.'
+            example:
+              code: 7K3MQ-9XW2T
+      responses:
+        '200':
+          description: Pase creado. Igual que en E01.
+          x-cookies:
+            __Host-device: el pase nuevo
+            __Host-session: borrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empty'
+              example: {}
+        '401':
+          description: family_code_invalid
+          x-codes:
+          - family_code_invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: conflict
+          x-codes:
+          - conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: rate_limited
+          x-codes:
+          - rate_limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/families/{id}/invitation:
+    get:
+      operationId: familyInvitation_read
+      summary: La invitación viva de una Familia
+      description: 'invitation es null si no hay ninguna que valga: una caducada, gastada o caída no sale. Nunca lleva el
+        secreto, quién la creó ni quién la usó.'
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Mal formado o inexistente, not_found.
+        schema:
+          $ref: '#/components/schemas/Id'
+      x-action: familyInvitation.read
+      x-story: '12.1'
+      x-caller: administradores
+      x-idempotency: 'Lectura: repetir no cambia nada.'
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyInvitationResponse'
+              example:
+                hasActiveCode: true
+                invitation:
+                  id: a1b2c3d4-0000-4000-8000-000000000012
+                  expiresAt: 1799449200000
+                  uses: 2
+                  maxUses: 20
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: not_found
+          x-codes:
+          - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: familyInvitation_create
+      summary: Crear una invitación para unirse a una Familia
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Mal formado o inexistente, not_found.
+        schema:
+          $ref: '#/components/schemas/Id'
+      x-action: familyInvitation.create
+      x-story: '12.1'
+      x-caller: administradores
+      x-idempotency: 'Repetir responde state_changed con other_invitation: la primera quedó creada y su código no se puede
+        volver a ver.'
+      x-state-changed-reasons:
+      - no_family_code
+      - other_invitation
+      x-refusal-order:
+      - no_family_code
+      - other_invitation
+      - daily_limit_reached
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - replaces
+              properties:
+                replaces:
+                  anyOf:
+                  - $ref: '#/components/schemas/Id'
+                  - type: 'null'
+                  description: La viva que la pantalla enseña, o null si no enseña ninguna. Si hay una viva y es otra, other_invitation.
+                    Si ya no hay ninguna viva, se crea, diga lo que diga.
+            example:
+              replaces: null
+      responses:
+        '201':
+          description: Creada. Es la única vez que se ve el código.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedFamilyInvitation'
+              example:
+                invitation:
+                  id: a1b2c3d4-0000-4000-8000-000000000012
+                  expiresAt: 1799449200000
+                  uses: 0
+                  maxUses: 20
+                code: 7K3MQ-9XW2T
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden, pin_required
+          x-codes:
+          - forbidden
+          - pin_required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: not_found
+          x-codes:
+          - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: conflict, state_changed, daily_limit_reached
+          x-codes:
+          - conflict
+          - state_changed
+          - daily_limit_reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/invitations/{id}/annul:
+    post:
+      operationId: invitation_annul
+      summary: Anular una invitación de cualquiera de los dos tipos
+      description: Un Administrador de Familia solo alcanza las de unirse a la suya; cualquier otra, forbidden. No toca los
+        pases ni las sesiones que ya existen.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Mal formado o inexistente, not_found.
+        schema:
+          $ref: '#/components/schemas/Id'
+      x-action: invitation.annul
+      x-story: '12.1'
+      x-caller: administradores
+      x-idempotency: Repetir responde state_changed con ended.
+      x-state-changed-reasons:
+      - used
+      - ended
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Empty'
+            example: {}
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empty'
+              example: {}
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden, pin_required
+          x-codes:
+          - forbidden
+          - pin_required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: not_found
+          x-codes:
+          - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: conflict, state_changed
+          x-codes:
+          - conflict
+          - state_changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/invitations/new-family:
+    get:
+      operationId: newFamilyInvitations_list
+      summary: Invitaciones para crear una Familia
+      description: 'Primero las pendientes, 5 como máximo; después, de la más reciente a la más antigua, las terminadas en
+        los últimos 30 días. LIMIT 100. Una pendiente de quien ya no es Administrador del Clan no existe: caería con su cargo.'
+      x-action: newFamilyInvitations.list
+      x-story: '12.3'
+      x-caller: Administrador del Clan
+      x-idempotency: 'Lectura: repetir no cambia nada.'
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewFamilyInvitationsResponse'
+              example:
+                invitations:
+                - id: a1b2c3d4-0000-4000-8000-000000000012
+                  status: pending
+                  createdAt: 1798844400000
+                  expiresAt: 1799103600000
+                  endedAt: null
+                  family: null
+                - id: b7e1a9f0-0000-4000-8000-000000000002
+                  status: used
+                  createdAt: 1798671600000
+                  expiresAt: 1798930800000
+                  endedAt: 1798758000000
+                  family:
+                    id: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                    name: Olivo Dos
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      operationId: newFamilyInvitation_create
+      summary: Crear una invitación para fundar una Familia
+      x-action: newFamilyInvitation.create
+      x-story: '12.3'
+      x-caller: Administrador del Clan
+      x-idempotency: Repetir crea otra, hasta 5 vivas.
+      x-state-changed-reasons:
+      - clan_full
+      - too_many_live
+      x-refusal-order:
+      - clan_full
+      - too_many_live
+      - daily_limit_reached
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Empty'
+            example: {}
+      responses:
+        '201':
+          description: Creada. Es la única vez que se ve el secreto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedNewFamilyInvitation'
+              example:
+                invitation:
+                  id: a1b2c3d4-0000-4000-8000-000000000012
+                  status: pending
+                  createdAt: 1798844400000
+                  expiresAt: 1799103600000
+                  endedAt: null
+                  family: null
+                secret: 4T9ZC0M7QK2XW8HB5RJ3VNE6YD
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden, pin_required
+          x-codes:
+          - forbidden
+          - pin_required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: conflict, state_changed, daily_limit_reached
+          x-codes:
+          - conflict
+          - state_changed
+          - daily_limit_reached
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/invitations/check:
+    post:
+      operationId: invitation_check
+      summary: Saber si una invitación para fundar vale, sin gastarla
+      description: Una de unirse responde family_code_invalid. No dice el Clan, el plazo ni quién invita. Cuenta en el límite
+        por cliente.
+      x-action: invitation.check
+      x-story: '12.3'
+      x-caller: cualquiera
+      x-idempotency: No escribe.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - secret
+              properties:
+                secret:
+                  $ref: '#/components/schemas/SecretText'
+            example:
+              secret: 4T9ZC0M7QK2XW8HB5RJ3VNE6YD
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Empty'
+              example: {}
+        '401':
+          description: family_code_invalid
+          x-codes:
+          - family_code_invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: rate_limited
+          x-codes:
+          - rate_limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/invitations/found-family:
+    post:
+      operationId: family_found
+      summary: Crear la Familia, su código, su Administrador y su sesión, y gastar la invitación
+      description: Ninguna respuesta que no sea 201 gasta la invitación ni crea nada. Cierra la sesión y libera el pase que
+        trajera la cookie, como redeem. Cuenta en el límite por cliente.
+      x-action: family.found
+      x-story: '12.3'
+      x-caller: cualquiera
+      x-idempotency: 'Repetir responde family_code_invalid: la primera gastó la invitación. La web nunca reenvía sola.'
+      x-state-changed-reasons:
+      - clan_full
+      x-refusal-order:
+      - validation_failed
+      - family_code_invalid
+      - pin_too_weak
+      - clan_full
+      - name_taken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - secret
+              - familyName
+              - displayName
+              - avatarId
+              - pin
+              properties:
+                secret:
+                  $ref: '#/components/schemas/SecretText'
+                familyName:
+                  $ref: '#/components/schemas/GroupName'
+                displayName:
+                  $ref: '#/components/schemas/DisplayName'
+                avatarId:
+                  $ref: '#/components/schemas/AvatarId'
+                pin:
+                  $ref: '#/components/schemas/Pin'
+            example:
+              secret: 4T9ZC0M7QK2XW8HB5RJ3VNE6YD
+              familyName: Olivo Dos
+              displayName: Inventado
+              avatarId: avatar-1
+              pin: '4071'
+      responses:
+        '201':
+          description: Todo creado en un solo lote.
+          x-cookies:
+            __Host-device: el pase nuevo
+            __Host-session: la sesión nueva
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+              example:
+                id: 5c8e1d22-7b4a-4c9e-b1f3-2a6d8e0f4c33
+                displayName: Inventado
+                avatarId: avatar-1
+                role: family_admin
+                family:
+                  id: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                  name: Olivo Dos
+                clanName: Los Olivos
+                mustChoosePin: false
+        '401':
+          description: family_code_invalid
+          x-codes:
+          - family_code_invalid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: conflict, state_changed, name_taken
+          x-codes:
+          - conflict
+          - state_changed
+          - name_taken
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed, pin_too_weak
+          x-codes:
+          - validation_failed
+          - pin_too_weak
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: rate_limited
+          x-codes:
+          - rate_limited
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/families/{id}/rename:
+    post:
+      operationId: family_rename
+      summary: Cambiar el nombre de una Familia
+      description: Cambiar solo mayúsculas de su propio nombre no es name_taken.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Mal formado o inexistente, not_found.
+        schema:
+          $ref: '#/components/schemas/Id'
+      x-action: family.rename
+      x-story: '12.3'
+      x-caller: Administrador del Clan
+      x-idempotency: Repetir deja el mismo nombre.
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - name
+              properties:
+                name:
+                  $ref: '#/components/schemas/GroupName'
+            example:
+              name: Olivo Dos
+      responses:
+        '200':
+          description: El nombre como queda guardado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyRef'
+              example:
+                id: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                name: Olivo Dos
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden, pin_required
+          x-codes:
+          - forbidden
+          - pin_required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: not_found
+          x-codes:
+          - not_found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: conflict, name_taken
+          x-codes:
+          - conflict
+          - name_taken
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/admin/families:
+    get:
+      operationId: families_listForAdmin
+      summary: Familias, con su invitación viva
+      description: Amplía la ruta de E01 con invitation.
+      x-action: families.listForAdmin
+      x-story: '12.1'
+      x-caller: Administrador del Clan
+      x-idempotency: 'Lectura: repetir no cambia nada.'
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFamiliesResponse'
+              example:
+                families:
+                - id: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                  name: Olivo Uno
+                  hasActiveCode: true
+                  activeMemberCount: 4
+                  invitation:
+                    id: a1b2c3d4-0000-4000-8000-000000000012
+                    expiresAt: 1799449200000
+                    uses: 2
+                    maxUses: 20
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden
+          x-codes:
+          - forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /api/families:
+    post:
+      operationId: families_create
+      summary: Crear una Familia desde la administración
+      description: La de E01 con un tope de 20 Familias.
+      x-action: families.create
+      x-story: '12.3'
+      x-caller: Administrador del Clan
+      x-idempotency: La de E01.
+      x-state-changed-reasons:
+      - clan_full
+      x-refusal-order:
+      - clan_full
+      - name_taken
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - name
+              properties:
+                name:
+                  $ref: '#/components/schemas/GroupName'
+            example:
+              name: Olivo Dos
+      responses:
+        '201':
+          description: Correcto.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateFamilyResponse'
+              example:
+                family:
+                  id: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
+                  name: Olivo Dos
+                familyCode: 7K3MQ-9XW2T
+        '401':
+          description: unauthenticated
+          x-codes:
+          - unauthenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: forbidden, pin_required
+          x-codes:
+          - forbidden
+          - pin_required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: conflict, state_changed, name_taken
+          x-codes:
+          - conflict
+          - state_changed
+          - name_taken
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: validation_failed
+          x-codes:
+          - validation_failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: internal
+          x-codes:
+          - internal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-session
+  schemas:
+    Id:
+      type: string
+      format: uuid
+    Instant:
+      type: integer
+      description: Milisegundos UTC.
+    Empty:
+      type: object
+      additionalProperties: false
+      required: []
+      properties: {}
+    DisplayName:
+      type: string
+      description: La regla de AD-28, de 1 a 12.
+    GroupName:
+      type: string
+      description: La regla de AD-28, de 1 a 24.
+    AvatarId:
+      type: string
+      enum:
+      - avatar-1
+      - avatar-2
+      - avatar-3
+      - avatar-4
+      - avatar-5
+      - avatar-6
+      - avatar-7
+      - avatar-8
+    Pin:
+      type: string
+      pattern: ^[0-9]{4}$
+    FamilyCode:
+      type: string
+      pattern: ^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$
+    FoundingSecret:
+      type: string
+      pattern: ^[0-9A-HJKMNP-TV-Z]{26}$
+      description: 130 bits. Solo viaja en el enlace.
+    SecretText:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: 'Texto libre: uno mal formado responde family_code_invalid, no validation_failed.'
+    FamilyRef:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          $ref: '#/components/schemas/GroupName'
+    FamilyInvitation:
+      type: object
+      description: Solo una que vale.
+      additionalProperties: false
+      required:
+      - id
+      - expiresAt
+      - uses
+      - maxUses
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
+        uses:
+          type: integer
+          minimum: 0
+        maxUses:
+          type: integer
+          minimum: 1
+    FamilyInvitationResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - hasActiveCode
+      - invitation
+      properties:
+        hasActiveCode:
+          type: boolean
+        invitation:
+          anyOf:
+          - $ref: '#/components/schemas/FamilyInvitation'
+          - type: 'null'
+    CreatedFamilyInvitation:
+      type: object
+      additionalProperties: false
+      required:
+      - invitation
+      - code
+      properties:
+        invitation:
+          $ref: '#/components/schemas/FamilyInvitation'
+        code:
+          $ref: '#/components/schemas/FamilyCode'
+    NewFamilyInvitation:
+      type: object
+      description: endedAt es null en pending y expired. family, con su nombre de ahora, solo en used.
+      additionalProperties: false
+      required:
+      - id
+      - status
+      - createdAt
+      - expiresAt
+      - endedAt
+      - family
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        status:
+          type: string
+          enum:
+          - pending
+          - used
+          - expired
+          - annulled
+        createdAt:
+          $ref: '#/components/schemas/Instant'
+        expiresAt:
+          $ref: '#/components/schemas/Instant'
+        endedAt:
+          anyOf:
+          - $ref: '#/components/schemas/Instant'
+          - type: 'null'
+        family:
+          anyOf:
+          - $ref: '#/components/schemas/FamilyRef'
+          - type: 'null'
+    NewFamilyInvitationsResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - invitations
+      properties:
+        invitations:
+          type: array
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/NewFamilyInvitation'
+    CreatedNewFamilyInvitation:
+      type: object
+      additionalProperties: false
+      required:
+      - invitation
+      - secret
+      properties:
+        invitation:
+          $ref: '#/components/schemas/NewFamilyInvitation'
+        secret:
+          $ref: '#/components/schemas/FoundingSecret'
+    AdminFamily:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - name
+      - hasActiveCode
+      - activeMemberCount
+      - invitation
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        name:
+          $ref: '#/components/schemas/GroupName'
+        hasActiveCode:
+          type: boolean
+        activeMemberCount:
+          type: integer
+          minimum: 0
+          maximum: 12
+        invitation:
+          anyOf:
+          - $ref: '#/components/schemas/FamilyInvitation'
+          - type: 'null'
+    AdminFamiliesResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - families
+      properties:
+        families:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminFamily'
+    CreateFamilyResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - family
+      - familyCode
+      properties:
+        family:
+          $ref: '#/components/schemas/FamilyRef'
+        familyCode:
+          $ref: '#/components/schemas/FamilyCode'
+    Me:
+      type: object
+      description: El de E01, sin cambios.
+      additionalProperties: false
+      required:
+      - id
+      - displayName
+      - avatarId
+      - role
+      - family
+      - clanName
+      - mustChoosePin
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        displayName:
+          $ref: '#/components/schemas/DisplayName'
+        avatarId:
+          $ref: '#/components/schemas/AvatarId'
+        role:
+          type: string
+          enum:
+          - member
+          - family_admin
+          - clan_admin
+        family:
+          $ref: '#/components/schemas/FamilyRef'
+        clanName:
+          $ref: '#/components/schemas/GroupName'
+        mustChoosePin:
+          type: boolean
+    InvitationRefusal:
+      type: object
+      description: details de state_changed en las rutas de E12 y en families.create.
+      additionalProperties: false
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          enum:
+          - no_family_code
+          - other_invitation
+          - too_many_live
+          - clan_full
+          - used
+          - ended
+    ErrorCode:
+      type: string
+      enum:
+      - unauthenticated
+      - family_code_invalid
+      - forbidden
+      - pin_required
+      - not_found
+      - conflict
+      - state_changed
+      - daily_limit_reached
+      - name_taken
+      - validation_failed
+      - pin_too_weak
+      - rate_limited
+      - internal
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - requestId
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            requestId:
+              type: string
+            details:
+              type: object

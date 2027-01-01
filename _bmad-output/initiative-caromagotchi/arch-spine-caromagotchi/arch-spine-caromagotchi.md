@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.16
+version: 1.5.17
 category: delivery
 status: final
 created: "2026-12-26"
@@ -130,7 +130,7 @@ flowchart TD
 
 Cada regla se ha contrastado con los OKR y los INV del PRD. Ninguna obliga a relajar un invariante.
 
-**Numeración.** Esta columna usa AD-1 a AD-22. Cada diseño de épica numera sus decisiones en un rango reservado, para que dos épicas refinadas o construidas a la vez no repitan número: E01, AD-23 a AD-39; E02, AD-40 a AD-49; E03, AD-50 a AD-59; E04, AD-60 a AD-69; E05, AD-70 a AD-79; E09, AD-80 a AD-89; E06, AD-90 a AD-99; E07, AD-100 a AD-109; E08, AD-110 a AD-119; E10, AD-120 a AD-129.
+**Numeración.** Esta columna usa AD-1 a AD-22. Cada diseño de épica numera sus decisiones en un rango reservado, para que dos épicas refinadas o construidas a la vez no repitan número: E01, AD-23 a AD-39; E02, AD-40 a AD-49; E03, AD-50 a AD-59; E04, AD-60 a AD-69; E05, AD-70 a AD-79; E09, AD-80 a AD-89; E06, AD-90 a AD-99; E07, AD-100 a AD-109; E08, AD-110 a AD-119; E10, AD-120 a AD-129; E12, AD-130 a AD-139.
 
 ### AD-1 – Un Worker de Cloudflare con D1
 
@@ -245,6 +245,8 @@ sequenceDiagram
 **Enmienda de E05** ([AD-75 de `arch-epic-coleccion-y-carodex`](../tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md#invariants-and-decisions)): se añaden las guardas `carogotchisAtHomeBelow` y `nonEggAtHomeAtLeast`, siempre con la subida de `members.version` como fila ancla; `versionIs` admite `streaks`, por `member_id`, y `statusIs`, `grants`. La primera fila de `streaks` se inserta sin guarda: la clave primaria decide.
 
 **Enmienda de E07** ([AD-102 de `arch-epic-amistad-entre-carogotchis`](../tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md#invariants-and-decisions)): `versionIs` admite `friendships`. El lote de una Cita guarda las versiones de los dos Carogotchis y, si la fila de la pareja existe, la suya; la primera Cita de una pareja la inserta sin guarda ni `ON CONFLICT`: decide la clave única de la pareja y el comando se repite desde la lectura.
+
+**Enmienda de E12** ([AD-132 a AD-135 de `arch-epic-invitar-con-qr`](../tickets/epic-invitar-con-qr/arch-epic-invitar-con-qr/arch-epic-invitar-con-qr.md#guardas-nuevas)): se añaden las guardas `invitationUsable`, `familiesBelow`, `liveInvitationsBelow` e `invitationsCreatedBelow`, con la invitación, el Clan o el Miembro como fila ancla, y `statusIs` admite `invitations`. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E12-13).**
 
 ### AD-6 – Comandos idempotentes y límites dentro del lote
 
@@ -366,6 +368,8 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
 
 **Enmienda de E01** ([«Open questions» de `arch-epic-entrar-en-el-clan`](../tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md#open-questions), resuelta por el product owner): retirar a un Miembro ya retirado responde `state_changed` a quien puede gestionarlo y `not_found` a los demás (AD-20).
 
+**Enmienda de E12** ([matriz de permisos de `arch-epic-invitar-con-qr`](../tickets/epic-invitar-con-qr/arch-epic-invitar-con-qr/arch-epic-invitar-con-qr.md#matriz-de-permisos)): un Administrador de Familia crea, ve y anula invitaciones para unirse a **su** Familia, y el Administrador del Clan, las de todas; solo el Administrador del Clan crea, ve y anula las que crean una Familia y cambia el nombre de una Familia. Comprobar una invitación y crear una Familia con ella están abiertas a cualquiera: las autoriza el secreto. Los **códigos** no cambian de manos. **Decidido por el responsable de producto el 2027-01-01 (PQ-E12-1, D-E12-02 y PQ-E12-5).**
+
 ### AD-12 – Código de Familia y pase de dispositivo
 
 - **Binds:** E01, E09
@@ -382,6 +386,8 @@ Renombrar un Carogotchi es moderación de una etiqueta: no toca su estado de jue
   - La lista previa a la sesión contiene id, nombre y avatar de los Miembros activos. No contiene rol, estado de bloqueo ni última conexión.
   - Código inexistente y código anulado devuelven el mismo error, `family_code_invalid`, sin distinción, para no confirmar que un código llegó a existir.
   - Una Familia admite 12 Miembros activos como máximo, con nombres visibles distintos. La clave única del nombre, limitada a los Miembros activos, evita perfiles dobles si se repite un alta. Con la Familia llena, el servidor devuelve `family_full`; con el nombre en uso, `name_taken`. Un nombre retirado queda libre.
+
+**Enmienda de E12** ([AD-130 a AD-134 de `arch-epic-invitar-con-qr`](../tickets/epic-invitar-con-qr/arch-epic-invitar-con-qr/arch-epic-invitar-con-qr.md#invariants-and-decisions)): además del código, una **invitación** da un pase igual que el suyo. Lleva un secreto propio, del que D1 guarda solo el HMAC; cuelga del código vigente y cae con él y con el cargo de quien la creó; vale 7 días y 20 dispositivos, con una viva por Familia. Otra, de un uso y 3 días, crea una Familia con su código y su Administrador en un solo lote. El Clan admite 20 Familias. Toda invitación que no vale responde `family_code_invalid`. **Plazos, usos y tope decididos por el responsable de producto el 2027-01-01 (PQ-E12-2, PQ-E12-3 y PQ-E12-6); lo demás, por el orquestador, pendiente de su revisión (D-E12-06 a D-E12-17).**
 
 ### AD-13 – PIN de 4 dígitos con bloqueo progresivo
 
@@ -470,6 +476,8 @@ En Workers Free el enlace funciona, pero cuenta de forma aproximada: medido en `
   - La base de datos de producción se crea con jurisdicción `eu`. Las pruebas y la previsualización usan solo datos inventados.
   - Los nombres de Miembro y de Carogotchi tienen de 1 a 12 caracteres y los de Clan y de Familia, de 1 a 24: letras, números, espacio, guion y apóstrofo. La web los pinta siempre como texto.
   - Un Miembro retirado cambia de estado y su fila permanece, con nombre y avatar, para conservar las referencias de Actividad y poder reactivarlo. Sus credenciales se borran (AD-20).
+
+**Enmienda de E12** ([AD-131, AD-136 y AD-139 de `arch-epic-invitar-con-qr`](../tickets/epic-invitar-con-qr/arch-epic-invitar-con-qr/arch-epic-invitar-con-qr.md#invariants-and-decisions)): el secreto de una invitación viaja solo detrás de `#` y en el cuerpo de un `POST`; la web lo quita de la dirección antes de pedir nada y lo tiene solo en memoria. El registro de seguridad suma `invitation_created`, `invitation_used`, `invitation_annulled` y `family_renamed`, sin columnas nuevas. **Decidido por el orquestador; pendiente de revisión del responsable de producto (D-E12-07 y D-E12-20).**
 
 ### AD-17 – Preact y sprites con CSS, sin motor de juego
 
@@ -882,6 +890,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | E08 | CAP-6 | `wall`, pantallas del Muro y del regreso, ranking y marca de «visto» | `activity`, `care`, `clan`, `grants`, `usage`, `metrics` | AD-3, AD-8, AD-9, AD-20 |
 | E09 | CAP-8 | Manifiesto, iconos y service worker | Base de `web`, sesión | AD-14, AD-18, AD-21 |
 | E10 | CAP-9 | Durable Object de difusión y presencia | `store`, sesión, `web` | AD-14, AD-18, AD-20, AD-21 |
+| E12 | CAP-1 | Invitaciones, llegada por enlace y generador de códigos QR | `clan`, `http`, entrada y administración de `web` | AD-5, AD-11 a AD-14, AD-16, AD-18, AD-19, AD-22 |
 
 ## Explicitly deferred decisions
 

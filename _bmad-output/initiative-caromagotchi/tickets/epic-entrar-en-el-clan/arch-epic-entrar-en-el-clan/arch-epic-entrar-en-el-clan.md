@@ -2,11 +2,11 @@
 title: "Entrar en el clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.6.1
+version: 1.6.2
 category: delivery
 status: final
 created: "2026-12-26"
-updated: "2026-12-27"
+updated: "2027-01-01"
 sources:
   - ../epic-entrar-en-el-clan.md
   - ../tickets/story-la-plataforma-portable-despliega-en-preview.md
@@ -698,6 +698,16 @@ Decididas por el orquestador el 2026-12-27; pendientes de revisión del responsa
 - **Orden y SQL.** `pin_required` va antes que `state_changed`. La lista de retirados va de la retirada más reciente a la más antigua, 100 como máximo. El mayor de `now` y `retired_at` se escribe con `CASE`, por el SQL portable ([AD-22](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-22--portabilidad-entre-plataformas)).
 - **Código y retirada (D2).** `codeAnnulledSince` es cierto también si la Familia no tenía código vigente al retirar, porque anular ya había anulado sus pases ([AD-12](../../../arch-spine-caromagotchi/arch-spine-caromagotchi.md#ad-12--código-de-familia-y-pase-de-dispositivo)). En ese caso la web no hace la pregunta de E01-REQ-70 y la lista no muestra «Código sin cambiar».
 - **Riesgos aceptados.** Un retirado que conserve el pase puede crear un perfil nuevo (D3) y el navegador puede reenviar un `POST` ([Amenazas](#amenazas)).
+
+### Enmiendas de E12
+
+E12 se apoya en este diseño y lo amplía al construirse; hasta entonces lo de arriba describe el código. El detalle está en [`arch-epic-invitar-con-qr`](../../epic-invitar-con-qr/arch-epic-invitar-con-qr/arch-epic-invitar-con-qr.md).
+
+- **Canje:** `devicePass.redeem` acepta también el código de una invitación, con la misma forma y la misma negativa.
+- **Lotes:** quitar el cargo, retirar, restablecer el PIN y el rescate del operador anulan además las invitaciones vivas de esa persona. `familyCode.annul` deja de exigir `versionIs` de la Familia y exige que el código siga vigente, para que nadie de la Familia pueda estorbar la anulación (D-E12-38). `families.create` gana el tope de 20 Familias y suma 1 a la `version` del Clan.
+- **Registro (AD-31):** la lista cerrada suma `invitation_created`, `invitation_used`, `invitation_annulled` y `family_renamed`.
+- **Límite por cliente:** comprobar una invitación y crear una Familia con ella cuentan en el mismo contador que `redeem` y `login`.
+- **Limpieza (1.6):** borra también las invitaciones terminadas hace más de 30 días.
 
 ## Spine impact and deferred
 
