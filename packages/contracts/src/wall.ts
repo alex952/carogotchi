@@ -247,11 +247,16 @@ export const markSeenResponseSchema = z.object({});
 export const RANKING_STEP = 5;
 
 const rankingWeekSchema = z.object({
+  /**
+   * `previous` on a Monday, which shows the whole of the week that has just ended, and `current` on any
+   * other day (D-E08-69). The web never works it out from a clock.
+   */
+  kind: z.enum(['current', 'previous']),
   /** Its Monday and its Sunday, which are Clan days. */
   firstDay: z.iso.date(),
   lastDay: z.iso.date(),
-  /** Those that have ended, which are all that counts: 0 on Monday and 6 on Sunday. Never today. */
-  finishedDays: z.int().min(0).max(6),
+  /** Those that have ended, which are all that counts: from 1 to 6, or 7 if `previous`. Never today. */
+  finishedDays: z.int().min(1).max(7),
 });
 
 export type RankingWeek = z.infer<typeof rankingWeekSchema>;
@@ -278,9 +283,12 @@ export const rankingResponseSchema = z.object({
   serverNow: z.int(),
   /** The Member of the session, as in `wallResponseSchema`. */
   memberId: idSchema,
-  /** The one that has `serverNow` in it. There is no other to ask for. */
+  /** The one that is shown at `serverNow`. There is no other to ask for. */
   week: rankingWeekSchema,
-  /** Those with an active Member, in the order in which they are shown. None on Monday (D-E08-65). */
+  /**
+   * Those with an active Member, in the order in which they are shown. None if nobody in the Clan could
+   * have played on a day of that week (D-E08-70).
+   */
   families: z.array(rankingFamilySchema),
 });
 

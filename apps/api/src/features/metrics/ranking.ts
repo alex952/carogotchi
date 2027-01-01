@@ -1,6 +1,6 @@
 /**
- * The friendly ranking of the Families in the days of this week that have ended (AD-114). It only reads,
- * and counts what OKR-1 counts: `apps/api/test/CONTRACTS-8.3.md`.
+ * The friendly ranking of the Families in the days of this week that have ended or, on a Monday, in the
+ * week before (AD-114). It only reads, and counts what OKR-1 counts: `apps/api/test/CONTRACTS-8.3.md`.
  */
 import type { RankingFamily, RankingResponse, RankingWeek } from '@caromagotchi/contracts/wall';
 import type { Store } from '../../store/store';
@@ -22,7 +22,7 @@ export function scoreOf(_memberDays: number, _possibleDays: number): number {
 
 /**
  * The Families with somebody active, by `score` and, with the same one, in the order of the roster
- * (R396). Only whoever is in both lists counts (R398).
+ * (R396). Only whoever is in both lists counts (R398). None if nobody had a possible day (R422).
  */
 export function rankFamilies(
   _roster: readonly RosterFamily[],
@@ -33,7 +33,7 @@ export function rankFamilies(
   throw new Error('not implemented');
 }
 
-/** `GET /api/ranking`, for that Member. On Monday it asks the database for nothing (R422). */
+/** `GET /api/ranking`, for that Member. */
 export async function readRanking(
   _services: Services,
   _actor: { readonly memberId: string; readonly familyId: string },

@@ -672,9 +672,13 @@ export const LABELS = {
   rankingTab: 'Ranking',
   /** Component Patterns, «Tarjetas del ranking»: over the list, under one's own Family and at the end. */
   thisWeek: 'Esta semana',
+  /** On a Monday, in place of the one before. */
+  lastWeek: 'La semana pasada',
   yourFamily: 'tu familia',
   rankingFoot: 'Da igual ser muchos o pocos: cuenta jugar cada día',
-  /** On Monday, in place of the list and the foot. */
+  /** Under the foot, whenever it is there. */
+  todayCounts: 'Lo de hoy se cuenta mañana',
+  /** When nobody could have played yet, in place of the list, the foot and the line under it. */
   weekStarts: 'La semana acaba de empezar. Mañana verás el ranking.',
   /** How a Family is heard. Its name is seen as it is, without the word before it. */
   rankHeard: (position: number, name: string) =>

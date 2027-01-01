@@ -184,7 +184,7 @@ Written from the requirements, without reading the implementation.
   The contracts of story 8.3, the ranking, are in [CONTRACTS-8.3.md](./CONTRACTS-8.3.md), whose rules go on
   from those of 8.2. `seedPlayed` and `seedHistory` of `support/wall.ts` seed the days that somebody has
   played and a long history, `seedJoined` says when a Member arrived, and `rowsReadBy`, how many rows a
-  query reads. Today never counts and on a Monday there is no ranking. In the browser, `givePlayedDays` of
+  query reads. Today never counts, and a Monday shows the week before. In the browser, `givePlayedDays` of
   `e2e/support/database.ts` counts the finished days of this week from the real one, and makes that Member
   arrive before it: one created today has no day that counts.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one

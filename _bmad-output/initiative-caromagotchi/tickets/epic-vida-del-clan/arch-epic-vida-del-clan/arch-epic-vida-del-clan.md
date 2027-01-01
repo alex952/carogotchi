@@ -2,7 +2,7 @@
 title: "Vida del clan – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.2.3
+version: 1.2.4
 category: delivery
 status: final
 created: "2026-12-27"
@@ -86,7 +86,7 @@ Leído de nuevo el 2026-12-31, con E01 a E07 construidas: lo que se cita existe 
 | `apps/api/src/features/activity/{facts,clan-day}.ts` | `newFact`, `clanDay` y `startOfClanDay`; ningún módulo lee aún `activity` salvo `metrics` | Nuevos `wall-facts.ts` (8.1) y `seen.ts` (8.2), solo SQL |
 | `apps/api/src/features/grants/grants.ts` | `friendshipEggKey` y `listPendingEggs`, que no devuelve `grant_key` | Nueva lectura de los huevos de amistad `pending` con su clave (8.2) |
 | `apps/api/src/features/usage/daily-usage.ts` | `dailyUsage(store, memberId, clanDay)`; los máximos, en `limits.json` | Se reutiliza (8.2) |
-| `apps/api/src/features/metrics/{queries,weeks}.ts` | `ACTIVE_TYPES`, sin exportar; `weekOf(number)`, que cuenta desde la semana de apertura | Nuevos `currentWeek(today)`, `possibleDays`, `listMemberDays`, `rankFamilies` y `readRanking` (8.3) |
+| `apps/api/src/features/metrics/{queries,weeks}.ts` | `ACTIVE_TYPES`, sin exportar; `weekOf(number)`, que cuenta desde la semana de apertura | Nuevos `weekShown(today)`, `possibleDays`, `listMemberDays`, `rankFamilies` y `readRanking` (8.3) |
 | `apps/api/src/features/social/clan.ts` | `needHelp`, exportada «para el Muro de E08» | E08 no la usa (D-E08-09): sobra fuera de sus pruebas |
 | `apps/web/src/features/visit` | `EmoteSheet`, `DateScreen`, `HeartMeter`, `LimitCounter` y `Tomorrow` | `DateScreen` admite otro botón final y «Saltar» (8.2); la Visita vuelve a la pestaña que la abrió (8.1) |
 | `apps/web/src/app` | `tab-wall` ya dibujado en `tab-icon-maps.ts`; `useRefresh`, `useReturn`, `useOwnRead` y `useSettled` | Cinco iconos `wall-*` (8.1) |
@@ -150,7 +150,7 @@ En `egg.granted` de amistad, `carogotchi` y `other` van a `null` aunque el `payl
 
 **Ranking**
 
-- **Semana:** lunes a domingo del Día del Clan que contiene `clanDay(serverNow)`. Solo cuentan sus días terminados, nunca hoy: `finishedDays` va de 0 (lunes) a 6 (domingo) (D-E08-62). Con 0, `families` sale vacío sin consultar nada más que la sesión (D-E08-65).
+- **Semana:** de martes a domingo, la que contiene `clanDay(serverNow)`, de lunes a domingo, con `kind` `current`; solo cuentan sus días terminados, nunca hoy, y `finishedDays` va de 1 a 6 (D-E08-62). El lunes, la anterior entera, con `kind` `previous` y `finishedDays` 7 (D-E08-69). Si ningún Miembro activo del Clan tiene un día posible en ella, `families` sale vacío (D-E08-70).
 - **Días jugados:** pares distintos (Miembro activo, `clan_day` terminado) con al menos un `care.performed`, `interaction.help`, `interaction.gift`, `interaction.emote` o `interaction.date` de ese autor: los `ACTIVE_TYPES` de `metrics/queries.ts`, con los que se calcula OKR-1. Ni visitas ni «Arriba» (no registra hecho).
 - **Días posibles:** por cada Miembro activo, los días terminados desde el Día del Clan de su `created_at`, incluido; quien llega hoy no suma nada hasta mañana (D-E08-63 y D-E08-67).
 - **Puntuación:** 0 sin días jugados y, si los hay, `score = max(5, 5 × floor((40 × memberDays + possibleDays) / (2 × possibleDays)))`: el porcentaje `100 × memberDays / possibleDays` redondeado al múltiplo de 5 más cercano, con las mitades hacia arriba, en aritmética entera y con 5 como mínimo (D-E08-64 y D-E08-66). Solo sale la cifra redondeada.
@@ -179,7 +179,7 @@ El paso 0 se confirma antes de abrir las pistas. Las rutas de paso 0 quedan regi
 |---|---|---|---|
 | 8.1 | `0014_activity_wall_indexes.sql` (solo los dos índices) | `wall.ts`: `wallQuerySchema`, `wallPayloadSchemas`, `wallEntrySchema`, `wallResponseSchema` y `dayLabel` | Migración, esquemas, ruta y acción `wall.read`, firmas de `readWall`, `readWallCarogotchis` y `describeMembers`, carpeta `wall` en `apps/api/vitest.config.ts` y etiquetas en `e2e/support/labels.ts` |
 | 8.2 | `0015_activity_seen.sql` (la tabla) | `wall.ts`: `whileAwayResponseSchema`, `markSeenRequestSchema` | Migración, esquemas, 2 rutas y 2 acciones, firmas de `summariseWhileAway`, `markSeen` y la lectura de concesiones `pending` por `member_id`, cuerpo del `POST` en `test/support/examples.ts`, `activity_seen` en los dos soportes de vaciado (antes de `members`) |
-| 8.3 | `0016_activity_actor_day.sql` (solo el índice) | `wall.ts`: `rankingResponseSchema` | Migración, ruta y acción `ranking.read`, firmas de `currentWeek`, `rankFamilies` y `readRanking` en `metrics` |
+| 8.3 | `0016_activity_actor_day.sql` (solo el índice) | `wall.ts`: `rankingResponseSchema` | Migración, ruta y acción `ranking.read`, firmas de `weekShown`, `rankFamilies` y `readRanking` en `metrics` |
 
 La carpeta `wall` la añade 8.1 y la reutilizan 8.2 y 8.3. Los números de migración son orientativos: una prueba exige numeración sin huecos y cada archivo toma el siguiente libre al fusionarse (AD-19). Son tres archivos porque cada historia trae el suyo y una migración aplicada no se edita.
 
@@ -315,7 +315,7 @@ SELECT g.id, g.grant_key, g.content_id FROM grants g
 WHERE g.member_id = ? AND g.status = 'pending' AND g.kind = 'egg';
 ```
 
-**Ranking** (un parámetro por día terminado; los días van como `VALUES`, porque D1 rechaza una cadena de siete `UNION ALL`):
+**Ranking** (un parámetro por día terminado, 7 como mucho; los días van como `VALUES`, porque D1 rechaza una cadena de siete `UNION ALL`):
 
 ```sql
 WITH days (clan_day) AS (VALUES (?), (?), (?))
@@ -330,7 +330,7 @@ WHERE m.status = 'active'
 GROUP BY m.id, m.created_at;
 ```
 
-Da una fila por Miembro, también la de quien no ha jugado, porque su `created_at` decide sus días posibles. Lee de 500 a 800 filas con 40 Miembros y 6 días y no crece con la historia. La consulta por `(clan_day, type)` leía de 2 000 a 14 000 con 31 000 hechos.
+Da una fila por Miembro, también la de quien no ha jugado, porque su `created_at` decide sus días posibles. Lee de 520 a 880 filas con 40 Miembros y 6 o 7 días y no crece con la historia. La consulta por `(clan_day, type)` leía de 2 000 a 14 000 con 31 000 hechos.
 
 **Nombres.** Por ids, en una consulta por tabla y en el módulo dueño: `describeMembers(ids)` en `clan` (`id, display_name, avatar_id`, retirados incluidos) y `readWallCarogotchis(store, ids)` en `care` (solo `id, name, species_id, stage`, sin filtro de visibilidad y de uso exclusivo del Muro). Una página tiene como mucho 40 ids de cada, bajo el límite de 100 parámetros de D1.
 
@@ -353,7 +353,7 @@ mergeFirstPage(shown, fresh): { entries: Entry[]; nextCursor: string | null }   
 summariseWhileAway(facts, visible, memberId, mark): WhileAwaySummary   // features/wall/while-away.ts
   // { upToSeq, people, more, dates, eggs, gifted }: people por id, sin nombre; eggs con su clave
 scoreOf(memberDays: number, possibleDays: number): number
-currentWeek(today: string): { firstDay: string; lastDay: string; finishedDays: number }
+weekShown(today: string): { kind: 'current' | 'previous'; firstDay: string; lastDay: string; finishedDays: number }
 possibleDays(week, joinedOn: string): number
 rankFamilies(roster, memberDays, week, ownFamilyId): RankingFamily[]
 dayLabel(clanDay: string, today: string): string
@@ -365,7 +365,7 @@ Los ids se comparan por unidades de código (`<`), igual que la ordenación bina
 
 El Muro usa la misma lectura (D-E08-09): de cada visible que está `sick` ahora toma la `carogotchi.became_sick` de sus `pendingTransitions`, con id `transitionId(carogotchiId, transición)` y `clanDay(occurredAt)` o, si no la hay, la última guardada (D-E08-16). Con `scope=family` se queda con las de los dueños que `listRoster` pone en la Familia de la sesión. Los ids visibles sirven para `visitable`.
 
-`currentWeek` parte del Día del Clan de hoy y no de `openingDay`: antes de la apertura, `latestClosedWeek` devuelve 0 y la semana 1 aún no ha empezado.
+`weekShown` parte del Día del Clan de hoy y no de `openingDay`: antes de la apertura, `latestClosedWeek` devuelve 0 y la semana 1 aún no ha empezado.
 
 ### Ejemplos del cursor y de la unión
 
@@ -436,17 +436,22 @@ Resultado: `upToSeq = 50`; `people` = Sara `{visit 1, help 1, emote 1}` y despu�
 | Todos han llegado hoy | 0 / 0 | – | 0 |
 | Domingo, Familia de 10 con 1 día | 1 / 60 | 1,7 | 5, el mínimo |
 | Jueves, de 2, se retira quien no jugaba | 3 / 3, antes 3 / 6 | 100, antes 50 | 100, antes 50 |
+| Lunes, Familia de 2: uno jugó los 7 días y otro todos menos el domingo | 13 / 14 | 92,9 | 95 |
+| Lunes, Familia de 1 que solo jugó el domingo; ese domingo, 0 / 6 | 1 / 7 | 14,3 | 15, antes 0 |
+| Lunes, de 2, uno jugó a diario y otro llega hoy | 7 / 7 | 100 | 100 |
+| Lunes, Familia creada hoy, con otras en el Clan | 0 / 0 | – | 0, con la barra vacía |
 | Reactivación en la misma semana | Vuelven Miembro y sus días | – | Como si no se hubiera ido |
 
-Posiciones: puntuaciones 100 («Olivo Dos»), 100 («Olivo Uno»), 85, 65 y 0 dan posiciones 1, 1, 2, 3 y 4, en ese orden. Los tres primeros ejemplos, como tres Familias, dan 100, 85 y 65 en las posiciones 1, 2 y 3. Si nadie ha jugado, todas tienen 0 y la posición 1. El lunes no hay ninguna.
+Posiciones: puntuaciones 100 («Olivo Dos»), 100 («Olivo Uno»), 85, 65 y 0 dan posiciones 1, 1, 2, 3 y 4, en ese orden. Los tres primeros ejemplos, como tres Familias, dan 100, 85 y 65 en las posiciones 1, 2 y 3. Si nadie ha jugado, todas tienen 0 y la posición 1.
 
-| Instante UTC | `clanDay` | `firstDay` | `lastDay` | `finishedDays` |
+| Instante UTC | `clanDay` | `kind` | `firstDay` | `lastDay` | `finishedDays` |
 |---|---|---|---|---|
-| `2027-01-04T12:00:00Z` | `2027-01-04` | `2027-01-04` | `2027-01-10` | 0 |
-| `2027-01-07T12:00:00Z` | `2027-01-07` | `2027-01-04` | `2027-01-10` | 3 |
-| `2027-01-10T22:59:59Z` | `2027-01-10` | `2027-01-04` | `2027-01-10` | 6 |
-| `2027-01-10T23:00:00Z` | `2027-01-11` | `2027-01-11` | `2027-01-17` | 0 |
-| `2027-01-01T12:00:00Z` | `2027-01-01` | `2026-12-28` | `2027-01-03` | 4 |
+| `2027-01-04T12:00:00Z` | `2027-01-04` | `previous` | `2026-12-28` | `2027-01-03` | 7 |
+| `2027-01-07T12:00:00Z` | `2027-01-07` | `current` | `2027-01-04` | `2027-01-10` | 3 |
+| `2027-01-10T22:59:59Z` | `2027-01-10` | `current` | `2027-01-04` | `2027-01-10` | 6 |
+| `2027-01-10T23:00:00Z` | `2027-01-11` | `previous` | `2027-01-04` | `2027-01-10` | 7 |
+| `2027-01-11T23:00:00Z` | `2027-01-12` | `current` | `2027-01-11` | `2027-01-17` | 1 |
+| `2027-01-01T12:00:00Z` | `2027-01-01` | `current` | `2026-12-28` | `2027-01-03` | 4 |
 
 ### Etiquetas de día
 
@@ -534,7 +539,7 @@ flowchart LR
 - «Ver todo en el Muro» (si `more`) abre el Muro de la Familia sin marcar: la pantalla volverá a salir en la siguiente entrada.
 - Si `seen` falla, «No ha podido ser» (con `rate_limited`, «Vas muy deprisa. Espera un minuto.», D-E08-46) y se sigue en la pantalla. «¡Vale!» envía el `upToSeq` de la primera respuesta (D-E08-33). Tras marcar, Casa pinta durante esa sesión (estado en memoria) la capa de regalo en los `gifted`.
 
-**Ranking:** «Esta semana», lista ordenada con una tarjeta por Familia: posición en Atkinson Hyperlegible negrita, nombre y barra `forest` sobre `cream` de ancho `score` %; la propia con fondo `sun` y «tu familia»; pie «Da igual ser muchos o pocos: cuenta jugar cada día». El lunes, «La semana acaba de empezar. Mañana verás el ranking.» en lugar de la lista y del pie (D-E08-65). Sin cifras de puntuación, rojo ni último puesto señalado. Se lee al abrir el segmento y al recuperar el foco (con `X-Refresh: auto`), no cada 60 s, y cada respuesta sustituye entera a la anterior.
+**Ranking:** «Esta semana» o, con `kind` `previous`, «La semana pasada» (D-E08-69); lista ordenada con una tarjeta por Familia: posición en Atkinson Hyperlegible negrita, nombre y barra `forest` sobre `cream` de ancho `score` %; la propia con fondo `sun` y «tu familia»; pie «Da igual ser muchos o pocos: cuenta jugar cada día». Debajo del pie, «Lo de hoy se cuenta mañana» (D-E08-72). Con `families` vacío, «Esta semana» y «La semana acaba de empezar. Mañana verás el ranking.» en lugar de la lista y del pie (D-E08-70). Sin cifras de puntuación, rojo ni último puesto señalado. Se lee al abrir el segmento y al recuperar el foco (con `X-Refresh: auto`), no cada 60 s, y cada respuesta sustituye entera a la anterior.
 
 ### Lotes de cada comando
 
@@ -557,7 +562,7 @@ flowchart LR
 | 9 | El Carogotchi pasa a descansar o a ser de un retirado entre pintar la entrada y tocarla | `care` en la Visita o en el Emote | `not_found` y la web vuelve a leer |
 | 10 | El Límite de Emotes se agota en otro dispositivo antes de «Responder» | `usageBelow` de E06 | `daily_limit_reached` |
 | 11 | Un Huevo de amistad se trae a casa antes de ver el resumen | Solo salen concesiones `pending` | No sale |
-| 12 | Cambia la semana mientras se mira el ranking | Cada respuesta lleva su semana | La web sustituye, también por la frase del lunes; nunca mezcla. Hasta que vuelve a leer, queda la anterior (D-E08-58) |
+| 12 | Cambia la semana mientras se mira el ranking | Cada respuesta lleva su semana | La web sustituye, con su título; nunca mezcla. Hasta que vuelve a leer, queda la anterior (D-E08-58) |
 | 13 | Cambia el día entre la lectura y el pintado | La etiqueta usa el `today` de la respuesta | Coherente hasta el siguiente refresco |
 | 14 | Un refresco de la primera página con «Ver más» ya cargado y más de 20 hechos nuevos | Sin `id` en común se sustituyen lista y cursor | Vuelve a la primera página |
 | 15 | Cualquier lectura durante una escritura | Ningún `GET` escribe (AD-3) | El estado anterior o el nuevo de cada consulta |
@@ -598,8 +603,8 @@ Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-117.
 
 - **Binds:** 8.3
 - **Prevents:** que ganen siempre las Familias grandes, que se cuente otra cosa que en OKR-1 o que se señale a una casa.
-- **Rule:** `score` es `100 × memberDays / possibleDays` sobre los días terminados de la semana en curso, de lunes a domingo y sin contar hoy, redondeado al múltiplo de 5 con las mitades hacia arriba y con 5 como mínimo si hay algún día jugado. Cada Miembro activo en el momento de la petición pone los días terminados desde el Día del Clan en que se creó y sus hechos de OKR-1, buscados con `EXISTS` sobre `activity_actor_day` por Miembro y día. El lunes no hay Familias. Empates con la misma posición y por nombre, sin Familias vacías, histórico ni premios; la web no muestra cifras y lee al abrir y al recuperar el foco. Vive en `metrics`.
-- **Why:** D-E08-06, D-E08-07 y D-E08-62 a D-E08-67; cierra OQ-10.
+- **Rule:** `score` es `100 × memberDays / possibleDays` sobre los días terminados de la semana en curso, de lunes a domingo y sin contar hoy, y el lunes sobre la anterior entera, redondeado al múltiplo de 5 con las mitades hacia arriba y con 5 como mínimo si hay algún día jugado. Cada Miembro activo en el momento de la petición pone los días terminados desde el Día del Clan en que se creó y sus hechos de OKR-1, buscados con `EXISTS` sobre `activity_actor_day` por Miembro y día. Sin nadie en el Clan con un día posible, `families` va vacío. Empates con la misma posición y por nombre, sin Familias vacías, otro histórico ni premios; la web no muestra cifras y lee al abrir y al recuperar el foco. Vive en `metrics`.
+- **Why:** D-E08-06, D-E08-07 y D-E08-62 a D-E08-71; cierra OQ-10.
 
 ### AD-115 – Qué se registra
 
@@ -612,7 +617,7 @@ Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-117.
 
 - **Binds:** 8.1 a 8.3
 - **Prevents:** que abrir el Muro no quepa en el plan gratuito.
-- **Rule:** El número de consultas no depende de los Miembros ni del tiempo y el ranking no recorre la historia: lee unas 850 filas en el peor caso, medidas en local, y no se refresca cada 60 s (la columna presupuesta 300 por petición de media). La primera página del Muro del Clan debe caber en 10 ms de CPU, con el objetivo de 5 ms en el percentil 95 (AD-49), con hasta 120 Carogotchis. `GET /api/clan` ya hace la misma lectura de Carogotchis cada 60 s: si el Muro no cabe, tampoco cabe Clan, y se miden juntos en `preview`.
+- **Rule:** El número de consultas no depende de los Miembros ni del tiempo y el ranking no recorre la historia: lee unas 970 filas en el peor caso, medidas en local, y no se refresca cada 60 s (la columna presupuesta 300 por petición de media). La primera página del Muro del Clan debe caber en 10 ms de CPU, con el objetivo de 5 ms en el percentil 95 (AD-49), con hasta 120 Carogotchis. `GET /api/clan` ya hace la misma lectura de Carogotchis cada 60 s: si el Muro no cabe, tampoco cabe Clan, y se miden juntos en `preview`.
 - **Why:** AD-1. Las cifras son estimaciones sin medir.
 
 ### AD-117 – Quién compone y de quién es cada respuesta
@@ -630,7 +635,7 @@ Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-117.
 | Muro de la Familia | Igual | Parecido, con dos recorridos de `activity` |
 | «Mientras no estabas» | 0 o 2 | 240 más los hechos propios posteriores a la marca |
 | `seen` | 7 la primera vez (guarda 2, fila e índice 2, subida 1, sesión 2); 5 después; 4 si no sube | Menos de 10 |
-| Ranking | 0 o 2 | 91 de Familias y de 520 a 760 de Miembros × días terminados; el lunes, ninguna |
+| Ranking | 0 o 2 | 91 de Familias y de 520 a 880 de Miembros × días terminados |
 
 - **Coste de los índices:** cada hecho pasa de 8 filas escritas (la fila, sus dos claves únicas y cinco índices, contando `0008`) a 10 con la 8.1 y a 11 con la 8.3, también con la columna vacía. Un cuidado sube de unas 20 a 23; con 1 000 comandos al día son unas 3 000 filas más y un Miembro en el tope escribe unas 9 200, así que 11 en el tope el mismo día agotan las 100 000.
 - **Riesgo de lectura:** las consultas filtran por tipo mientras recorren el índice y `care.performed` es lo más frecuente. Una Familia con menos de 21 entradas en 30 días hace recorrer todos sus hechos de esos días (unos 2 200 con 3 Miembros) en cada refresco. Lo mismo, sin la cota, la lectura del regreso de quien nunca recibe nada, porque su marca no avanza. Se vigila el panel de D1; la salida es un índice que incluya el tipo.
@@ -787,7 +792,7 @@ Lo que se escribe hoy (`packages/contracts/src/activity.ts` y quien llama a `new
 | `emotesLeft`, 5 como máximo | Los máximos vienen del contenido | D-E08-12 |
 | Autor de un huevo de amistad, el otro dueño | Así se guarda, pero la frase es del dueño | D-E08-13 |
 | `okr1ActiveFamilies` | No existe: es `listDeeds` con `ACTIVE_TYPES` | Citado así |
-| `weekOf(today)` | Ya hay un `weekOf(number)` que cuenta desde la apertura | `currentWeek(today)` |
+| `weekOf(today)` | Ya hay un `weekOf(number)` que cuenta desde la apertura | `weekShown(today)` |
 | 7 filas escritas por hecho, 10 con E08 | 8 desde `0008_activity_carogotchi_type.sql` | 8, 10 y 11 |
 
 Coinciden sin cambios: columnas y restricciones de `activity`, `activity_occurred`, `activity_owner_seq`, `grants_member`, `transitionId`, `friendshipEggKey`, los códigos de error, la validación de la consulta de un `GET`, `X-Refresh: auto` y las cuatro acciones nuevas con `withSession`.
@@ -837,7 +842,7 @@ Planes comprobados con SQLite sobre las migraciones reales: cada consulta entra 
 - **Muro del Clan:** recorre `activity_occurred` y descarta los cuidados: con 10 hechos por entrada, unas 210 entradas de índice y otras tantas filas por página.
 - **Muro de la Familia:** igual en cada mitad. Una Familia con menos de 21 entradas recorre como mucho sus 30 días en cada refresco de 60 s (D-E08-17).
 - **«Mientras no estabas»:** lee los hechos del dueño posteriores a su marca, también sus cuidados. Quien nunca recibe nada no avanza la marca: con 40 hechos al día son unos 2 200 a las 8 semanas y 14 600 al año, por entrada. Cabe en el MVP y se vigila; la salida es un índice con el tipo.
-- **Ranking:** unas 850 filas como mucho, sin crecer con la historia.
+- **Ranking:** unas 970 filas como mucho, el lunes, sin crecer con la historia.
 
 ### Arte
 
@@ -867,15 +872,15 @@ Un commit, con las puertas de contratos del loop. Lo que fija está en `apps/api
 
 ### Paso 0 de la 8.3
 
-Un commit y otro que lo corrige con las decisiones del responsable de producto (D-E08-62 a D-E08-64), antes de que empiece ninguna pista, con las puertas de contratos del loop. Lo que fija está en `apps/api/test/CONTRACTS-8.3.md` (R387 a R423), comprobado las dos veces contra una implementación entera de la API que después se tiró:
+Un commit y dos que lo corrigen, con las decisiones del responsable de producto (D-E08-62 a D-E08-64) y con D-E08-69 a D-E08-72, antes de que empiece ninguna pista, con las puertas de contratos del loop. Lo que fija está en `apps/api/test/CONTRACTS-8.3.md` (R387 a R424), comprobado las tres veces contra una implementación entera de la API que después se tiró:
 
 1. `0016_activity_actor_day.sql`.
 2. En `packages/contracts/src/wall.ts`, `rankingResponseSchema` y `RANKING_STEP`, con sus pruebas de unidad.
 3. Acción `ranking.read`, sus filas en `policy.unit.test.ts` y en el recorrido de rutas, y la ruta en `http/wall-routes.ts`, que responde `internal`.
-4. Firmas sin lógica: `currentWeek` y `possibleDays` (`metrics/weeks.ts`), `listMemberDays` (`metrics/queries.ts`), `scoreOf`, `rankFamilies` y `readRanking` (`metrics/ranking.ts`) y, en la web, las funciones puras de `apps/web/src/features/wall/ranking.ts`.
+4. Firmas sin lógica: `weekShown` y `possibleDays` (`metrics/weeks.ts`), `listMemberDays` (`metrics/queries.ts`), `scoreOf`, `rankFamilies` y `readRanking` (`metrics/ranking.ts`) y, en la web, las funciones puras de `apps/web/src/features/wall/ranking.ts`.
 5. Siembras en `test/support/wall.ts` y `e2e/support/database.ts` y etiquetas en `e2e/support/labels.ts`.
 
-Filas leídas, medidas en el D1 local un domingo con 40 Miembros en 6 Familias: 611 si nadie ha jugado y 851 si todos han jugado a diario, las mismas antes y después de 10 000 hechos de semanas anteriores. La migración `0016` no cambia con D-E08-62 a D-E08-64.
+Filas leídas, medidas en el D1 local un domingo con 40 Miembros en 6 Familias: 611 si nadie ha jugado y 851 si todos han jugado a diario, y el lunes, con un día más, 691 y 971; las mismas antes y después de 10 000 hechos de semanas anteriores. La migración `0016` no cambia con D-E08-62 a D-E08-64 ni con D-E08-69.
 
 ### Defecto conocido
 
@@ -904,11 +909,11 @@ Además, el responsable de producto aprobó los cinco iconos `wall-*` el 2026-12
 
 Para el siguiente lote: un Carogotchi enfermo desde hace más de 30 Días del Clan sale malito en Clan y no tiene entrada en el Muro (D-E08-31); y las lecturas crecen con los hechos que se leen y se descartan, sin límite de peticiones, hasta que las cifras de D1 pidan el índice con `type` (AD-116).
 
-Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25, D-E08-26 y D-E08-28 a D-E08-61 y D-E08-65 a D-E08-68. D-E08-62 a D-E08-64 las decidió el responsable de producto el 2027-01-01.
+Decisiones tomadas por el orquestador y pendientes de revisión del responsable de producto, descritas con sus alternativas en la [épica](../epic-vida-del-clan.md): D-E08-01 (qué sale en el Muro), D-E08-02 (ámbitos), D-E08-03 (solo el día), D-E08-04 («Mientras no estabas»), D-E08-05 («Responder»), D-E08-06 (fórmula del ranking, OQ-10), D-E08-07 (ranking amistoso), D-E08-08 (archivo de Actividad) y las decisiones de riesgo R-E08-01 (menores) y R-E08-02 (comparación entre Familias). Aprobado por el responsable de producto el 2026-12-31: D-E08-09 (lectura del Clan), D-E08-10 (módulo `wall`), D-E08-11 (`memberId`), D-E08-12 (usos de Emote), D-E08-13 (huevo de amistad), D-E08-14 (escena de Cita) y las de la sección siguiente, salvo D-E08-25, D-E08-26 y D-E08-28 a D-E08-61 y D-E08-65 a D-E08-72. D-E08-62 a D-E08-64 las decidió el responsable de producto el 2027-01-01.
 
 ## Decisiones al empezar a construir
 
-Tomadas el 2026-12-31, al empezar la rama, y D-E08-56 a D-E08-68 el 2027-01-01, al fijar los contratos de la 8.3. Cada una dice si el responsable de producto la ha aprobado.
+Tomadas el 2026-12-31, al empezar la rama, y D-E08-56 a D-E08-72 el 2027-01-01, al fijar los contratos de la 8.3. Cada una dice si el responsable de producto la ha aprobado.
 
 - **D-E08-15 – La Visita reserva siempre la fila de Ayudas gastadas:** los botones de Ayuda miden siempre 92 px, lo que ocupan con «Mañana», la fila «Ayudas de hoy», que no se toca, 40 px y no 48, y el cielo de la mascota deja siempre ese sitio (`27.5rem` en lugar de `26.75rem`). Así «Regalo», «Cita» y «Emote» se ven enteros al abrir la Visita con cabeceras de una, dos y tres líneas de dueño, con Ayudas o sin ellas y con los envíos gastados, y nada se mueve al gastar la tercera. A 360×740 el cielo mide 232 px y no 244 con una cabecera de hasta 80 px, 208 y no 220 con tres líneas de dueño y 200 y no 212 con dos líneas de nombre y dos de dueño. Los botones de enviar quedan donde estaban con Ayudas sin gastar. La fila «Ayudas de hoy» es D-E08-25. Revisa D-E07-31 (R257) y las cifras de D-E06-94. Alternativas: encoger el cielo solo cuando se gastan, que mueve los botones bajo el dedo, o quitar «Mañana» de los botones de Ayuda. Aprobado por el responsable de producto el 2026-12-31.
 - **D-E08-16 – «Ha enfermado», solo mientras sigue enfermo (Q-E08-1):** el Muro enseña una entrada por cada Carogotchi que está enfermo ahora y que el Clan ve, con el instante en que enfermó, guardado o no; al curarse, desaparece. No hay historial. Alternativas: dejarla para siempre. Motivo: Clan ya enseña quién está malito ahora, un historial diría a todo el clan cuántas veces un niño ha dejado de cuidar al suyo y UJ-3 solo necesita el caso actual. Aprobado por el responsable de producto el 2026-12-31.
@@ -953,17 +958,21 @@ Tomadas el 2026-12-31, al empezar la rama, y D-E08-56 a D-E08-68 el 2027-01-01, 
 - **D-E08-55 – El resumen espera 1000 ms tras un huevo o una Cita (historia 8.2):** no toma un toque durante ese tiempo si viene de otro paso, como cada Cita (D-E08-50); si es la primera pantalla, siguen siendo 400 ms. El teclado no espera. Precisa D-E08-38 y D-E08-50. Alternativas: 400 ms siempre. Motivo: «¡Vale!» sale donde estaba «Saltar», y un segundo toque a los 450 ms lo marcaba todo como visto. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E08-56 – La pantalla sigue llamándose «Muro» en «Ranking» (historia 8.3):** el título de la pantalla es «Muro», como en «Familia», y «Esta semana» es el título del segmento, debajo. Alternativas: que «Esta semana» sea el título de la pantalla. Motivo: E08-REQ-61 le da ese título al segmento, `DESIGN.md` lo dibuja en `title` y no en `display`, y quien usa lector sigue sabiendo dónde está. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E08-57 – El nombre se ve como en Clan y se oye con «Familia» (historia 8.3):** se ve «Olivo Uno» y el lector dice «1. Familia Olivo Uno»; si el nombre guardado ya empieza por «Familia», no se repite. Alternativas: escribir también «Familia» en la tarjeta. Motivo: Clan enseña el nombre solo, así caben mejor los de 24 letras, y al oído hace falta la palabra (UXQ-122). Decidido por el orquestador; pendiente de revisión del responsable de producto.
-- **D-E08-58 – La última respuesta se queda hasta que llega otra (historia 8.3):** también si ha cambiado el día o la semana y no hay conexión o la lectura falla: «Esta semana» puede enseñar la anterior hasta que se lea. Alternativas: que la respuesta diga cuándo acaba la semana y la web la retire. Motivo: es lo que hacen los otros segmentos sin red, dura hasta que vuelve la conexión y nadie pierde nada. Decidido por el orquestador; pendiente de revisión del responsable de producto. Con D-E08-62 a D-E08-65 sigue igual: a medianoche falta el día que acaba de terminar hasta que se vuelve a leer, y la respuesta vacía del lunes sí quita la del domingo.
+- **D-E08-58 – La última respuesta se queda hasta que llega otra (historia 8.3):** también si ha cambiado el día o la semana y no hay conexión o la lectura falla: «Esta semana» puede enseñar la anterior hasta que se lea. Alternativas: que la respuesta diga cuándo acaba la semana y la web la retire. Motivo: es lo que hacen los otros segmentos sin red, dura hasta que vuelve la conexión y nadie pierde nada. Decidido por el orquestador; pendiente de revisión del responsable de producto. Con D-E08-62 a D-E08-69 sigue igual: a medianoche falta el día que acaba de terminar hasta que se vuelve a leer. El lunes, la semana pasada entera quita la del domingo, y el martes, la nueva quita la pasada.
 - **D-E08-59 – Un nombre largo ocupa las líneas que necesite (historia 8.3):** también más de dos. `DESIGN.md` dice «hasta dos líneas» y `EXPERIENCE.md`, que los nombres parten y no se recortan. Alternativas: cortar en la segunda con puntos suspensivos. Motivo: con un nombre normal son dos o menos, y uno cortado podría confundir dos Familias. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E08-60 – El ranking deja saber cuándo juega quien está solo en su Familia (historia 8.3, completa R-E08-02):** hoy cuenta desde su primer minuto, así que quien lo mire a menudo ve moverse la barra de una Familia de un solo Miembro cuando juega por primera vez en el día, también con un cuidado propio, que el Muro nunca cuenta. Se acepta. Alternativas: contar solo los días terminados, que lo evita y además no baja a nadie a medianoche, pero deja el lunes sin ranking y cambia E08-REQ-56. Motivo: es la semana en curso que ya se decidió (D-E08-06) y lo mismo que se aceptó para el Muro en R-E08-01. Decidido por el orquestador; pendiente de revisión del responsable de producto. **Sustituida por D-E08-62.**
 - **D-E08-61 – La fórmula, sin excepciones (historia 8.3):** quien llega a mitad de semana cuenta desde el lunes, así que la barra de su Familia puede bajar; y con el redondeo, 1 día jugado de 70 deja la barra vacía y 69 de 70, llena. Alternativas: contar a cada uno desde el día en que llegó, o que quien ha jugado tenga siempre algo de barra. Motivo: es la fórmula de D-E08-06, con sus ejemplos, y dura como mucho una semana; las dos alternativas cambian E08-REQ-58. Decidido por el orquestador; pendiente de revisión del responsable de producto. **Sustituida por D-E08-63 y D-E08-64.** Sigue siendo cierto que, con el redondeo, a una barra llena le puede faltar un día (59 de 60).
-- **D-E08-62 – Solo cuentan los días terminados (historia 8.3):** el ranking se hace con los Días del Clan de la semana en curso que ya han acabado; hoy no cuenta nunca. Sustituye a D-E08-60 y cambia D-E08-06 y E08-REQ-54, 56, 57 y 73. Alternativas: contar hoy desde su primer minuto, como antes. Motivo: nadie baja a medianoche por no haber jugado todavía y nadie puede saber a qué hora juega otro. Consecuencias: el lunes no hay ranking (D-E08-65) y lo que se juega en domingo no llega a contar en ninguno, porque al terminar ese día empieza otra semana. Decidido por el responsable de producto el 2027-01-01.
+- **D-E08-62 – Solo cuentan los días terminados (historia 8.3):** el ranking se hace con los Días del Clan de la semana en curso que ya han acabado; hoy no cuenta nunca. Sustituye a D-E08-60 y cambia D-E08-06 y E08-REQ-54, 56, 57 y 73. Alternativas: contar hoy desde su primer minuto, como antes. Motivo: nadie baja a medianoche por no haber jugado todavía y nadie puede saber a qué hora juega otro. Consecuencias: el lunes no hay ranking (D-E08-65) y lo que se juega en domingo no llega a contar en ninguno, porque al terminar ese día empieza otra semana. Decidido por el responsable de producto el 2027-01-01. **D-E08-69 resuelve las dos consecuencias.**
 - **D-E08-63 – Quien llega cuenta desde el día en que llega (historia 8.3):** los días posibles de un Miembro empiezan en el Día del Clan en que se creó, no el lunes. Sustituye a D-E08-61 en esto y cambia E08-REQ-58 y 59. Alternativas: contar a todos desde el lunes, como antes. Motivo: recibir a alguien no le baja la barra a su Familia. La regla de los retirados no cambia: no cuentan y, si vuelven en la misma semana, es como si no se hubieran ido. Decidido por el responsable de producto el 2027-01-01.
 - **D-E08-64 – Una Familia que ha jugado tiene siempre algo de barra (historia 8.3):** con un solo día jugado ya terminado se ve una barra mínima; sin ninguno, la barra está vacía y nada lo señala. Sustituye a D-E08-61 en esto y cambia E08-REQ-58 y 62. Alternativas: dejar que el redondeo la vacíe, como antes. Motivo: quien ha jugado lo ve. Decidido por el responsable de producto el 2027-01-01.
-- **D-E08-65 – El lunes sale una frase y ninguna Familia (historia 8.3, completa D-E08-62):** la respuesta lleva `finishedDays` 0 y `families` vacío, y el segmento, «Esta semana» y «La semana acaba de empezar. Mañana verás el ranking.», sin tarjetas ni pie. Alternativas: enseñar la semana anterior, que además daría valor al domingo; o todas las Familias empatadas con la barra vacía. Motivo: el PRD y la experiencia piden la semana en curso, sin histórico (D-E08-07), y una lista de barras vacías parecería un reproche. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-65 – El lunes sale una frase y ninguna Familia (historia 8.3, completa D-E08-62):** la respuesta lleva `finishedDays` 0 y `families` vacío, y el segmento, «Esta semana» y «La semana acaba de empezar. Mañana verás el ranking.», sin tarjetas ni pie. Alternativas: enseñar la semana anterior, que además daría valor al domingo; o todas las Familias empatadas con la barra vacía. Motivo: el PRD y la experiencia piden la semana en curso, sin histórico (D-E08-07), y una lista de barras vacías parecería un reproche. Decidido por el orquestador; pendiente de revisión del responsable de producto. **Cambiada por D-E08-69 y D-E08-70:** el lunes sale la semana pasada, y la frase queda solo para cuando nadie pudo jugar.
 - **D-E08-66 – El mínimo de la barra es un `score` de 5 (historia 8.3, completa D-E08-64):** lo pone la API, un escalón de los que ya usa, y la barra se llena un 5 %; la web no añade ningún ancho mínimo. Alternativas: que la API dé la proporción y la web ponga un ancho mínimo. Motivo: la API redondea antes de responder, así que con 1 día de 60 la web recibiría 0 y no sabría que alguien ha jugado; para saberlo haría falta otro campo. El orden sigue siendo cierto: el mínimo puede crear un empate y nunca adelanta a nadie. Solo se nota con más de 40 días posibles. Decidido por el orquestador; pendiente de revisión del responsable de producto.
-- **D-E08-67 – El día de llegada cuenta entero (historia 8.3, completa D-E08-63):** cuenta cuando termina, a cualquier hora que se creara el Miembro y aunque aún no haya elegido su PIN, porque ya podía jugar. Quien llega hoy no suma nada hasta mañana, y una Familia en la que todos han llegado hoy sale con la barra vacía. Alternativas: contar desde el día siguiente a la llegada, o no enseñar todavía esa Familia. Motivo: es lo más simple de explicar, lo que juega ese día le cuenta y nadie deja de ver a su Familia. Decidido por el orquestador; pendiente de revisión del responsable de producto.
-- **D-E08-68 – El pie dice qué cuenta (historia 8.3):** «Da igual ser muchos o pocos: cuenta jugar cada día» en lugar de «Gana la familia donde más gente juega cada día». Cambia E08-REQ-63. Alternativas: dejar el anterior. Motivo: la puntuación es una proporción, así que una Familia de 2 que juega entera va por delante de una de 10 en la que juegan 6, y el pie anterior decía lo contrario. Que lo de hoy aún no cuenta no se dice en la pantalla. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-67 – El día de llegada cuenta entero (historia 8.3, completa D-E08-63):** cuenta cuando termina, a cualquier hora que se creara el Miembro y aunque aún no haya elegido su PIN, porque ya podía jugar. Quien llega hoy no suma nada hasta mañana, y una Familia en la que todos han llegado hoy sale con la barra vacía. Alternativas: contar desde el día siguiente a la llegada, o no enseñar todavía esa Familia. Motivo: es lo más simple de explicar, lo que juega ese día le cuenta y nadie deja de ver a su Familia. Decidido por el orquestador; pendiente de revisión del responsable de producto. El lunes vale lo mismo (D-E08-71).
+- **D-E08-68 – El pie dice qué cuenta (historia 8.3):** «Da igual ser muchos o pocos: cuenta jugar cada día» en lugar de «Gana la familia donde más gente juega cada día». Cambia E08-REQ-63. Alternativas: dejar el anterior. Motivo: la puntuación es una proporción, así que una Familia de 2 que juega entera va por delante de una de 10 en la que juegan 6, y el pie anterior decía lo contrario. Que lo de hoy aún no cuenta lo dice la línea de D-E08-72. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-69 – El lunes sale entera la semana que acaba de terminar (historia 8.3, cambia D-E08-65):** con sus siete días, domingo incluido, y el título «La semana pasada». De martes a domingo, los días terminados de la semana en curso, con «Esta semana». La respuesta dice cuál es con `week.kind`, `current` o `previous`, y la web no lo calcula con ningún reloj. Cambia E08-REQ-54, 56, 57, 58, 61, 66 y 67 y precisa D-E08-07: no hay más histórico que esa semana, ese día, y no se puede pedir otra. Alternativas: dejar el lunes sin ranking, con lo que el domingo no contaba en ninguno; o que la semana del ranking fuera de domingo a sábado, distinta de la de OKR-1. Motivo: cada día jugado sale en el ranking de su semana al menos un día, y el lunes se ve cómo acabó. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-70 – La frase, solo si nadie pudo jugar (historia 8.3, cambia D-E08-65):** «La semana acaba de empezar. Mañana verás el ranking.» sale, bajo «Esta semana» y sin tarjetas ni pie, cuando ningún Miembro activo del Clan tiene un día posible en la semana que se enseña, es decir, cuando todos han llegado hoy. Alternativas: una lista con todas las barras vacías. Motivo: es el primer día del Clan y no hay nada que comparar; al día siguiente siempre hay ranking. Si ese primer día no es lunes, «La semana acaba de empezar» no es exacto: queda para la revisión. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-71 – El lunes, las mismas reglas para quien llega y quien se retira (historia 8.3, completa D-E08-63 y D-E08-67):** quien llega el lunes no cuenta en la semana pasada; quien llegó durante ella, desde su día; y quien se retira el lunes deja de contar. Una Familia creada hoy sale con la barra vacía, también el lunes. Alternativas: no enseñar esa Familia hasta el martes. Motivo: quien acaba de llegar encuentra a su Familia en la lista en lugar de echarla de menos, se ve igual que cualquiera que no haya jugado y la regla es la misma todos los días. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E08-72 – «Lo de hoy se cuenta mañana» (historia 8.3, completa D-E08-62 y D-E08-68):** una línea fija bajo el pie, igual para todos y siempre que haya tarjetas, también el lunes. Cambia E08-REQ-63. Alternativas: no decirlo, o avisar solo a quien ya ha jugado. Motivo: un niño que juega y ve la barra quieta sabe por qué, y es cierta todos los días: lo del domingo sale el lunes. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
 ## Assumptions
 

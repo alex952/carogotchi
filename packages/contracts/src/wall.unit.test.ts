@@ -322,7 +322,7 @@ describe('the ranking', () => {
   const ranking = {
     serverNow: 1799323200000,
     memberId: LEO.id,
-    week: { firstDay: '2027-01-04', lastDay: '2027-01-10', finishedDays: 3 },
+    week: { kind: 'current', firstDay: '2027-01-04', lastDay: '2027-01-10', finishedDays: 3 },
     families: [
       FIRST,
       { ...FIRST, id: LEO.id, name: 'Olivo Uno', own: true, score: 85, position: 2 },
@@ -366,16 +366,25 @@ describe('the ranking', () => {
     expect(pathOf(withFamily({ position }))).toBe('families.0.position');
   });
 
-  it.each([0, 6])('E08-REQ-56: %i days of the week can have ended', (finishedDays) => {
+  it.each([1, 7])('E08-REQ-56: %i days of the week can have ended', (finishedDays) => {
     expect(pathOf(withWeek({ finishedDays }))).toBeUndefined();
   });
 
-  it.each([-1, 7])('E08-REQ-56: and never %i: today does not count', (finishedDays) => {
+  it.each([0, 8])('E08-REQ-56: and never %i: there is always one that counts', (finishedDays) => {
     expect(pathOf(withWeek({ finishedDays }))).toBe('week.finishedDays');
   });
 
-  it('E08-REQ-56 (D-E08-65): on Monday there is no Family', () => {
-    const monday = { ...withWeek({ finishedDays: 0 }), families: [] };
+  it('E08-REQ-56 (D-E08-69): a Monday has the whole week before', () => {
+    const monday = withWeek({ kind: 'previous', finishedDays: 7 });
     expect(rankingResponseSchema.parse(monday)).toEqual(monday);
+  });
+
+  it.each([undefined, 'next'])('E08-REQ-54 (D-E08-69): says which week it is: not %s', (kind) => {
+    expect(pathOf(withWeek({ kind }))).toBe('week.kind');
+  });
+
+  it('E08-REQ-56 (D-E08-70): can have no Family', () => {
+    const empty = { ...ranking, families: [] };
+    expect(rankingResponseSchema.parse(empty)).toEqual(empty);
   });
 });

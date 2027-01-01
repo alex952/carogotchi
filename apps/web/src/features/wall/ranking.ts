@@ -20,6 +20,14 @@ export function barHeard(
   throw new Error('not implemented');
 }
 
+/**
+ * The title over the cards: «Esta semana» or «La semana pasada», by the `kind` of the answer and never by
+ * a clock. Without Families, always the first one (R404, R413).
+ */
+export function weekTitle(_ranking: Pick<RankingResponse, 'week' | 'families'>): string {
+  throw new Error('not implemented');
+}
+
 /** The answer to show once `fresh` has come: whole, and never a mixture of two (R410). */
 export function latestRanking(
   _shown: RankingResponse | undefined,

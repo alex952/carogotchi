@@ -86,8 +86,8 @@ export interface MemberDays {
 }
 
 /**
- * Each active Member, also those who have not played. Of a week with a finished day at least. It looks
- * for each Member and day by `activity_actor_day`: it does not grow with the history (R399).
+ * Each active Member, also those who have not played, in the finished days of that week. It looks for
+ * each Member and day by `activity_actor_day`: it does not grow with the history (R399).
  */
 export function listMemberDays(_store: Store, _week: RankingWeek): Promise<readonly MemberDays[]> {
   throw new Error('not implemented');

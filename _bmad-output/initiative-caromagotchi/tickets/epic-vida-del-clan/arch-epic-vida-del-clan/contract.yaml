@@ -300,9 +300,9 @@ paths:
     get:
       operationId: ranking_read
       summary: El ranking amistoso de la semana
-      description: 'score es el porcentaje de días jugados sobre los posibles, solo de los días terminados de la semana (nunca hoy),
+      description: 'score es el porcentaje de días jugados sobre los posibles, solo de los días terminados de la semana en curso (nunca hoy) o, el lunes, de la anterior entera (week.kind previous),
         redondeado al múltiplo de 5, con las mitades hacia arriba y con 5 como mínimo si hay algún día jugado. Cada Miembro cuenta
-        desde el día en que llegó. El lunes, finishedDays es 0 y families va vacío. Los empates comparten posición (1, 1, 2) y van
+        desde el día en que llegó. Si nadie en el Clan pudo jugar ningún día de esa semana, families va vacío. Los empates comparten posición (1, 1, 2) y van
         por nombre. Se lee al abrir el segmento y al recuperar el foco. No escribe.'
       x-action: ranking.read
       x-story: '8.3'
@@ -311,7 +311,7 @@ paths:
       - session: []
       responses:
         '200':
-          description: Familias con algún Miembro activo; ninguna el lunes.
+          description: Familias con algún Miembro activo; ninguna si nadie en el Clan pudo jugar ningún día de la semana.
           content:
             application/json:
               schema:
@@ -320,6 +320,7 @@ paths:
                 serverNow: 1799323200000
                 memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
                 week:
+                  kind: current
                   firstDay: '2027-01-04'
                   lastDay: '2027-01-10'
                   finishedDays: 3
@@ -784,19 +785,26 @@ components:
     Week:
       type: object
       required:
+      - kind
       - firstDay
       - lastDay
       - finishedDays
       properties:
+        kind:
+          type: string
+          description: La semana en curso o, el lunes, la que acaba de terminar (D-E08-69).
+          enum:
+          - current
+          - previous
         firstDay:
           $ref: '#/components/schemas/ClanDay'
         lastDay:
           $ref: '#/components/schemas/ClanDay'
         finishedDays:
           type: integer
-          description: Los que han terminado, sin contar hoy; 0 el lunes y 6 el domingo.
-          minimum: 0
-          maximum: 6
+          description: Los que han terminado, sin contar hoy; de 1 a 6 con current y 7 con previous.
+          minimum: 1
+          maximum: 7
     RankingFamily:
       type: object
       required:
