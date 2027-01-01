@@ -1,7 +1,7 @@
 ---
 title: "El ranking amistoso anima a todas las Familias"
 ticket: 3
-status: built
+status: done
 interactive: false
 review: "pending"
 baseline_revision: "2bcff87"
