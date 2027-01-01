@@ -24,25 +24,25 @@ Las siguientes las puede cambiar el responsable de producto.
 
 - **D-E11-02:** E11 no es una revisión única: deja una ligera (dependencias, secretos, cabeceras, rutas y cuentas) que se repite tras E10 y de forma periódica, con lo automático como puerta de la CI. Alternativas: repetir la épica entera o nada. Motivo: con la 1.6 cada fusión en `main` publica, y E10 añade un canal nuevo. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E11-03:** Cinco severidades. Crítico y alto se arreglan dentro de la épica, con una prueba que falla antes, y cierran el paso a la 1.6; medio se arregla o lo acepta por escrito el responsable de producto; bajo e informativo se anotan. Alternativas: arreglarlo todo o dejar la decisión al final. Motivo: separa lo que impide abrir de lo que se puede decidir. Decidido por el orquestador; pendiente de revisión del responsable de producto.
-- **D-E11-04:** El detalle de un hallazgo sin arreglar vive en un registro privado fuera de todo repositorio; lo público solo lleva su id. Alternativas: una rama o una incidencia del repositorio. Motivo: el repositorio, sus ramas, sus pull requests y sus registros de CI son públicos. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E11-04:** El detalle de un hallazgo sin arreglar vive en un registro privado que nunca se confirma en git (PQ-E11-4); lo público solo lleva su id. Alternativas: una rama o una incidencia del repositorio. Motivo: el repositorio, sus ramas, sus pull requests y sus registros de CI son públicos. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E11-05:** La lista de referencia es OWASP Top 10 2021, OWASP API Security Top 10 2023 y OWASP ASVS de nivel 1 y 2. Alternativas: solo el Top 10. Motivo: el Top 10 ordena y ASVS comprueba. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E11-06:** Lo que ataca se ejecuta en local o en `preview`, siempre con datos inventados, sin pruebas de carga contra un entorno desplegado y nunca en `production`. Alternativas: repetir en `production` antes de abrir. Motivo: `preview` tiene la misma forma y ningún dato real. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E11-07:** Catorce historias: el modelo de amenazas, once ejes, la prueba dinámica y el cierre. Alternativas: tres o cuatro historias grandes. Motivo: cada eje se lee, se ejecuta y se revisa de una vez, y diez de ellas no comparten archivos mientras solo leen. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E11-08:** Las historias 11.3, 11.9 y 11.11 esperan a la 1.9. Alternativas: revisar antes y repetir. Motivo: la 1.9 cambia el recuento de intentos, las repeticiones y las escrituras de la sesión. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
-### Preguntas abiertas para el responsable de producto
+### Preguntas respondidas por el responsable de producto
 
-Se responden en un solo lote antes de empezar (fase 1 de `docs/process/epic-loop.md`).
+Respondidas todas por el responsable de producto el 2027-01-01.
 
-| ID | Pregunta | Bloquea | Recomendación |
+| ID | Pregunta | Afecta a | Respuesta |
 | --- | --- | --- | --- |
-| PQ-E11-1 | ¿Se quiere además una prueba de intrusión externa, hecha por personas? | El plazo de la 11.14 | No para abrir; decidirlo con el resultado de la 11.13 |
-| PQ-E11-2 | ¿Se pide consejo legal sobre datos de menores? | El cierre de la 11.10 | Una consulta corta con las preguntas que entregue la 11.10 |
-| PQ-E11-3 | ¿Nombra `SECURITY.md` un contacto? ¿Cuál? | La 11.12 | Solo los avisos privados de GitHub, sin correo ni nombre |
-| PQ-E11-4 | ¿Dónde vive el registro privado y quién más puede leerlo? | La 11.1 | Una carpeta cifrada, fuera de todo repositorio y de carpetas compartidas, con copia en el gestor de contraseñas |
-| PQ-E11-5 | ¿Cada cuánto se repite la revisión ligera, además de tras E10? | La 11.14 | Cada tres meses |
-| PQ-E11-6 | ¿Qué parte del plan gratuito puede gastar un solo Miembro en su peor día? | La 11.9 | La mitad como máximo |
-| PQ-E11-7 | ¿Qué se borra cuando una Familia se va o lo pide para un niño? | La 11.10 y la 1.6, que ya lo preguntaba | Vaciar nombres y avatares y purgar recibos |
+| PQ-E11-1 | ¿Se quiere además una prueba de intrusión externa, hecha por personas? | El plazo de la 11.14 | No se quiere. La prueba dinámica la hacen agentes, solo contra `preview` |
+| PQ-E11-2 | ¿Se pide consejo legal sobre datos de menores? | El cierre de la 11.10 | No. La 11.10 hace su inventario y dice qué no puede juzgar un agente, pero no se encarga ninguna consulta |
+| PQ-E11-3 | ¿Nombra `SECURITY.md` un contacto? ¿Cuál? | La 11.12 | El responsable de producto, por los avisos privados de GitHub de este repositorio («Report a vulnerability», en la pestaña Security), que le llegan como dueño. Su correo no se escribe en ningún archivo |
+| PQ-E11-4 | ¿Dónde vive el registro privado y quién más puede leerlo? | La 11.1 | En la carpeta local `.security/`, en la raíz del checkout principal, que git ignora por su archivo local de exclusiones y nunca se confirma. La leen solo el responsable de producto y los agentes de esta máquina |
+| PQ-E11-5 | ¿Cada cuánto se repite la revisión ligera, además de tras E10? | La 11.14 | «Bianualmente», apuntado como cada seis meses, y tras E10. La guía es `docs/process/revision-de-seguridad-periodica.md` |
+| PQ-E11-6 | ¿Qué parte del plan gratuito puede gastar un solo Miembro en su peor día? | La 11.9 | La mitad de la cuota diaria como máximo |
+| PQ-E11-7 | ¿Qué se borra cuando una Familia se va o lo pide para un niño? | La 11.10 y la 1.6, que ya lo preguntaba | Nada especial: no hay datos personales más allá del nombre, que puede ser inventado. Basta lo que ya existe; la 11.10 comprueba que es cierto |
 
 ## Description
 
@@ -109,7 +109,7 @@ Los enlaces de invitación y los códigos QR de E12 se revisan en el modelo de a
 | Informativo | Observación o mejora | Se anota | Orquestador |
 
 1. **Ficha.** Todo hallazgo tiene id `H-11.n-NN`, severidad, `archivo:línea`, escenario, evidencia que otra persona pueda repetir, estándar y estado. La severidad la propone quien lo encuentra y la confirma un segundo agente que lo reproduce.
-2. **Registro privado.** Las fichas, las salidas de las herramientas y las pruebas de ataque viven en la carpeta que dé una persona al empezar la 11.1. Su ruta va en la variable de terminal `CARO_SECURITY_DIR` y no se escribe en ningún archivo.
+2. **Registro privado.** Las fichas, las salidas de las herramientas y las pruebas de ataque viven en `.security/`, en la raíz del checkout principal. Git la ignora por el archivo local de exclusiones, no por `.gitignore`, y nunca se confirma. La variable de terminal `CARO_SECURITY_DIR` lleva su ruta completa, que no se escribe en ningún archivo.
 3. **Nada abierto en público.** Hasta que su arreglo esté fusionado, un hallazgo no se describe en un commit, el nombre de una rama, una pull request, una incidencia, un registro de CI, un archivo de resultado ni un ticket. Se nombra por su id.
 4. **Arreglo.** Primero una prueba que falla, enseñada en local. La prueba y el arreglo se suben juntos, con todas las puertas en verde, y la pull request se fusiona sin esperar al resto de la historia. Si no cabe en la historia, entra como `bug` de esta épica con un título neutro.
 5. **Después de abrir `production`.** Un arreglo crítico o alto se prepara en un aviso privado de GitHub con su copia privada, no en una rama pública.
@@ -122,7 +122,7 @@ Los enlaces de invitación y los códigos QR de E12 se revisan en el modelo de a
 - **E11-REQ-01 – Modelo del sistema:** WHEN termina la historia, la revisión deberá dejar en `docs/security/modelo-de-amenazas.md` los activos, los actores, las fronteras de confianza con un diagrama y, por cada frontera, las seis categorías STRIDE con su defensa o «no aplica» con el motivo.
 - **E11-REQ-02 – Actores mínimos:** La revisión deberá incluir como actores a un niño curioso, un hermano en una tableta compartida, un familiar que ya no es del clan, una persona ajena con el repositorio público, un Miembro malicioso, quien encuentra un enlace de invitación que no era para él, un administrador que abusa de su cargo y quien consiga una cuenta de GitHub o de Cloudflare.
 - **E11-REQ-03 – Orden de la revisión:** WHEN el modelo está completo, la revisión deberá dar a cada amenaza una probabilidad, un impacto y la historia de E11 que la comprueba, y ajustar con ello el orden de las entradas que aún no han empezado.
-- **E11-REQ-04 – Registro privado:** WHILE un hallazgo no tiene su arreglo fusionado, la revisión deberá guardar su detalle solo en el registro privado, fuera de todo repositorio, y nombrarlo en lo público solo por su id.
+- **E11-REQ-04 – Registro privado:** WHILE un hallazgo no tiene su arreglo fusionado, la revisión deberá guardar su detalle solo en el registro privado, que git ignora y nunca se confirma, y nombrarlo en lo público solo por su id.
 - **E11-REQ-05 – Ficha de hallazgo:** WHEN se confirma un hallazgo, la revisión deberá anotarlo en el registro privado con id `H-11.n-NN`, severidad, `archivo:línea`, escenario, evidencia que otra persona pueda repetir, estándar y estado.
 - **E11-REQ-06 – Cobertura de estándares:** La revisión deberá mantener en `docs/security/cobertura.md` una fila por cada punto de OWASP Top 10 2021, de OWASP API Security Top 10 2023 y de ASVS de nivel 1 y 2, con la historia que lo comprueba o «no aplica» con el motivo.
 
@@ -196,7 +196,7 @@ Los enlaces de invitación y los códigos QR de E12 se revisan en el modelo de a
 
 - **E11-REQ-52 – Límite por ruta:** La revisión deberá dejar una tabla con cada ruta, su límite por cliente, por Miembro o por Día del Clan y, si no tiene, el motivo.
 - **E11-REQ-53 – Coste sin sesión:** WHEN se llama a una ruta sin sesión, el Sistema deberá gastar como mucho las filas y la CPU que la revisión fije como aceptables, medidas en local por petición.
-- **E11-REQ-54 (OKR-5) – Peor día:** WHEN un solo Miembro repite durante un día las peticiones más caras que su sesión permite, el Sistema deberá quedarse por debajo del porcentaje del plan gratuito que acepte el responsable de producto, con coste 0 €.
+- **E11-REQ-54 (OKR-5) – Peor día:** WHEN un solo Miembro repite durante un día las peticiones más caras que su sesión permite, el Sistema deberá quedarse en la mitad de la cuota diaria del plan gratuito como máximo, con coste 0 € (PQ-E11-6).
 - **E11-REQ-55 – Crecimiento acotado:** La revisión deberá dejar por cada tabla quién puede hacerla crecer, cuánto al día y qué la limpia, contra los 500 MB de D1.
 - **E11-REQ-56 – Plan agotado:** IF se agota una cuota diaria, THEN el Sistema deberá volver solo cuando se renueve, sin lotes a medias ni datos incoherentes.
 - **E11-REQ-57 – Altas y extracción:** La revisión deberá medir cuántos perfiles se pueden crear con un código válido y cuánto del clan puede extraer un Miembro de forma automática, con el resultado aceptado o limitado.
@@ -206,11 +206,11 @@ Los enlaces de invitación y los códigos QR de E12 se revisan en el modelo de a
 
 - **E11-REQ-59 – Inventario de datos:** WHEN termina la historia, la revisión deberá tener una fila por cada columna, registro, copia y dato del dispositivo que hable de una persona, con su motivo, quién lo lee, su plazo y cómo se borra.
 - **E11-REQ-60 – Solo lo necesario:** IF un dato personal no tiene un motivo que el juego use hoy, THEN el Sistema deberá dejar de guardarlo o el responsable de producto deberá aceptarlo por escrito.
-- **E11-REQ-61 – Plazo y borrado:** WHEN una Familia se va o pide borrar los datos de un Miembro, quien mantiene el juego deberá poder seguir un procedimiento ensayado en local que diga qué desaparece, qué queda sin nombre y cuándo caduca en las copias.
+- **E11-REQ-61 – Solo el nombre:** La revisión deberá comprobar en la base y en los registros que el nombre, que puede ser inventado, es el único dato personal, mirando también los avatares de la lista fija, los nombres de Carogotchi y la Actividad, informar de todo lo que lo contradiga y describir qué hace hoy retirar a un Miembro, sin añadir un proceso de borrado (PQ-E11-7).
 - **E11-REQ-62 – Lo que se deduce de otro:** La revisión deberá anotar qué puede saber o deducir un Miembro sobre otro, de su Familia o de otra, sumando todas las pantallas y respuestas, y el responsable de producto deberá aceptar o cambiar cada punto.
 - **E11-REQ-63 – Registros sin personas:** El Sistema deberá escribir en sus registros solo los campos de AD-16, comprobado sobre la salida real tras recorrer todas las rutas, también las que fallan.
 - **E11-REQ-64 – Copias:** La revisión deberá fijar para la historia 1.6 quién puede leer una copia, con qué clave, dónde vive y cuándo se borra.
-- **E11-REQ-65 – Lo que pide una persona:** La revisión deberá entregar una lista corta de las preguntas que no puede responder un agente, como el consentimiento de los menores, si se aplica la excepción doméstica del RGPD y qué se dice a las familias, cada una con quien la responde.
+- **E11-REQ-65 – Lo que no juzga un agente:** La revisión deberá entregar una lista corta de lo que un agente no puede juzgar, como el consentimiento de los menores o si se aplica la excepción doméstica del RGPD, dicho con claridad y sin encargar una consulta legal (PQ-E11-2).
 
 **Historia 11.11 – Las reglas del juego aguantan a quien hace trampas**
 
@@ -226,7 +226,7 @@ Los enlaces de invitación y los códigos QR de E12 se revisan en el modelo de a
 - **E11-REQ-72 – Aviso:** WHEN ocurre una de las señales que la revisión marque como urgentes, quien mantiene el juego deberá recibir un aviso sin mirar el panel, o la revisión deberá dejar escrito que se acepta no tenerlo.
 - **E11-REQ-73 – Interruptores ensayados:** WHEN hay un incidente, quien mantiene el juego deberá poder cerrar todas las sesiones, anular códigos, cambiar `AUTH_PEPPER`, retirar el service worker, volver a una versión anterior y dejar de servir un entorno, cada uno con una orden exacta ya ensayada en `preview`.
 - **E11-REQ-74 – Guía de incidentes:** La revisión deberá dejar en `docs/security/guia-de-incidentes.md` una guía de dos páginas como mucho: detectar, contener, arreglar, avisar a las familias y anotar.
-- **E11-REQ-75 – Avisar en privado:** El repositorio deberá tener un `SECURITY.md` que diga cómo avisar en privado de un fallo, qué se puede probar, qué no y en cuánto se responde, sin direcciones reales del despliegue.
+- **E11-REQ-75 – Avisar en privado:** El repositorio deberá tener un `SECURITY.md` que nombre como contacto al responsable de producto a través de los avisos privados de GitHub («Report a vulnerability», en la pestaña Security) y diga qué se puede probar, qué no y en cuánto se responde, sin su correo ni direcciones reales del despliegue (PQ-E11-3).
 - **E11-REQ-76 – Simulacro:** WHEN la guía está escrita, una persona que no la escribió deberá seguirla en un simulacro en `preview`, y la revisión deberá corregir lo que no se entienda.
 
 **Historia 11.13 – El juego se ataca en `preview` antes de que lo haga otro**
@@ -246,7 +246,7 @@ Los enlaces de invitación y los códigos QR de E12 se revisan en el modelo de a
 - **E11-REQ-86 – Puerta cerrada:** IF queda un hallazgo crítico o alto sin cerrar, THEN la historia 1.6 no deberá abrir `production`.
 - **E11-REQ-87 – Puerta de la 1.6:** La revisión deberá añadir a la historia 1.6 una lista de comprobación con la configuración, la cuenta, los ajustes del repositorio, las copias, las cabeceras y la revisión del propio cambio de la 1.6.
 - **E11-REQ-88 – Informe público:** WHEN los arreglos están fusionados, la revisión deberá publicar en `docs/security/informe-e11.md` qué se revisó, con qué método y qué se arregló, sin detalles de nada que siga abierto.
-- **E11-REQ-89 – Revisión que se repite:** La revisión deberá dejar en `docs/process/revision-de-seguridad.md` una revisión ligera de dependencias, secretos, cabeceras, rutas y cuentas, con la parte automática en la CI, para repetirla tras E10 y con la frecuencia que fije el responsable de producto.
+- **E11-REQ-89 – Revisión que se repite:** La revisión deberá poner al día `docs/process/revision-de-seguridad-periodica.md`, la revisión ligera de dependencias, secretos, cabeceras, rutas y cuentas, con la parte automática en la CI, para repetirla cada seis meses y tras E10 (PQ-E11-5).
 - **E11-REQ-90 – Cobertura completa:** WHEN se cierra la épica, `docs/security/cobertura.md` no deberá tener ninguna fila sin comprobar.
 
 ## Story Coverage Matrix
@@ -286,7 +286,7 @@ Propuesta al abrir la épica; la fase 2 de `docs/process/epic-loop.md` la confir
 ```mermaid
 flowchart LR
   E9["9.2 (E09)"] --> S1["11.1 Amenazas"]
-  E12["E12 Códigos QR"] -.-> S1
+  E12["12.3 (E12)"] --> S1
   S1 --> EJES["11.2 a 11.11, los diez ejes"]
   E19["1.9 (E01)"] --> EJES
   EJES --> S12["11.12 Vigilancia y respuesta"]
@@ -297,13 +297,13 @@ flowchart LR
   S14 --> E16["1.6 Producción (E01)"]
 ```
 
-*La línea de puntos es una dependencia aún sin enlazar: E12 está reservada y no tiene historias. Las dependencias exactas de cada historia están en la tabla.*
+*Las dependencias exactas de cada historia están en la tabla.*
 
 ### Oleadas
 
 | Oleada | Historia | Tras | Riesgo | Persona |
 | --- | --- | --- | --- | --- |
-| 1 | 11.1 Se sabe qué proteger, de quién y en qué orden | 9.2 | Alto | Sí |
+| 1 | 11.1 Se sabe qué proteger, de quién y en qué orden | 9.2, 12.3 | Alto | Sí |
 | 2 | 11.2 Nadie ve ni cambia lo que no le toca | 11.1 | Alto | No |
 | 2 | 11.3 El código, el PIN y la sesión resisten a quien insiste | 11.1, 1.9 | Alto | No |
 | 2 | 11.4 Ningún texto que entra se convierte en código | 11.1 | Medio | No |
@@ -331,7 +331,7 @@ flowchart LR
 
 | Historia | Nivel de agente | Solo una persona |
 | --- | --- | --- |
-| 11.1 | Opus para el modelo; Haiku para los inventarios. | Dar la ruta del registro privado, confirmar las prioridades y responder las preguntas de la épica. |
+| 11.1 | Opus para el modelo; Haiku para los inventarios. | Confirmar las prioridades. Las preguntas de la épica ya están respondidas. |
 | 11.2 | Opus para la revisión; Haiku para la matriz; Sonnet para las pruebas y los arreglos acotados. | Nada. |
 | 11.3 | Opus para la revisión y los arreglos de riesgo; Haiku para lanzar las medidas. | Nada. Si un hallazgo pide cambiar umbrales, lo decide el responsable de producto. |
 | 11.4 | Opus para seguir los datos; Haiku para las búsquedas; Sonnet para las pruebas. | Nada. |
@@ -339,10 +339,10 @@ flowchart LR
 | 11.6 | Opus para la criptografía y el procedimiento; Haiku para lanzar los análisis. | Activar y leer las alertas de secretos de GitHub, revocar lo que aparezca y decidir si se pide al soporte de GitHub purgar referencias antiguas. |
 | 11.7 | Opus para el juicio; Haiku para las comprobaciones. | Recorrer la lista de la cuenta en el panel de Cloudflare: un agente no entra en ella. |
 | 11.8 | Opus para los flujos; Haiku para la auditoría; Sonnet para los arreglos. | Revisar los ajustes de GitHub y abrir la pull request de prueba desde un fork. |
-| 11.9 | Opus para el peor caso; Haiku para medir; Sonnet para los límites que falten. | El responsable de producto fija el porcentaje aceptable del peor día. |
-| 11.10 | Opus para la revisión; Haiku para el inventario. | Decidir plazos y borrado, aceptar lo que se deduce de otros y decidir si se pide consejo legal. Un agente no da dictamen legal. |
+| 11.9 | Opus para el peor caso; Haiku para medir; Sonnet para los límites que falten. | Nada: el tope del peor día ya está fijado (PQ-E11-6). Si no se cumple, lo decide el responsable de producto. |
+| 11.10 | Opus para la revisión; Haiku para el inventario. | Aceptar lo que se deduce de otros y decidir sobre lo que contradiga PQ-E11-7. Un agente no da dictamen legal. |
 | 11.11 | Opus para diseñar las trampas; Sonnet para las pruebas. | El responsable de producto acepta o cambia lo que un Miembro puede hacerle a otro. |
-| 11.12 | Opus para la guía; Sonnet para los guiones; Haiku para leer registros. | Elegir el contacto de `SECURITY.md`, activar los avisos privados de GitHub y hacer el simulacro. |
+| 11.12 | Opus para la guía; Sonnet para los guiones; Haiku para leer registros. | Activar los avisos privados de GitHub y hacer el simulacro. |
 | 11.13 | Opus para la intrusión; Sonnet para el generador; Haiku para clasificar alertas repetidas. | Autorizar la ventana, arrancar el Clan inventado de `preview`, no subir nada al repositorio mientras dura y limpiar al acabar. |
 | 11.14 | Opus para la verificación y el informe; Haiku para repetir las puertas. | Aceptar por escrito el riesgo residual y aprobar el cierre de la épica. |
 
@@ -352,18 +352,19 @@ Los pasos de persona, con su orden exacta, están en `docs/process/pasos-humanos
 
 - **R-E11-01 – Retrasar la apertura:** los arreglos pueden alargar la épica. Se ordena por el modelo de amenazas y solo lo crítico y lo alto cierran el paso.
 - **R-E11-02 – Contar un fallo antes de arreglarlo:** el repositorio es público y los agentes escriben mucho. Lo cubren las reglas de «Cómo se tratan los hallazgos» y una lectura independiente antes de cada push.
-- **R-E11-03 – Revisarse a uno mismo:** los agentes que revisan se parecen a los que construyeron. Lo reducen la segunda reproducción, las herramientas ajenas y, si se quiere, la prueba externa (PQ-E11-1).
+- **R-E11-03 – Revisarse a uno mismo:** los agentes que revisan se parecen a los que construyeron. Lo reducen la segunda reproducción y las herramientas ajenas. No habrá prueba externa (PQ-E11-1).
 - **R-E11-04 – Lo que llega después:** la 1.6 crea `production`, las copias y flujos nuevos cuando E11 ya ha terminado. La puerta de la 11.14 obliga a revisar ese cambio antes de abrir.
 - **R-E11-05 – Falsa tranquilidad:** una revisión no demuestra que no haya fallos. El informe dice qué no se miró.
 
 ## Boundaries
 
 - Non-goal: funciones nuevas del juego o cambios de reglas; un arreglo que los necesite se escala.
-- Non-goal: un dictamen legal; la 11.10 entrega las preguntas a una persona.
-- Non-goal: una prueba de intrusión externa, salvo que el responsable de producto la pida (PQ-E11-1).
+- Non-goal: un dictamen o una consulta legal (PQ-E11-2); la 11.10 dice qué no puede juzgar un agente.
+- Non-goal: un proceso especial para borrar datos personales (PQ-E11-7).
+- Non-goal: una prueba de intrusión externa, hecha por personas; decidido por el responsable de producto el 2027-01-01 (PQ-E11-1).
 - Non-goal: atacar Cloudflare, GitHub o cualquier recurso que no sea del proyecto, hacer pruebas de carga contra un entorno desplegado o usar ingeniería social con la familia.
 - Non-goal: la reserva de AWS (AD-21), que no está construida.
-- Non-goal: diseñar o construir las invitaciones por código QR; owner: E12. Aquí solo se revisan.
+- Non-goal: diseñar o construir las invitaciones por código QR; owner: epic-invitar-con-qr. Aquí solo se revisan.
 - Non-goal: el canal en directo; owner: epic-juntos-en-directo. Lo mira la revisión ligera tras E10.
 - Touch point: `production`, copias, limpieza y vigilancia; owner: epic-entrar-en-el-clan, historia 1.6.
 - Touch point: recuento de intentos y renovación de sesión; owner: epic-entrar-en-el-clan, historia 1.9.
@@ -378,6 +379,7 @@ Los pasos de persona, con su orden exacta, están en `docs/process/pasos-humanos
 - architecture – _bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md (AD-111 y AD-116)
 - decision – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md
 - process – docs/process/epic-loop.md
+- process – docs/process/revision-de-seguridad-periodica.md
 - standard – https://owasp.org/Top10/
 - standard – https://owasp.org/API-Security/editions/2023/en/0x11-t10/
 - standard – https://owasp.org/www-project-application-security-verification-standard/
@@ -386,7 +388,7 @@ Los pasos de persona, con su orden exacta, están en `docs/process/pasos-humanos
 
 - Waits on epic-caromagotchi-instalable because: el service worker de la 9.2 forma parte de lo que se revisa.
 - Waits on epic-entrar-en-el-clan because: la historia 1.9 cambia lo que miran la 11.3, la 11.9 y la 11.11.
-- Waits on E12 because: sus enlaces de invitación entran en la revisión (D-E11-01). El id está reservado y la épica no existe todavía: quien la abra añade su última historia al `after` de la 11.1, añade `epic = 12` a la tabla de E11 en `tickets/tickets.toml`, coloca la tabla de E12 entre las de E09 y E11 y quita de la 11.1 la clave `unknown` de su entrada y la línea `Unknown:` de sus notas, que mientras tanto impiden darla por lista para empezar.
+- Waits on E12 because: sus enlaces de invitación entran en la revisión (D-E11-01). La épica es epic-invitar-con-qr y la 11.1 espera a su última historia, la 12.3.
 - Source conflict: el Epic Map del PRD acaba en E10 y no recoge E11. El PRD no se ha tocado: lo cambia el responsable de producto.
 - Source conflict: la lista `order_conflict` de `tickets.py` señala que E01 espera a una épica posterior. Es a propósito: la 1.6 pertenece a E01, pero se construye tras E11.
 - Decision: 2027-01-01 – Decidido por el orquestador; pendiente de revisión del responsable de producto: E11 se abre sin diseño de épica ni `contract.yaml`, como se abrieron E09 y E10. La fase 1 decide si hace falta; se espera que no, porque la épica no añade contratos.

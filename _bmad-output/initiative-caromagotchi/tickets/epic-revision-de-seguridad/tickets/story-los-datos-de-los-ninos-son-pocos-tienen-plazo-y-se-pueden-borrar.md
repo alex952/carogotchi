@@ -17,9 +17,9 @@ risk: high
 
 ## Description
 
-Un inventario dice qué se guarda de cada persona, quién lo ve, cuánto dura y cómo se borra. Una persona decide sobre los plazos y sobre la consulta legal.
+Un inventario dice qué se guarda de cada persona, quién lo ve, cuánto dura y cómo se borra. Comprueba que no hay más dato personal que el nombre.
 
-El juego guarda poco a propósito (INV-6, AD-16), pero lo que guarda es de menores y cuenta cuándo juegan. Esta historia lo inventaría entero y propone plazos y borrado a la medida de un juego familiar.
+El juego guarda poco a propósito (INV-6, AD-16), pero lo que guarda es de menores y cuenta cuándo juegan. Esta historia lo inventaría entero y comprueba la respuesta del responsable de producto: no hay datos personales más allá del nombre, que puede ser inventado.
 
 **Riesgo alto:** son datos de menores y la apertura los hace reales.
 
@@ -31,21 +31,21 @@ El juego guarda poco a propósito (INV-6, AD-16), pero lo que guarda es de menor
 | --- | --- |
 | Estándares | Top 10 2021: A01, A02 y A04. API 2023: API3. ASVS 5.0: V14 y V16. RGPD como guía proporcionada, no como dictamen |
 | Se lee | `apps/api/migrations/`, los contratos de respuesta, `apps/api/src/http/app.ts`, el registro de seguridad, las decisiones de riesgo sobre menores de E06, E08, E09 y E10 y las preguntas abiertas de la 1.6. |
-| Se ejecuta | Un recorrido completo en local capturando registros y volcando D1; un ensayo de borrado de un Miembro y de una Familia inventados. |
+| Se ejecuta | Un recorrido completo en local capturando registros y volcando D1; un ensayo de retirar a un Miembro inventado, mirando qué queda de él. |
 | Herramientas | Wrangler y D1 locales; ninguna herramienta nueva. |
-| Se entrega | `docs/security/datos-personales.md` con el inventario y el procedimiento de borrado, y la lista de preguntas para una persona. |
+| Se entrega | `docs/security/datos-personales.md` con el inventario, lo que queda al retirar a un Miembro y la lista de lo que un agente no puede juzgar. |
 | Nivel de agente | Opus para la revisión; Haiku para el inventario. |
-| Solo una persona | Decidir plazos y borrado, aceptar lo que se deduce de otros y decidir si se pide consejo legal. Un agente no da dictamen legal. |
+| Solo una persona | Aceptar lo que se deduce de otros y decidir sobre lo que contradiga PQ-E11-7. Un agente no da dictamen legal. |
 
 ## Requirements
 
 - **E11-REQ-59 – Inventario de datos:** WHEN termina la historia, la revisión deberá tener una fila por cada columna, registro, copia y dato del dispositivo que hable de una persona, con su motivo, quién lo lee, su plazo y cómo se borra.
 - **E11-REQ-60 – Solo lo necesario:** IF un dato personal no tiene un motivo que el juego use hoy, THEN el Sistema deberá dejar de guardarlo o el responsable de producto deberá aceptarlo por escrito.
-- **E11-REQ-61 – Plazo y borrado:** WHEN una Familia se va o pide borrar los datos de un Miembro, quien mantiene el juego deberá poder seguir un procedimiento ensayado en local que diga qué desaparece, qué queda sin nombre y cuándo caduca en las copias.
+- **E11-REQ-61 – Solo el nombre:** La revisión deberá comprobar en la base y en los registros que el nombre, que puede ser inventado, es el único dato personal, mirando también los avatares de la lista fija, los nombres de Carogotchi y la Actividad, informar de todo lo que lo contradiga y describir qué hace hoy retirar a un Miembro, sin añadir un proceso de borrado (PQ-E11-7).
 - **E11-REQ-62 – Lo que se deduce de otro:** La revisión deberá anotar qué puede saber o deducir un Miembro sobre otro, de su Familia o de otra, sumando todas las pantallas y respuestas, y el responsable de producto deberá aceptar o cambiar cada punto.
 - **E11-REQ-63 – Registros sin personas:** El Sistema deberá escribir en sus registros solo los campos de AD-16, comprobado sobre la salida real tras recorrer todas las rutas, también las que fallan.
 - **E11-REQ-64 – Copias:** La revisión deberá fijar para la historia 1.6 quién puede leer una copia, con qué clave, dónde vive y cuándo se borra.
-- **E11-REQ-65 – Lo que pide una persona:** La revisión deberá entregar una lista corta de las preguntas que no puede responder un agente, como el consentimiento de los menores, si se aplica la excepción doméstica del RGPD y qué se dice a las familias, cada una con quien la responde.
+- **E11-REQ-65 – Lo que no juzga un agente:** La revisión deberá entregar una lista corta de lo que un agente no puede juzgar, como el consentimiento de los menores o si se aplica la excepción doméstica del RGPD, dicho con claridad y sin encargar una consulta legal (PQ-E11-2).
 
 ## Invariants & Boundaries
 
@@ -57,12 +57,12 @@ El juego guarda poco a propósito (INV-6, AD-16), pero lo que guarda es de menor
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | E11-REQ-59, 60 | Comparar el inventario con el esquema de D1 y el volcado | Ninguna columna personal fuera; motivo en todas | Guion y revisión |
-| E11-REQ-61 | Borrar un Miembro y una Familia inventados en local | Sus nombres no aparecen en ningún sitio del volcado; el Muro sigue leyendo | Ensayo |
+| E11-REQ-61 | Volcar D1 y los registros tras un recorrido completo y tras retirar a un Miembro inventado | Ningún dato personal fuera del nombre, o un hallazgo por cada uno; lo que queda del retirado, anotado | Ensayo |
 | E11-REQ-62 | Mirar todas las respuestas desde una sesión de otra Familia | Lista de lo que se sabe y se deduce, con decisión | Revisión y firma |
 | E11-REQ-63 | Capturar los registros de un recorrido con fallos | Solo los campos de AD-16 | Guion |
-| E11-REQ-64, 65 | Leer lo fijado para las copias y la lista de preguntas | Cada punto con responsable y fecha | Una persona |
+| E11-REQ-64, 65 | Leer lo fijado para las copias y la lista de lo que un agente no puede juzgar | Las copias, con responsable y fecha; la lista, sin consulta encargada | Una persona |
 
-Verify: Cada dato personal tiene motivo, quién lo ve, plazo y forma de borrarlo, y las preguntas legales están respondidas o asignadas a una persona.
+Verify: Cada dato personal tiene motivo, quién lo ve, plazo y forma de borrarlo, y está escrito lo que un agente no puede juzgar.
 
 ## References
 
@@ -75,5 +75,6 @@ Verify: Cada dato personal tiene motivo, quién lo ve, plazo y forma de borrarlo
 
 ## Notes
 
-- Recoge la pregunta abierta de la 1.6 sobre el borrado de los datos de un niño y le da respuesta para su construcción.
-- Comprobación adicional (riesgo alto): una persona adulta de una Familia lee el texto para las familias y dice si lo entiende.
+- Decision: 2027-01-01 – decidido por el responsable de producto: no se planea un proceso especial de borrado (PQ-E11-7) ni consejo legal (PQ-E11-2).
+- Source conflict: la respuesta a PQ-E11-7 cuenta con lo que ya existe, retirar a un Miembro y quitar una Familia. Hoy retirar conserva el nombre en D1, para poder reactivar (AD-20), y no hay ninguna forma de quitar una Familia. La historia lo confirma y lo enseña al responsable de producto.
+- Comprobación adicional (riesgo alto): un segundo agente Opus, sin leer el inventario, busca datos personales en un volcado de D1 y en los registros.

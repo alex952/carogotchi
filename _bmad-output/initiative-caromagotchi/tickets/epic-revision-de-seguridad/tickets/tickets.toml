@@ -1,24 +1,23 @@
 # Historias de E11. Orden de construcción: el de las tablas; qué puede ir en paralelo está en la épica.
 # La épica no está refinada: cada historia se refina al empezar (`refine = true`) con lo que diga la 11.1.
-# E11 empieza cuando E12 esté construida (D-E11-01). Al abrir E12, su última historia se añade al `after` de la entrada 1 y se quita su `unknown`.
+# E11 empieza cuando E12 esté construida (D-E11-01): por eso la entrada 1 espera a la 12.3, la última de E12.
 # Un hallazgo crítico o alto que no quepa en su historia entra como `bug` con título neutro y se añade al `after` de la 14.
 
 [[entry]]
 id = 1
 type = "story"
 title = "Se sabe qué proteger, de quién y en qué orden"
-description = "Un modelo de amenazas del sistema entero dice qué se protege, de quién y por dónde, y ordena el resto de la épica. Una persona confirma las prioridades y crea el registro privado de hallazgos."
-verify = "Cada frontera de confianza tiene sus seis filas STRIDE, cada amenaza nombra la historia que la comprueba y el registro privado existe fuera de todo repositorio."
+description = "Un modelo de amenazas del sistema entero dice qué se protege, de quién y por dónde, y ordena el resto de la épica. Una persona confirma las prioridades."
+verify = "Cada frontera de confianza tiene sus seis filas STRIDE, cada amenaza nombra la historia que la comprueba y git ignora el registro privado."
 covers = ["E11-REQ-01", "E11-REQ-02", "E11-REQ-03", "E11-REQ-04", "E11-REQ-05", "E11-REQ-06"]
 okrs = []
 invariants = ["INV-1", "INV-6"]
 context = ["_bmad-output/initiative-caromagotchi/prd-caromagotchi/prd-caromagotchi.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md"]
 references = ["prd – _bmad-output/initiative-caromagotchi/prd-caromagotchi/prd-caromagotchi.md, section Invariants", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-11 a AD-16, AD-18, AD-21 y AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md, section Amenazas", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md (AD-80 a AD-87)", "decision – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md"]
-after = ["9.2"]
+after = ["9.2", "12.3"]
 hitl = true
 risk = "high"
 refine = true
-unknown = "¿Está construida E12? Se quita esta clave al enlazar su última historia en `after`."
 
 [[entry]]
 id = 2
@@ -152,8 +151,8 @@ refine = true
 id = 10
 type = "story"
 title = "Los datos de los niños son pocos, tienen plazo y se pueden borrar"
-description = "Un inventario dice qué se guarda de cada persona, quién lo ve, cuánto dura y cómo se borra. Una persona decide sobre los plazos y sobre la consulta legal."
-verify = "Cada dato personal tiene motivo, quién lo ve, plazo y forma de borrarlo, y las preguntas legales están respondidas o asignadas a una persona."
+description = "Un inventario dice qué se guarda de cada persona, quién lo ve, cuánto dura y cómo se borra. Comprueba que no hay más dato personal que el nombre."
+verify = "Cada dato personal tiene motivo, quién lo ve, plazo y forma de borrarlo, y está escrito lo que un agente no puede juzgar."
 covers = ["E11-REQ-59", "E11-REQ-60", "E11-REQ-61", "E11-REQ-62", "E11-REQ-63", "E11-REQ-64", "E11-REQ-65"]
 okrs = []
 invariants = ["INV-1", "INV-6"]
@@ -184,7 +183,7 @@ refine = true
 id = 12
 type = "story"
 title = "Un ataque se nota y se sabe qué apagar"
-description = "Se comprueba qué señal dejaría cada ataque y se escribe y ensaya una guía corta de incidentes, con un `SECURITY.md` para avisar en privado. Una persona ensaya los apagados y elige el contacto."
+description = "Se comprueba qué señal dejaría cada ataque y se escribe y ensaya una guía corta de incidentes, con un `SECURITY.md` para avisar en privado. Una persona ensaya los apagados y activa los avisos privados."
 verify = "Una persona sigue la guía en `preview` sin ayuda y deja el juego cerrado y abierto de nuevo; `SECURITY.md` dice cómo avisar en privado."
 covers = ["E11-REQ-71", "E11-REQ-72", "E11-REQ-73", "E11-REQ-74", "E11-REQ-75", "E11-REQ-76"]
 okrs = []

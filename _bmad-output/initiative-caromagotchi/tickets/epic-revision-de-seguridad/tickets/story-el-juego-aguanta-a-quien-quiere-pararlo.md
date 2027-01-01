@@ -35,13 +35,13 @@ El plan gratuito no genera facturas, pero se agota (AD-1, AD-116). Quien lo agot
 | Herramientas | Vitest, las cifras de filas que da D1 y un guion propio. |
 | Se entrega | La tabla de límites, la de coste por ruta y la de crecimiento por tabla. |
 | Nivel de agente | Opus para el peor caso; Haiku para medir; Sonnet para los límites que falten. |
-| Solo una persona | El responsable de producto fija el porcentaje aceptable del peor día. |
+| Solo una persona | Nada: el tope del peor día ya está fijado (PQ-E11-6). Si no se cumple, lo decide el responsable de producto. |
 
 ## Requirements
 
 - **E11-REQ-52 – Límite por ruta:** La revisión deberá dejar una tabla con cada ruta, su límite por cliente, por Miembro o por Día del Clan y, si no tiene, el motivo.
 - **E11-REQ-53 – Coste sin sesión:** WHEN se llama a una ruta sin sesión, el Sistema deberá gastar como mucho las filas y la CPU que la revisión fije como aceptables, medidas en local por petición.
-- **E11-REQ-54 (OKR-5) – Peor día:** WHEN un solo Miembro repite durante un día las peticiones más caras que su sesión permite, el Sistema deberá quedarse por debajo del porcentaje del plan gratuito que acepte el responsable de producto, con coste 0 €.
+- **E11-REQ-54 (OKR-5) – Peor día:** WHEN un solo Miembro repite durante un día las peticiones más caras que su sesión permite, el Sistema deberá quedarse en la mitad de la cuota diaria del plan gratuito como máximo, con coste 0 € (PQ-E11-6).
 - **E11-REQ-55 – Crecimiento acotado:** La revisión deberá dejar por cada tabla quién puede hacerla crecer, cuánto al día y qué la limpia, contra los 500 MB de D1.
 - **E11-REQ-56 – Plan agotado:** IF se agota una cuota diaria, THEN el Sistema deberá volver solo cuando se renueve, sin lotes a medias ni datos incoherentes.
 - **E11-REQ-57 – Altas y extracción:** La revisión deberá medir cuántos perfiles se pueden crear con un código válido y cuánto del clan puede extraer un Miembro de forma automática, con el resultado aceptado o limitado.
@@ -57,7 +57,7 @@ El plan gratuito no genera facturas, pero se agota (AD-1, AD-116). Quien lo agot
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | E11-REQ-52, 53 | Llamar a cada ruta con una D1 del tamaño de un año y medir | Límite o motivo en todas; filas y CPU por petición anotadas | Guion en local |
-| E11-REQ-54 | Repetir un día de las peticiones más caras de un Miembro | Porcentaje del plan por debajo del aceptado; 0 € (OKR-5) | Cálculo sobre medidas |
+| E11-REQ-54 | Repetir un día de las peticiones más caras de un Miembro | La mitad de la cuota diaria como máximo; 0 € (OKR-5) | Cálculo sobre medidas |
 | E11-REQ-55, 57 | Crear perfiles hasta el tope y recorrer el clan con una sesión | Topes y volumen anotados; crecimiento por tabla y día | Guion en local |
 | E11-REQ-56 | Hacer fallar D1 a mitad de cada tipo de lote | Ningún estado a medias; el juego sigue al volver | Pruebas de API con fallos inyectados |
 | E11-REQ-58 | Usar y repetir una invitación de E12 desde muchos clientes | Topes anotados; ninguna alta por encima de lo que fija E12 | Guion en local |

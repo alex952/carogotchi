@@ -137,6 +137,12 @@ El mapa del PRD permite solapar épicas una vez cerrada E02: E03, E04 y E05 no d
 
 El product owner interviene en cuatro puntos: responde el lote de preguntas en la fase 1, completa los pasos humanos cuando se alcanza el tope, decide cuando el bucle 4–5 se corta sin converger y aprueba el cierre en la fase 7.
 
+## Revisión de seguridad periódica
+
+Cada seis meses, tras E10 y antes de publicar un cambio de acceso, permisos, service worker o despliegue, una sesión nueva sigue [la guía de la revisión periódica](revision-de-seguridad-periodica.md). No sustituye a la revisión de cada historia (fase 5) ni a E11.
+
+- Decision: 2027-01-01 – la frecuencia la decidió el responsable de producto (PQ-E11-5).
+
 ## Tareas de herramientas previstas
 
 - **Después de E09 y antes de la historia 1.6:** bajar a pruebas de componentes en Vitest las pruebas de navegador que solo comprueban textos, estados y rechazos. El navegador se queda para la disposición, el foco, los recorridos completos y los colores forzados.

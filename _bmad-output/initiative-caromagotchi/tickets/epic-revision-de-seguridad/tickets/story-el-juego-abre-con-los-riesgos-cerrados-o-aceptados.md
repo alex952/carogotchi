@@ -33,7 +33,7 @@ Esta historia no busca nada nuevo: comprueba que lo encontrado está cerrado, re
 | Se lee | El registro privado completo, los archivos de resultado de la épica, la historia 1.6 y `docs/process/pasos-humanos.md`. |
 | Se ejecuta | Cada prueba de un arreglo crítico o alto, con y sin el arreglo, y todas las puertas del repositorio. |
 | Herramientas | Las del repositorio. |
-| Se entrega | `docs/security/informe-e11.md`, `docs/process/revision-de-seguridad.md` y la puerta escrita en la historia 1.6. |
+| Se entrega | `docs/security/informe-e11.md`, `docs/process/revision-de-seguridad-periodica.md` al día y la puerta escrita en la historia 1.6. |
 | Nivel de agente | Opus para la verificación y el informe; Haiku para repetir las puertas. |
 | Solo una persona | Aceptar por escrito el riesgo residual y aprobar el cierre de la épica. |
 
@@ -45,7 +45,7 @@ Esta historia no busca nada nuevo: comprueba que lo encontrado está cerrado, re
 - **E11-REQ-86 – Puerta cerrada:** IF queda un hallazgo crítico o alto sin cerrar, THEN la historia 1.6 no deberá abrir `production`.
 - **E11-REQ-87 – Puerta de la 1.6:** La revisión deberá añadir a la historia 1.6 una lista de comprobación con la configuración, la cuenta, los ajustes del repositorio, las copias, las cabeceras y la revisión del propio cambio de la 1.6.
 - **E11-REQ-88 – Informe público:** WHEN los arreglos están fusionados, la revisión deberá publicar en `docs/security/informe-e11.md` qué se revisó, con qué método y qué se arregló, sin detalles de nada que siga abierto.
-- **E11-REQ-89 – Revisión que se repite:** La revisión deberá dejar en `docs/process/revision-de-seguridad.md` una revisión ligera de dependencias, secretos, cabeceras, rutas y cuentas, con la parte automática en la CI, para repetirla tras E10 y con la frecuencia que fije el responsable de producto.
+- **E11-REQ-89 – Revisión que se repite:** La revisión deberá poner al día `docs/process/revision-de-seguridad-periodica.md`, la revisión ligera de dependencias, secretos, cabeceras, rutas y cuentas, con la parte automática en la CI, para repetirla cada seis meses y tras E10 (PQ-E11-5).
 - **E11-REQ-90 – Cobertura completa:** WHEN se cierra la épica, `docs/security/cobertura.md` no deberá tener ninguna fila sin comprobar.
 
 ## Invariants & Boundaries

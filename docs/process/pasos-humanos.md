@@ -498,31 +498,48 @@ pnpm build && pnpm --filter @caromagotchi/web exec wrangler deploy --var "PUBLIC
 | 11. Si algún día hay que apagarlo de verdad: variable del repositorio a `1`, desplegar, comprobar y volver a `0` | `gh variable set SW_DISABLED --body 1` y, después, `gh variable set SW_DISABLED --body 0` | Retirar un service worker defectuoso | solo si hace falta |
 | 12. Antes de abrir `production`, borrar de los móviles de prueba la aplicación instalada desde `preview`: tiene el mismo nombre e icono | Los móviles de prueba | No confundir las dos | pendiente |
 
-## Épica E11 – Revisión de seguridad en profundidad
+## Épica E12 – Invitar con un código QR
 
-Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-revision-de-seguridad/epic-revision-de-seguridad.md`. Orden de lo que queda, decidido por el responsable de producto el 2027-01-01: E09, E12 (códigos QR, aún sin abrir), E11, la historia 1.6 y, tras el lanzamiento, E10. Los pasos 1 a 3 van antes de empezar la 11.1. Las órdenes están sin probar: cada historia las confirma al refinarse.
-
-**El detalle de un hallazgo sin arreglar no se escribe aquí**, ni en ningún otro archivo, rama, pull request o incidencia del repositorio: vive en el registro privado, cuya ruta va en la variable `CARO_SECURITY_DIR` de la terminal. Este archivo es público: en la columna «Estado» se anota solo `hecho` y la fecha.
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-invitar-con-qr/epic-invitar-con-qr.md`. Va después de E09 y antes de E11. Los pasos 1 y 2 van antes de empezar la 12.1. En los móviles, solo datos inventados. El push vacía la D1 de `preview`: antes de probar, arrancar de nuevo el Clan (pasos 1 a 3 de la historia 1.5) y borrar después el secreto de operador. Los pasos están sin probar: cada historia los confirma al refinarse. No publicar capturas de un código QR que siga vivo.
 
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
-| 1. Responder en un solo lote PQ-E11-1 a PQ-E11-7: prueba externa, consejo legal, contacto de `SECURITY.md`, lugar del registro privado, frecuencia de la revisión ligera, peor día aceptable y qué se borra | `epic-revision-de-seguridad.md`, «Preguntas abiertas» | Refinar la épica | pendiente |
+| 1. Responder en un solo lote PQ-E12-1 a PQ-E12-8: quién invita, plazos, a dónde se llega, nombre de la Familia nueva, tope de Familias, Muro y Familias creadas por error | `epic-invitar-con-qr.md`, «Preguntas abiertas» | Refinar la épica | pendiente |
+| 2. Revisar D-E12-06 a D-E12-22 y cambiar en el PRD lo que lista la épica (D-E12-01 a D-E12-05 ya son del responsable de producto) | `epic-invitar-con-qr.md`, «Decisiones» y «Notes», y el PRD | Cerrar las decisiones provisionales | pendiente |
+| 3. **Las tres historias.** Aprobar las pantallas y los textos nuevos y, en la 12.2, el aspecto del código QR y los iconos `invite` y `share` | El `ux-epic` que escribe la fase 1 y capturas en local | El push de la épica | pendiente |
+| 4. **Historia 12.1.** Enviar un enlace de invitación por la mensajería de siempre y abrirlo en un Android y en un iPhone reales, también sin salir de la aplicación de mensajes: se ve la llegada, la barra de direcciones no enseña el código y, al cerrar y volver a abrir el navegador, la sesión sigue | La URL de `preview` | E12-REQ-10 y E12-REQ-13 en real; R-E12-03 | pendiente |
+| 5. **Historia 12.2.** Escanear el código QR de otra pantalla con la cámara de un Android real y de un iPhone real, con el brillo normal y bajo, y crear un perfil | La URL de `preview` | E12-REQ-34 | pendiente |
+| 6. **Historia 12.2.** Imprimir una captura del código QR, de unos 4 cm de lado, y escanearla con los dos móviles; destruir el papel y anular la invitación | La URL de `preview` y una impresora | E12-REQ-34 | pendiente |
+| 7. **Historia 12.2.** Tocar «Compartir» en los dos móviles: se abre la hoja del sistema, el mensaje lleva el enlace y ningún nombre, y cancelar no da error | La URL de `preview` | E12-REQ-31 en real | pendiente |
+| 8. **Historia 12.2.** Con el juego instalado en los dos móviles, escanear y anotar si se abre la aplicación o el navegador. En el iPhone, entrar en la aplicación instalada escribiendo el código y, otra vez, pegando el enlace | La URL de `preview` | E12-REQ-19 en real; R-E12-04 | pendiente |
+| 9. **Historia 12.3.** Con dos móviles: el Administrador del Clan invita, la otra persona crea la Familia «Olivo Dos», invita desde «Mi Familia» y comprueba que no puede tocar «Olivo Uno». Escanear otra vez el primer código QR: «Este enlace ya no vale» | La URL de `preview` | E12-REQ-39 a E12-REQ-44 en real | pendiente |
+| 10. **Historia 12.3.** Ensayar una invitación filtrada: dejar sin acceso a la Familia recién creada con los pasos que deja la historia y comprobar en su móvil que ya no entra | La URL de `preview` | E12-REQ-52; R-E12-02 | pendiente |
+
+## Épica E11 – Revisión de seguridad en profundidad
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-revision-de-seguridad/epic-revision-de-seguridad.md`. Orden de lo que queda, decidido por el responsable de producto el 2027-01-01: E09, E12 (códigos QR), E11, la historia 1.6 y, tras el lanzamiento, E10. Los pasos 2 y 3 van antes de cerrar la 11.1. Las órdenes están sin probar: cada historia las confirma al refinarse.
+
+**El detalle de un hallazgo sin arreglar no se escribe aquí**, ni en ningún otro archivo, rama, pull request o incidencia del repositorio: vive en el registro privado, la carpeta `.security/` del checkout principal, que nunca se confirma. Este archivo es público: en la columna «Estado» se anota solo `hecho` y la fecha.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Responder PQ-E11-1 a PQ-E11-7 | `epic-revision-de-seguridad.md`, «Preguntas respondidas» | Refinar la épica | hecho el 2027-01-01 |
 | 2. Revisar D-E11-02 a D-E11-08 y decidir si el PRD recoge E11 en su Epic Map (D-E11-01 ya es del responsable de producto) | `epic-revision-de-seguridad.md`, «Decisiones», y el PRD | Cerrar las decisiones provisionales | pendiente |
-| 3. **Historia 11.1.** Crear la carpeta cifrada del registro privado, fuera de todo repositorio y de carpetas compartidas, y dar su ruta en la terminal de la sesión. Después, confirmar las prioridades del modelo de amenazas | `export CARO_SECURITY_DIR=<ruta>`, sin escribirla en ningún archivo | Todas las historias de E11 | pendiente |
+| 3. **Historia 11.1.** Confirmar las prioridades del modelo de amenazas. La carpeta del registro privado, `.security/`, ya existe en la raíz del checkout principal y git la ignora | `export CARO_SECURITY_DIR="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.security"` da su ruta desde cualquier worktree | Todas las historias de E11 | pendiente |
 | 4. **Historia 11.6.** Activar el análisis de secretos de GitHub y su bloqueo al subir, y leer las alertas. Si aparece un secreto real: primero revocarlo y sustituirlo, después pensar en el historial | GitHub, Settings, «Code security»; `gh api 'repos/{owner}/{repo}/secret-scanning/alerts'` | E11-REQ-36 y E11-REQ-38 | pendiente |
 | 5. **Historia 11.6.** Con el resultado del análisis, decidir si se pide al soporte de GitHub purgar las referencias de pull requests cerradas («Historial del repositorio», más abajo) | El formulario de soporte de GitHub | E11-REQ-36 | pendiente |
 | 6. **Historia 11.7.** Recorrer la lista de la cuenta: segundo factor de cada acceso, miembros, alcance y caducidad de cada token y quién puede desplegar, leer D1 y leer registros | Panel de Cloudflare, «Manage Account» y «API Tokens»; la lista la da la 11.7 | E11-REQ-41 | pendiente |
 | 7. **Historia 11.8.** Recorrer la lista del repositorio: protección de `main`, quién aprueba, fusiona y lanza flujos, permisos por defecto y aprobación de flujos de forks | GitHub, Settings, «Rules», «Actions» y «Collaborators»; `gh api 'repos/{owner}/{repo}/rulesets'` y `gh secret list` | E11-REQ-50 | pendiente |
 | 8. **Historia 11.8.** Abrir desde un fork la pull request inocua que prepara la historia, sin explicar en ella qué se comprueba, y cerrarla después | GitHub, desde otra cuenta | E11-REQ-48 | pendiente |
-| 9. **Historias 11.9 y 11.11.** Fijar el porcentaje del peor día y aceptar o cambiar lo que un Miembro puede hacerle a otro | La lista que entrega cada historia, en el registro privado | E11-REQ-54 y E11-REQ-70 | pendiente |
-| 10. **Historia 11.10.** Decidir plazos y borrado, aceptar lo que un Miembro deduce de otro y llevar las preguntas legales a quien corresponda. Un agente no da dictamen legal | La lista que entrega la 11.10 | E11-REQ-61, E11-REQ-62 y E11-REQ-65; la limpieza y las copias de la 1.6 | pendiente |
-| 11. **Historia 11.12.** Activar los avisos privados de vulnerabilidades y elegir el contacto de `SECURITY.md` | `gh api -X PUT 'repos/{owner}/{repo}/private-vulnerability-reporting'` | E11-REQ-75 | pendiente |
+| 9. **Historia 11.11.** Aceptar o cambiar lo que un Miembro puede hacerle a otro. El tope del peor día de la 11.9 ya está fijado: la mitad de la cuota diaria (PQ-E11-6) | La lista que entrega la historia, en el registro privado | E11-REQ-70 | pendiente |
+| 10. **Historia 11.10.** Aceptar lo que un Miembro deduce de otro y leer lo que contradiga que el nombre es el único dato personal (PQ-E11-7), también que retirar conserva el nombre y que una Familia no se puede quitar. No hay consulta legal (PQ-E11-2) | La lista que entrega la 11.10 | E11-REQ-61, E11-REQ-62 y E11-REQ-65; las copias de la 1.6 | pendiente |
+| 11. **Historia 11.12.** Activar los avisos privados de vulnerabilidades del repositorio, que son el contacto de `SECURITY.md` (PQ-E11-3), y comprobar desde otra cuenta que se ve «Report a vulnerability» | GitHub, Settings, «Advanced Security», «Private vulnerability reporting», o `gh api -X PUT 'repos/{owner}/{repo}/private-vulnerability-reporting'` | E11-REQ-75 | pendiente |
 | 12. **Historia 11.12.** Hacer el simulacro en `preview` con la guía delante y sin ayuda, mejor desde un móvil y alguien que no la haya escrito | `docs/security/guia-de-incidentes.md`, que crea la historia | E11-REQ-73 y E11-REQ-76 | pendiente |
 | 13. **Historia 11.13.** Leer la política vigente de Cloudflare sobre pruebas en recursos propios y autorizar por escrito la ventana, el objetivo y el volumen | La documentación de Cloudflare; la autorización, en el registro privado | E11-REQ-77 | pendiente |
 | 14. **Historia 11.13.** Arrancar el Clan inventado de `preview` (pasos 1 a 3 de la historia 1.5) y no subir nada al repositorio durante la ventana: una pull request vacía `preview` | `preview` | La prueba dinámica | pendiente |
 | 15. **Historia 11.13.** Al acabar, borrar el secreto de operador, vaciar `preview` y comprobarlo | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview` y, después, `pnpm --filter @caromagotchi/api exec wrangler secret list --env preview` | E11-REQ-82 | pendiente |
 | 16. **Historia 11.14.** Aceptar por escrito, con fecha y motivo, cada hallazgo medio sin arreglar y el riesgo residual, y aprobar el cierre de la épica | La lista única que entrega la 11.14, en el registro privado | La historia 1.6 | pendiente |
-| 17. **Después de E10 y con la frecuencia de PQ-E11-5.** Repetir la revisión ligera | `docs/process/revision-de-seguridad.md`, que crea la 11.14 | Mantener lo revisado | pendiente |
+| 17. **Cada seis meses, tras E10 y antes de publicar un cambio de acceso, permisos, service worker o despliegue.** Abrir una sesión nueva de agente y darle la guía | `docs/process/revision-de-seguridad-periodica.md` | Mantener lo revisado (PQ-E11-5) | pendiente |
 
 ## Historial del repositorio
 

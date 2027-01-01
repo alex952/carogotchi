@@ -17,7 +17,7 @@ risk: medium
 
 ## Description
 
-Se comprueba qué señal dejaría cada ataque y se escribe y ensaya una guía corta de incidentes, con un `SECURITY.md` para avisar en privado. Una persona ensaya los apagados y elige el contacto.
+Se comprueba qué señal dejaría cada ataque y se escribe y ensaya una guía corta de incidentes, con un `SECURITY.md` para avisar en privado. Una persona ensaya los apagados y activa los avisos privados.
 
 Cuando algo pase, lo atenderá una sola persona, quizá desde un móvil. Esta historia comprueba qué vería, qué le avisaría y qué puede apagar.
 
@@ -35,7 +35,7 @@ Cuando algo pase, lo atenderá una sola persona, quizá desde un móvil. Esta hi
 | Herramientas | Wrangler, el panel de Cloudflare y los avisos privados de vulnerabilidades de GitHub. |
 | Se entrega | `docs/security/guia-de-incidentes.md` y `SECURITY.md`. |
 | Nivel de agente | Opus para la guía; Sonnet para los guiones; Haiku para leer registros. |
-| Solo una persona | Elegir el contacto de `SECURITY.md`, activar los avisos privados de GitHub y hacer el simulacro. |
+| Solo una persona | Activar los avisos privados de GitHub y hacer el simulacro. |
 
 ## Requirements
 
@@ -43,7 +43,7 @@ Cuando algo pase, lo atenderá una sola persona, quizá desde un móvil. Esta hi
 - **E11-REQ-72 – Aviso:** WHEN ocurre una de las señales que la revisión marque como urgentes, quien mantiene el juego deberá recibir un aviso sin mirar el panel, o la revisión deberá dejar escrito que se acepta no tenerlo.
 - **E11-REQ-73 – Interruptores ensayados:** WHEN hay un incidente, quien mantiene el juego deberá poder cerrar todas las sesiones, anular códigos, cambiar `AUTH_PEPPER`, retirar el service worker, volver a una versión anterior y dejar de servir un entorno, cada uno con una orden exacta ya ensayada en `preview`.
 - **E11-REQ-74 – Guía de incidentes:** La revisión deberá dejar en `docs/security/guia-de-incidentes.md` una guía de dos páginas como mucho: detectar, contener, arreglar, avisar a las familias y anotar.
-- **E11-REQ-75 – Avisar en privado:** El repositorio deberá tener un `SECURITY.md` que diga cómo avisar en privado de un fallo, qué se puede probar, qué no y en cuánto se responde, sin direcciones reales del despliegue.
+- **E11-REQ-75 – Avisar en privado:** El repositorio deberá tener un `SECURITY.md` que nombre como contacto al responsable de producto a través de los avisos privados de GitHub («Report a vulnerability», en la pestaña Security) y diga qué se puede probar, qué no y en cuánto se responde, sin su correo ni direcciones reales del despliegue (PQ-E11-3).
 - **E11-REQ-76 – Simulacro:** WHEN la guía está escrita, una persona que no la escribió deberá seguirla en un simulacro en `preview`, y la revisión deberá corregir lo que no se entienda.
 
 ## Invariants & Boundaries

@@ -72,5 +72,5 @@ Verify: Cada ruta ha recibido entradas aleatorias sin un error interno, el escan
 ## Notes
 
 - Abrir o actualizar una pull request vacía y redespliega `preview`: durante la ventana nadie sube nada.
-- Si el responsable de producto quiere además una prueba externa hecha por personas, va después de esta historia y antes de la 11.14.
+- Decision: 2027-01-01 – decidido por el responsable de producto: no hay prueba externa hecha por personas (PQ-E11-1). Esta prueba la hacen agentes, con los guiones primero en local y el ataque solo contra `preview`.
 - Comprobación adicional (riesgo alto): un segundo agente Opus repite la intrusión sin leer el registro privado.
