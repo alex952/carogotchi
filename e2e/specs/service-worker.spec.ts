@@ -8,8 +8,9 @@
  * What the worker does with each request is in `apps/api/test/node/install/worker.test.ts`.
  */
 import { cacheNameOf, readWorker } from '../../apps/web/scripts/sw/build-line.ts';
-import { CARE, LIST, retry, said } from '../support/adoption';
+import { ADOPT, adoptButton, CARE, LIST, retry, said } from '../support/adoption';
 import {
+  alterNext,
   backpackTab,
   carodexTab,
   clanTab,
@@ -17,6 +18,9 @@ import {
   expectNoBar,
   FIRST,
   homeTab,
+  itemSheet,
+  newsTab,
+  openSheet,
   type Tab,
   tabsReady,
   wallTab,
@@ -27,22 +31,31 @@ import { careKey } from '../support/care';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
 import {
+  adult,
   allPetsButton,
   alt,
+  askToRest,
   choose,
   closeAllPets,
   expectPressed,
   openAllPets,
+  question,
+  refuseRest,
 } from '../support/collection';
 import {
   addFamily,
   addMembers,
   forgetFacts,
   giveFacts,
+  giveItems,
   givePets,
+  giveStreak,
   markAsSeen,
   removeFamily,
+  SPECIES,
+  takePetAway,
 } from '../support/database';
+import { CATALOGUE, later, prizeReady } from '../support/eggs';
 import {
   codeField,
   FIRST_VISIT,
@@ -54,7 +67,13 @@ import {
   watchConsole,
 } from '../support/entry';
 import { expectDisabledStyle, expectOfflineBand, offlineBand } from '../support/entry-notices';
-import { nameField, openMe } from '../support/families';
+import { nameField, openMe, scrollDown, scrollTop } from '../support/families';
+import {
+  closeButton as closeName,
+  headerName,
+  sheetName as petNameField,
+  saveButton as saveName,
+} from '../support/growth-names';
 import {
   asIos,
   installCard,
@@ -84,6 +103,7 @@ import {
   workerState,
 } from '../support/service-worker.ts';
 import {
+  altering,
   back,
   card,
   clanReady,
@@ -100,6 +120,8 @@ import {
   well,
 } from '../support/social';
 import { expect, type Page, test } from '../support/test';
+import { closeCareSheet, FOOD, openCareSheet, useButton } from '../support/use-items';
+import { entries, seeMore } from '../support/wall';
 import { atPin, okayAway, summary } from '../support/while-away';
 
 // The only file in which a service worker is allowed.
@@ -307,8 +329,9 @@ test.describe('in the built output', () => {
     expect(ofTheGame.filter((path) => !list.includes(path))).toEqual([]);
 
     // The first worker of a page is not a change.
-    await redeemCode(page, FAMILY.code);
+    // Before the command: the two would write in the database at once.
     markAsSeen(NOA);
+    await redeemCode(page, FAMILY.code);
     await profile(page, NOA).click();
     await typePin(page, PIN);
     await expect(home(page)).toBeVisible();
@@ -446,6 +469,87 @@ test.describe('in the built output', () => {
     await expect(careKey(page, 'clean')).not.toHaveAttribute('aria-disabled', 'true');
     await wait(page);
     expect(posts(), 'nothing has waited for the connection').toEqual([]);
+  });
+
+  test('E09-REQ-32 (R512): the loading screen without connection is whole: the egg, the styles and the letters', async ({
+    page,
+  }) => {
+    await atCode(page);
+    await setOffline(page, true);
+    await page.reload();
+    await expectShell(page);
+
+    const egg = page.getByRole('main').locator('svg').first();
+    await expect(egg).toBeVisible();
+    const box = await egg.boundingBox();
+    expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThan(40);
+    expect(await egg.locator('rect, path').count(), 'it is drawn').toBeGreaterThan(10);
+    const painted = await page.evaluate(async () => {
+      await document.fonts.ready;
+      return {
+        letters: [...document.fonts].filter(({ status }) => status === 'loaded').length,
+        failed: [...document.fonts].filter(({ status }) => status === 'error').length,
+        sheets: [...document.styleSheets].map(({ cssRules }) => cssRules.length > 0),
+      };
+    });
+    expect(painted.letters).toBeGreaterThan(0);
+    expect(painted.failed).toBe(0);
+    expect(painted.sheets).toEqual([true, true]);
+  });
+
+  test('E09-REQ-32 (R513): without connection each tab keeps what it had, with what it writes off, and nothing fails', async ({
+    page,
+  }) => {
+    giveItems(NOA, { [FIRST.id]: 2 });
+    giveFacts(
+      Array.from({ length: 25 }, () => ({
+        type: 'visit.made' as const,
+        actor: GIL,
+        owner: NOA,
+        pet: BROTE,
+      })),
+    );
+    await atCasa(page);
+    for (const [name, tab] of [...TABS.slice(1), TABS[0]]) {
+      await tab(page).click();
+      await expectBar(page, name);
+      await page.waitForLoadState('networkidle');
+      await tabsReady(page);
+    }
+    await setOffline(page, true);
+    await expectOfflineBand(page);
+    const nothingFailed = () => expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
+
+    for (const key of ['feed', 'clean', 'play'] as const) {
+      await expectDisabledStyle(careKey(page, key));
+    }
+    await expectPressed(page, alt(BROTE, 'está bien', 'cría'));
+    await nothingFailed();
+
+    await backpackTab(page).click();
+    await openSheet(page, FIRST, 2);
+    await expectDisabledStyle(useButton(page, FIRST));
+    await nothingFailed();
+    await page.keyboard.press('Escape');
+    await expect(itemSheet(page, FIRST)).toHaveCount(0);
+    await tabsReady(page);
+
+    await clanTab(page).click();
+    await expect(card(page, BRISA, GIL)).toBeVisible();
+    await nothingFailed();
+
+    await wallTab(page).click();
+    await expect(entries(page)).toHaveCount(20);
+    await expect(seeMore(page)).toBeDisabled();
+    await nothingFailed();
+
+    await carodexTab(page).click();
+    const nameOfSpecies = CATALOGUE.find(({ id }) => id === SPECIES.id)?.name ?? 'none';
+    await expect(
+      page.getByRole('button', { name: new RegExp(nameOfSpecies) }).first(),
+    ).toBeVisible();
+    await nothingFailed();
+    await setOffline(page, false);
   });
 
   test('E09-REQ-32 (R512): opened again without connection from each tab, it is the same screen', async ({
@@ -684,6 +788,143 @@ deployTest.describe('with deploys', () => {
   );
 
   deployTest(
+    'E09-REQ-29 (R502): each return looks for a version once, and the one that reloads does not',
+    async ({ page, deployments }) => {
+      let looks = 0;
+      await page.exposeFunction('looked', () => {
+        looks += 1;
+      });
+      await page.addInitScript(() => {
+        const update = ServiceWorkerRegistration.prototype.update;
+        ServiceWorkerRegistration.prototype.update = function (this: ServiceWorkerRegistration) {
+          (window as unknown as { looked: () => void }).looked();
+          return update.call(this);
+        };
+      });
+      await atCasa(page);
+      expect(looks, 'opening is not coming back').toBe(0);
+      await comeBack(page);
+      await expect.poll(() => looks).toBe(1);
+
+      await publish(page, deployments, 'a');
+      expect(looks).toBe(2);
+      const loads = countLoads(page);
+      await comeBack(page);
+      await loads.expect(1);
+      expect(looks).toBe(2);
+      await expectBar(page, 'Casa');
+      await comeBack(page);
+      await expect.poll(() => looks).toBe(3);
+    },
+  );
+
+  deployTest(
+    'E09-REQ-42 (R509): what the reload loses is what any opening does: the mark of Mochila, what Casa had said and the scroll',
+    async ({ page, deployments }) => {
+      await page.setViewportSize({ width: 360, height: 480 });
+      await atCasa(page);
+      await publish(page, deployments, 'a');
+      await winNext(page, CARE, FIRST);
+      await careKey(page, 'clean').click();
+      await expect(said(page, wonText(FIRST))).toBeVisible();
+      await expect(said(page, wonText(FIRST))).toHaveCount(0, { timeout: 8000 });
+      await expect(newsTab(page)).toBeVisible();
+      await headerName(page, BROTE).click();
+      await petNameField(page).fill('Brote Dos');
+      await saveName(page).click();
+      const saved = said(page, LABELS.saved);
+      await expect(saved).toBeVisible();
+      await scrollDown(page);
+      expect(await scrollTop(page), 'control').toBeGreaterThan(0);
+      const loads = countLoads(page);
+      await expect(saved, 'control').toBeVisible();
+
+      await comeBack(page);
+
+      await loads.expect(1);
+      await expectBar(page, 'Casa');
+      await expect(backpackTab(page), 'without the mark').toBeVisible();
+      await expect(newsTab(page)).toHaveCount(0);
+      await expect(saved).toHaveCount(0);
+      await expect.poll(() => scrollTop(page)).toBe(0);
+    },
+  );
+
+  deployTest(
+    'E09-REQ-29 (R511; AD-19): a shell of before works with an API that says more, and then changes',
+    async ({ page, deployments }) => {
+      await atCasa(page);
+      await publish(page, deployments, 'a');
+      const more = (body: object) => ({ ...body, later: { of: 'another version' } });
+      // All but `Me`, which is strict (AD-44, R533).
+      await altering(page, /\/api\/(?!me$)/, more);
+      await alterNext(page, CARE, more);
+
+      await care(page);
+      await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
+      await openClan(page);
+      await homeTab(page).click();
+      await expect(home(page)).toBeVisible();
+      await wait(page);
+      expect(await deployShown(page), 'control').toBeNull();
+
+      const loads = countLoads(page);
+      await comeBack(page);
+      await loads.expect(1);
+      await expectBar(page, 'Casa');
+      expect(await deployShown(page)).toBe('a');
+    },
+  );
+
+  deployTest(
+    'E09-REQ-29 (R511, AD-44): a shell that is newer than the API says «No ha podido ser» with «Reintentar», without reloading again',
+    async ({ page, deployments }) => {
+      await atCasa(page);
+      await publish(page, deployments, 'a');
+      // What an API of before would lack.
+      await altering(page, `${LIST}*`, () => ({}));
+      const loads = countLoads(page);
+      await comeBack(page);
+      await loads.expect(1);
+
+      await expect(page.getByText(LABELS.actionFailed).first()).toBeVisible();
+      await expect(retry(page)).toBeVisible();
+      await comeBack(page);
+      await loads.expect(1);
+
+      await page.unroute(`**${LIST}*`);
+      await retry(page).click();
+      await expectBar(page, 'Casa');
+      await expect(home(page)).toBeVisible();
+      await loads.expect(1);
+    },
+  );
+
+  deployTest(
+    'E09-REQ-42, E09-REQ-43 (R507, R529): a `POST` that the web gives up as its screen closes does not hold it',
+    async ({ page, deployments }) => {
+      takePetAway(NOA);
+      await atCasa(page);
+      await publish(page, deployments, 'a');
+      const held = await holdOne(page, ADOPT);
+      const loads = countLoads(page);
+      await adoptButton(page).click();
+      await held.reached;
+      await comeBack(page);
+      await loads.expect(0);
+
+      await backpackTab(page).click();
+      await expectBar(page, 'Mochila');
+      await homeTab(page).click();
+      await expect(adoptButton(page)).toBeVisible();
+      await comeBack(page);
+
+      await loads.expect(1);
+      held.release();
+    },
+  );
+
+  deployTest(
     'E09-REQ-29, E09-REQ-42, E09-REQ-43 (R502, R504, R509): without a session it changes too, and never reloads: what has been written stays',
     async ({ page, deployments }) => {
       await atCode(page);
@@ -794,6 +1035,46 @@ deployTest.describe('with deploys', () => {
         await expect(allPetsButton(page)).toBeVisible();
       };
     },
+    'the question before resting (R505)': async (page) => {
+      await openAllPets(page);
+      await touchReady(page);
+      await askToRest(page, BROTE);
+      return async () => {
+        await expect(question(page, BROTE)).toBeVisible();
+        await refuseRest(page, BROTE).click();
+        await touchReady(page);
+        await closeAllPets(page).click();
+        await expect(allPetsButton(page)).toBeVisible();
+      };
+    },
+    'a name half written (R505)': async (page) => {
+      await headerName(page, BROTE).click();
+      await petNameField(page).fill('Brote Dos');
+      return async () => {
+        await expect(petNameField(page)).toHaveValue('Brote Dos');
+        await closeName(page).click();
+        await expect(petNameField(page)).toHaveCount(0);
+      };
+    },
+    'the sheet of a care (R505)': async (page) => {
+      await openCareSheet(page, 'feed');
+      await touchReady(page);
+      return () => closeCareSheet(page, 'feed').click();
+    },
+    'the prize of an egg, as it comes and on the screen (R505)': async (page) => {
+      const loads = countLoads(page);
+      const answer = page.waitForResponse(/\/care$/);
+      await careKey(page, 'clean').click();
+      await (await answer).finished();
+      // What the care plays is still on the screen.
+      await comeBack(page);
+      await prizeReady(page);
+      await loads.expect(0);
+      return async () => {
+        await later(page).click();
+        await expect(home(page)).toBeVisible();
+      };
+    },
     'something won that is still being told (R504)': async (page) => {
       await winNext(page, CARE, FIRST);
       await careKey(page, 'clean').click();
@@ -825,11 +1106,27 @@ deployTest.describe('with deploys', () => {
         await expect(said(page, LABELS.installed)).toHaveCount(0, { timeout: 8000 });
       };
     },
+    'an install that the browser confirms before its dialog has answered (R506)': async (page) => {
+      const offer = await dialogOpen(page);
+      await tellInstalled(page);
+      return async () => {
+        await expect(said(page, LABELS.installed)).toBeVisible();
+        await expect(said(page, LABELS.installed)).toHaveCount(0, { timeout: 8000 });
+        await offer.answer('accepted');
+      };
+    },
+  };
+  /** What some of them need to find in the database. */
+  const SEEDS: Readonly<Record<string, () => void>> = {
+    'the question before resting (R505)': () => givePets(NOA, [adult(BROTE), adult(MUSGO)]),
+    'the sheet of a care (R505)': () => giveItems(NOA, { [FOOD.id]: 2 }),
+    'the prize of an egg, as it comes and on the screen (R505)': () => giveStreak(NOA, 2),
   };
   for (const [what, begin] of Object.entries(HOLDS)) {
     deployTest(
       `E09-REQ-42, E09-REQ-43: it does not reload with ${what}; once that is over, it does, once`,
       async ({ page, deployments }) => {
+        SEEDS[what]?.();
         await atCasa(page);
         await publish(page, deployments, 'a');
         const loads = countLoads(page);
@@ -1041,11 +1338,23 @@ test.describe('in the dev server', () => {
   test.skip(builtOutput, 'the built output has one');
 
   test('E09-REQ-22 (R485): nothing is registered', async ({ page }) => {
+    // There `/sw.js` gives the page, which the browser refuses: what counts is that nobody asks.
+    await page.addInitScript(() => {
+      const register = ServiceWorkerContainer.prototype.register;
+      ServiceWorkerContainer.prototype.register = function (
+        this: ServiceWorkerContainer,
+        ...given
+      ) {
+        Object.assign(window, { hasRegistered: true });
+        return register.apply(this, given);
+      };
+    });
     await enter(page);
     await page.waitForTimeout(1000);
     await comeBack(page);
     await wait(page);
 
+    expect(await page.evaluate(() => 'hasRegistered' in window)).toBe(false);
     expect(await workerState(page)).toEqual({
       controller: null,
       registrations: 0,

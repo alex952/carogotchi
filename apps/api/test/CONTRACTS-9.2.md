@@ -4,7 +4,7 @@ What the tracks of story 9.2 share: «La aplicación instalada abre sola, se act
 
 - **There is no API**: no route, table, action or schema is new, and there is no `contract.yaml`.
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree.
-- The rules go on from those of 9.1, **R482** to **R526**.
+- The rules go on from those of 9.1, **R482** to **R526**. Those of the convergence, **R527** to **R533**, are at the end.
 - The **worker** is the service worker, and the **Worker**, with a capital, the API of Cloudflare. The **shell** is the page with its scripts, styles, fonts, sheets and icons. The **list** is `precache`. To **leave alone** a request is not to call `respondWith`: the browser does as if there were no worker. To **come back** is `visibilitychange` with the page visible.
 
 ## The ruling
@@ -57,7 +57,7 @@ Everything that is complete was tried with a whole implementation, in Node, agai
 - **R487. What it has** (E09-REQ-23, 37). `swBuild(files, code, disabled)` gets every file of the output by its path from it, and lists `index.html` as `/` and any other one as `/` and its name. Sorted by code unit, each once. So it has the page, the script, the styles, the three fonts, the sheets with `sprites.css`, the four icons and the manifest: 65 paths today, a number that no test writes.
 - **R488. What it never has**: `_headers`, `sw.js`, `/index.html` (it answers 307, and a redirected answer cannot serve a navigation), whatever has a name or a folder that begins with `.` and anything of `/api`.
 - **R489. What breaks the build** (PINNED: the table is `CONTENT_TYPES`). `swBuild` throws, with the name of the file, if one of the list has an extension that is not in `CONTENT_TYPES`, or none; and if there is no `index.html`. Otherwise the worker would never get installed in any device and nobody would know. What is not listed (R488) breaks nothing.
-- **R490. The weight** (E09-REQ-21, D-E09-10). The files of the list add up to 786 432 bytes at most, without compression and with text in UTF-8. With 786 433, `swBuild` throws and says both figures, and `pnpm build` fails.
+- **R490. The weight** (E09-REQ-21, D-E09-10). The files of the list add up to 786 432 bytes at most, without compression and with text in UTF-8. With 786 433, `swBuild` throws and says both figures (R531), and `pnpm build` fails.
 - **R491. The version** (E09-REQ-24). 12 hexadecimal characters in lower case. The cache is `cacheNameOf(version)`, `caromagotchi-{version}`, and there is only that one.
 
 | If this changes                                           | The version |
@@ -95,7 +95,7 @@ So `/api/none` typed in the address bar gives the 404 of the Worker and, without
 
 - **R496. A navigation** (E09-REQ-26) goes to the network, and its answer is given as it comes, with any status (500 or a limit of the edge too) and also if it is a redirect. It is never kept. The `/` of the cache answers, whatever the path, if the network fails, or if there is a copy and no answer has come after 4 s: at 3999 ms it still waits. What comes later is dropped. Without a copy it waits for the network for as long as it takes, and if that fails, it is a network error.
 - **R497. With a hash in its name** (E09-REQ-27): the copy, without asking the network. If there is none, the network, and its answer is kept if R499 allows it. If it cannot be kept, the page gets it all the same.
-- **R498. Network first** (E09-REQ-27): the answer of the network, with any status, and it is not kept (PINNED: what they have was kept on installing). If the network fails, the copy, without looking at the query (`?v=`). If there is none, a network error.
+- **R498. Network first** (E09-REQ-27): the answer of the network, with any status, and it is not kept (PINNED: what they have was kept on installing). If the network fails, the copy, without looking at the query (`?v=`). If there is none, a network error. It has no limit of time (R530).
 - **R499. What may be kept** (E09-REQ-28): an answer with status 200, of `type` `basic`, not redirected, and with a `Content-Type` that, without its parameters, is that of its extension in `CONTENT_TYPES`; or `text/html` for `/`, and only for `/`. An `/assets/` that does not exist answers 200 with HTML: it is given and not kept.
 - **R500. Never, whatever else changes** (E09-REQ-25, 33; INV-10). A test for each:
   - Nothing of `/api` is read from a cache, written in one, repeated or answered by the worker.
@@ -142,7 +142,7 @@ If any fails, nothing happens, nothing is queued for later, and it is looked at 
 
 `acceptedAt` is set when the answer is `accepted`, also for an offer that another one has replaced, and is forgotten with `appinstalled`. It lives in memory, and the time is that of `Date.now()`, without a timer. It counts for the page: who accepts in «Yo» and goes to Casa waits too.
 
-- **R507. `pendingPosts()`** counts every `POST` of `apiPost` from the moment that it leaves until it is answered, refused, fails or is given up, whichever screen sent it, also if that screen has closed. Reads do not count: they write nothing.
+- **R507. `pendingPosts()`** counts every `POST` of `apiPost` from the moment that it leaves until it is answered, refused, fails or is given up (aborted: R529), whichever screen sent it, also if that screen has closed. Reads do not count: they write nothing.
 - **R508. Only by coming back.** `focus` and `online` neither look for a version nor reload (D-E09-13): in a window of a computer the focus comes with the click, which the reload would eat. And it is decided before the screens listen for the same event: the reads that they send as it reloads are cut without effect.
 - **R509. What is seen** (D-E09-22). No message, no button and no question, before or after. The game opens as always: with a session, «Mientras no estabas» if there is news and then Casa, with the **first** Carogotchi. Lost as in any opening: which one was chosen, the mark of news of Mochila, what was said in Casa and the scroll. On any other screen nothing happens until the person comes back in Casa.
 - **R510. At most once for each version** (PINNED as the limit). One coming back reloads once at most, and after it nothing reloads until another version takes over. It never reloads in a loop, neither with a version that does not get installed (R492), nor with the switch-off (R518), nor without connection.
@@ -161,7 +161,7 @@ If any fails, nothing happens, nothing is queued for later, and it is looked at 
 ## The switch-off
 
 - **R516. Where it is** (E09-REQ-31, 44; AD-83). `SW_DISABLED=1` in the environment of `pnpm build`: exactly `1`; without it, empty, `0` or `true`, the worker is the usual one. Only `vite.config.ts` reads it, which gives `serviceWorker(disabled)` a boolean. It is not a key of `AppConfig` nor of `wrangler.jsonc`: `/sw.js` is a static file, for which the Worker does not even run. The deploy of `preview` gets it from the variable of the repository. That of `production` is of story 1.6 (D-E09-16).
-- **R517. What that worker does**: it asks for nothing, keeps nothing, calls `skipWaiting`, and on activating deletes **every** cache of the origin, whatever its name, and unregisters. It does not claim. It leaves every request alone.
+- **R517. What that worker does**: it asks for nothing, keeps nothing, calls `skipWaiting`, and on activating deletes **every** cache of the origin, whatever its name, and unregisters. It does not claim. It leaves every request alone. It goes away also if Cache Storage fails (R528).
 - **R518. What is seen.** Nothing: the page that is open goes on, with the network. It takes from one to three navigations, with no worker changing meanwhile, or coming back to the page with connection. In Casa there may be one reload, as with any version. The page still registers `/sw.js` each time that it loads, and that worker goes away again: in the end there are 0 caches and 0 registrations. Without connection the game does not open any more. With a later deploy without the variable everything is back.
 - **R519. Every deploy publishes `/sw.js`**, for ever. Taking it away removes nothing from any device: the browser would get the page, refuse it and keep the worker that it has.
 
@@ -261,6 +261,7 @@ Without connection, `page.context().setOffline(true)`: it cuts the requests of t
 | `node/install/precache-list.test.ts` | R484 with `writeWorker` and `readWorker`; R487 to R491, every row, with 786 432 and 786 433 bytes and an accent, which has two; each file of `apps/web/public` has its type | 21, 24, 37       |
 | `node/install/worker.test.ts`        | R492 to R501 and R517 with `startWorker`: each row of R495 with a neighbour (`/api`, `/apis`, `/api/x` as a navigation, `HEAD`); each refusal of R499; every extension      | 23 to 28, 31, 33 |
 | `node/install/reload-rules.test.ts`  | R504: all that holds, and each signal alone against it; R506: 0, 59 999 and 60 000 ms, and the clock put back                                                               | 42               |
+| `node/install/pending-posts.test.ts` | Of the convergence. R507 and R529: each way in which a `POST` ends, and no read; R504: the gate asks at that moment                                                         | 42, 43           |
 | `node/install/web-files.test.ts`     | R482 by the text of `_headers`, R483; R524, R525                                                                                                                            | 30, 45           |
 | `node/ci-workflow.test.ts`           | R516: the step that builds `preview` gets `vars.SW_DISABLED`, and it comes before the deploy                                                                                | 44               |
 
@@ -300,12 +301,13 @@ It serves the built output on the ports that follow `CARO_PREVIEW_PORT`. One sui
 
 ## What changes of earlier stories
 
-| What                                                                         | Who   | Why                                                                                                    |
-| ---------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------------------------------ |
-| `README.md`, «Which browser tests run»: the exception of the offline band    | Done  | E09-REQ-39                                                                                             |
-| `node/art/repository.test.ts`, «the generator has no dependencies»           | Done  | It looked at all of `apps/web/scripts`. What E03-REQ-12 says is of the art: `scripts/sw/` imports Vite |
-| `node/install/web-files.test.ts`, «no service worker comes before story 9.2» | Tests | It still passes, because `sw.js` is never in `public/`: its name has to say that                       |
-| R442 of 9.1, «no service worker», and R464, «a cache»                        | –     | The page still has no script for it. A cache has the shell, and still nothing of installing            |
+| What                                                                                 | Who   | Why                                                                                                    |
+| ------------------------------------------------------------------------------------ | ----- | ------------------------------------------------------------------------------------------------------ |
+| `README.md`, «Which browser tests run»: the exception of the offline band            | Done  | E09-REQ-39                                                                                             |
+| `node/art/repository.test.ts`, «the generator has no dependencies»                   | Done  | It looked at all of `apps/web/scripts`. What E03-REQ-12 says is of the art: `scripts/sw/` imports Vite |
+| `node/install/web-files.test.ts`, «no service worker comes before story 9.2»         | Tests | It still passes, because `sw.js` is never in `public/`: its name has to say that                       |
+| `node/portability.test.ts`, E01-REQ-125: «only one module of the web sends requests» | Done  | R527: the worker is not the page                                                                       |
+| R442 of 9.1, «no service worker», and R464, «a cache»                                | –     | The page still has no script for it. A cache has the shell, and still nothing of installing            |
 
 No other test should change: all of them block the worker. One that breaks and is not here is a fault of the track that broke it.
 
@@ -352,4 +354,17 @@ In `docs/process/pasos-humanos.md`, E09, steps 6 to 10 and 13:
 ## For the product owner
 
 - **D-E09-24** has to be reviewed.
-- **Who never comes back in Casa.** Somebody who always leaves the game open on the Muro or the Clan keeps the old version until they open it again or come back in Casa. **A**: as it is (D-E09-04). **B**: reload on the other tabs too, which would take the person to Casa and lose their place. Recommendation: A, because Casa is where almost everybody comes back to. Nothing waits for it.
+- **Who never comes back in Casa.** Somebody who always leaves the game open on the Muro or the Clan keeps the old version until they open it again or come back in Casa. **A**: as it is (D-E09-04). **B**: reload on the other tabs too, which would take the person to Casa and lose their place. Recommendation: A, because Casa is where almost everybody comes back to. Nothing waits for it. Built as A (the orchestrator, 2027-01-01); the question stays open.
+- **The way back after the system has emptied the cache** (R532) is not a question: it is accepted, and is here to be known.
+
+## Rulings of the convergence
+
+R527 to R531 by the orchestrator, on 2027-01-01. Decidido por el orquestador; pendiente de revisión del responsable de producto. R532 and R533 come from the convergence itself, on architecture grounds: the orchestrator has to confirm them.
+
+- **R527. `fetch` has two places in the web** (E01-REQ-125). The worker is not code of the page, sends no `POST` and has to call `fetch`. So the scan of `portability.test.ts` leaves out `apps/web/src/sw/`, as `biome.json` does, and nothing else. Another test says that `fetch(` is only in `app/api-client.ts` and in `sw/sw.ts`.
+- **R528. A storage that fails does not keep a worker alive** (R494, R517). If Cache Storage is refused, or one cache cannot be deleted, the switched-off worker deletes those that it can and unregisters all the same. Otherwise a device with a broken storage could never be switched off. In the same way a usual worker takes the pages (`claim`) although it cannot delete the caches of before.
+- **R529. Which `POST` hold the reload** (R507). Every one that is on its way, whatever screen sent it: also one whose answer nobody waits for any more, as a care after its 10 s or a visit that has been left, because the web does not cut those. One that the web has cut (`AbortSignal`), as an adoption when Casa closes, does not count from that moment, whether or not the server has carried it out.
+- **R530. No limit of time but in a navigation** (R496, R498). For an icon, a sheet, the styles of the sheets or the manifest a network that stays silent is waited for, as without a worker. Only a navigation has the 4 s: it is what would leave the screen blank.
+- **R531. What the build says as it breaks** (R489, R490). Without `index.html` it throws, and its words are free. With too much weight both figures are in the text, with or without a separator of thousands.
+- **R532. An emptied cache comes back with the next version** (R496, R500, R501). If the cache is deleted with the worker still there, what is under `/assets/` is kept again as it is asked for, but neither `/` nor the icons and the sheets are, so the game does not open without connection until the next version. It stays so. `/` is the same for everybody and has no cookie, but the page that the network gives can be of a newer version than the worker: kept in its cache, it would name files that the cache does not have, and a page that opens without its code is worse than that of the browser. Keeping it alone would not bring the sheets back either. And when a browser makes room it usually takes away the worker with its cache, and the next opening with connection installs both.
+- **R533. What an old shell takes of a newer API** (R511). The answers made since E02 leave out a key that they do not know (AD-44), so a page that is open goes on. Those of E01 are strict: with one key more in `Me`, in the profiles or in the lists of the admins, a page of before says «No ha podido ser» until it changes. AD-44 says so of `Me`, and nothing changes here. But an installed game stays open for weeks: who adds a field to one of them first deploys a web that accepts it, and the field in a later deploy.

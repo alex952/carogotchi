@@ -257,6 +257,13 @@ describe('activating (R493, R494)', () => {
     expect(second.calls).toEqual(['skipWaiting', 'claim']);
     expect(await textFor(second, SCRIPT)).toEqual({ status: 200, text: textOf(SCRIPT) });
   });
+
+  it('E09-REQ-24 (R494, R501, R528): takes the pages also when the caches of before cannot be deleted', async () => {
+    const world = await start({ storage: 'refused' });
+    await world.activate();
+
+    expect(world.calls).toEqual(['claim']);
+  });
 });
 
 /* ---------- What it leaves alone ---------- */
@@ -623,6 +630,30 @@ describe('the manifest, the worker, the icons and the sheets (R498)', () => {
       await expect(world.request(path)).rejects.toThrow();
     },
   );
+
+  it.each(KNOWN)(
+    'E09-REQ-27 (R498, R530): `%s` has no limit of time of its own: a network that stays silent is waited for',
+    async (path) => {
+      let answer: (given: Answer) => void = () => {};
+      const world = await installed({
+        network: () =>
+          new Promise<Answer>((resolve) => {
+            answer = resolve;
+          }),
+      });
+      vi.useFakeTimers();
+      let came: string | undefined;
+      const asking = textFor(world, path).then(({ text }) => {
+        came = text;
+      });
+      await vi.advanceTimersByTimeAsync(600_000);
+      expect(came).toBeUndefined();
+
+      answer({ body: 'late' });
+      await asking;
+      expect(came).toBe('late');
+    },
+  );
 });
 
 /* ---------- When Cache Storage fails ---------- */
@@ -741,5 +772,30 @@ describe('switched off (R517)', () => {
     expect([...world.kept.keys()]).toEqual([]);
     expect(world.calls).toEqual(['skipWaiting', 'unregister']);
     expect(world.asked).toEqual([]);
+  });
+
+  it('E09-REQ-31 (R517, R528): goes away also when Cache Storage is refused', async () => {
+    const world = await start({ build: OFF, network: offline, storage: 'refused' });
+    world.kept.set(BEFORE, new Map([['/', 'the page of before']]));
+    await world.install();
+    await world.activate();
+
+    expect(world.calls).toEqual(['skipWaiting', 'unregister']);
+    expect(world.asked).toEqual([]);
+  });
+
+  it('E09-REQ-31 (R517, R528): goes away also when one cache cannot be deleted, and deletes the others', async () => {
+    const world = await start({ build: OFF, network: offline });
+    for (const name of [BEFORE, OWN, 'another']) world.kept.set(name, new Map([['/', 'x']]));
+    const remove = world.kept.delete.bind(world.kept);
+    world.kept.delete = (name) => {
+      if (name === BEFORE) throw new DOMException('damaged', 'UnknownError');
+      return remove(name);
+    };
+    await world.install();
+    await world.activate();
+
+    expect([...world.kept.keys()]).toEqual([BEFORE]);
+    expect(world.calls).toEqual(['skipWaiting', 'unregister']);
   });
 });
