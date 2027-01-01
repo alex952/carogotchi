@@ -210,6 +210,20 @@ async function watchOldPage(page: Page) {
   }, LABELS.loading);
   return seen;
 }
+/**
+ * The loading screen of a network that never answers, painted some 4 s after the navigation began. The
+ * words can be in the document with nothing on the screen: a style sheet that does not come holds all of
+ * it up (R514).
+ */
+async function expectPaintedAtFour(page: Page) {
+  await expect(page.getByText(LABELS.loading)).toBeVisible();
+  await expect(page.getByRole('main').locator('svg').first(), 'the egg').toBeVisible();
+  const painted = () =>
+    page.evaluate(() => performance.getEntriesByName('first-contentful-paint')[0]?.startTime);
+  await expect.poll(painted, { message: 'something is painted' }).toBeGreaterThanOrEqual(3900);
+  expect(await painted()).toBeLessThan(4800);
+  await expect(offlineBand(page), 'there is connection').toHaveCount(0);
+}
 const workerAsked = (deployments: Deployments) => arrived(deployments, 'GET', /^\/sw\.js$/).length;
 
 /**
@@ -717,7 +731,8 @@ deployTest.describe('with deploys', () => {
       // Nor do the reads of the game get one.
       await page.route('**/api/**', () => {});
       const loads = countLoads(page);
-      deployments.holdNavigations(true);
+      // The style sheet without a hash in its name holds up what is painted as much as the page.
+      deployments.hold(({ navigation, path }) => navigation || path === '/sprites/sprites.css');
       const from = Date.now();
       const opening = page.goto('/', { waitUntil: 'domcontentloaded' });
       opening.catch(() => {});
@@ -728,8 +743,38 @@ deployTest.describe('with deploys', () => {
 
       expect(Date.now() - from).toBeGreaterThanOrEqual(3900);
       expect(Date.now() - from).toBeLessThan(8000);
-      await expect(page.getByText(LABELS.loading)).toBeVisible();
-      await expect(offlineBand(page), 'there is connection').toHaveCount(0);
+      await expectPaintedAtFour(page);
+    },
+  );
+
+  deployTest(
+    'E09-REQ-26, E09-REQ-27, E09-REQ-32 (R514, R545): on a network that never answers anything the egg and «Un momento…» are painted at 4 s, and the page keeps the files of its version when the network comes back with another one',
+    async ({ page, deployments }) => {
+      await atCasa(page);
+      // The browser looks for a new worker a little after each navigation.
+      await page.waitForTimeout(1500);
+      const before = deployments.arrivals.length;
+      deployments.hold(() => true);
+      const files = () =>
+        deployments.arrivals
+          .slice(before)
+          .map(({ path }) => path)
+          .filter((path) => /^\/(assets|sprites|icons|manifest)/.test(path));
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+      await expectPaintedAtFour(page);
+      expect(files()).toEqual([]);
+
+      deployments.deploy({ letter: 'a' });
+      deployments.hold(undefined);
+      // The browser may send the reads that have been cut again by itself.
+      await expect(home(page).or(retry(page))).toBeVisible();
+      if (await retry(page).isVisible()) await retry(page).click();
+      await expectBar(page, 'Casa');
+      await expectPressed(page, alt(BROTE, 'está bien', 'cría'));
+      await wait(page);
+      expect(await deployShown(page), 'control: the page is of the cache').toBeNull();
+      expect(files()).toEqual([]);
     },
   );
 

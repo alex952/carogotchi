@@ -14,7 +14,7 @@ declare const BUILD: {
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const PREFIX = 'caromagotchi-';
 const CACHE = `${PREFIX}${BUILD.version}`;
-const NAVIGATION_TIMEOUT_MS = 4000;
+const NETWORK_TIMEOUT_MS = 4000;
 const STORAGE_TIMEOUT_MS = 3000;
 const DOWNLOADS_AT_ONCE = 6;
 
@@ -150,12 +150,40 @@ async function keep(path: string, response: Response): Promise<void> {
   }
 }
 
-/** The answer of the network is never kept: the page is that of the install, with its own files. */
-async function navigate(request: Request): Promise<Response> {
+/** The network, unless it fails or takes too long and there is a copy. Its answer is never kept. */
+async function networkFirst(
+  request: Request,
+  path: string,
+  onCopy: () => void = () => {},
+): Promise<Response> {
   const network = askNetwork(request);
-  const inTime = await within(NAVIGATION_TIMEOUT_MS, network);
+  const inTime = await within(NETWORK_TIMEOUT_MS, network);
+  if (inTime) return inTime;
+  const copy = await copyOf(path);
+  if (copy) onCopy();
   // Without a copy, a network that is only slow still counts.
-  return inTime ?? (await copyOf('/')) ?? (await network) ?? Response.error();
+  return copy ?? (await network) ?? Response.error();
+}
+
+/**
+ * The pages that have come from the cache, by the id of their client. In memory: the files that hold up
+ * what is painted are asked for right after the page, before the browser can stop the worker.
+ */
+const pagesOfTheCache = new Set<string>();
+
+const navigate = ({ request, resultingClientId }: FetchEvent): Promise<Response> =>
+  networkFirst(request, '/', () => {
+    // Some browsers do not say which page it is.
+    if (resultingClientId) pagesOfTheCache.add(resultingClientId);
+  });
+
+/**
+ * A page of the cache takes its files from there too: they are of its version, and the network that did
+ * not give the page would hold up each of them again (R545).
+ */
+async function withoutHash({ request, clientId }: FetchEvent, path: string): Promise<Response> {
+  const copy = pagesOfTheCache.has(clientId) ? await copyOf(path) : undefined;
+  return copy ?? networkFirst(request, path);
 }
 
 async function copyFirst(event: FetchEvent, path: string): Promise<Response> {
@@ -167,10 +195,7 @@ async function copyFirst(event: FetchEvent, path: string): Promise<Response> {
   return response;
 }
 
-const networkFirst = async (request: Request, path: string): Promise<Response> =>
-  (await askNetwork(request)) ?? (await copyOf(path)) ?? Response.error();
-
-const isNetworkFirst = (path: string): boolean =>
+const hasNoHash = (path: string): boolean =>
   path === '/manifest.webmanifest' ||
   path === '/sw.js' ||
   path.startsWith('/icons/') ||
@@ -186,7 +211,7 @@ sw.addEventListener('fetch', (event) => {
   if (origin !== sw.location.origin) return;
   // Before the navigations: an address of the API typed by hand is not for the shell.
   if (path === '/api' || path.startsWith('/api/')) return;
-  if (request.mode === 'navigate') event.respondWith(navigate(request));
+  if (request.mode === 'navigate') event.respondWith(navigate(event));
   else if (path.startsWith('/assets/')) event.respondWith(copyFirst(event, path));
-  else if (isNetworkFirst(path)) event.respondWith(networkFirst(request, path));
+  else if (hasNoHash(path)) event.respondWith(withoutHash(event, path));
 });

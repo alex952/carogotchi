@@ -48,6 +48,8 @@ export interface AskInit {
   readonly method?: string;
   /** `navigate` for a navigation. */
   readonly mode?: string;
+  /** The page that asks or, for a navigation, the one that it opens. Without it, the browser does not say. */
+  readonly client?: string;
 }
 
 export interface WorldOptions {
@@ -225,10 +227,12 @@ export async function startWorker({
     calls,
     install: async () => void (await Promise.all(await dispatch('install'))),
     activate: async () => void (await Promise.all(await dispatch('activate'))),
-    request: async (path, { method = 'GET', mode = 'cors' } = {}) => {
+    request: async (path, { method = 'GET', mode = 'cors', client = '' } = {}) => {
       let answer: Promise<Response> | undefined;
       const waited = await dispatch('fetch', {
         request: { url: new URL(path, ORIGIN).href, method, mode, headers: PAGE_HEADERS },
+        clientId: mode === 'navigate' ? '' : client,
+        resultingClientId: mode === 'navigate' ? client : '',
         respondWith: (given: Response | Promise<Response>) => {
           answer = Promise.resolve(given);
         },

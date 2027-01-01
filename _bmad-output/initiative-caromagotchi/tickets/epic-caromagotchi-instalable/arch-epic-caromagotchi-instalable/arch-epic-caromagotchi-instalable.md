@@ -146,7 +146,7 @@ Cada historia deja además `apps/api/test/CONTRACTS-9.1.md` o `CONTRACTS-9.2.md`
 
 **9.2**
 
-Está hecho, en `CONTRACTS-9.2.md` (R482 a R526; los R527 a R544 son de la convergencia y de los arreglos):
+Está hecho, en `CONTRACTS-9.2.md` (R482 a R526; los R527 a R544 son de la convergencia y de los arreglos, y el R545, de la comprobación en `preview`):
 
 - `scripts/sw/list.ts` con la firma de `swBuild`; `build-line.ts`, `compile.ts` y `plugin.ts`, completos, que emiten un `sw.js` sin escuchas: se instala y no responde a nada.
 - `src/sw/tsconfig.json`, `exclude` de `src/sw` en el de la web, los dos en `typecheck` y la excepción de `fetch` en `biome.json`.
@@ -171,7 +171,7 @@ Está hecho, en `CONTRACTS-9.2.md` (R482 a R526; los R527 a R544 son de la conve
 | Segundo día | `localStorage['install.openDays'] = '["2027-01-04"]'` con `addInitScript` |
 | Otra lista y apagado | La prueba pone delante del servidor real un `node:http` propio en `localhost`, que lo reenvía todo, cabeceras y `/api` incluidas, y solo cambia la primera línea de `sw.js` y una marca en la página (`deployments` de `e2e/support/service-worker.ts`); después emite `visibilitychange`. Para el apagado, recarga, espera a que no haya ningún worker en `installing`, `waiting` ni `activating` y repite, hasta 5 veces, hasta ver 0 cachés y 0 registros |
 | Volver a la página | Redefinir `document.visibilityState` y emitir `visibilitychange`; `/api` se simula con `page.route`, que intercepta lo que el worker deja pasar; un comando en curso es un `POST` retenido |
-| Navegación que no responde | El mismo servidor deja sin respuesta lo que llega con `sec-fetch-mode: navigate` |
+| Navegación que no responde | El mismo servidor deja sin respuesta lo que llega con `sec-fetch-mode: navigate`, y `/sprites/sprites.css` o todo lo demás según la prueba |
 | El service worker sin navegador | `startWorker` de `apps/api/test/node/install/worker-support.ts` ejecuta el código publicado con `self`, `caches` y `fetch` falsos |
 | Lista y estados sin navegador | `swBuild(files, code, disabled)` y `installModeOf(...)` son funciones puras |
 
@@ -302,10 +302,12 @@ El código no se repite aquí: es el de ese archivo y hace lo que dice el algori
 | 6.4 | Ruta `/api` o `/api/…` | Salir |
 | 6.5 | `mode: navigate` | Red; `/` de la caché si la petición falla o si hay armazón y no responde en 4 s. La respuesta de red no se guarda |
 | 6.6 | Ruta `/assets/…` | Caché; si falta, red y se guarda si pasa el paso 2 |
-| 6.7 | `/manifest.webmanifest`, `/sw.js`, `/icons/…` o `/sprites/…` | Red; si falla, caché sin mirar la consulta (`?v=`) |
+| 6.7 | `/manifest.webmanifest`, `/sw.js`, `/icons/…` o `/sprites/…` | Si la página que lo pide salió de la caché en 6.5, caché. Si no, o si falta, red; si falla o si hay copia y no responde en 4 s, caché sin mirar la consulta (`?v=`). La respuesta de red no se guarda |
 | 6.8 | Cualquier otra | Salir |
 
-Si falla el propio almacén de cachés al responder, cuenta como no tener copia y contesta la red. Una respuesta de red con error HTTP (500, límite agotado) se entrega tal cual: solo un fallo de red, o una navegación sin respuesta en 4 s, lleva a la caché.
+Si falla el propio almacén de cachés al responder, cuenta como no tener copia y contesta la red. Una respuesta de red con error HTTP (500, límite agotado) se entrega tal cual: solo un fallo de red, o 4 s sin respuesta, lleva a la caché.
+
+**Una red que no contesta nunca.** `/sprites/sprites.css` no lleva hash y retiene todo lo que se pinta: sin ella, la página de la caché se queda en blanco. Por eso el worker recuerda en memoria qué páginas ha servido de la caché (`resultingClientId`) y les da de ahí también los archivos sin hash, al momento: se instalaron juntos y son de la misma versión. A una página que vino de la red se los sigue pidiendo a la red, porque puede ser de una versión más nueva que el worker y se vería con hojas antiguas (R530 y R545).
 
 Solo se guardan los archivos de la lista y los de `/assets/`, que llevan hash. Nada de `/api` ni de una petición que no sea `GET` se intercepta o se guarda y ningún `POST` se repite ni se encola: la web no reenvía entradas con PIN. La protección es por ruta, no por cabecera.
 

@@ -100,6 +100,9 @@ export async function comeBack(page: Page) {
       });
       document.dispatchEvent(new Event('visibilitychange'));
     }
+    // What the browser says itself, which is «visible». Left redefined, in WebKit the `register` of the
+    // next page never ends.
+    for (const name of ['visibilityState', 'hidden']) Reflect.deleteProperty(document, name);
   });
 }
 
@@ -150,6 +153,8 @@ export interface Deployments {
    * Chromium keeps the next one for the same address waiting too.
    */
   readonly holdNavigations: (held: boolean) => void;
+  /** The same for whatever it says yes to: `() => true` is a network that is up and never answers. */
+  readonly hold: (which: ((arrival: Arrival) => boolean) | undefined) => void;
   /** The server cannot be reached, with the network up, or answers everything with an error. */
   readonly breakDown: (how: 'cut' | '503' | undefined) => void;
   /** Everything that has reached the server, in order. What a cache answers is not here. */
@@ -175,7 +180,7 @@ export async function startDeployments(upstream: string): Promise<Deployments> {
   const target = new URL(upstream);
   const arrivals: Arrival[] = [];
   let current: Deploy | undefined;
-  let isHolding = false;
+  let isHeld: ((arrival: Arrival) => boolean) | undefined;
   let held: ServerResponse[] = [];
   let broken: 'cut' | '503' | undefined;
 
@@ -204,8 +209,9 @@ export async function startDeployments(upstream: string): Promise<Deployments> {
   const server = createServer(async (incoming, outgoing) => {
     const { method = 'GET', url: path = '/', headers } = incoming;
     const navigation = headers['sec-fetch-mode'] === 'navigate';
-    arrivals.push({ method, path, navigation });
-    if (navigation && isHolding) return void held.push(outgoing);
+    const arrival = { method, path, navigation };
+    arrivals.push(arrival);
+    if (isHeld?.(arrival)) return void held.push(outgoing);
     if (broken === 'cut') return void outgoing.destroy();
     if (broken) return void outgoing.writeHead(503).end('out of order');
     try {
@@ -246,17 +252,19 @@ export async function startDeployments(upstream: string): Promise<Deployments> {
   });
   await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve));
   const { port } = server.address() as AddressInfo;
+  const hold: Deployments['hold'] = (which) => {
+    isHeld = which;
+    if (which) return;
+    for (const outgoing of held) outgoing.destroy();
+    held = [];
+  };
   return {
     url: `http://localhost:${port}`,
     deploy: (next) => {
       current = next;
     },
-    holdNavigations: (hold) => {
-      isHolding = hold;
-      if (hold) return;
-      for (const outgoing of held) outgoing.destroy();
-      held = [];
-    },
+    hold,
+    holdNavigations: (isHolding) => hold(isHolding ? ({ navigation }) => navigation : undefined),
     breakDown: (how) => {
       broken = how;
     },

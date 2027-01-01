@@ -25,6 +25,12 @@ Lo resuelto está en `apps/api/test/CONTRACTS-9.2.md`, «Rulings of the converge
 - Los límites aceptados están en `CONTRACTS-9.2.md`, «Accepted, and noted».
 - Simplificación sin cambios de comportamiento: 20.000 peticiones al azar dan las mismas respuestas, las mismas cachés y las mismas peticiones a la red antes y después, y ninguna de `/api` ni de otro método que `GET` se contesta o se guarda.
 
+## Después de la comprobación en `preview`
+
+Con una red que no contesta nunca, el worker servía su página a los 4 s, pero la pantalla seguía en blanco: `/sprites/sprites.css` retiene lo que se pinta y se pedía a la red sin plazo. Ahora una página que sale de la caché toma de ahí todos sus archivos, y los archivos sin hash que pide una página de la red tienen también 4 s (R498, R514, R530 y R545). El huevo y «Un momento…» se pintan a los 4,1 s en Chromium y en el WebKit de Playwright.
+
+Con este arreglo: `pnpm test` 10.414 pruebas superadas (`apps/api` 9.023), `pnpm e2e` 2.580 superadas y 63 omitidas, `service-worker.spec.ts` contra el build 61 superadas y 1 omitida y `pnpm e2e:ci` 77 superadas. Las cifras que siguen son las de antes.
+
 ## Cifras
 
 Sobre el código final: `pnpm test` 10.390 pruebas superadas (`apps/api` 8.999, `rules` 1.093, `contracts` 285, `content` 13). `pnpm e2e`, 2.580 superadas y 62 omitidas, ejecutada entera dos veces: tras los arreglos y tras la simplificación. `service-worker.spec.ts` contra el build, 60 superadas y 1 omitida, también dos veces. `pnpm e2e:ci`, 77 superadas. `lint`, `typecheck` y `art:check`, sin errores. `pnpm e2e:all` no está entre las comprobaciones hechas.
@@ -39,11 +45,11 @@ Sobre el código final: `pnpm test` 10.390 pruebas superadas (`apps/api` 8.999, 
 | E09-REQ-22 | `app/register-sw.ts` (R485, R486) | Navegador, también contra `pnpm dev` | Pass |
 | E09-REQ-23, E09-REQ-24 | `sw/sw.ts` (R492 a R494, R538 a R541) | Node `worker`, Navegador | Pass |
 | E09-REQ-25, E09-REQ-28, E09-REQ-33, E09-REQ-38 | `sw/sw.ts` (R495, R499, R500, R522) | Node `worker`, Navegador `@ci` | Pass |
-| E09-REQ-26, E09-REQ-27 | `sw/sw.ts` (R496 a R498) | Node `worker`, Navegador | Pass |
+| E09-REQ-26, E09-REQ-27 | `sw/sw.ts` (R496 a R498, R530, R545) | Node `worker`, Navegador | Pass |
 | E09-REQ-29, E09-REQ-42, E09-REQ-43 | `register-sw.ts`, `reload-gate.ts`, `reload-rules.ts`, `entry.tsx`, `home-screen.tsx` (R502 a R511, R534 a R537, R542) | Node `register-sw`, `reload-rules`, `pending-posts` y `web-answers`; Navegador | Pass |
 | E09-REQ-30 | `public/_headers` (R482, R483) | Node `web-files`, Navegador | Pass en local; falta el borde de Cloudflare |
 | E09-REQ-31, E09-REQ-40 | `sw/sw.ts` (R517, R518, R540) | Node `worker`, Navegador | Pass; falta un teléfono real |
-| E09-REQ-32, E09-REQ-39 | `sw/sw.ts`, `loading-screen.tsx` (R512 a R514) | Navegador `@ci` | Pass |
+| E09-REQ-32, E09-REQ-39 | `sw/sw.ts`, `loading-screen.tsx` (R512 a R514, R545) | Navegador `@ci` | Pass |
 | E09-REQ-34, E09-REQ-35, E09-REQ-36 (OKR-2) | `code-screen.tsx` (R520, R521, R544) | `e2e/specs/install.spec.ts` | Pass |
 | E09-REQ-41 | – | Una persona | NO VERIFICADO |
 | E09-REQ-44 | `.github/workflows/ci.yml` (R516) | Node `ci-workflow` | Pass en `preview`; `production` es de la 1.6 |

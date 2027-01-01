@@ -1,6 +1,6 @@
 /**
- * Story 9.2: what the worker does, without a browser (CONTRACTS-9.2.md, R492 to R501, R517, R522 and
- * R523). It runs the code that the build publishes: `startWorker` of `worker-support.ts`.
+ * Story 9.2: what the worker does, without a browser (CONTRACTS-9.2.md, R492 to R501, R517, R522, R523
+ * and R545). It runs the code that the build publishes: `startWorker` of `worker-support.ts`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -104,6 +104,23 @@ async function textFor(world: WorkerWorld, path: string, init?: AskInit) {
   return { status: answer.status, text: await answer.text() };
 }
 const NAVIGATION: AskInit = { mode: 'navigate' };
+
+/** Asks with the time of the test. `come` is what has been given so far. */
+function asking(world: WorkerWorld, path: string, init?: AskInit) {
+  vi.useFakeTimers();
+  let came: string | undefined;
+  textFor(world, path, init).then(
+    ({ text }) => {
+      came = text;
+    },
+    () => {
+      came = 'a network error';
+    },
+  );
+  return { come: () => came, pass: (ms: number) => vi.advanceTimersByTimeAsync(ms) };
+}
+const answersIn = (ms: number) => () =>
+  new Promise<Answer>((resolve) => setTimeout(() => resolve({ body: 'late' }), ms));
 
 /* ---------- Installing ---------- */
 
@@ -484,7 +501,11 @@ describe('what it leaves alone (R495, R500)', () => {
     const query = () => one(['', '', '?', '?v=1', '?to=/assets/a.js', '#here']);
     const MODES = ['navigate', 'cors', 'no-cors', 'same-origin', 'websocket'];
 
-    const world = await installed();
+    let isUp = false;
+    const world = await installed({ network: (path) => (isUp ? site()(path) : offline()) });
+    // One of the pages comes from the cache (R545).
+    await world.request('/', { ...NAVIGATION, client: 'of the cache' });
+    isUp = true;
     const before = snapshot(world);
     const looks = watchCaches(world);
     for (let count = 0; count < 2000; count += 1) {
@@ -492,12 +513,13 @@ describe('what it leaves alone (R495, R500)', () => {
       const method = isApi ? one(['GET', 'GET', ...OTHER_METHODS]) : one(OTHER_METHODS);
       const path = `${isApi ? '/api' : one(['', '/api', SCRIPT, ICON])}${tail()}${query()}` || '/';
       const mode = one(MODES);
-      expect(await world.request(path, { method, mode }), `${method} ${path} ${mode}`).toBe(
+      const client = one(['', 'of the cache', 'of the network']);
+      expect(await world.request(path, { method, mode, client }), `${method} ${path} ${mode}`).toBe(
         'untouched',
       );
     }
 
-    expect([looks(), world.asked]).toEqual([0, []]);
+    expect([looks(), world.asked.length]).toEqual([0, 1]);
     expect(snapshot(world)).toEqual(before);
   });
 });
@@ -554,29 +576,15 @@ describe('a navigation (R496)', () => {
     await expect(world.request('/', NAVIGATION)).rejects.toThrow();
   });
 
-  /** Asks for the page with the time of the test. `come` is what has been given so far. */
-  async function asking(network: WorldOptions['network'], options: Partial<WorldOptions> = {}) {
+  async function navigating(network: WorldOptions['network'], options: Partial<WorldOptions> = {}) {
     const world = options.storage
       ? await start({ network, ...options })
       : await installed({ network });
-    return { world, ...navigate(world) };
-  }
-  function navigate(world: WorkerWorld) {
-    vi.useFakeTimers();
-    let came: string | undefined;
-    textFor(world, '/', NAVIGATION).then(
-      ({ text }) => {
-        came = text;
-      },
-      () => {
-        came = 'a network error';
-      },
-    );
-    return { come: () => came, pass: (ms: number) => vi.advanceTimersByTimeAsync(ms) };
+    return { world, ...asking(world, '/', NAVIGATION) };
   }
 
   it('E09-REQ-26 (R496): without an answer it waits for 3999 ms, and at 4 s gives the copy', async () => {
-    const { come, pass } = await asking(silence);
+    const { come, pass } = await navigating(silence);
     await pass(3999);
     expect(come()).toBeUndefined();
 
@@ -585,7 +593,7 @@ describe('a navigation (R496)', () => {
   });
 
   it('E09-REQ-26 (R496): a failure does not wait for the 4 s', async () => {
-    const { come, pass } = await asking(
+    const { come, pass } = await navigating(
       () => new Promise((_, reject) => setTimeout(() => reject(new TypeError('cut')), 1000)),
     );
     await pass(999);
@@ -594,11 +602,8 @@ describe('a navigation (R496)', () => {
     expect(come()).toBe('kept: /');
   });
 
-  const answersIn = (ms: number) => () =>
-    new Promise<Answer>((resolve) => setTimeout(() => resolve({ body: 'late' }), ms));
-
   it('E09-REQ-26 (R496): an answer at 3999 ms is in time', async () => {
-    const { come, pass } = await asking(answersIn(3999));
+    const { come, pass } = await navigating(answersIn(3999));
     await pass(3999);
     expect(come()).toBe('late');
   });
@@ -613,7 +618,7 @@ describe('a navigation (R496)', () => {
   ] as const)(
     'E09-REQ-26 (R496): what comes later is dropped, whether %s, and is not kept',
     async (_, network) => {
-      const { world, come, pass } = await asking(network);
+      const { world, come, pass } = await navigating(network);
       const before = snapshot(world);
       await pass(4000);
       expect(come()).toBe('kept: /');
@@ -627,7 +632,7 @@ describe('a navigation (R496)', () => {
 
   it('E09-REQ-26 (R496): without a copy it waits for as long as it takes', async () => {
     const world = await start({ network: answersIn(90_000) });
-    const { come, pass } = navigate(world);
+    const { come, pass } = asking(world, '/', NAVIGATION);
     await pass(89_999);
     expect(come()).toBeUndefined();
     await pass(1);
@@ -635,7 +640,7 @@ describe('a navigation (R496)', () => {
   });
 
   it('E09-REQ-26, E09-REQ-28 (R496, R501): with Cache Storage refused it is as without a copy', async () => {
-    const { come, pass } = await asking(answersIn(8000), { storage: 'refused' });
+    const { come, pass } = await navigating(answersIn(8000), { storage: 'refused' });
     await pass(7999);
     expect(come()).toBeUndefined();
     await pass(1);
@@ -757,28 +762,121 @@ describe('the manifest, the worker, the icons and the sheets (R498)', () => {
   );
 
   it.each(KNOWN)(
-    'E09-REQ-27 (R498, R530): `%s` has no limit of time of its own: a network that stays silent is waited for',
+    'E09-REQ-27 (R498, R530): for a page of the network, `%s` without an answer waits for 3999 ms, and at 4 s is the copy',
     async (path) => {
-      let answer: (given: Answer) => void = () => {};
-      const world = await installed({
-        network: () =>
-          new Promise<Answer>((resolve) => {
-            answer = resolve;
-          }),
-      });
-      vi.useFakeTimers();
-      let came: string | undefined;
-      const asking = textFor(world, path).then(({ text }) => {
-        came = text;
-      });
-      await vi.advanceTimersByTimeAsync(600_000);
-      expect(came).toBeUndefined();
+      const world = await installed({ network: answersIn(6000) });
+      const before = snapshot(world);
+      const { come, pass } = asking(world, `${path}?v=1a2b`, { client: 'of the network' });
+      await pass(3999);
+      expect(come()).toBeUndefined();
+      await pass(1);
+      expect(come()).toBe(`kept: ${path}`);
 
-      answer({ body: 'late' });
-      await asking;
-      expect(came).toBe('late');
+      await pass(10_000);
+      expect(come(), 'what comes later is dropped').toBe(`kept: ${path}`);
+      expect(world.asked, 'nor asked for again').toHaveLength(1);
+      expect(snapshot(world)).toEqual(before);
     },
   );
+
+  it.each(KNOWN)('E09-REQ-27 (R498, R530): `%s` at 3999 ms is in time', async (path) => {
+    const world = await installed({ network: answersIn(3999) });
+    const { come, pass } = asking(world, path);
+    await pass(3999);
+    expect(come()).toBe('late');
+  });
+
+  it.each(['/sw.js', '/icons/later.png'])(
+    'E09-REQ-27 (R498, R530): `%s` without a copy is waited for as long as it takes',
+    async (path) => {
+      const world = await installed({ network: answersIn(90_000) });
+      const { come, pass } = asking(world, path);
+      await pass(89_999);
+      expect(come()).toBeUndefined();
+      await pass(1);
+      expect(come()).toBe('late');
+    },
+  );
+});
+
+/* ---------- The page of the cache ---------- */
+
+describe('a page that the cache has given takes its files from the cache (R545)', () => {
+  const FILES = [MANIFEST, ICON, SHEET, `${SHEET}?v=1a2b`, '/sprites/sprites.css', SCRIPT, STYLES];
+  const PAGE_OF_CACHE: AskInit = { client: 'of the cache' };
+
+  /** A worker that has opened one page from its cache. `network` is how the network goes on. */
+  async function opened(how: 'silent' | 'cut', network: WorldOptions['network']) {
+    let isOpen = false;
+    const before = how === 'silent' ? silence : offline;
+    const world = await installed({ network: (path) => (isOpen ? network(path) : before()) });
+    vi.useFakeTimers();
+    const opening = textFor(world, '/', { ...NAVIGATION, ...PAGE_OF_CACHE });
+    await vi.advanceTimersByTimeAsync(4000);
+    expect((await opening).text).toBe('kept: /');
+    vi.useRealTimers();
+    isOpen = true;
+    return world;
+  }
+
+  for (const how of ['silent', 'cut'] as const) {
+    it.each(FILES)(
+      `E09-REQ-26, E09-REQ-27, E09-REQ-32 (R514, R545): opened with the network ${how}, \`%s\` is the copy at once, without asking`,
+      async (path) => {
+        const world = await opened(how, silence);
+
+        expect((await textFor(world, path, PAGE_OF_CACHE)).text).toBe(
+          `kept: ${path.split('?')[0]}`,
+        );
+        expect(world.asked, 'only the page').toHaveLength(1);
+      },
+    );
+  }
+
+  it('E09-REQ-27 (R545): also once the network is back with a newer version, and no other page is touched by it', async () => {
+    const world = await opened('silent', () => ({ body: 'newer' }));
+    const newer = { client: 'of the network' };
+    expect((await textFor(world, '/', { ...NAVIGATION, ...newer })).text).toBe('newer');
+
+    for (const path of [MANIFEST, ICON, SHEET, '/sprites/sprites.css']) {
+      expect((await textFor(world, path, PAGE_OF_CACHE)).text).toBe(`kept: ${path}`);
+      expect((await textFor(world, path, newer)).text).toBe('newer');
+      expect((await textFor(world, path)).text, 'of nobody').toBe('newer');
+    }
+  });
+
+  it('E09-REQ-27 (R501, R545): what has no copy is asked for, and given as it comes', async () => {
+    const world = await opened('cut', () => ({ status: 404, body: 'none' }));
+    const before = snapshot(world);
+
+    for (const path of ['/sw.js', '/icons/later.png']) {
+      expect(await textFor(world, path, PAGE_OF_CACHE)).toEqual({ status: 404, text: 'none' });
+    }
+    world.kept.get(OWN)?.delete(ICON);
+    expect((await textFor(world, ICON, PAGE_OF_CACHE)).text).toBe('none');
+    expect(snapshot(world)).toEqual(before.map(([name, { [ICON]: _, ...rest }]) => [name, rest]));
+  });
+
+  it('E09-REQ-27 (R530, R545): a browser that does not say which page it opens has the 4 s for each file', async () => {
+    const world = await installed({ network: offline });
+    await textFor(world, '/', NAVIGATION);
+
+    expect((await textFor(world, SHEET)).text).toBe(`kept: ${SHEET}`);
+    expect(
+      world.asked.map(({ path }) => path),
+      'the network is asked',
+    ).toEqual(['/', SHEET]);
+  });
+
+  it('E09-REQ-25 (R500, R545): nothing of the API and nothing that is not a `GET` is answered to it', async () => {
+    const world = await opened('silent', silence);
+    for (const path of ['/api', '/api/me', '/api/sprites/sprites.css']) {
+      expect(await world.request(path, PAGE_OF_CACHE)).toBe('untouched');
+    }
+    for (const method of OTHER_METHODS) {
+      expect(await world.request(SHEET, { ...PAGE_OF_CACHE, method })).toBe('untouched');
+    }
+  });
 });
 
 /* ---------- When Cache Storage fails ---------- */

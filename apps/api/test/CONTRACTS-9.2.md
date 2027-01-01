@@ -4,7 +4,7 @@ What the tracks of story 9.2 share: «La aplicación instalada abre sola, se act
 
 - **There is no API**: no route, table, action or schema is new, and there is no `contract.yaml`.
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree.
-- The rules go on from those of 9.1, **R482** to **R526**. Those of the convergence, **R527** to **R533**, and those of the fix pass, **R534** to **R544**, are at the end, and where one of them says otherwise, the later one holds.
+- The rules go on from those of 9.1, **R482** to **R526**. Those of the convergence, **R527** to **R533**, and those of the fix pass, **R534** to **R544**, and the one of the check on `preview`, **R545**, are at the end, and where one of them says otherwise, the later one holds.
 - The **worker** is the service worker, and the **Worker**, with a capital, the API of Cloudflare. The **shell** is the page with its scripts, styles, fonts, sheets and icons. The **list** is `precache`. To **leave alone** a request is not to call `respondWith`: the browser does as if there were no worker. To **come back** is `visibilitychange` with the page visible.
 
 ## The ruling
@@ -88,14 +88,14 @@ With `disabled` the bytes of `/sw.js` change all the same, and that is what the 
 | 4   | Its path is `/api` or begins with `/api/`, **also a navigation**                 | Leaves it alone      |
 | 5   | `mode` is `navigate`, whatever the path: `/`, `/anything`, `/icons/icon-192.png` | R496                 |
 | 6   | `/assets/…`                                                                      | R497                 |
-| 7   | `/manifest.webmanifest`, `/sw.js`, `/icons/…`, `/sprites/…`                      | R498                 |
+| 7   | `/manifest.webmanifest`, `/sw.js`, `/icons/…`, `/sprites/…`                      | R498, R545           |
 | 8   | Anything else, `/apis` and `/favicon.ico` for example                            | Leaves it alone      |
 
 So `/api/none` typed in the address bar gives the 404 of the Worker and, without connection, the page of the browser.
 
 - **R496. A navigation** (E09-REQ-26) goes to the network, and its answer is given as it comes, with any status (500 or a limit of the edge too) and also if it is a redirect. It is never kept. The `/` of the cache answers, whatever the path, if the network fails, or if there is a copy and no answer has come after 4 s: at 3999 ms it still waits. What comes later is dropped. Without a copy it waits for the network for as long as it takes, and if that fails, it is a network error.
 - **R497. With a hash in its name** (E09-REQ-27): the copy, without asking the network. If there is none, the network, and its answer is kept if R499 allows it. If it cannot be kept, the page gets it all the same.
-- **R498. Network first** (E09-REQ-27): the answer of the network, with any status, and it is not kept (PINNED: what they have was kept on installing). If the network fails, the copy, without looking at the query (`?v=`). If there is none, a network error. It has no limit of time (R530).
+- **R498. Network first** (E09-REQ-27): the answer of the network, with any status, and it is not kept (PINNED: what they have was kept on installing). If the network fails, or if there is a copy and no answer has come after 4 s, the copy, without looking at the query (`?v=`). What comes later is dropped. Without a copy it waits for the network for as long as it takes, and if that fails, it is a network error (R530). A page that has come from the cache does not ask the network for them: R545.
 - **R499. What may be kept** (E09-REQ-28): an answer with status 200, of `type` `basic`, not redirected, and with a `Content-Type` that, without its parameters, is that of its extension in `CONTENT_TYPES`; or `text/html` for `/`, and only for `/`. An `/assets/` that does not exist answers 200 with HTML: it is given and not kept.
 - **R500. Never, whatever else changes** (E09-REQ-25, 33; INV-10). A test for each:
   - Nothing of `/api` is read from a cache, written in one, repeated or answered by the worker.
@@ -155,7 +155,7 @@ If any fails, nothing happens, nothing is queued for later, and it is looked at 
 
 - **R512. Opening** (E09-REQ-32). On a device where the game has been opened once with connection, opening or reloading without it shows the loading screen: the egg, the band «No hay conexión», «No ha podido ser» and «Reintentar». No page of the browser, no data of the game, no tab bar. With the connection back, it goes on by itself to where it would have gone: Casa, the profiles or the code. What it repeats are reads.
 - **R513. With the game open** nothing changes of what is built: the band, and each tab with what it had and its actions disabled, as `EXPERIENCE.md` says of each. The worker is not in the way of it. **A login is never sent again**, neither by the worker nor by the page: each one that reaches the server is one that the person sent.
-- **R514. With a connection that does not answer**, the shell opens 4 s later (R496) and says «Un momento…» while its reads wait, as today.
+- **R514. With a connection that does not answer**, the shell opens 4 s later (R496) with everything that it needs to be painted (R545): the egg and «Un momento…» are on the screen at about 4 s, and stay while its reads wait, as today. To have them in the document is not enough: a style sheet that does not come leaves the screen blank.
 - **R515. Not promised**: the first opening without connection, also the first one of the game just installed on iOS, which keeps its data apart (D-E09-03, A-E09-5).
 
 ## The switch-off
@@ -217,28 +217,29 @@ storage?: 'refused' | 'full'
 WorkerWorld: {
   kept: Map<cache, Map<path, text>>; asked: { method; path; cache }[]; calls: string[];
   install(): Promise<void>; activate(): Promise<void>;
-  request(path, { method, mode }): Promise<Response | 'untouched'>;
+  request(path, { method, mode, client }): Promise<Response | 'untouched'>;
 }
 ```
 
-`request` takes a whole address for another origin. For the 4 s, `vi.useFakeTimers()`. It has no lifecycle of its own: it does not start `activate` after `install`, and who installs a second version passes it what the first one kept.
+`request` takes a whole address for another origin. `client` is the page that asks or, in a navigation, the one that it opens (R545). For the 4 s, `vi.useFakeTimers()`. It has no lifecycle of its own: it does not start `activate` after `install`, and who installs a second version passes it what the first one kept.
 
 **In the browser**, `e2e/support/service-worker.ts`. Only against the built output:
 
-| Helper                                                                | What it does                                                                                                                          |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `waitForWorker(page)`                                                 | Until an active worker controls the page and none is on its way. Before anything else, also before going offline                      |
-| `workerState(page)`, `cachesOf(page)`                                 | The controller and the registrations; each cache with its paths                                                                       |
-| `watchApi(page)`                                                      | Each answer of `/api` from then on, with `fromWorker`                                                                                 |
-| `withRegister(page, 'absent' \| 'undefined' \| 'rejects')`            | R486. Before the first `goto`                                                                                                         |
-| `comeBack(page)`                                                      | Coming back and nothing else. `comeBackToTheApp` sends `focus` and `online` too: it is for R508                                       |
-| `countLoads(page)`                                                    | `now()` and `expect(count)`: how many documents have loaded from then on                                                              |
-| `deployTest`                                                          | The `test` with `deployments`, whose `baseURL` is that of the deploys. It needs its own `deployTest.use({ serviceWorkers: 'allow' })` |
-| `deployments.deploy({ letter, disabled, missing, halfWay })`          | From then on there is another version: that letter, from `a` to `f`, 12 times                                                         |
-| `deployments.holdNavigations(held)`                                   | Navigations without an answer: the 4 s                                                                                                |
-| `deployments.arrivals`                                                | What has reached the server, in order: how to tell that nothing is sent twice, or that the network was not asked                      |
-| `deployShown(page)`, `cacheOf(letter)`, `waitForDeploy(page, letter)` | Which deploy the page on the screen is of (`null`: the built one), the cache of each one, and waiting for it to take over             |
-| `reloadUntilGone(page)`                                               | The switch-off: reloads, 5 times at most and never with a worker changing, and gives how many                                         |
+| Helper                                                                | What it does                                                                                                                                                                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `waitForWorker(page)`                                                 | Until an active worker controls the page and none is on its way. Before anything else, also before going offline                                                                                                    |
+| `workerState(page)`, `cachesOf(page)`                                 | The controller and the registrations; each cache with its paths                                                                                                                                                     |
+| `watchApi(page)`                                                      | Each answer of `/api` from then on, with `fromWorker`                                                                                                                                                               |
+| `withRegister(page, 'absent' \| 'undefined' \| 'rejects')`            | R486. Before the first `goto`                                                                                                                                                                                       |
+| `comeBack(page)`                                                      | Coming back and nothing else. `comeBackToTheApp` sends `focus` and `online` too: it is for R508. It leaves `visibilityState` as the browser has it: redefined, in WebKit the `register` of the next page never ends |
+| `countLoads(page)`                                                    | `now()` and `expect(count)`: how many documents have loaded from then on                                                                                                                                            |
+| `deployTest`                                                          | The `test` with `deployments`, whose `baseURL` is that of the deploys. It needs its own `deployTest.use({ serviceWorkers: 'allow' })`                                                                               |
+| `deployments.deploy({ letter, disabled, missing, halfWay })`          | From then on there is another version: that letter, from `a` to `f`, 12 times                                                                                                                                       |
+| `deployments.holdNavigations(held)`                                   | Navigations without an answer: the 4 s                                                                                                                                                                              |
+| `deployments.hold(which)`                                             | The same for what `which` says: with `() => true`, a network that never answers anything                                                                                                                            |
+| `deployments.arrivals`                                                | What has reached the server, in order: how to tell that nothing is sent twice, or that the network was not asked                                                                                                    |
+| `deployShown(page)`, `cacheOf(letter)`, `waitForDeploy(page, letter)` | Which deploy the page on the screen is of (`null`: the built one), the cache of each one, and waiting for it to take over                                                                                           |
+| `reloadUntilGone(page)`                                               | The switch-off: reloads, 5 times at most and never with a worker changing, and gives how many                                                                                                                       |
 
 Without connection, `page.context().setOffline(true)`: it cuts the requests of the worker too. Do not open a CDP session in the same test.
 
@@ -256,14 +257,14 @@ Without connection, `page.context().setOffline(true)`: it cuts the requests of t
 
 ### Node
 
-| File                                 | What it has                                                                                                                                                                 | E09-REQ          |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `node/install/precache-list.test.ts` | R484 with `writeWorker` and `readWorker`; R487 to R491, every row, with 786 432 and 786 433 bytes and an accent, which has two; each file of `apps/web/public` has its type | 21, 24, 37       |
-| `node/install/worker.test.ts`        | R492 to R501 and R517 with `startWorker`: each row of R495 with a neighbour (`/api`, `/apis`, `/api/x` as a navigation, `HEAD`); each refusal of R499; every extension      | 23 to 28, 31, 33 |
-| `node/install/reload-rules.test.ts`  | R504: all that holds, and each signal alone against it; R506: 0, 59 999 and 60 000 ms, and the clock put back                                                               | 42               |
-| `node/install/pending-posts.test.ts` | Of the convergence. R507 and R529: each way in which a `POST` ends, and no read; R504: the gate asks at that moment                                                         | 42, 43           |
-| `node/install/web-files.test.ts`     | R482 by the text of `_headers`, R483; R524, R525                                                                                                                            | 30, 45           |
-| `node/ci-workflow.test.ts`           | R516: the step that builds `preview` gets `vars.SW_DISABLED`, and it comes before the deploy                                                                                | 44               |
+| File                                 | What it has                                                                                                                                                                  | E09-REQ          |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `node/install/precache-list.test.ts` | R484 with `writeWorker` and `readWorker`; R487 to R491, every row, with 786 432 and 786 433 bytes and an accent, which has two; each file of `apps/web/public` has its type  | 21, 24, 37       |
+| `node/install/worker.test.ts`        | R492 to R501, R517 and R545 with `startWorker`: each row of R495 with a neighbour (`/api`, `/apis`, `/api/x` as a navigation, `HEAD`); each refusal of R499; every extension | 23 to 28, 31, 33 |
+| `node/install/reload-rules.test.ts`  | R504: all that holds, and each signal alone against it; R506: 0, 59 999 and 60 000 ms, and the clock put back                                                                | 42               |
+| `node/install/pending-posts.test.ts` | Of the convergence. R507 and R529: each way in which a `POST` ends, and no read; R504: the gate asks at that moment                                                          | 42, 43           |
+| `node/install/web-files.test.ts`     | R482 by the text of `_headers`, R483; R524, R525                                                                                                                             | 30, 45           |
+| `node/ci-workflow.test.ts`           | R516: the step that builds `preview` gets `vars.SW_DISABLED`, and it comes before the deploy                                                                                 | 44               |
 
 **Mutations worth trying** once it is built: `/api` checked after the navigation; `startsWith('/api')` without the bar; a `HEAD` answered; the answer of a navigation kept; the type of `/assets/` not checked; `skipWaiting` before the list is whole; the cache of before deleted on installing; no `claim`; the failure of `caches.open` not caught; `_headers` out of the version; the first `controllerchange` counted; the count of `POST` not taken down when one fails; `letReload` not stopped as Casa closes; `asking` forgotten; reloading with `focus`.
 
@@ -277,7 +278,7 @@ Without connection, `page.context().setOffline(true)`: it cuts the requests of t
 | One cache, by its name, and its paths are those of `readWorker`; the first load is controlled without reloading                                                                                          | –     | 23, 24, 40     |
 | The three ways of `withRegister`, with a care done and coming back                                                                                                                                       | –     | 22             |
 | An asset that does not exist is not kept; a `POST` reaches the server once, and a login refused or cut, too; `/api/none` in the address bar                                                              | –     | 25, 28         |
-| A navigation without an answer opens at 4 s, and not before 3.5 s                                                                                                                                        | –     | 26             |
+| A navigation without an answer, and `sprites.css` neither, is painted at 4 s, and does not open before 3.5 s; with nothing answered at all too, and with its own files once the network is back (R545)   | –     | 26             |
 | A new version: the first return changes the cache, and the second one reloads, once, and shows the first Carogotchi; `focus` and `online` do not                                                         | –     | 24, 29, 40, 42 |
 | It does not reload with a `POST` held, in «Yo», in Mochila, with a sheet open, with «Reintentar», without connection, with the dialog open and just accepted; and it does once that is over              | –     | 42, 43         |
 | `missing` and `halfWay`: the version of before stays, and it still opens without connection                                                                                                              | –     | 23, 28         |
@@ -364,7 +365,7 @@ R527 to R531 by the orchestrator, on 2027-01-01. Decidido por el orquestador; pe
 - **R527. `fetch` has two places in the web** (E01-REQ-125). The worker is not code of the page, sends no `POST` and has to call `fetch`. So the scan of `portability.test.ts` leaves out `apps/web/src/sw/`, as `biome.json` does, and nothing else. Another test says that `fetch(` is only in `app/api-client.ts` and in `sw/sw.ts`.
 - **R528. A storage that fails does not keep a worker alive** (R494, R517). If Cache Storage is refused, or one cache cannot be deleted, the switched-off worker deletes those that it can and unregisters all the same. Otherwise a device with a broken storage could never be switched off. In the same way a usual worker takes the pages (`claim`) although it cannot delete the caches of before.
 - **R529. Which `POST` hold the reload** (R507). Every one that is on its way, whatever screen sent it: also one whose answer nobody waits for any more, as a care after its 10 s or a visit that has been left, because the web does not cut those. One that the web has cut (`AbortSignal`), as an adoption when Casa closes, does not count from that moment, whether or not the server has carried it out.
-- **R530. No limit of time but in a navigation** (R496, R498). For an icon, a sheet, the styles of the sheets or the manifest a network that stays silent is waited for, as without a worker. Only a navigation has the 4 s: it is what would leave the screen blank.
+- **R530. The same 4 s for what has no hash** (R496, R498). Amended after the check on `preview`. It said that only a navigation had the 4 s, because only it would leave the screen blank, and that was wrong: `/sprites/sprites.css` holds up everything that is painted. An icon, a sheet, the styles of the sheets and the manifest have the 4 s of a navigation too, each from the moment that it is asked for, whatever page asks. It is for a page that the network has given before going silent, and for one of the cache of which the worker has lost the memory (R545).
 - **R531. What the build says as it breaks** (R489, R490). Without `index.html` it throws, and its words are free. With too much weight both figures are in the text, with or without a separator of thousands.
 - **R532. An emptied cache comes back with the next version** (R496, R500, R501). If the cache is deleted with the worker still there, what is under `/assets/` is kept again as it is asked for, but neither `/` nor the icons and the sheets are, so the game does not open without connection until the next version. It stays so. `/` is the same for everybody and has no cookie, but the page that the network gives can be of a newer version than the worker: kept in its cache, it would name files that the cache does not have, and a page that opens without its code is worse than that of the browser. Keeping it alone would not bring the sheets back either. And when a browser makes room it usually takes away the worker with its cache, and the next opening with connection installs both.
 - **R533. What an old shell takes of a newer API** (R511). **Replaced by R537**: what follows is how it was until the fix pass. The answers made since E02 leave out a key that they do not know (AD-44), so a page that is open goes on. Those of E01 are strict: with one key more in `Me`, in the profiles or in the lists of the admins, a page of before says «No ha podido ser» until it changes. AD-44 says so of `Me`, and nothing changes here. But an installed game stays open for weeks: who adds a field to one of them first deploys a web that accepts it, and the field in a later deploy.
@@ -384,6 +385,26 @@ Of 2027-01-01, after the security review and the browser QA. Decidido por el orq
 - **R542. After a forced reload the next version counts** (R503). The page has no worker then, although there is one: the page takes that one as the one of before. If it is that same one that takes the page, nothing has changed.
 - **R543. The sign of a warning is a drawing** (D-E09-28, of the product owner). Where the web painted a «!» as text it paints `warning` of DESIGN.md at ×1, 6 px before the words, hidden from a screen reader as before: in `WarningCard` and the toasts, in «Solo se ve ahora», in a low meter and in «Código sin cambiar». «✓» and «✕» are still text.
 - **R544. The line under the code is balanced** (R520): where it takes two lines, neither is left with its last words alone.
+
+## Ruling of the check on `preview`
+
+Of 2027-01-01, after the defect of the blank screen. The orchestrator asked for the fix and the rule was chosen in it; pendiente de revisión del responsable de producto.
+
+- **R545. A page of the cache takes its files from the cache** (R496, R498, R514). When the worker answers a navigation with its copy of `/`, because the network has failed or has said nothing in 4 s, it remembers which page it was (`resultingClientId`). From then on what that page asks for of row 7 of R495 is the copy, at once and without asking the network. What has no copy goes on as in R498. No other page is touched by it. It is kept in the memory of the worker and nowhere else.
+
+What each page gets, and why it cannot be of two versions:
+
+| The request                             | From a page of the network                                                                            | From a page of the cache                                                           |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `/assets/…`                             | The copy or, without it, the network. The hash is the version: they cannot be mixed                   | The same                                                                           |
+| `/sprites/sprites.css`, `/sprites/…png` | The network, as the page. The copy, which may be of the version before, only if it fails or after 4 s | The copy: one install has kept it with the page, and both go together (R492, R494) |
+| `/icons/…`, the manifest                | The same. They hold nothing up and the game paints none                                               | The copy                                                                           |
+| `/sw.js`                                | The network. It is never kept, and the browser looks for a new worker without going through this one  | The same                                                                           |
+
+- **Why not the copy first for every page.** The first opening after a deploy has the page of the network and still the worker of before: its new code would be painted with the old sheets, with a healthy connection, at every deploy that changes one.
+- **Why not only the 4 s for each file.** They would start once the page has used up its own: 8 s without anything on the screen and up to 12 s with the sheets. It is what is left where R545 cannot be: a browser that does not say `resultingClientId`.
+- **What can still be mixed**, as before this rule: a page of the network that is newer than the worker, if one of these files fails or takes more than 4 s; and a page of the cache, if another version takes over or the browser stops the worker while the page is open. It lasts until the next opening.
+- **What is seen that was not**: a page opened from the cache goes on with its own drawings when the connection comes back, although there are newer ones, until it is opened again or reloads (R504).
 
 ## Accepted, and noted
 
