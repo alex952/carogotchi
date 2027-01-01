@@ -44,7 +44,7 @@ interface WallPanelProps {
   readonly onClan: () => void;
 }
 
-/** What there is in the segment of the screen. Nothing is read of the other one. */
+/** What there is in the segment of the screen. Nothing is read of the other ones. */
 export function WallPanel({ scope, memory, panel, read, onVisit, onClan }: WallPanelProps) {
   const opening = useAction();
   const more = useAction({ givesUp: true });

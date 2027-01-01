@@ -1461,10 +1461,11 @@ button.pet-scene {
   }
 }
 
-/* The two segments of the Carodex and of the Muro: half the width each. */
+/* The two segments of the Carodex and the three of the Muro: the same width each. */
 .segments {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 8px;
 }
 
@@ -2161,6 +2162,74 @@ html:has(.wall-list) {
 }
 
 .wall-empty {
+  text-align: center;
+}
+
+/* A Family of the ranking. Without a shadow: it is no button. */
+.rank-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-block: 8px;
+  box-shadow: none;
+}
+
+.rank-own {
+  background: var(--sun);
+}
+
+/* As tall as a line of the name, which is beside it. */
+.rank-position {
+  flex: none;
+  min-width: 32px;
+  font: var(--type-number);
+  line-height: 2rem;
+  text-align: center;
+}
+
+.rank-told {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* It is never cut, whatever the lines that it takes (D-E08-59). */
+.rank-name {
+  overflow-wrap: anywhere;
+}
+
+.rank-yours {
+  font: 700 0.875rem / 1rem var(--font-text);
+}
+
+/* `rank-bar`. Its fill is as wide as the answer says, and nothing here makes it wider (R406). */
+.rank-bar {
+  height: 16px;
+  border: 2px solid var(--ink);
+  background: var(--cream);
+}
+
+.rank-fill {
+  height: 100%;
+  background: var(--forest);
+}
+
+@media (forced-colors: active) {
+  .rank-fill {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+/* As tall as a Family with its name in one line. */
+.rank-box {
+  height: 72px;
+}
+
+.rank-foot {
+  gap: 8px;
   text-align: center;
 }
 
