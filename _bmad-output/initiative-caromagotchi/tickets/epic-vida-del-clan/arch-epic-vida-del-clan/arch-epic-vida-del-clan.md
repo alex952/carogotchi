@@ -86,7 +86,7 @@ Leído de nuevo el 2026-12-31, con E01 a E07 construidas: lo que se cita existe 
 | `apps/api/src/features/activity/{facts,clan-day}.ts` | `newFact`, `clanDay` y `startOfClanDay`; ningún módulo lee aún `activity` salvo `metrics` | Nuevos `wall-facts.ts` (8.1) y `seen.ts` (8.2), solo SQL |
 | `apps/api/src/features/grants/grants.ts` | `friendshipEggKey` y `listPendingEggs`, que no devuelve `grant_key` | Nueva lectura de los huevos de amistad `pending` con su clave (8.2) |
 | `apps/api/src/features/usage/daily-usage.ts` | `dailyUsage(store, memberId, clanDay)`; los máximos, en `limits.json` | Se reutiliza (8.2) |
-| `apps/api/src/features/metrics/{queries,weeks}.ts` | `ACTIVE_TYPES`, sin exportar; `weekOf(number)`, que cuenta desde la semana de apertura | Nuevos `weekShown(today)`, `possibleDays`, `listMemberDays`, `rankFamilies` y `readRanking` (8.3) |
+| `apps/api/src/features/metrics/{queries,weeks}.ts` | `ACTIVE_TYPES`, sin exportar; `weekOf(number)`, que cuenta desde la semana de apertura | Nuevos `weekShown(today)`, `finishedDaysOf`, `possibleDays` y `listMemberDays`; `scoreOf`, `rankFamilies` y `readRanking` van en el nuevo `metrics/ranking.ts` (8.3) |
 | `apps/api/src/features/social/clan.ts` | `needHelp`, exportada «para el Muro de E08» | E08 no la usa (D-E08-09): sobra fuera de sus pruebas |
 | `apps/web/src/features/visit` | `EmoteSheet`, `DateScreen`, `HeartMeter`, `LimitCounter` y `Tomorrow` | `DateScreen` admite otro botón final y «Saltar» (8.2); la Visita vuelve a la pestaña que la abrió (8.1) |
 | `apps/web/src/app` | `tab-wall` ya dibujado en `tab-icon-maps.ts`; `useRefresh`, `useReturn`, `useOwnRead` y `useSettled` | Cinco iconos `wall-*` (8.1) |
@@ -673,7 +673,7 @@ Rango de esta épica: AD-110 a AD-119; se usan AD-110 a AD-117.
 | Contenido | – | No hay contenido nuevo |
 | API 8.1 | `apps/api/test/wall/` | Política de la ruta (sin sesión y PIN temporal); tabla del cursor con `seq` sembrados; Muro de Familia como autor y como dueño; enfermo sin transición guardada, después de guardarla y curado; 30 Días del Clan; carrera 5; retirado y en descanso; nombres tras renombrar; tipo desconocido ignorado; ninguna respuesta con `occurredAt`; índices y ninguna escritura en el `GET` |
 | API 8.2 | La misma | Política de las dos rutas; tabla del regreso; huevo de quien hizo la Cita; marca que no retrocede y dos dispositivos; `upToSeq` imposible; 200, 5 personas y 5 Citas; huevo `pending` frente a entregado; `emotes`; `memberId` de otro perfil; ningún `GET` escribe |
-| API 8.3 | La misma | Los tres ejemplos un miércoles (85, 65, 100), redondeo, empates, posiciones, retirados, Familia vacía, domingo a lunes; plan de la consulta con `activity_actor_day`; ningún `GET` escribe |
+| API 8.3 | La misma | Los tres ejemplos un jueves (85, 65, 100), redondeo, empates, posiciones, retirados, Familia vacía, domingo a lunes; plan de la consulta con `activity_actor_day`; ningún `GET` escribe |
 | Navegador | `e2e/specs/wall.spec.ts`, `while-away.spec.ts`, `ranking.spec.ts` | Segmentos con flechas, frases y días (hoy, ayer, hace 4 y 10 días), «Ver más», vacío, paso antes de Casa, «Atrás», vuelta al cambiar el día (con `page.clock`), «Responder», «¡Vale!», tarjetas. Los hechos se siembran en D1; los días se calculan desde hoy |
 
 Las comprobaciones de «ningún `GET` escribe» cuentan las filas de las tablas de juego antes y después, sin contar la renovación de sesión.

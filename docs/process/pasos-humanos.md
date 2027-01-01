@@ -403,7 +403,7 @@ Puntos que el responsable de producto aceptó el 2026-12-31, tal como está cons
 
 ## Épica E08 – Vida del clan
 
-Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/epic-vida-del-clan.md`. Las historias 8.1 y 8.2 van juntas en una pull request y la 8.3, el ranking, sin construir, en otra (D-E08-24). El push vacía la D1 de `preview`: antes de probar, arrancar de nuevo el Clan (pasos 1 a 3 de la historia 1.5), crear una segunda Familia y borrar después el secreto de operador. En los móviles, solo datos inventados.
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/epic-vida-del-clan.md`. Las historias 8.1 y 8.2 fueron juntas en una pull request y la 8.3, el ranking, va en otra (D-E08-24). El push vacía la D1 de `preview`: antes de probar, arrancar de nuevo el Clan (pasos 1 a 3 de la historia 1.5), crear una segunda Familia y borrar después el secreto de operador. En los móviles, solo datos inventados.
 
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
@@ -416,11 +416,14 @@ Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/epic-vi
 | 7. Tocar «¡Vale!» a la vez en dos dispositivos del mismo Miembro y comprobar que los dos van a Casa y el resumen no vuelve a salir. D1 local es un solo proceso y no lo prueba | La URL de `preview` | Las marcas simultáneas en una D1 desplegada | pendiente |
 | 8. `0014` sobre una D1 desplegada que ya tiene hechos. `preview` se vacía con cada pull request, así que ahí se crea sobre una base vacía: comprobarlo antes de aplicarla a cualquier base cuyos datos se conserven | El registro del despliegue | La migración con datos | pendiente; `production` aún no existe (historia 1.6) |
 | 9. Tras el despliegue: mirar la CPU y las filas leídas de `GET /api/wall?scope=clan` junto a las de `GET /api/clan`, con el Muro y la pestaña refrescando (AD-116) | El panel de Cloudflare | El presupuesto de CPU y de filas | pendiente |
-| 10. Revisar las decisiones de debajo, y con ellas lo marcado como PINNED o «Decidido por el orquestador» en `apps/api/test/CONTRACTS-8.1.md` y `CONTRACTS-8.2.md` | `epic-vida-del-clan.md`, «Decisiones del orquestador pendientes de revisión», y su diseño, «Decisiones al empezar a construir» | Cerrar las decisiones provisionales | pendiente |
+| 10. Revisar las decisiones de debajo, y con ellas lo marcado como PINNED o «Decidido por el orquestador» en `apps/api/test/CONTRACTS-8.1.md` a `CONTRACTS-8.3.md` | `epic-vida-del-clan.md`, «Decisiones del orquestador pendientes de revisión», y su diseño, «Decisiones al empezar a construir» | Cerrar las decisiones provisionales | pendiente |
 | 11. **Antes de abrir en `production`** (historia 1.6): decidir lo que queda de UXQ-132, el Muro (R-E08-01; lo que deja deducir el ranking lo aceptó el responsable de producto el 2027-01-01, D-E08-75), y si el ranking sale en el primer lanzamiento (D-E08-24, OQ-1) | `EXPERIENCE.md`, «Open Questions» | Condición de salida a uso real | pendiente |
 | 12. En las primeras semanas: si alguna familia echa de menos el «ha enfermado» de quien ya se ha curado (D-E08-16) | El juego en uso | Cambiar o no la decisión | pendiente |
 | 13. **Historia 8.3.** Aplicar `0016_activity_actor_day.sql` a una hora tranquila en cualquier base que ya tenga muchos hechos: crear el índice escribe más o menos una fila por hecho, y con 50 000 hechos es cerca de la mitad de las escrituras gratuitas de D1 en un día. En `preview`, que se vacía con cada pull request, no se nota | El despliegue, y el panel de Cloudflare para contar antes los hechos y mirar después las filas escritas | La migración con datos | pendiente; `production` aún no existe (historia 1.6) |
 | 14. **Historia 8.3.** En un iPhone, con Safari y VoiceOver: en el Muro, con más de 20 entradas, tocar «Ver más» y comprobar que el foco va a la primera entrada nueva y no al principio de la pantalla. En local se ha probado con el WebKit de Playwright, no con un teléfono | La URL de `preview` | R435 en real | pendiente |
+| 15. **Historia 8.3.** En un móvil, con Safari y con Chrome, y con un lector de pantalla real: «Muro», «Ranking», con dos Familias; tocar los segmentos con la página desplazada, también dos veces seguidas, y comprobar que se oye la lista en orden, cada posición una sola vez y ninguna cifra de puntuación. Lo de hoy no cuenta hasta el día siguiente: hace falta haber jugado otro día | La URL de `preview` | E08-REQ-61 a 65 en real | pendiente |
+| 16. **Historia 8.3.** Tras el despliegue: mirar la CPU y las filas leídas de `GET /api/ranking` | El panel de Cloudflare | E08-REQ-73 en una D1 desplegada | pendiente |
+| 17. **Historia 8.3.** En las primeras semanas: si un niño entiende las barras, que lo de hoy se cuenta mañana y «La semana pasada», y si alguna Familia se siente señalada | El juego en uso | Mantener o no el ranking (R-E08-02) | pendiente |
 
 Decisiones de la E08 pendientes de revisión del responsable de producto, además de D-E08-01 a D-E08-08, R-E08-01 y R-E08-02, tomadas al refinar:
 
@@ -454,6 +457,20 @@ Decisiones de la E08 pendientes de revisión del responsable de producto, ademá
 - **D-E08-53:** un toque que no cuenta no mueve el foco.
 - **D-E08-54:** el anillo de foco de la mascota rodea todo el cielo.
 - **D-E08-55:** el resumen que sigue a un huevo o a una Cita espera 1000 ms.
+- **D-E08-56:** en «Ranking» la pantalla sigue llamándose «Muro» y «Esta semana» es el título del segmento.
+- **D-E08-57:** el nombre de la Familia se ve como en Clan y se oye con «Familia» delante.
+- **D-E08-58:** la última respuesta del ranking se queda hasta que llega otra.
+- **D-E08-59:** un nombre largo de Familia ocupa las líneas que necesite (`DESIGN.md` todavía dice «hasta dos líneas»).
+- **D-E08-65 a D-E08-68:** el mínimo de la barra es un `score` de 5, el día de llegada cuenta entero y el pie es «Da igual ser muchos o pocos: cuenta jugar cada día». La frase del lunes de D-E08-65 la cambian D-E08-69 y D-E08-70.
+- **D-E08-69:** el lunes sale entera la semana que acaba de terminar, como «La semana pasada».
+- **D-E08-70:** la frase «Aún no hay días que contar» sale solo si nadie pudo jugar.
+- **D-E08-71:** el lunes, quien llega y quien se retira cuentan con las mismas reglas.
+- **D-E08-72 y D-E08-77:** «Lo de hoy se cuenta mañana» va bajo el título de la semana.
+- **D-E08-73:** con colores forzados, la barra se lee por su fondo.
+- **D-E08-74:** a quien se retira mientras lee el ranking le llega esa última respuesta.
+- **D-E08-76:** mientras nadie ha jugado no se ve ni se oye ninguna posición.
+
+D-E08-60 y D-E08-61 están sustituidas. Ya decididas por el responsable de producto el 2027-01-01, sin revisión pendiente: D-E08-62 (solo cuentan los días terminados), D-E08-63 (quien llega cuenta desde ese día), D-E08-64 (quien ha jugado tiene algo de barra) y D-E08-75 (se acepta lo que el ranking deja deducir).
 
 ## Historial del repositorio
 
