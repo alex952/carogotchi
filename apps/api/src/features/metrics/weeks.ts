@@ -19,6 +19,9 @@ const DAY = 86_400_000;
 const dayNumber = (day: string): number => Date.parse(`${day}T00:00:00Z`) / DAY;
 const dayFrom = (number: number): string => new Date(number * DAY).toISOString().slice(0, 10);
 
+const daysFrom = (first: number, count: number): string[] =>
+  Array.from({ length: count }, (_, index) => dayFrom(first + index));
+
 /** From 0, on a Monday, to 6. */
 const daysSinceMonday = (number: number): number => (new Date(number * DAY).getUTCDay() + 6) % 7;
 
@@ -38,7 +41,7 @@ export function weekOf(number: number, openingDay: string = clan.openingDay): We
   const monday = firstMonday(openingDay) + 7 * (number - 1);
   return {
     number,
-    days: Array.from({ length: 7 }, (_, index) => dayFrom(monday + index)),
+    days: daysFrom(monday, 7),
     start: startOfClanDay(dayFrom(monday)),
     end: startOfClanDay(dayFrom(monday + 7)),
   };
@@ -64,8 +67,7 @@ export function weekShown(today: string): RankingWeek {
 
 /** The Clan days of that week that count, from its Monday. Never today. */
 export function finishedDaysOf({ firstDay, finishedDays }: RankingWeek): readonly string[] {
-  const monday = dayNumber(firstDay);
-  return Array.from({ length: finishedDays }, (_, index) => dayFrom(monday + index));
+  return daysFrom(dayNumber(firstDay), finishedDays);
 }
 
 /** On how many of the finished days of that week somebody could play, from the Clan day they joined (R420). */

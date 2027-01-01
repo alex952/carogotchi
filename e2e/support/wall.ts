@@ -87,25 +87,31 @@ export const nothingYet = (page: Page) => panel(page).getByText(LABELS.nothingYe
 
 /* ---------- Reading ---------- */
 
-/** The next answer to a read of the Muro, once the page has it. */
-export async function wallTaken(page: Page, which: RegExp = WALL): Promise<WallResponse> {
+/** The next answer to a read of those, once the page has it. */
+export async function answerTaken<Answer>(page: Page, which: RegExp): Promise<Answer> {
   const response = await page.waitForResponse((answer) => which.test(answer.url()));
   await response.finished();
-  return (await response.json()) as WallResponse;
+  return (await response.json()) as Answer;
 }
 
-/** Does it, and gives the answer of the read of the Muro that it brings. */
-export async function readingWall(
-  page: Page,
+/** Does it, and gives the answer that `taken`, which has to be waiting already, takes from it. */
+export async function reading<Answer>(
+  taken: Promise<Answer>,
   act: () => Promise<unknown>,
-  which: RegExp = FIRST_PAGE,
-): Promise<WallResponse> {
-  const read = wallTaken(page, which);
+): Promise<Answer> {
   // If the act fails, that is what the test says.
-  read.catch(() => {});
+  taken.catch(() => {});
   await act();
-  return read;
+  return taken;
 }
+
+/** The next answer to a read of the Muro, once the page has it. */
+export const wallTaken = (page: Page, which: RegExp = WALL) =>
+  answerTaken<WallResponse>(page, which);
+
+/** Does it, and gives the answer of the read of the Muro that it brings. */
+export const readingWall = (page: Page, act: () => Promise<unknown>, which: RegExp = FIRST_PAGE) =>
+  reading(wallTaken(page, which), act);
 
 export interface WallRead {
   readonly scope: string | null;

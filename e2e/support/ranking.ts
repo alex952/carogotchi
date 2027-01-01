@@ -6,9 +6,18 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { RankingFamily, RankingResponse } from '../../packages/contracts/src/wall';
 import { LABELS } from './labels';
-import { expectSegment, openWall, panel, segments, wallReady, wallTitle } from './wall';
+import {
+  answerTaken,
+  expectSegment,
+  openWall,
+  panel,
+  reading,
+  segments,
+  wallReady,
+  wallTitle,
+} from './wall';
 
-export type { RankingFamily, RankingResponse };
+export type { RankingFamily };
 
 /** Every read of the ranking, whatever comes after it. */
 export const RANKING = /\/api\/ranking(\?|$)/;
@@ -91,20 +100,11 @@ export async function expectFamilies(page: Page, families: readonly RankingFamil
 /* ---------- Reading ---------- */
 
 /** The next answer to a read of the ranking, once the page has it. */
-export async function rankingTaken(page: Page): Promise<RankingResponse> {
-  const response = await page.waitForResponse((answer) => RANKING.test(answer.url()));
-  await response.finished();
-  return (await response.json()) as RankingResponse;
-}
+export const rankingTaken = (page: Page) => answerTaken<RankingResponse>(page, RANKING);
 
 /** Does it, and gives the answer of the read of the ranking that it brings. */
-export async function readingRanking(page: Page, act: () => Promise<unknown>) {
-  const read = rankingTaken(page);
-  // If the act fails, that is what the test says.
-  read.catch(() => {});
-  await act();
-  return read;
-}
+export const readingRanking = (page: Page, act: () => Promise<unknown>) =>
+  reading(rankingTaken(page), act);
 
 /** The `X-Refresh` and the query of each read from now on. */
 export function rankingReads(page: Page) {

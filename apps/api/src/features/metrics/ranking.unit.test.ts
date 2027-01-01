@@ -9,6 +9,7 @@ import {
   RANKING,
   rankingOf,
   rowsReadBy,
+  seedCreatedAt,
   seedHistory,
   seedJoined,
   seedPlayed,
@@ -333,8 +334,8 @@ describe('GET /api/ranking', () => {
   it('R420: the day of arrival is that of Madrid, and counts whole', async () => {
     const world = await clanOf(1, 1);
     const [alba, other] = world.members as [Member, Member];
-    await createdAt(alba.id, at('2027-01-05', '22:59:59'));
-    await createdAt(other.id, at('2027-01-05', '23:00:00'));
+    await seedCreatedAt(alba.id, at('2027-01-05', '22:59:59'));
+    await seedCreatedAt(other.id, at('2027-01-05', '23:00:00'));
     await seedPlayed(alba, ['2027-01-06']);
     await seedPlayed(other, ['2027-01-06']);
 
@@ -388,11 +389,6 @@ describe('GET /api/ranking', () => {
 });
 
 type Member = Awaited<ReturnType<typeof clanOf>>['members'][number];
-
-const createdAt = (memberId: string, instant: number) =>
-  testEnv.DB.prepare('UPDATE members SET created_at = ?1 WHERE id = ?2')
-    .bind(instant, memberId)
-    .run();
 
 /** Runs one of the two reads, then `between`, and then the other. */
 function interrupted(first: 'roster' | 'days', between: () => Promise<unknown>): Store {
@@ -461,7 +457,7 @@ describe.each(['roster', 'days'] as const)('R398: between both reads, the %s fir
       world,
       async () => {
         await seedWallFact('care.performed', { actor: other, at: midnight });
-        await createdAt(other.id, midnight);
+        await seedCreatedAt(other.id, midnight);
       },
       midnight - 1,
     );

@@ -1,21 +1,18 @@
 /** What the tests of the ranking share (CONTRACTS-8.3.md). Its seeds and reads are in `../support/wall`. */
 import type { RankingResponse } from '@caromagotchi/contracts/wall';
 import { setUp } from '../collection/setup';
-import type { Browser } from '../support/browser';
-import { clanOf, type MetricsClan, phoneAt } from '../support/metrics';
+import { addDays, clanOf, type MetricsClan } from '../support/metrics';
 import { startOfClanDay } from '../support/seams';
 import { rankingOf, seedJoined, seedPlayed } from '../support/wall';
 import { DAY } from '../support/world';
 
 const HOUR = DAY / 24;
 
-/** A Clan day so many days after another one: dates of a calendar, which know of no clock. */
-export const dayAfter = (day: string, days: number) =>
-  new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+export { addDays as dayAfter };
 
 /** The seven days of the week that starts on that Monday. */
 export const weekFrom = (monday: string) =>
-  Array.from({ length: 7 }, (_, index) => dayAfter(monday, index)) as [
+  Array.from({ length: 7 }, (_, index) => addDays(monday, index)) as [
     string,
     string,
     string,
@@ -56,7 +53,7 @@ export async function playedBy(family: Seeded | undefined, days: readonly (reado
   }
 }
 
-/** A Clan with one Family per number, whose Members are all of long before the week of the examples. */
+/** `clanOf` of `../support/metrics`: its Members are all of long before the week of the examples. */
 export { clanOf };
 
 /** So many played days in all, shared out among `members` who could play on each of `days`. */
@@ -81,6 +78,3 @@ export async function rolesAt(day: string) {
   goTo(at(day));
   return { ...context, everybody, goTo };
 }
-
-export type { Browser };
-export { phoneAt };

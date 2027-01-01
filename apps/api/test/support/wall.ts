@@ -274,22 +274,28 @@ export async function rankingOf(
   return read;
 }
 
-/** That Member did it once on each of those Clan days, 12 hours after each one starts. */
+/** 12 hours after that Clan day starts. */
+export const noonOf = (day: string): number => startOfClanDay(day) + 12 * 3_600_000;
+
+/** That Member did it once on each of those Clan days, at `noonOf` each. */
 export async function seedPlayed(
   member: Person,
   clanDays: readonly string[],
   type: ActivityType = 'care.performed',
 ) {
   for (const day of clanDays) {
-    await seedWallFact(type, { actor: member, at: startOfClanDay(day) + 12 * 3_600_000 });
+    await seedWallFact(type, { actor: member, at: noonOf(day) });
   }
 }
 
-/** That Member was created on that Clan day, 12 hours after it starts; the seeds leave them long before. */
-export const seedJoined = (member: Person, day: string) =>
+/** That Member was created at that instant; the seeds leave them long before. */
+export const seedCreatedAt = (memberId: string, instant: number) =>
   testEnv.DB.prepare('UPDATE members SET created_at = ?1 WHERE id = ?2')
-    .bind(startOfClanDay(day) + 12 * 3_600_000, member.id)
+    .bind(instant, memberId)
     .run();
+
+/** That Member was created on that Clan day, at `noonOf` it. */
+export const seedJoined = (member: Person, day: string) => seedCreatedAt(member.id, noonOf(day));
 
 /**
  * So many cares, shared out among those Members and those Clan days, with one statement: a long history,

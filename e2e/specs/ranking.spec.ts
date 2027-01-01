@@ -61,7 +61,6 @@ import {
   openRanking,
   positionIn,
   RANKING,
-  type RankingFamily,
   rankingPanel,
   rankingReads,
   rankingTab,
@@ -138,6 +137,9 @@ const TWO = familiesWith([
   ['Olivo Dos', 50],
   ['Olivo Uno', 5],
 ]);
+const TEN = familiesWith(
+  Array.from({ length: 10 }, (_, place) => [`Olivo ${place + 31}`, 100 - 5 * place] as const),
+);
 
 /** What the page is served, which a test changes by `now`. */
 async function serving(page: Page, first: Served) {
@@ -293,10 +295,7 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
-    const families = familiesWith(
-      Array.from({ length: 10 }, (_, place) => [`Olivo ${place + 31}`, 100 - 5 * place] as const),
-    );
-    await serving(page, { families });
+    await serving(page, { families: TEN });
     await enter(page);
     await openRanking(page);
 
@@ -787,21 +786,18 @@ test.describe('the first time, and what is kept (R411 to R415)', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 480 });
-    const families: RankingFamily[] = familiesWith(
-      Array.from({ length: 10 }, (_, place) => [`Olivo ${place + 31}`, 100 - 5 * place] as const),
-    );
-    await serving(page, { families });
+    await serving(page, { families: TEN });
     await enter(page);
     await openWall(page);
     const start = await page.evaluate(() => history.length);
     await chooseRanking(page);
-    await expectFamilies(page, families);
+    await expectFamilies(page, TEN);
     /** By the page itself: Playwright would scroll to touch it. */
     const touchIt = (target: Locator) => target.evaluate((one: HTMLElement) => one.click());
     let top = 300;
     const expectKept = async () => {
       await expectRanking(page);
-      expect(await idsInOrder(page)).toEqual(families.map(({ id }) => id));
+      expect(await idsInOrder(page)).toEqual(TEN.map(({ id }) => id));
       await expect.poll(() => scrollTop(page)).toBe(top);
     };
     await page.evaluate(() => window.scrollTo(0, 300));
@@ -826,7 +822,7 @@ test.describe('the first time, and what is kept (R411 to R415)', () => {
     }
     isHeld = false;
 
-    const looked = cardOf(page, families[4]?.id as string);
+    const looked = cardOf(page, TEN[4]?.id as string);
     const before = await boxOf(looked);
     await page.context().setOffline(true);
     await expectOfflineBand(page);
@@ -972,10 +968,6 @@ test.describe('the first time, and what is kept (R411 to R415)', () => {
 });
 
 test.describe('touches and keys on a page that is scrolled', () => {
-  const TEN = familiesWith(
-    Array.from({ length: 10 }, (_, place) => [`Olivo ${place + 31}`, 100 - 5 * place] as const),
-  );
-
   for (const [width, height] of [
     [320, 568],
     [360, 740],
