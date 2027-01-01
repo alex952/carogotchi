@@ -271,7 +271,7 @@ A refresh moves neither the focus nor the page, says nothing, and a failure of o
 | `yourFamily`  | tu familia                                           |
 | `rankingFoot` | Da igual ser muchos o pocos: cuenta jugar cada día   |
 | `todayCounts` | Lo de hoy se cuenta mañana                           |
-| `weekStarts`  | La semana acaba de empezar. Mañana verás el ranking. |
+| `weekStarts`  | Aún no hay días que contar. Mañana verás el ranking. |
 | `rankHeard`   | «1. Familia Olivo Uno»                               |
 | `rankBar`     | «Puesto 1», «Puesto 1, compartido»                   |
 

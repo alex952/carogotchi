@@ -679,7 +679,7 @@ export const LABELS = {
   /** Under the foot, whenever it is there. */
   todayCounts: 'Lo de hoy se cuenta mañana',
   /** When nobody could have played yet, in place of the list, the foot and the line under it. */
-  weekStarts: 'La semana acaba de empezar. Mañana verás el ranking.',
+  weekStarts: 'Aún no hay días que contar. Mañana verás el ranking.',
   /** How a Family is heard. Its name is seen as it is, without the word before it. */
   rankHeard: (position: number, name: string) =>
     `${position}. ${/^familia(\s|$)/i.test(name) ? '' : 'Familia '}${name}`,
