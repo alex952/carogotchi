@@ -676,13 +676,13 @@ export const LABELS = {
   lastWeek: 'La semana pasada',
   yourFamily: 'tu familia',
   rankingFoot: 'Da igual ser muchos o pocos: cuenta jugar cada día',
-  /** Under the foot, whenever it is there. */
+  /** Under the title of the week, whenever there are Families. */
   todayCounts: 'Lo de hoy se cuenta mañana',
-  /** When nobody could have played yet, in place of the list, the foot and the line under it. */
+  /** When nobody could have played yet, in place of the line of today, the list and the foot. */
   weekStarts: 'Aún no hay días que contar. Mañana verás el ranking.',
   /** How a Family is heard. Its name is seen as it is, without the word before it. */
-  rankHeard: (position: number, name: string) =>
-    `${position}. ${/^familia(\s|$)/i.test(name) ? '' : 'Familia '}${name}`,
+  rankHeard: (position: number | undefined, name: string) =>
+    `${position ? `${position}. ` : ''}${/^familia(\s|$)/i.test(name) ? '' : 'Familia '}${name}`,
   /** The name of its bar: never how much it is. */
   rankBar: (position: number, shared: boolean) =>
     `Puesto ${position}${shared ? ', compartido' : ''}`,

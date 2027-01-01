@@ -51,19 +51,17 @@ export function RankingPanel({ memory, read }: RankingPanelProps) {
       {ranking && <h2 class="title">{weekTitle(ranking)}</h2>}
       {ranking && ranking.families.length > 0 && (
         <>
+          <p class="rank-note">Lo de hoy se cuenta mañana</p>
           <ol class="list wall-list">
             {ranking.families.map((family) => (
               <RankingItem key={family.id} family={family} families={ranking.families} />
             ))}
           </ol>
-          <div class="stack rank-foot">
-            <p>Da igual ser muchos o pocos: cuenta jugar cada día</p>
-            <p>Lo de hoy se cuenta mañana</p>
-          </div>
+          <p class="rank-note">Da igual ser muchos o pocos: cuenta jugar cada día</p>
         </>
       )}
       {ranking?.families.length === 0 && (
-        <p class="rank-foot">Aún no hay días que contar. Mañana verás el ranking.</p>
+        <p class="rank-note">Aún no hay días que contar. Mañana verás el ranking.</p>
       )}
     </>
   );

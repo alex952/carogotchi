@@ -1,10 +1,11 @@
 # Contracts for the three tracks – story 8.3
 
-What the tracks of story 8.3 share: «El ranking amistoso anima a todas las Familias», E08-REQ-54 to 67, 72 and 73. The design is `arch-epic-vida-del-clan.md` (AD-114 to AD-117), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md`, «Tarjetas del ranking», and the anatomy in `DESIGN.md`, «Tarjeta del ranking». The decisions D-E08-01 to D-E08-74 hold here, but for D-E08-60 and D-E08-61, which others take the place of. The contracts of earlier stories, up to [CONTRACTS-8.2.md](./CONTRACTS-8.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` beyond what this file names.
+What the tracks of story 8.3 share: «El ranking amistoso anima a todas las Familias», E08-REQ-54 to 67, 72 and 73. The design is `arch-epic-vida-del-clan.md` (AD-114 to AD-117), the shapes are in its `contract.yaml`, the texts in `EXPERIENCE.md`, «Tarjetas del ranking», and the anatomy in `DESIGN.md`, «Tarjeta del ranking». The decisions D-E08-01 to D-E08-77 hold here, but for D-E08-60 and D-E08-61, which others take the place of. The contracts of earlier stories, up to [CONTRACTS-8.2.md](./CONTRACTS-8.2.md) with its rulings, still hold except for «What changes of earlier stories». The test track does not read `apps/*/src` beyond what this file names.
 
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree. The product owner has yet to review it.
-- The rules go on from those of 8.2, **R387** to **R430**, so that a number names one rule in the whole project.
+- The rules go on from those of 8.2, **R387** to **R435**, so that a number names one rule in the whole project.
 - **Amended** twice on 2027-01-01, before any track started. First, with three decisions of the product owner, D-E08-62 to D-E08-64: R420 to R423 are new. Then, with D-E08-69 to D-E08-72, so that what is played on a Sunday counts: R424 is new. A rule that says «amended» is not as it was in the first commit of these contracts, and one that says «amended twice» is not as it was in the second either.
+- **Changed in the fix pass** of 2027-01-01, after the review and the browser QA, with D-E08-75 to D-E08-77: R401, R402, R404 to R406, R413, R416, R418 and R424. R431 to R435 are new, in «Rulings of the fix pass».
 - **Who reads** is the Member of the session. The **week shown** is this one or, on a Monday, the one before (R392). A **finished day** is a Clan day of the week shown that has ended: never today. A **played day** is one Member and one finished day on which they did something of R390, and a **possible day**, one on which they could (R420). The **bar** is that of a Family, and its **score**, how long it is.
 - The invented names of the examples: the Families «Olivo Uno», «Olivo Dos» and «Olivo Tres».
 
@@ -16,30 +17,33 @@ All of 2027-01-01. Their whole text is in the design, «Decisiones al empezar a 
 
 By the product owner. Each one: Decidido por el responsable de producto el 2027-01-01.
 
-| Decision | What it says                                                          | Rules            |
-| -------- | --------------------------------------------------------------------- | ---------------- |
-| D-E08-62 | Only the finished days of the week count, and today never does        | R392, R401, R423 |
-| D-E08-63 | Whoever arrives counts from the day on which they arrive              | R393, R394, R420 |
-| D-E08-64 | A Family that has played one of those days always has some of its bar | R394, R421       |
+| Decision | What it says                                                           | Rules            |
+| -------- | ---------------------------------------------------------------------- | ---------------- |
+| D-E08-62 | Only the finished days of the week count, and today never does         | R392, R401, R423 |
+| D-E08-63 | Whoever arrives counts from the day on which they arrive               | R393, R394, R420 |
+| D-E08-64 | A Family that has played one of those days always has some of its bar  | R394, R421       |
+| D-E08-75 | What can be worked out from the ranking is accepted, and said as it is | R401, R402       |
 
 By the orchestrator. Each one: Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
-| Decision | What it says                                                                                                   | Rules                  |
-| -------- | -------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| D-E08-56 | The screen is still called «Muro». «Esta semana» is the title of the segment, under it                         | R404                   |
-| D-E08-57 | The name is seen as in Clan, and heard as «1. Familia Olivo Uno»                                               | R405                   |
-| D-E08-58 | The last answer is kept, and stays if the next one does not come, also when the day or the week has changed    | R410, R411, R423       |
-| D-E08-59 | A long name takes the lines that it needs, also more than two                                                  | R416                   |
-| D-E08-60 | **Superseded** by D-E08-62: nobody can know any more when somebody plays                                       | R401                   |
-| D-E08-61 | **Superseded** by D-E08-63 and D-E08-64. A full bar may still have a day missing                               | R394                   |
-| D-E08-65 | **Amended** by D-E08-69 and D-E08-70: the sentence is not that of every Monday                                 | R422                   |
-| D-E08-66 | That least bar is a `score` of 5, which the API gives                                                          | R421                   |
-| D-E08-67 | The day of arrival counts whole, once it ends, and a Family without a possible day is there with its bar empty | R420, R422             |
-| D-E08-68 | The foot says what counts, and no longer who wins                                                              | R419                   |
-| D-E08-69 | A Monday shows the whole of the week before, under «La semana pasada»                                          | R389, R392, R404, R423 |
-| D-E08-70 | The sentence is only for when nobody in the Clan could have played on a day of the week shown                  | R413, R422             |
-| D-E08-71 | Whoever arrives or is retired counts on a Monday by the same rules, in the week shown                          | R393, R420             |
-| D-E08-72 | Under the foot, always, that today is counted tomorrow                                                         | R424                   |
+| Decision | What it says                                                                                                   | Rules                          |
+| -------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| D-E08-56 | The screen is still called «Muro». «Esta semana» is the title of the segment, under it                         | R404                           |
+| D-E08-57 | The name is seen as in Clan, and heard as «1. Familia Olivo Uno»                                               | R405                           |
+| D-E08-58 | The last answer is kept, and stays if the next one does not come, also when the day or the week has changed    | R410, R411, R423               |
+| D-E08-59 | A long name takes the lines that it needs, also more than two                                                  | R416                           |
+| D-E08-60 | **Superseded** by D-E08-62: nobody can know any more when somebody plays                                       | R401                           |
+| D-E08-61 | **Superseded** by D-E08-63 and D-E08-64. A full bar may still have a day missing                               | R394                           |
+| D-E08-65 | **Amended** by D-E08-69 and D-E08-70: the sentence is not that of every Monday                                 | R422                           |
+| D-E08-66 | That least bar is a `score` of 5, which the API gives                                                          | R421                           |
+| D-E08-67 | The day of arrival counts whole, once it ends, and a Family without a possible day is there with its bar empty | R420, R422                     |
+| D-E08-68 | The foot says what counts, and no longer who wins                                                              | R419                           |
+| D-E08-69 | A Monday shows the whole of the week before, under «La semana pasada»                                          | R389, R392, R404, R423         |
+| D-E08-70 | The sentence is only for when nobody in the Clan could have played on a day of the week shown                  | R413, R422                     |
+| D-E08-71 | Whoever arrives or is retired counts on a Monday by the same rules, in the week shown                          | R393, R420                     |
+| D-E08-72 | Always, that today is counted tomorrow. Its place is that of D-E08-77                                          | R424                           |
+| D-E08-76 | While nobody has played there are no positions, neither seen nor heard                                         | R404 to R406, R413, R418, R432 |
+| D-E08-77 | That today is counted tomorrow goes right under the title of the week                                          | R404, R416, R424               |
 
 Decided before and built here: D-E08-06 (the formula, as the owner has changed it), D-E08-07 (how friendly it is), D-E08-11 (`memberId`) and R-E08-02 (comparing Families).
 
@@ -84,7 +88,7 @@ The API was checked with each amendment with a whole implementation, since throw
 | A Member, a family admin or the clan admin, any PIN | 200, the same for everybody but `memberId` and `own` |
 
 - **R388. It takes no query**, and what comes in one is not looked at: neither another week nor a Family can be asked for. **It never writes**; only the session is renewed, and not even that with `X-Refresh: auto`.
-- **R389. The answer**: `{ serverNow, memberId, week, families }`, with `week` `{ kind, firstDay, lastDay, finishedDays }` (amended twice) and each Family `{ id, name, own, score, position }`, and nothing more. There is neither how many Members a Family has, nor how many days were played, nor when anybody arrived, nor anything of a Member but `memberId`, which is who reads.
+- **R389. The answer**: `{ serverNow, memberId, week, families }`, with `week` `{ kind, firstDay, lastDay, finishedDays }` (amended twice) and each Family `{ id, name, own, score, position }`, and nothing more. There is neither how many Members a Family has, nor how many days were played, nor when anybody arrived, nor anything of a Member but `memberId`, which is who reads. What can be worked out from it is in R401.
   - `kind` is `current` or `previous`, and is all that the web needs to know which week it is: it compares no date with a clock. `finishedDays` goes from 1 to 6 with `current` and is 7 with `previous`. `firstDay` and `lastDay` are the Monday and the Sunday of the calendar, the same for everybody: they say nothing of what anybody did or when.
   - Later on (AD-44), an open page leaves out a key that it does not know. A `kind` that it does not know it would refuse, so a third one may only be sent to whoever asks for it in a way that no page of today does: this request always gets one of the two.
 
@@ -183,16 +187,27 @@ Nothing that anybody does in the game changes a `score` during the day: it chang
 
 ## What it shows of a Family, and what not
 
-- **R401. What a Member learns** (INV-1, INV-6, R-E08-02). Of every Family: its name, its position and how much of the week its Members have played, in steps of 5. The number is in the answer, although no screen has it. With the list of Members of Clan, that tells the played days of a small Family and, in one of a single Member, exactly theirs. Who looks every day can tell, by what has changed since the day before, whether somebody who is alone in their Family played **yesterday**, also if it was only a care of their own, which the Muro never tells (R268). **They cannot know at what time**: nothing of today is in the answer, which is the same all day whatever anybody does (D-E08-62, which takes the place of D-E08-60). A Monday tells the same of the whole week before, which had been seen day by day but for its Sunday, and for that day only: no older one can be asked for. A 0 says for certain that nobody of that Family has played on a finished day, and anything else, that somebody has (R421). Nothing chosen by who asks is compared with anything (R388).
-- **R402. What it never tells**: who of a Family has played and who has not, how many, when, what they did or to whom; no instant but `serverNow`; that anybody has played today; on what day anybody arrived; nothing of a retired Member, nor that there is one. The log has the route and nothing of the answer (AD-16). As it is a `GET`, it has no row in `social/inv7.test.ts`, and it touches no Carogotchi (INV-7).
+- **R401. What a Member learns** (INV-1, INV-6, R-E08-02). Of every Family: its name, its position and how much of the week its Members have played, in steps of 5. The number is in the answer, although no screen has it. With the list of Members of Clan, much more can be worked out, and the product owner accepts it (D-E08-75): see the table. **They cannot know at what time**: nothing of today is in the answer, which is the same all day whatever anybody does (D-E08-62, which takes the place of D-E08-60). A Monday tells the same of the whole week before, which had been seen day by day but for its Sunday, and for that day only: no older one can be asked for. A 0 says for certain that nobody of that Family has played on a finished day, and anything else, that somebody has (R421). Nothing chosen by who asks is compared with anything (R388).
+
+| With the list of Members of Clan                                 | What can be worked out                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| One reading                                                      | **How many days in all** the Members of a small Family have played, exactly: the rounding hides nothing up to 20 possible days. So it is always in Families of 1 or 2, until Sunday in those of 3, until Saturday in those of 4, until Friday in those of 5 and until Thursday in those of 6. In a bigger one, about how many |
+| A reading each day                                               | **How many played yesterday** in a small Family, and so **who**, if all of them did or none did. Of somebody who is alone in it, exactly which days, also if it was only a care of their own, which the Muro never tells (R268)                                                                                               |
+| The Muro, or knowing what one did oneself                        | Who did and who did not, more often: in a Family of 2, if one played and it is known which one, the other did not                                                                                                                                                                                                             |
+| One reading, in a Family of a single Member                      | Sometimes, **the day on which they arrived**, if it was in the week shown: 50 on a Thursday is one of two days, and so they arrived on Tuesday                                                                                                                                                                                |
+| One reading before somebody is retired, and another one after it | **The played days of whoever is retired**: on a Monday always in a Family of 2, and often in one of 3 or 4                                                                                                                                                                                                                    |
+
+Of each day it can only be known whether somebody played or not: neither at what time, nor what, nor to whom, nor how many times.
+
+- **R402. What it never tells**: at what time anybody played, how many times, what they did or to whom; no instant but `serverNow`; that anybody has played today. **Nor does the answer say by itself** who of a Family has played or how many, on what day anybody arrived, or that somebody has been retired: it has no such key. But it can be worked out as R401 says, and nobody is promised that it cannot. The log has the route and nothing of the answer (AD-16). As it is a `GET`, it has no row in `social/inv7.test.ts`, and it touches no Carogotchi (INV-7).
 
 ## Web
 
 ### The segment
 
 - **R403. Three segments** (E08-REQ-61): `ofFamily`, `clanTab` and `rankingTab`, in this order, a third of the width each. All that R296 says holds for the three: one stop for Tab, the arrows change it at once and go round, Home goes to «Familia» and End to «Ranking», 48 px high at least, in view while the page scrolls except in a window lower than 560 px, and no step of the history. The Muro still opens in «Familia» the first time. «Muro» in the bar has neither a mark nor a number because of it. `wallScopeSchema` keeps its two: `GET /api/wall?scope=ranking` is still `validation_failed`.
-- **R404. The screen** (D-E08-56): the title (`h1`, and the name of `main`) is `wall`, as in «Familia». In the `tabpanel`, from top to bottom: `weekTitle(ranking)`, an `h2`, which is `thisWeek` with `current` and `lastWeek` with `previous`; the list, one `card` for each Family in the order of the answer; and `rankingFoot` and `todayCounts`, centred (R424). Without Families, what R413 says. Nobody writes the dates of the week. A card has its position on the left and, on the right, the name and under it the bar, as wide as the name can be.
-- **R405. The name** (E08-REQ-64, UXQ-122, D-E08-57). It is **seen** as it was saved, as in Clan: «Olivo Uno». It is **heard** with its position and the word before it, `rankHeard(family)`, which is not said twice. The list is an `ol` without its own numbers, neither seen nor heard: with a tie they would say another one.
+- **R404. The screen** (D-E08-56): the title (`h1`, and the name of `main`) is `wall`, as in «Familia». In the `tabpanel`, from top to bottom: `weekTitle(ranking)`, an `h2`, which is `thisWeek` with `current` and `lastWeek` with `previous`; `todayCounts`, centred (R424); the list, one `card` for each Family in the order of the answer; and `rankingFoot`, centred. Without Families, what R413 says. Nobody writes the dates of the week. A card has its position on the left and, on the right, the name and under it the bar, as wide as the name can be. Without positions (R432), the name and the bar take the whole card.
+- **R405. The name** (E08-REQ-64, UXQ-122, D-E08-57). It is **seen** as it was saved, as in Clan: «Olivo Uno». It is **heard** with its position, but for R432, and the word before it, `rankHeard(family)`, which is not said twice. The list is an `ol` without its own numbers, neither seen nor heard: with a tie they would say another one.
 
 | `position` | `name`           | Heard                       |
 | ---------- | ---------------- | --------------------------- |
@@ -203,7 +218,7 @@ Nothing that anybody does in the game changes a `score` during the day: it chang
 | 4          | Familiares Olivo | 4. Familia Familiares Olivo |
 | 5          | La Familia Olivo | 5. Familia La Familia Olivo |
 
-- **R406. The bar** (E08-REQ-62): `rank-bar`, filled from the left with `forest` over `cream` for `score` per cent of its inner width: with 0 nothing is filled, with 5, which is the least that whoever has played can have (R421), 5 per cent, which at 320×480 has to be 8 px at least, and with 100, all of it. The web adds no least width. It is an image named `barHeard(family, families)`: «Puesto 1» or, if another Family has the same `position`, «Puesto 1, compartido». It has no other text, no marks and no `title`.
+- **R406. The bar** (E08-REQ-62): `rank-bar`, filled from the left with `forest` over `cream` for `score` per cent of its inner width: with 0 nothing is filled, with 5, which is the least that whoever has played can have (R421), 5 per cent, which at 320×480 has to be 8 px at least, and with 100, all of it. The web adds no least width. It is an image named `barHeard(family, families)`: «Puesto 1» or, if another Family has the same `position`, «Puesto 1, compartido». It has no other text, no marks and no `title`. Without positions it has no name either, and only the eye finds it (R432).
 
 | `position` of all of them | Name of each bar                                       |
 | ------------------------- | ------------------------------------------------------ |
@@ -231,49 +246,49 @@ Nothing that anybody does in the game changes a `score` during the day: it chang
 A refresh moves neither the focus nor the page, says nothing, and a failure of one is not told. With another `memberId`, or `forbidden`, the web starts again; `unauthenticated` asks for the PIN, and then the Muro opens in «Ranking» for the same Member (R305, R382).
 
 - **R411. It is kept in memory**, by Member, with its scroll, as the other two (R296, R382): on changing segment or tab, what was there is seen at once and read again. A reload, «Salir» and another profile forget it.
-- **R412. The first time**: boxes with the shape of the cards, and `loading` for the screen reader only. After 10 s, `retry`. If it fails, `actionFailed` and `retry`. Without a connection, the band, and what was read stays. Neither the title of the week, nor `rankingFoot`, nor `todayCounts` is there until there is an answer (PINNED).
+- **R412. The first time**: boxes with the shape of the cards, and `loading` for the screen reader only. After 10 s, `retry`. If it fails, `actionFailed` and `retry`. Without a connection, the band, and what was read stays. Neither the title of the week, nor `todayCounts`, nor `rankingFoot` is there until there is an answer (PINNED).
 - **R413. Without a ranking, and without anybody who has played** (amended twice). `nothingYet` is never here.
   - **With `families` empty** (R422): `thisWeek`, with any `kind`, and, under it, `weekStarts`, centred, in `body`. There is neither a list, nor an `img`, nor `rankingFoot`, nor `todayCounts`, nor a button. It is the same for whoever has played today. Nothing takes the focus, and it is not announced by itself: it is read after the title. That the next day there will be a ranking is always true: today will have ended, and it will be in the week shown.
-  - **If nobody has played**, on any day: every Family is there, in position 1, with its bar empty and «Puesto 1, compartido», and nothing says why.
+  - **If nobody has played**, on any day: every Family is there, by name, with its bar empty and without a position (R432), between `todayCounts` and `rankingFoot`, and nothing says why.
 - **R423. At midnight** (D-E08-58; new, and amended). What is on the screen is not read again at 00:00, so until the next reading of R409 it lacks the day that has just ended. Nothing says so, and the title does not change by itself.
   - **From Sunday to Monday**: «Esta semana» stays, with six days, until it is read. Then it is the same week, whole, under «La semana pasada».
   - **From Monday to Tuesday**: «La semana pasada» stays until it is read, and what it says is still true. Then the new week takes its place, with one day.
   - The sentence of R413 stays in the same way. An answer takes the place of the whole of the one before also if only one of the two has Families.
-- **R424. Today is counted tomorrow** (D-E08-72; new). Under `rankingFoot`, in an element of its own, in `body`, centred, `todayCounts`. It is there whenever there are Families, on a Monday too, for everybody and the same, whether or not they have played today, and it is never there without `rankingFoot`. It is true on any day: what is done on a Monday is seen on Tuesday, in the new week, and what is done on a Sunday, on Monday, in the one before. It is no notice: it does not take the focus and is not announced by itself.
+- **R424. Today is counted tomorrow** (D-E08-72, D-E08-77; new). Right under the title of the week and over the list, in an element of its own, in `body`, centred, `todayCounts`. At 320×568 and at 360×740 it is read whole without scrolling, clear of the segments and of the bar of the tabs: a child who has just played sees why their bar does not move. It is there whenever there are Families, on a Monday too, for everybody and the same, whether or not they have played today, and it is never there without `rankingFoot`. It is true on any day: what is done on a Monday is seen on Tuesday, in the new week, and what is done on a Sunday, on Monday, in the one before. It is no notice: it does not take the focus and is not announced by itself.
 
 ### Focus, touches and layout
 
 - **R414. The keyboard**: choosing the segment leaves the focus on its tab. In the `tabpanel` nothing takes the focus but `retry`, so after the segments comes the bar. After `retry` works, the focus goes to the tab of the segment.
 - **R415. Touches and history**: nothing in the panel takes a touch, so it adds no wait. Those of R306 and R322 cover the three segments. No visit opens from «Ranking», so none comes back to it; «Ver todo en el Muro» of 8.2 still opens «Familia» (R357), and coming back from it to the segment is as in R411. Back of the browser goes to Casa from any segment.
-- **R416. Layout** at 360×740, 320×480 and 1280×800: nothing scrolls sideways; the three words of the segments are whole, each in its third; no name is cut, with 24 letters and without a space in them, and it takes the lines that it needs (D-E08-59); the position never goes under the name; and the foot and `todayCounts` can be scrolled to whole over the bar. At 1280×800 it is one column, centred, as the other two.
+- **R416. Layout** at 360×740, 320×480 and 1280×800: nothing scrolls sideways; the three words of the segments are whole, each in its third; no name is cut, with 24 letters and without a space in them, and it takes the lines that it needs (D-E08-59); the position never goes under the name; and the foot can be scrolled to whole over the bar. At 1280×800 it is one column, centred, as the other two.
 - **R417. Forced colours**: the filled part of a bar is told from the empty one, the edge of each card and of each bar is seen, and so is which segment is chosen; one's own Family is told by `yourFamily`. With less motion nothing changes: the bars never move, neither on opening nor with a new answer.
 
 ### For the tests
 
 - **R418 (PINNED).** How each thing is found, always inside the `tabpanel`:
 
-| What         | How                                                                                                                                      |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| The list     | The only `list` in it, an `ol`. Without Families there is none                                                                           |
-| A Family     | `li[data-family]`, whose value is its `id`                                                                                               |
-| Its position | `[data-position]`: its text is the number and nothing more, and it is hidden from the screen reader, because the name already says it    |
-| Its name     | `[data-family-name]`: its whole text is that of `rankHeard`, and what is seen of it, the saved name                                      |
-| «tu familia» | Its text, in an element of its own, in one card only                                                                                     |
-| Its bar      | The only `img` in it, by its name, with `data-rank-bar`; in it, `[data-rank-fill]`, whose width is that per cent of the inner one, ±1 px |
+| What         | How                                                                                                                                                                           |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The list     | The only `list` in it, an `ol`. Without Families there is none                                                                                                                |
+| A Family     | `li[data-family]`, whose value is its `id`                                                                                                                                    |
+| Its position | `[data-position]`: its text is the number and nothing more, and it is hidden from the screen reader, because the name already says it. There is none without positions (R432) |
+| Its name     | `[data-family-name]`: its whole text is that of `rankHeard`, and what is seen of it, the saved name                                                                           |
+| «tu familia» | Its text, in an element of its own, in one card only                                                                                                                          |
+| Its bar      | `data-rank-bar`, the only `img` in it, by its name, or none without positions (R432); in it, `[data-rank-fill]`, whose width is that per cent of the inner one, ±1 px         |
 
 - **R419. Texts.** All of them are in `LABELS`, «Story 8.3».
 
-| Label         | Text                                                 |
-| ------------- | ---------------------------------------------------- |
-| `rankingTab`  | Ranking                                              |
-| `thisWeek`    | Esta semana                                          |
-| `lastWeek`    | La semana pasada                                     |
-| `yourFamily`  | tu familia                                           |
-| `rankingFoot` | Da igual ser muchos o pocos: cuenta jugar cada día   |
-| `todayCounts` | Lo de hoy se cuenta mañana                           |
-| `weekStarts`  | Aún no hay días que contar. Mañana verás el ranking. |
-| `rankHeard`   | «1. Familia Olivo Uno»                               |
-| `rankBar`     | «Puesto 1», «Puesto 1, compartido»                   |
+| Label         | Text                                                              |
+| ------------- | ----------------------------------------------------------------- |
+| `rankingTab`  | Ranking                                                           |
+| `thisWeek`    | Esta semana                                                       |
+| `lastWeek`    | La semana pasada                                                  |
+| `yourFamily`  | tu familia                                                        |
+| `rankingFoot` | Da igual ser muchos o pocos: cuenta jugar cada día                |
+| `todayCounts` | Lo de hoy se cuenta mañana                                        |
+| `weekStarts`  | Aún no hay días que contar. Mañana verás el ranking.              |
+| `rankHeard`   | «1. Familia Olivo Uno» or, without positions, «Familia Olivo Uno» |
+| `rankBar`     | «Puesto 1», «Puesto 1, compartido»                                |
 
 `wall` «Muro», `ofFamily` «Familia», `clanTab` «Clan», `loading` «Un momento…», `actionFailed` «No ha podido ser», `retry` «Reintentar» and `offline` «No hay conexión» are those of before. Neither the foot nor `todayCounts` has a full stop, and `weekStarts`, which is two sentences, has both.
 
@@ -294,6 +309,9 @@ As low as it can be. «Node» is `node/ranking.test.ts`, which imports the pure 
 | R404 (`weekTitle`), R405, R406, R410 (their tables) | Node: every row. The browser sees one case of each                                      |
 | R403, R404, R407 to R409                            | Browser                                                                                 |
 | R411 to R417, R423, R424                            | Browser: memory, failures, the week before, focus, layout and colours                   |
+| R431                                                | Unit tests of `metrics`, and the API                                                    |
+| R432                                                | Node: when there are positions, and how a name is heard without them. Browser: a card   |
+| R433 to R435                                        | Browser: `ranking.spec.ts`, `carodex.spec.ts` and `wall.spec.ts`                        |
 | R418, R419                                          | None by itself                                                                          |
 
 ## Seeds and time
@@ -302,7 +320,7 @@ As low as it can be. «Node» is `node/ranking.test.ts`, which imports the pure 
 
 - `rankingOf(phone, headers)` of `support/wall.ts`: the answer as it was sent, with no key left over. `RANKING` is the path.
 - `seedPlayed(member, clanDays, type)`: that Member did it once on each of those days, a care without `type`. `seedWallFact` is for any other instant or owner.
-- `seedJoined(member, clanDay)`: that Member was created at noon of that day. The seeds create them in January of 2026, long before any week of these examples. What was seeded with `seedPlayed` must not be of before that day.
+- `seedJoined(member, clanDay)`: that Member was created at noon of that day. The seeds create them in January of 2026, long before any week of these examples. What was seeded with `seedPlayed` must not be of before that day, but to test R431.
 - `seedHistory(members, clanDays, count)`: so many cares shared out among them, in one statement: 10 000 take less than a second. `rowsReadBy(query)`: how many rows D1 reads for one of `watched(phone)`.
 - `clanOf(...sizes)` and `phoneAt(instant, …)` of `support/metrics.ts`: Families of those sizes, up to six, and a phone at that instant. The dates of R392 can be written as they are: nothing here depends on the opening day.
 - `rankingStore({ between, around })` of `support/store-hooks.ts` for R398 (R425), and `support/retirement.ts` for R393.
@@ -336,7 +354,7 @@ As low as it can be. «Node» is `node/ranking.test.ts`, which imports the pure 
 | At 360×740, 320×480 and 1280×800: three segments, the longest names, ten Families and the foot over the bar                                                                                                            | `@desktop` | 61, 62         |
 | Forced colours: the bars, the edges and one's own                                                                                                                                                                      | `@desktop` | 62             |
 | What is seen and heard: the list, its names, a tie, the bars at 0, 5, 50 and 100; nothing of R408                                                                                                                      | –          | 62 to 64       |
-| Nobody has played: all of them first, and neither `nothingYet` nor a word about it. Without Families: the sentence, without a list, bars or foot                                                                       | –          | 56, 63         |
+| Nobody has played: without positions (R432), and neither `nothingYet` nor a word about it. Without Families: the sentence, without a list, bars or foot                                                                | –          | 56, 63         |
 | When it is read: on opening, on coming back, with its header; not after 60 s, nor from the other segments; from Sunday to Monday and to Tuesday, the title and the whole of it; an older answer; a failure is not told | –          | 65             |
 | The first time: slow, failed, `retry` and where the focus goes, offline; kept on changing segment and tab; forgotten after «Salir»; the session that ends comes back to it                                             | –          | 61, 65         |
 
@@ -344,14 +362,16 @@ As low as it can be. «Node» is `node/ranking.test.ts`, which imports the pure 
 
 ## What changes of earlier stories
 
-| Test                                                                                                  | Who   | Why                                                                             |
-| ----------------------------------------------------------------------------------------------------- | ----- | ------------------------------------------------------------------------------- |
-| `policy.unit.test.ts`, `entry/all-routes.test.ts`                                                     | Done  | One route and its rows                                                          |
-| `support/pending.ts`                                                                                  | Tests | Empty again, once the route has its logic                                       |
-| `wall.spec.ts`, «“Familia” first and “Clan”, each with its title and its entries»                     | Tests | It has three tabs, and says that the word «Ranking» is nowhere                  |
-| `wall.spec.ts`, «the bar, the segments, the longest names…» and «the whole journey» with the keyboard | Tests | A third of the width each; the arrows go round three, and End goes to «Ranking» |
-| `.segments` of `styles.css`                                                                           | Web   | Two columns: three in the Muro. The Carodex keeps two                           |
-| `WallMemory` and `SEGMENTS` of `features/wall`                                                        | Web   | They go by `WallScope`, which keeps its two (R403)                              |
+| Test                                                                                                                                                            | Who      | Why                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------- |
+| `policy.unit.test.ts`, `entry/all-routes.test.ts`                                                                                                               | Done     | One route and its rows                                                          |
+| `support/pending.ts`                                                                                                                                            | Tests    | Empty again, once the route has its logic                                       |
+| `wall.spec.ts`, «“Familia” first and “Clan”, each with its title and its entries»                                                                               | Tests    | It has three tabs, and says that the word «Ranking» is nowhere                  |
+| `wall.spec.ts`, «the bar, the segments, the longest names…» and «the whole journey» with the keyboard                                                           | Tests    | A third of the width each; the arrows go round three, and End goes to «Ranking» |
+| `.segments` of `styles.css`                                                                                                                                     | Web      | Two columns: three in the Muro. The Carodex keeps two                           |
+| `WallMemory` and `SEGMENTS` of `features/wall`                                                                                                                  | Web      | They go by `WallScope`, which keeps its two (R403)                              |
+| The steps that touch a segment: `choose` of `support/wall.ts`, `chooseRanking` of `support/ranking.ts`, `openFamily` and `touchSegment` of `support/carodex.ts` | Fix pass | They wait for 400 ms after it (R433), which the Carodex of 5.3 has too          |
+| R309 of 8.1, «Ver más»                                                                                                                                          | Fix pass | Where the focus goes no longer depends on the button having had it (R435)       |
 
 `access.test.ts` and `wall.unit.test.ts` refuse `scope=ranking`, and still do. The list comes from reading the spec files, not from a run. One that breaks and is not here is a fault of the track that broke it.
 
@@ -408,4 +428,23 @@ By the orchestrator, on 2027-01-01. Those with a decision, which is in the desig
 - **R429. Forced colours** (R417, D-E08-73): the filled part of a bar has another system colour as its background than the empty one, `CanvasText` over `Canvas`. Its edge and its name do not tell how full it is.
 - **R430. `forbidden` while «Ranking» is open** (R410), on opening it or on coming back: the web starts again without a word, in Casa if the same Member is still there, and the Muro still opens in «Ranking» for them. With another profile there is nothing left of what was read, neither for them nor for the first one if they come back (R411).
 
-Ties are as R396 says: they share `position` and the next one is not skipped, so 1, 1, 2, and if nobody has played every Family is 1 with its bar empty (R413). Nothing changes there.
+Ties are as R396 says: they share `position` and the next one is not skipped, so 1, 1, 2, and if nobody has played every Family is 1 in the answer, which the web does not show (R432).
+
+## Rulings of the fix pass
+
+Of 2027-01-01, after the independent review and the browser QA. D-E08-75 is of the product owner. D-E08-76 and D-E08-77: Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- **R431. Of each Member, no more played days than possible ones** (R394, R420). One of before the day on which they arrived counts for nothing, and does not make up for a day that another one of the Family did not play. No command leaves one: nobody acts before they are created. A change of the time zone of the Clan or a repair could, and then 1 of 0 gave a `score` of `null`, which the web refuses: the ranking failed for everybody.
+- **R432. Without positions while nobody has played** (D-E08-76). If the `score` of every Family is 0, no position is seen or heard: there is no `[data-position]`, the name is heard as «Familia Olivo Uno», without a number, and the bar, empty, is hidden from the screen reader, so it is no `img` and nothing says «Puesto». The names, «tu familia», the empty bars, `todayCounts` and `rankingFoot` stay. The answer is as it was, with every `position` at 1 (R396), and the web tells by `hasPositions(families)`. With one Family over 0 they are all there again, also those of the ones at 0.
+- **R433. The second touch on a segment** (R415). A touch that changes the segment holds what takes a touch on the screen and the bar of the tabs for 400 ms, as R306 and R322, because each segment has its own scroll and «Yo» or an entry may come under the finger. It is `holdTabs`, in `Segments`, so the Carodex has it too, and there it also covers «Yo». The dropped touch does not move the focus. The keyboard never waits, and the arrows hold nothing.
+- **R434. The keyboard on the bar of the tabs does not move the page** (R411, R414). The bar is `sticky` at the bottom and is always in view, but it is inside the `scroll-padding-bottom` that keeps the rest from being under it, so the browser took a tab with the focus for hidden and scrolled, and that place was kept as the one of the segment. The `scroll-margin-block` of `.tab` makes up for it. In a window lower than 480 px, where the bar is at the end of the page, it does scroll to it.
+- **R435. The focus after «Ver más»** (R309 of 8.1) goes to the first new entry also if the button did not have it: Safari gives the focus to no button that is touched, and leaves it in `main` or where it was. It only stays if the person has moved it since the touch.
+
+## Accepted, and noted
+
+Of the review. Nothing changes because of them.
+
+- **More than 500 rows of the roster** (`apps/api/src/features/clan/roster.ts`, from before this story): `listRoster` leaves out those past its limit without saying so, and a Family that is there does not come out, against R395, nor in Clan. `listMemberDays` throws at its own. It is far over what a family clan has.
+- **No limit on how often it is read**, as the Muro (AD-116): a hostile client with a session can use up the rows of the day.
+- **A `week.kind` that the web does not know makes it refuse the whole answer** (R389). If it had one before, that one stays and nothing says so.
+- **For PostgreSQL (AD-22)**: there `SUM` gives a `BIGINT`, which the usual drivers hand over as text, and `played_days` of `listMemberDays` would be joined and not added up. Whoever moves it converts it in the adapter.

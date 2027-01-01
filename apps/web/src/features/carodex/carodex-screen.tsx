@@ -8,7 +8,6 @@ import { BADGE_EGG } from '../../app/provisional-art';
 import { Screen } from '../../app/screen';
 import { Segments, segmentId } from '../../app/segments';
 import { Shell, type Tab } from '../../app/shell';
-import { HELD_WITH_TABS } from '../../app/tab-hold';
 import { NOTHING_TO_SAY, TOAST_MS, type ToastQueue } from '../../app/toast-queue';
 import { useAction } from '../../app/use-action';
 import { type OnCover, useCover } from '../../app/use-cover';
@@ -176,14 +175,13 @@ export function CarodexScreen({
     <Shell tabs={tabs}>
       <Screen
         title="Carodex"
+        holdsWithTabs
         before={
           <div class="row">
             <MeButton avatarId={me.avatarId} onClick={onMe} />
           </div>
         }
       >
-        {/* From «Ver en el Carodex», what is under the finger is a card or a segment: as the bar, they
-            take no touch for a moment (D-E05-66). */}
         <Segments
           label="Carodex"
           segments={SEGMENTS}
@@ -198,7 +196,6 @@ export function CarodexScreen({
           class="stack"
           role="tabpanel"
           aria-labelledby={segmentId(tabId, segment)}
-          {...HELD_WITH_TABS}
         >
           <OpeningNotice opening={opening} isEmpty={!data} />
           {!data && !opening.failed && (

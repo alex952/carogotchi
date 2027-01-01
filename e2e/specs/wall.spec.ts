@@ -1054,6 +1054,45 @@ test.describe('«Ver más»', () => {
     await expect(entryButton(page, at(ids, 21))).toBeFocused();
   });
 
+  for (const [where, from] of [
+    ['on the page', (page: Page) => wallMain(page, 'clan')],
+    ['on the segment', (page: Page) => segment(page, 'clan')],
+  ] as const) {
+    // Safari gives the focus to no button that is touched: to what is behind it that takes it, or to nothing.
+    test(`E08-REQ-23 (R309, R435 of story 8.3): as in Safari, with the focus left ${where}, it goes to the first new entry all the same`, async ({
+      page,
+    }) => {
+      givePet(IRIS, well(BRISA));
+      const ids = giveFacts(visitsTo(BRISA, 25));
+      await atWall(page);
+      await from(page).evaluate((element: HTMLElement) => element.focus({ preventScroll: true }));
+      await expect(from(page)).toBeFocused();
+
+      await seeMore(page).evaluate((element: HTMLElement) => element.click());
+
+      await expectIds(page, ids);
+      await expect(entryButton(page, at(ids, 20))).toBeFocused();
+    });
+  }
+
+  test('E08-REQ-23 (R309, R435 of story 8.3): whoever goes somewhere else while it waits stays there', async ({
+    page,
+  }) => {
+    givePet(IRIS, well(BRISA));
+    const ids = giveFacts(visitsTo(BRISA, 25));
+    await atWall(page);
+    const release = await holdWall(page, NEXT_PAGE);
+    await wallMain(page, 'clan').evaluate((main) => main.focus({ preventScroll: true }));
+    await seeMore(page).evaluate((element: HTMLElement) => element.click());
+    await expect(panel(page).getByText(LABELS.loading)).not.toHaveCount(0);
+
+    await entryButton(page, at(ids, 3)).focus();
+    release();
+
+    await expectIds(page, ids);
+    await expect(entryButton(page, at(ids, 3))).toBeFocused();
+  });
+
   test('E08-REQ-23 (R309): while it waits it says «Un momento…» and takes no other touch', async ({
     page,
   }) => {
@@ -1954,11 +1993,13 @@ test.describe('the first read of each segment (R311)', () => {
         await expect(nothingYet(page)).toHaveCount(0);
         await expect(entries(page)).toHaveCount(0);
         // The other segment is another list.
+        await wallReady(page);
         await choose(page, scope === 'family' ? 'clan' : 'family');
         await expectIds(page, ids);
         await expect(retry(page)).toHaveCount(0);
         await segment(page, scope).click();
         await expect(retry(page)).toBeVisible();
+        await wallReady(page);
         await page.unroute(which);
         await retry(page).click();
         await expectIds(page, ids);
@@ -2003,6 +2044,7 @@ test.describe('the first read of each segment (R311)', () => {
     await segment(page, 'family').click();
     await expectSegment(page, 'family');
     await expectIds(page, ids);
+    await wallReady(page);
     await homeTab(page).click();
     await expectBar(page, 'Casa');
     await wallTab(page).click();

@@ -1,11 +1,12 @@
 /**
  * What the segment «Ranking» says and which answer it shows, without a browser: the pure functions of the
- * web (CONTRACTS-8.3.md, R404, R405, R406, R410 and R413).
+ * web (CONTRACTS-8.3.md, R404, R405, R406, R410, R413 and R432).
  */
 import type { RankingResponse } from '@caromagotchi/contracts/wall';
 import { describe, expect, it } from 'vitest';
 import {
   barHeard,
+  hasPositions,
   latestRanking,
   rankHeard,
   weekTitle,
@@ -85,6 +86,34 @@ describe('the name of a bar (R406)', () => {
     const [family] = familiesAt(1);
     if (!family) throw new Error('there is none');
     expect(barHeard({ ...family }, [family])).toBe('Puesto 1');
+  });
+});
+
+describe('whether there are positions (R432)', () => {
+  const scored = (...scores: number[]) =>
+    familiesAt(...scores.map(() => 1)).map((family, index) => ({
+      ...family,
+      score: scores[index] ?? 0,
+    }));
+
+  it.each([
+    [[0, 0, 0], false],
+    [[0], false],
+    [[], false],
+    [[5, 0, 0], true],
+    [[100], true],
+    [[50, 50], true],
+  ])('E08-REQ-62: with the scores %j: %s', (scores, expected) => {
+    expect(hasPositions(scored(...scores))).toBe(expected);
+  });
+
+  it.each([
+    ['Olivo Uno', 'Familia Olivo Uno'],
+    ['Familia Olivo', 'Familia Olivo'],
+    ['familia Olivo', 'familia Olivo'],
+    ['Familiares Olivo', 'Familia Familiares Olivo'],
+  ])('E08-REQ-64: without them «%s» is heard as «%s»', (name, heard) => {
+    expect(rankHeard({ name })).toBe(heard);
   });
 });
 

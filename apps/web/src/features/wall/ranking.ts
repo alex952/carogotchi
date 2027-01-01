@@ -4,13 +4,21 @@
  */
 import type { RankingFamily, RankingResponse } from '@caromagotchi/contracts/wall';
 
+/** Whether the Families have a position to be told: not while nobody has played on any day (R432). */
+export const hasPositions = (families: readonly Pick<RankingFamily, 'score'>[]): boolean =>
+  families.some(({ score }) => score > 0);
+
 /**
- * How a Family is heard: «1. Familia Olivo Uno», with its own position and not that of the list. It
- * always ends in the saved name, which is all that is seen (R405).
+ * How a Family is heard: «1. Familia Olivo Uno», with its own position and not that of the list, or
+ * «Familia Olivo Uno» without one. It always ends in the saved name, which is all that is seen (R405).
  */
-export function rankHeard({ name, position }: Pick<RankingFamily, 'name' | 'position'>): string {
+export function rankHeard({
+  name,
+  position,
+}: Pick<RankingFamily, 'name'> & Partial<Pick<RankingFamily, 'position'>>): string {
+  const place = position === undefined ? '' : `${position}. `;
   const word = /^familia(\s|$)/i.test(name) ? '' : 'Familia ';
-  return `${position}. ${word}${name}`;
+  return `${place}${word}${name}`;
 }
 
 /** The name of its bar: «Puesto 1» or, if another one has the same, «Puesto 1, compartido» (R406). */

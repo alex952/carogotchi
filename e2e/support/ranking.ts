@@ -6,7 +6,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { RankingFamily, RankingResponse } from '../../packages/contracts/src/wall';
 import { LABELS } from './labels';
-import { expectSegment, openWall, panel, segments, wallTitle } from './wall';
+import { expectSegment, openWall, panel, segments, wallReady, wallTitle } from './wall';
 
 export type { RankingFamily, RankingResponse };
 
@@ -56,11 +56,24 @@ export const filled = (card: Locator) =>
     return { px: fill?.getBoundingClientRect().width ?? Number.NaN, of: bar.clientWidth };
   });
 
-/** Each Family of the answer in its card, in that order, and nothing else of it. */
+/**
+ * Each Family of the answer in its card, in that order, and nothing else of it. Without anybody who has
+ * played there are no positions, neither seen nor heard (R432).
+ */
 export async function expectFamilies(page: Page, families: readonly RankingFamily[]) {
   await expect.poll(() => idsInOrder(page)).toEqual(families.map(({ id }) => id));
+  const isPlayed = families.some(({ score }) => score > 0);
   for (const { id, name, own, score, position } of families) {
     const card = cardOf(page, id);
+    if (!isPlayed) {
+      await expect(positionIn(card)).toHaveCount(0);
+      await expect(nameIn(card)).toHaveText(LABELS.rankHeard(undefined, name));
+      await expect(yoursIn(card)).toHaveCount(own ? 1 : 0);
+      await expect(barIn(card)).toBeVisible();
+      await expect(card.getByRole('img')).toHaveCount(0);
+      expect((await filled(card)).px).toBe(0);
+      continue;
+    }
     await expect(positionIn(card)).toHaveText(String(position));
     await expect(nameIn(card)).toHaveText(LABELS.rankHeard(position, name));
     await expect(yoursIn(card)).toHaveCount(own ? 1 : 0);
@@ -106,10 +119,11 @@ export function rankingReads(page: Page) {
   return reads;
 }
 
-/** Touches the segment and waits for what it reads. */
+/** Touches the segment, and waits for what it reads and until the page takes a touch again (R433). */
 export async function chooseRanking(page: Page) {
   const read = await readingRanking(page, () => rankingTab(page).click());
   await expectRanking(page);
+  await wallReady(page);
   return read;
 }
 

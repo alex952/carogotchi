@@ -205,9 +205,15 @@ export async function openCarodex(page: Page) {
   await expect(cards(page)).toHaveCount(TOTAL);
 }
 
+/** Touches it, and waits until what comes under the finger takes a touch again (R433 of story 8.3). */
+export async function touchSegment(page: Page, name: Segment) {
+  await segment(page, name).click();
+  await page.waitForTimeout(READY_MS + 100);
+}
+
 /** Touches «Familia» and waits for its cards with what it reads. */
 export async function openFamily(page: Page) {
-  await reading(page, OF_FAMILY, () => segment(page, LABELS.ofFamily).click());
+  await reading(page, OF_FAMILY, () => touchSegment(page, LABELS.ofFamily));
   await expect(panelOf(page, LABELS.ofFamily)).toBeVisible();
   await expect(cards(page)).toHaveCount(TOTAL);
 }

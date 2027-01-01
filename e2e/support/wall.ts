@@ -147,10 +147,11 @@ export async function openWall(page: Page): Promise<WallResponse> {
   return read;
 }
 
-/** Touches that segment and waits for what it reads. */
+/** Touches that segment, and waits for what it reads and until the page takes a touch again (R433). */
 export async function choose(page: Page, scope: Scope): Promise<WallResponse> {
   const read = await readingWall(page, () => segment(page, scope).click(), firstPageOf(scope));
   await expectSegment(page, scope);
+  await wallReady(page);
   return read;
 }
 
@@ -166,7 +167,7 @@ export async function atWall(
   return scope === 'family' ? family : choose(page, 'clan');
 }
 
-/** Until the entries and the bar take a touch again (R306). Nothing on the page shows it. */
+/** Until the entries and the bar take a touch again (R306, R433). Nothing on the page shows it. */
 export const wallReady = (page: Page) => page.waitForTimeout(HOLD_MS + 100);
 
 /**

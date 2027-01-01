@@ -1,5 +1,5 @@
 import { useRef } from 'preact/hooks';
-import { HELD_WITH_TABS } from './tab-hold';
+import { HELD_WITH_TABS, holdTabs } from './tab-hold';
 
 interface SegmentsProps<Segment extends string> {
   /** The name of the `tablist`. */
@@ -17,8 +17,9 @@ export const segmentId = (tabId: string, segment: string): string => `${tabId}-$
 
 /**
  * The parts of a screen, one at a time: a single stop for Tab, and the arrows change it at once. As the
- * bar, they take no touch for a moment when the screen opens under the finger (D-E05-66). The current
- * one takes the focus of a control that goes away.
+ * bar, they take no touch for a moment when the screen opens under the finger (D-E05-66). Nor does
+ * the screen, which has to be `holdsWithTabs`, once one of them has been touched (R433). The current one
+ * takes the focus of a control that goes away.
  */
 export function Segments<Segment extends string>({
   label,
@@ -70,7 +71,11 @@ export function Segments<Segment extends string>({
             aria-controls={panelId}
             tabIndex={isCurrent ? 0 : -1}
             data-focus-home={isCurrent ? '' : undefined}
-            onClick={() => onChoose(segment)}
+            onClick={() => {
+              // Each one has its own scroll: what comes under the finger may be «Yo» or a card.
+              if (!isCurrent) holdTabs();
+              onChoose(segment);
+            }}
           >
             {word}
           </button>

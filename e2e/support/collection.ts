@@ -187,6 +187,21 @@ export async function touchesInVain(page: Page, targets: readonly Locator[]) {
   }
 }
 
+/**
+ * Two touches in the same place of the window, as of a child, with the clock stopped: the second comes
+ * 120 ms after the first one, on whatever is under the finger by then. Near the left edge of `target`,
+ * which for the first segment is where «Yo» is with the page at its top.
+ */
+export async function touchTwice(page: Page, target: Locator) {
+  const box = await target.boundingBox();
+  if (!box) throw new Error('it is not on screen');
+  const [x, y] = [box.x + 24, box.y + box.height / 2];
+  await page.touchscreen.tap(x, y);
+  await page.clock.runFor(120);
+  await page.touchscreen.tap(x, y);
+  await page.clock.runFor(50);
+}
+
 const LIVE = '[aria-live="polite"], [role="status"], [role="log"], output';
 
 /** It is read inside the sheet, in its live region and in view, and not as a message of the page. */

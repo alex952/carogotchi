@@ -324,6 +324,25 @@ describe('who arrives (R420)', () => {
   });
 });
 
+describe('days played before arriving, which only a repair or another time zone can leave (R431)', () => {
+  it('E08-REQ-58: nobody has more played days than possible ones, and the answer is still a whole one', async () => {
+    const world = await clanOf(1, 1, 2);
+    const [, newcomer, recent] = world.members;
+    if (!newcomer || !recent) throw new Error('there is somebody missing');
+    await seedPlayed(newcomer, [MON]);
+    await seedJoined(newcomer, THU);
+    await seedPlayed(recent, [MON, TUE, WED]);
+    await seedJoined(recent, WED);
+
+    // None of 0 in «Olivo Dos», and 1 of 1 and none of 3 in «Olivo Tres».
+    expect(told(await readOn(world, THU))).toEqual([
+      [TRES, 25, 1],
+      [DOS, 0, 2],
+      [UNO, 0, 2],
+    ]);
+  });
+});
+
 describe('a played day (R390)', () => {
   const COUNTS: readonly ActivityType[] = [
     'care.performed',

@@ -53,6 +53,8 @@ export function WallPanel({ scope, memory, panel, read, onVisit, onClan }: WallP
   const moreButton = useRef<HTMLButtonElement>(null);
   /** Where the entries were before the first page was put over them. */
   const places = useRef<ReturnType<typeof placesIn>>([]);
+  /** What had the focus when «Ver más» was touched: in Safari it is not the button, which takes none. */
+  const askedFrom = useRef<Element | null>(null);
   /** The first entry that «Ver más» has brought. */
   const brought = useRef<string | undefined>(undefined);
   /** «Reintentar» has been touched, and gives the focus back to «Ver más». */
@@ -91,7 +93,8 @@ export function WallPanel({ scope, memory, panel, read, onVisit, onClan }: WallP
     }
   });
 
-  const seeMore = () =>
+  const seeMore = () => {
+    askedFrom.current = document.activeElement;
     more.run(async (signal) => {
       // Of now, also with «Reintentar»: a refresh may have changed it.
       const cursor = memory.lists[scope]?.nextCursor;
@@ -109,14 +112,16 @@ export function WallPanel({ scope, memory, panel, read, onVisit, onClan }: WallP
         },
       );
     });
+  };
 
   useLayoutEffect(() => {
     if (!brought.current) return;
     const entry = entryIn(panel.current, brought.current);
     brought.current = undefined;
     const active = document.activeElement;
+    const isWhereItWas = active === moreButton.current || active === askedFrom.current;
     // The person has gone somewhere else meanwhile.
-    if (active && active !== document.body && active !== moreButton.current) return;
+    if (active && active !== document.body && !isWhereItWas) return;
     const button = entry?.querySelector('button');
     // One that cannot be visited takes the focus only from here.
     if (entry && !button) entry.tabIndex = -1;

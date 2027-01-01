@@ -1301,6 +1301,9 @@ button.pet-scene {
 }
 
 .tab {
+  /* The bar is never out of view, but it is inside the `scroll-padding-bottom` that it causes: without
+     this the browser scrolls the page to bring a tab that takes the focus over it (R434). */
+  scroll-margin-block: var(--tab-bar) calc(-1 * var(--tab-bar));
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -2228,8 +2231,8 @@ html:has(.wall-list) {
   height: 72px;
 }
 
-.rank-foot {
-  gap: 8px;
+/* A sentence of the ranking: under the title of the week, or under the Families. */
+.rank-note {
   text-align: center;
 }
 

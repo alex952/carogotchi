@@ -160,6 +160,22 @@ describe('the order of the Families', () => {
     ]);
   });
 
+  it('R431: of each Member, no more played days than possible ones, which do not make up for another', () => {
+    expect(
+      ranked({
+        none: [[1, '2027-01-07']],
+        one: [[2, '2027-01-06']],
+        other: [[3, '2027-01-06'], [0]],
+        whole: [[3]],
+      }),
+    ).toEqual([
+      ['one', 100, 1],
+      ['whole', 100, 1],
+      ['other', 25, 2],
+      ['none', 0, 3],
+    ]);
+  });
+
   it('R395, D-E08-71: on a Monday, a Family created that day is there with its bar empty', () => {
     expect(ranked({ recent: [[0, '2027-01-11']], a: [[7], [6]] }, MONDAY)).toEqual([
       ['a', 95, 1],

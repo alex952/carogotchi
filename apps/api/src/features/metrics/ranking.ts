@@ -43,13 +43,19 @@ export function rankFamilies(
   const daysOf = new Map(memberDays.map((days) => [days.memberId, days]));
   const counted = roster
     .map(({ id, name, members }) => {
-      const active = members.flatMap((member) => daysOf.get(member.id) ?? []);
+      const active = members.flatMap((member) => {
+        const days = daysOf.get(member.id);
+        if (!days) return [];
+        const possible = possibleDays(week, days.joinedOn);
+        // A day played before arriving, as after a change of time zone, is no possible one (R431).
+        return [{ possible, played: Math.min(days.playedDays, possible) }];
+      });
       return {
         id,
         name,
         activeMembers: active.length,
-        played: sum(active.map(({ playedDays }) => playedDays)),
-        possible: sum(active.map(({ joinedOn }) => possibleDays(week, joinedOn))),
+        played: sum(active.map(({ played }) => played)),
+        possible: sum(active.map(({ possible }) => possible)),
       };
     })
     .filter(({ activeMembers }) => activeMembers > 0);

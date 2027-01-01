@@ -1,9 +1,9 @@
 import type { RankingFamily } from '@caromagotchi/contracts/wall';
-import { barHeard, rankHeard } from './ranking';
+import { barHeard, hasPositions, rankHeard } from './ranking';
 
 interface RankingItemProps {
   readonly family: RankingFamily;
-  /** All of them, to tell whether another one shares its position. */
+  /** All of them, to tell whether there are positions and whether another one shares its own. */
   readonly families: readonly RankingFamily[];
 }
 
@@ -13,18 +13,26 @@ interface RankingItemProps {
  */
 export function RankingItem({ family, families }: RankingItemProps) {
   const { id, name, own, score, position } = family;
+  const isPlaced = hasPositions(families);
+  const heard = rankHeard(isPlaced ? family : { name });
+  // Without a position an empty bar has nothing to say (R432).
+  const bar = isPlaced
+    ? ({ role: 'img', 'aria-label': barHeard(family, families) } as const)
+    : ({ 'aria-hidden': true } as const);
   return (
     <li class={own ? 'card rank-card rank-own' : 'card rank-card'} data-family={id}>
-      <span class="rank-position" data-position aria-hidden="true">
-        {position}
-      </span>
+      {isPlaced && (
+        <span class="rank-position" data-position aria-hidden="true">
+          {position}
+        </span>
+      )}
       <div class="rank-told">
         <p class="title rank-name" data-family-name>
-          <span class="visually-hidden">{rankHeard(family).slice(0, -name.length)}</span>
+          <span class="visually-hidden">{heard.slice(0, -name.length)}</span>
           {name}
         </p>
         {own && <p class="rank-yours">tu familia</p>}
-        <div class="rank-bar" role="img" aria-label={barHeard(family, families)} data-rank-bar>
+        <div class="rank-bar" {...bar} data-rank-bar>
           <div class="rank-fill" data-rank-fill style={{ width: `${score}%` }} />
         </div>
       </div>

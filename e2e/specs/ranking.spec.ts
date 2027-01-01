@@ -1,16 +1,18 @@
 /**
  * Story 8.3: the friendly ranking of the Families. Screen and list of tests in
- * `apps/api/test/CONTRACTS-8.3.md`, whose rules go from R387 to R430; steps in `support/ranking.ts`; texts
+ * `apps/api/test/CONTRACTS-8.3.md`, whose rules go from R387 to R435; steps in `support/ranking.ts`; texts
  * in `support/labels.ts`. What each Family scores is in the tests of the API: most of these change the
  * answer on its way to the page, so that they do not depend on the day.
  */
 import { announced, failure, isForScreenReadersOnly, retry, said } from '../support/adoption';
 import {
   backpackTab,
+  carodexTab,
   clanTab,
   expectApart,
   expectBar,
   homeTab,
+  stopTheClock,
   tabBar,
   wallTab,
   watchFor,
@@ -19,7 +21,7 @@ import { tokenColour } from '../support/care';
 import { everyWord } from '../support/carodex';
 import { freshClanAdmin } from '../support/clan';
 import { useOwnAddress } from '../support/client';
-import { bringIntoView } from '../support/collection';
+import { bringIntoView, touchTwice } from '../support/collection';
 import {
   addFamily,
   addMembers,
@@ -34,6 +36,8 @@ import { expectOfflineBand, offlineBand } from '../support/entry-notices';
 import {
   expectUncut,
   expectWholeWords,
+  headingOne,
+  meButton,
   scrollDown,
   scrollTop,
   sidewaysScroll,
@@ -77,6 +81,7 @@ import {
   enter,
   FAMILY,
   GIL,
+  HOLD_MS,
   IRIS,
   linesLeft,
   memberIdOf,
@@ -100,6 +105,7 @@ import {
   WALL,
   wallMain,
   wallReads,
+  wallReady,
 } from '../support/wall';
 
 test.skip(!!process.env.E2E_BASE_URL, 'needs the local operator secret and a local database');
@@ -268,17 +274,52 @@ test.describe('layout (R403, R416)', () => {
       const least = await filled(cardOf(page, shown[8]?.id as string));
       expect(least.px, 'a 5 is seen').toBeGreaterThanOrEqual(8);
 
-      await scrollDown(page);
       for (const line of [foot(page), todayLine(page)]) {
-        await expectInSight(line);
-        await expectApart(tabBar(page), [line]);
         await expect(line).toHaveCSS('text-align', 'center');
       }
-      expect((await boxOf(todayLine(page))).y).toBeGreaterThan((await boxOf(foot(page))).y);
+      await scrollDown(page);
+      await expectInSight(foot(page));
+      await expectApart(tabBar(page), [foot(page)]);
       if (height >= 560) for (const tab of tabs) await expectInSight(tab);
     });
   }
 });
+
+for (const [width, height] of [
+  [320, 568],
+  [360, 740],
+] as const) {
+  test(`E08-REQ-63 (R424): at ${width}×${height}, that today is counted tomorrow is read without scrolling, clear of the segments and of the bar`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const families = familiesWith(
+      Array.from({ length: 10 }, (_, place) => [`Olivo ${place + 31}`, 100 - 5 * place] as const),
+    );
+    await serving(page, { families });
+    await enter(page);
+    await openRanking(page);
+
+    expect(await scrollTop(page)).toBe(0);
+    await expectInSight(todayLine(page));
+    await expectApart(todayLine(page), [
+      weekHeading(page),
+      segments(page),
+      cards(page).first(),
+      tabBar(page),
+    ]);
+    const [heading, line, first] = [
+      await boxOf(weekHeading(page)),
+      await boxOf(todayLine(page)),
+      await boxOf(cards(page).first()),
+    ];
+    expect(line.y, 'right under the week').toBeGreaterThanOrEqual(heading.y + heading.height);
+    expect(first.y, 'and over the Families').toBeGreaterThanOrEqual(line.y + line.height);
+    // Half under the segments, these are still whole and over it.
+    await page.evaluate((top) => window.scrollTo(0, top), line.y + line.height / 2 - 60);
+    for (const tab of await segments(page).getByRole('tab').all()) await expectInSight(tab);
+  });
+}
 
 test.describe('forced colours (R417)', () => {
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -352,9 +393,9 @@ test.describe('what is seen and heard', () => {
     expect(await list(page).evaluate((element) => element.tagName)).toBe('OL');
     await expect(list(page).getByRole('listitem')).toHaveCount(families.length);
     await expectFamilies(page, families);
-    // The order of the whole panel: title, list, foot and the line of today.
+    // The order of the whole panel: title, the line of today, list and foot.
     const tops = [];
-    for (const one of [weekHeading(page), list(page), foot(page), todayLine(page)]) {
+    for (const one of [weekHeading(page), todayLine(page), list(page), foot(page)]) {
       tops.push((await boxOf(one)).y + (await scrollTop(page)));
     }
     expect(tops).toEqual([...tops].sort((one, other) => one - other));
@@ -429,7 +470,7 @@ test.describe('what is seen and heard', () => {
     expect(sent.slice(asked), 'touching a card does nothing').toEqual([]);
   });
 
-  test('E08-REQ-62, E08-REQ-63 (R413): when nobody has played, all are first with their bar empty, and nothing says why', async ({
+  test('E08-REQ-62, E08-REQ-63 (R413, R432): when nobody has played, no position is seen or heard, the bars are empty, and nothing says why', async ({
     page,
   }) => {
     const families = familiesWith([
@@ -437,21 +478,32 @@ test.describe('what is seen and heard', () => {
       ['Olivo Tres', 0],
       ['Olivo Uno', 0],
     ]);
-    await serving(page, { families });
+    const served = await serving(page, { families });
     await enter(page);
     await openRanking(page);
 
     await expectFamilies(page, families);
-    for (const { id } of families) expect((await filled(cardOf(page, id))).px).toBe(0);
-    await expect(
-      rankingPanel(page).getByRole('img', { name: LABELS.rankBar(1, true), exact: true }),
-    ).toHaveCount(3);
+    expect(await everyWord(page)).not.toMatch(/puesto|\d\./i);
     await expect(nothingYet(page)).toHaveCount(0);
     await expect(sentence(page)).toHaveCount(0);
     expect((await seenText(rankingPanel(page))).split('\n').slice(1)).toEqual([
-      ...['1', 'Olivo Dos', LABELS.yourFamily, '1', 'Olivo Tres', '1', 'Olivo Uno'],
-      ...[LABELS.rankingFoot, LABELS.todayCounts],
+      LABELS.todayCounts,
+      ...['Olivo Dos', LABELS.yourFamily, 'Olivo Tres', 'Olivo Uno'],
+      LABELS.rankingFoot,
     ]);
+
+    // With one played day in the whole Clan they are all there again, and go with it.
+    const played = familiesWith([
+      ['Olivo Tres', 5],
+      ['Olivo Dos', 0],
+      ['Olivo Uno', 0],
+    ]);
+    served.now({ families: played, later: 60_000 });
+    await readingRanking(page, () => comeBackToTheApp(page));
+    await expectFamilies(page, played);
+    served.now({ families, later: 120_000 });
+    await readingRanking(page, () => comeBackToTheApp(page));
+    await expectFamilies(page, families);
   });
 
   for (const [day, week] of [
@@ -716,10 +768,12 @@ test.describe('the first time, and what is kept (R411 to R415)', () => {
       await expect(retry(page)).toBeVisible();
       expect(await boxesIn(page), 'nothing is on its way any more').toBe(0);
       await expectNoAnswer(page);
+      await wallReady(page);
       await choose(page, 'clan');
       await expect(retry(page)).toHaveCount(0);
       await rankingTab(page).click();
       await expect(retry(page)).toBeVisible();
+      await wallReady(page);
 
       fails = false;
       await retry(page).click();
@@ -909,9 +963,78 @@ test.describe('the first time, and what is kept (R411 to R415)', () => {
       await expect(rankingPanel(page)).toHaveCount(0);
       expect(await ever()).toEqual([]);
       // The same Member is still there, and it is read as ever.
+      await wallReady(page);
       await wallTab(page).click();
       await expectRanking(page);
       await expectFamilies(page, THREE);
+    });
+  }
+});
+
+test.describe('touches and keys on a page that is scrolled', () => {
+  const TEN = familiesWith(
+    Array.from({ length: 10 }, (_, place) => [`Olivo ${place + 31}`, 100 - 5 * place] as const),
+  );
+
+  for (const [width, height] of [
+    [320, 568],
+    [360, 740],
+  ] as const) {
+    test(`E08-REQ-61 (R433): at ${width}×${height}, the second touch of a double one on «Familia» does nothing`, async ({
+      page,
+    }) => {
+      await page.clock.install();
+      await page.setViewportSize({ width, height });
+      await serving(page, { families: TEN });
+      await enter(page);
+      await openRanking(page);
+      await expectFamilies(page, TEN);
+      await stopTheClock(page);
+      await page.evaluate(() => window.scrollTo(0, 300));
+
+      await touchTwice(page, segment(page, 'family'));
+
+      await expectSegment(page, 'family');
+      await expectBar(page, 'Muro');
+      expect(await scrollTop(page), 'control: the page has moved under the finger').toBe(0);
+      await expect(segment(page, 'family'), 'and the focus has not').toBeFocused();
+      // The keyboard does not wait.
+      await page.keyboard.press('End');
+      await expectRanking(page);
+      // Nor does the finger, once the time is over.
+      await page.clock.runFor(HOLD_MS);
+      await segment(page, 'family').click();
+      await expectSegment(page, 'family');
+      await page.clock.runFor(HOLD_MS);
+      await meButton(page).click();
+      await expect(headingOne(page, LABELS.me)).toBeVisible();
+    });
+
+    test(`E08-REQ-61, E08-REQ-65 (R411, R434): at ${width}×${height}, the keyboard on the bar does not move the page, which comes back where it was`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await serving(page, { families: TEN });
+      await enter(page);
+      await openRanking(page);
+      await expectFamilies(page, TEN);
+      for (const top of [0, 150]) {
+        await page.evaluate((to) => window.scrollTo(0, to), top);
+        await rankingTab(page).evaluate((tab: HTMLElement) => tab.focus({ preventScroll: true }));
+        for (const tab of [homeTab, backpackTab, clanTab, wallTab, carodexTab]) {
+          await page.keyboard.press('Tab');
+          await expect(tab(page)).toBeFocused();
+          await expectInSight(tab(page));
+          expect(await scrollTop(page)).toBe(top);
+        }
+        await homeTab(page).focus();
+        await page.keyboard.press('Enter');
+        await expectBar(page, 'Casa');
+        await wallTab(page).focus();
+        await readingRanking(page, () => page.keyboard.press('Enter'));
+        await expectRanking(page);
+        await expect.poll(() => scrollTop(page)).toBe(top);
+      }
     });
   }
 });

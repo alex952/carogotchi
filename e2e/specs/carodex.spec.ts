@@ -102,6 +102,7 @@ import {
   signsOf,
   speciesAt,
   TOTAL,
+  touchSegment,
   warmUp,
   watchNewSpecies,
   wordOf,
@@ -121,6 +122,7 @@ import {
   resting,
   shown,
   touchesInVain,
+  touchTwice,
 } from '../support/collection';
 import {
   addFamily,
@@ -437,7 +439,7 @@ test.describe('«Familia»', () => {
     await expectNumericFigures(page);
 
     // Back in «Mío», nothing of it is left.
-    await segment(page, LABELS.mine).click();
+    await touchSegment(page, LABELS.mine);
     await expect(counter(page, 2)).toBeVisible();
     await expectCards(page, [COMMON, FRIENDLY]);
     await expect(cards(page).locator('.avatar')).toHaveCount(0);
@@ -518,7 +520,7 @@ test.describe('«Familia»', () => {
     await expect(counter(page, 2)).toBeVisible();
     retireProfile(GIL);
 
-    await segment(page, LABELS.mine).click();
+    await touchSegment(page, LABELS.mine);
     await openFamily(page);
 
     await expect(counter(page, 1)).toBeVisible();
@@ -644,7 +646,7 @@ test.describe('the sheet of a Species', () => {
     givePet(GIL, of(COMMON, adult(MUSGO)));
     await atCarodex(page);
     await openFamily(page);
-    await segment(page, LABELS.mine).click();
+    await touchSegment(page, LABELS.mine);
 
     const its = await openSheet(page, COMMON);
 
@@ -750,11 +752,11 @@ test.describe('touching one that is to be discovered', () => {
     givePet(NOA, of(COMMON, adult(BROTE)));
     await atCarodex(page);
     await openFamily(page);
-    await segment(page, LABELS.mine).click();
+    await touchSegment(page, LABELS.mine);
     await card(page, FRIENDLY).click();
     await expect(said(page, LABELS.notDiscovered)).toBeVisible();
 
-    await segment(page, LABELS.ofFamily).click();
+    await touchSegment(page, LABELS.ofFamily);
 
     // At once, and not when its 3 s are over.
     await expect(page.getByText(LABELS.notDiscovered)).toHaveCount(0, { timeout: 1000 });
@@ -1273,6 +1275,28 @@ test.describe('touches on the Carodex as it opens (D-E05-66)', () => {
   });
 });
 
+test('E05-REQ-64 (R433 of story 8.3): scrolled, the second touch of a double one on «Mío» does nothing', async ({
+  page,
+}) => {
+  await page.clock.install();
+  givePet(NOA, of(COMMON, adult(BROTE)));
+  await atCarodex(page);
+  await openFamily(page);
+  await stopTheClock(page);
+  await scrollDown(page);
+  expect(await scrollTop(page), 'control: it scrolls').toBeGreaterThan(100);
+
+  await touchTwice(page, segment(page, LABELS.mine));
+
+  await expectSegment(page, LABELS.mine);
+  await expectBar(page, 'Carodex');
+  expect(await scrollTop(page), 'control: the page has moved under the finger').toBe(0);
+  await expect(segment(page, LABELS.mine)).toBeFocused();
+  await page.clock.runFor(READY_MS);
+  await meButton(page).click();
+  await expect(headingOne(page, LABELS.me)).toBeVisible();
+});
+
 test.describe('sheets of sprites that fail', () => {
   test('E05-REQ-73: a card, a silhouette and the sheet use `unknown`, and all the rest is as always', async ({
     page,
@@ -1362,11 +1386,12 @@ test.describe('reading', () => {
         await expect(page.getByText(LABELS.nobodyBorn)).toHaveCount(0);
         await expectBar(page, 'Carodex');
         // Each segment has its own: the other one can be read.
+        await page.waitForTimeout(READY_MS + 100);
         const [other] = READS.filter(([one]) => one !== name);
-        await segment(page, other?.[0] ?? LABELS.mine).click();
+        await touchSegment(page, other?.[0] ?? LABELS.mine);
         await expectCards(page, [COMMON]);
         await expect(retry(page)).toHaveCount(0);
-        await segment(page, name).click();
+        await touchSegment(page, name);
         await page.unroute(`**${path}`);
         await retry(page).click();
         await expectCards(page, [COMMON]);
@@ -1468,7 +1493,7 @@ test.describe('reading', () => {
 
     await openFamily(page);
     expect(family).toHaveLength(1);
-    await segment(page, LABELS.mine).click();
+    await touchSegment(page, LABELS.mine);
     await openFamily(page);
     expect(family, 'each time').toHaveLength(2);
     expect(family).not.toContain('auto');
@@ -1479,7 +1504,7 @@ test.describe('reading', () => {
     expect(mine).toHaveLength(before);
     expect(new Set(family.slice(2))).toEqual(new Set(['auto']));
 
-    await segment(page, LABELS.mine).click();
+    await touchSegment(page, LABELS.mine);
     const [ofMine, ofFamily] = [mine.length, family.length];
     await reading(page, MINE, () => comeBackToTheApp(page));
     await page.waitForTimeout(300);
@@ -1514,14 +1539,14 @@ test.describe('reading', () => {
     await page.context().setOffline(true);
     await expectOfflineBand(page);
 
-    await segment(page, LABELS.mine).click();
+    await touchSegment(page, LABELS.mine);
     await expectCards(page, [COMMON]);
     await openSheet(page, COMMON);
     await expect(sheet(page, COMMON).getByText(LABELS.youHave(1), { exact: true })).toBeVisible();
     await closeSheet(page, COMMON).click();
     await card(page, RARE).click();
     await expect(said(page, LABELS.notDiscovered)).toBeVisible();
-    await segment(page, LABELS.ofFamily).click();
+    await touchSegment(page, LABELS.ofFamily);
     await expect(card(page, COMMON)).toHaveAccessibleDescription(LABELS.whoHasIt(NOA));
     await homeTab(page).click();
     await expectBar(page, 'Casa');
@@ -1697,7 +1722,7 @@ test.describe('moving', () => {
     await atCarodex(page);
     const length = await page.evaluate(() => history.length);
     await openFamily(page);
-    await segment(page, LABELS.mine).click();
+    await touchSegment(page, LABELS.mine);
     await openFamily(page);
     expect(await page.evaluate(() => history.length)).toBe(length);
 
@@ -1796,10 +1821,10 @@ test.describe('moving', () => {
       await expectInSight(cardAt(page, TOTAL - 1));
       expect(await scrollTop(page), 'nothing has moved it').toBe(far);
       // With a finger, from where the cards are.
-      await segment(page, LABELS.mine).click();
+      await touchSegment(page, LABELS.mine);
       await expectSegment(page, LABELS.mine);
       await expect.poll(() => scrollTop(page)).toBe(0);
-      await segment(page, LABELS.ofFamily).click();
+      await touchSegment(page, LABELS.ofFamily);
       await expect.poll(() => scrollTop(page)).toBe(far);
 
       // Nor do they cover the card that takes the focus on the way up.
