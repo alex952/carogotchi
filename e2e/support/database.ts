@@ -640,22 +640,27 @@ export function giveDateWithEgg(
   return grantId;
 }
 
-/** How many days of this week there have been, with today: 1 on Monday and 7 on Sunday, in the Clan. */
-export const daysElapsed = (): number =>
-  ((new Date(`${clanDay(Date.now())}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+/** How many days of this week have ended, in the Clan: 0 on Monday and 6 on Sunday. */
+export const finishedDays = (): number =>
+  (new Date(`${clanDay(Date.now())}T00:00:00Z`).getUTCDay() + 6) % 7;
 
 /**
- * That Member has cared for theirs on the last `days` days of this week, today included, or on all those
- * that there have been. None of it is of last week, which the ranking does not count.
+ * That Member has been in the Clan since before this week, and has cared for theirs on the last `days`
+ * finished days of it, or on all of them; with 0, on none. Without this, whoever a test has just created
+ * has no day that counts until tomorrow. Nothing is of today nor of last week, which do not count.
  */
-export function givePlayedDays(displayName: string, days = daysElapsed()): void {
-  const elapsed = daysElapsed();
-  if (days > elapsed) throw new Error(`This week has had ${elapsed} days, not ${days}`);
+export function givePlayedDays(displayName: string, days = finishedDays()): void {
+  const finished = finishedDays();
+  if (days > finished) throw new Error(`This week has ${finished} finished days, not ${days}`);
+  localSql(
+    `UPDATE members SET created_at = ${Date.now() - 8 * 86_400_000} ` +
+      `WHERE display_name = '${displayName}'`,
+  );
   giveFacts(
-    Array.from({ length: days }, (_, daysAgo) => ({
+    Array.from({ length: days }, (_, index) => ({
       type: 'care.performed',
       actor: displayName,
-      daysAgo,
+      daysAgo: index + 1,
     })),
   );
 }

@@ -183,8 +183,10 @@ Written from the requirements, without reading the implementation.
   for Casa. A test that reloads the page of an owner after something new calls it again.
   The contracts of story 8.3, the ranking, are in [CONTRACTS-8.3.md](./CONTRACTS-8.3.md), whose rules go on
   from those of 8.2. `seedPlayed` and `seedHistory` of `support/wall.ts` seed the days that somebody has
-  played and a long history, and `rowsReadBy` says how many rows a query reads. In the browser,
-  `givePlayedDays` of `e2e/support/database.ts` counts the days of this week from the real one.
+  played and a long history, `seedJoined` says when a Member arrived, and `rowsReadBy`, how many rows a
+  query reads. Today never counts and on a Monday there is no ranking. In the browser, `givePlayedDays` of
+  `e2e/support/database.ts` counts the finished days of this week from the real one, and makes that Member
+  arrive before it: one created today has no day that counts.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body, or its query in a `GET`, in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.

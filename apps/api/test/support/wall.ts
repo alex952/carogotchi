@@ -285,6 +285,12 @@ export async function seedPlayed(
   }
 }
 
+/** That Member was created on that Clan day, 12 hours after it starts; the seeds leave them long before. */
+export const seedJoined = (member: Person, day: string) =>
+  testEnv.DB.prepare('UPDATE members SET created_at = ?1 WHERE id = ?2')
+    .bind(startOfClanDay(day) + 12 * 3_600_000, member.id)
+    .run();
+
 /**
  * So many cares, shared out among those Members and those Clan days, with one statement: a long history,
  * to see that what a read costs does not grow with it.

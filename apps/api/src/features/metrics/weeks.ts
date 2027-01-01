@@ -42,7 +42,15 @@ export function weekOf(number: number, openingDay: string = clan.openingDay): We
   };
 }
 
-/** The week, from Monday to Sunday, that has that Clan day in it, also before the opening day (R392). */
+/**
+ * The week, from Monday to Sunday, that has that Clan day in it, also before the opening day, and how
+ * many of its days ended before it (R392).
+ */
 export function currentWeek(_today: string): RankingWeek {
+  throw new Error('not implemented');
+}
+
+/** How many of the finished days of that week somebody could play, from the Clan day they joined (R420). */
+export function possibleDays(_week: RankingWeek, _joinedOn: string): number {
   throw new Error('not implemented');
 }

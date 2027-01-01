@@ -320,9 +320,9 @@ describe('what «Mientras no estabas» takes from a fact', () => {
 describe('the ranking', () => {
   const FIRST = { id: ID, name: 'Olivo Dos', own: false, score: 100, position: 1 };
   const ranking = {
-    serverNow: 1799236800000,
+    serverNow: 1799323200000,
     memberId: LEO.id,
-    week: { firstDay: '2027-01-04', lastDay: '2027-01-10', daysElapsed: 3 },
+    week: { firstDay: '2027-01-04', lastDay: '2027-01-10', finishedDays: 3 },
     families: [
       FIRST,
       { ...FIRST, id: LEO.id, name: 'Olivo Uno', own: true, score: 85, position: 2 },
@@ -366,11 +366,16 @@ describe('the ranking', () => {
     expect(pathOf(withFamily({ position }))).toBe('families.0.position');
   });
 
-  it.each([1, 7])('E08-REQ-56: %i days of the week can have gone by', (daysElapsed) => {
-    expect(pathOf(withWeek({ daysElapsed }))).toBeUndefined();
+  it.each([0, 6])('E08-REQ-56: %i days of the week can have ended', (finishedDays) => {
+    expect(pathOf(withWeek({ finishedDays }))).toBeUndefined();
   });
 
-  it.each([0, 8])('E08-REQ-56: and never %i', (daysElapsed) => {
-    expect(pathOf(withWeek({ daysElapsed }))).toBe('week.daysElapsed');
+  it.each([-1, 7])('E08-REQ-56: and never %i: today does not count', (finishedDays) => {
+    expect(pathOf(withWeek({ finishedDays }))).toBe('week.finishedDays');
+  });
+
+  it('E08-REQ-56 (D-E08-65): on Monday there is no Family', () => {
+    const monday = { ...withWeek({ finishedDays: 0 }), families: [] };
+    expect(rankingResponseSchema.parse(monday)).toEqual(monday);
   });
 });

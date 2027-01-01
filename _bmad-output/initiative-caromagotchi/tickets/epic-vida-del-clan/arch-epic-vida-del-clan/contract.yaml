@@ -300,8 +300,10 @@ paths:
     get:
       operationId: ranking_read
       summary: El ranking amistoso de la semana
-      description: 'score es el porcentaje de días jugados redondeado al múltiplo de 5, con las mitades hacia arriba. Los empates
-        comparten posición (1, 1, 2) y van por nombre. Se lee al abrir el segmento y al recuperar el foco. No escribe.'
+      description: 'score es el porcentaje de días jugados sobre los posibles, solo de los días terminados de la semana (nunca hoy),
+        redondeado al múltiplo de 5, con las mitades hacia arriba y con 5 como mínimo si hay algún día jugado. Cada Miembro cuenta
+        desde el día en que llegó. El lunes, finishedDays es 0 y families va vacío. Los empates comparten posición (1, 1, 2) y van
+        por nombre. Se lee al abrir el segmento y al recuperar el foco. No escribe.'
       x-action: ranking.read
       x-story: '8.3'
       x-caller: sesión
@@ -309,18 +311,18 @@ paths:
       - session: []
       responses:
         '200':
-          description: Familias con algún Miembro activo.
+          description: Familias con algún Miembro activo; ninguna el lunes.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/RankingResponse'
               example:
-                serverNow: 1799236800000
+                serverNow: 1799323200000
                 memberId: 3f0c2c52-6f0e-4b53-9d0b-0a8f5a3f1c11
                 week:
                   firstDay: '2027-01-04'
                   lastDay: '2027-01-10'
-                  daysElapsed: 3
+                  finishedDays: 3
                 families:
                 - id: 1a2b3c4d-5e6f-4a1b-8c2d-3e4f5a6b7c8d
                   name: Olivo Tres
@@ -784,16 +786,17 @@ components:
       required:
       - firstDay
       - lastDay
-      - daysElapsed
+      - finishedDays
       properties:
         firstDay:
           $ref: '#/components/schemas/ClanDay'
         lastDay:
           $ref: '#/components/schemas/ClanDay'
-        daysElapsed:
+        finishedDays:
           type: integer
-          minimum: 1
-          maximum: 7
+          description: Los que han terminado, sin contar hoy; 0 el lunes y 6 el domingo.
+          minimum: 0
+          maximum: 6
     RankingFamily:
       type: object
       required:

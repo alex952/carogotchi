@@ -76,17 +76,20 @@ export const listDeeds = (store: Store, { days }: Week): Promise<Deed[]> =>
     [...days, ...ACTIVE_TYPES],
   );
 
-/** That a Member played on a Clan day, however much. */
-export interface PlayedDay {
+/** What the ranking takes from a Member. */
+export interface MemberDays {
   readonly memberId: string;
-  readonly day: string;
+  /** The Clan day on which they were created. */
+  readonly joinedOn: string;
+  /** On how many of the finished days of the week they did something of `ACTIVE_TYPES`. */
+  readonly playedDays: number;
 }
 
 /**
- * The days of that week, up to today, on which each active Member did something of `ACTIVE_TYPES`, each
- * once. It looks for each Member and day by `activity_actor_day`: it does not grow with the history (R399).
+ * Each active Member, also those who have not played. Of a week with a finished day at least. It looks
+ * for each Member and day by `activity_actor_day`: it does not grow with the history (R399).
  */
-export function listPlayedDays(_store: Store, _week: RankingWeek): Promise<readonly PlayedDay[]> {
+export function listMemberDays(_store: Store, _week: RankingWeek): Promise<readonly MemberDays[]> {
   throw new Error('not implemented');
 }
 

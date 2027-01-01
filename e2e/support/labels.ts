@@ -673,7 +673,9 @@ export const LABELS = {
   /** Component Patterns, «Tarjetas del ranking»: over the list, under one's own Family and at the end. */
   thisWeek: 'Esta semana',
   yourFamily: 'tu familia',
-  rankingFoot: 'Gana la familia donde más gente juega cada día',
+  rankingFoot: 'Da igual ser muchos o pocos: cuenta jugar cada día',
+  /** On Monday, in place of the list and the foot. */
+  weekStarts: 'La semana acaba de empezar. Mañana verás el ranking.',
   /** How a Family is heard. Its name is seen as it is, without the word before it. */
   rankHeard: (position: number, name: string) =>
     `${position}. ${/^familia(\s|$)/i.test(name) ? '' : 'Familia '}${name}`,

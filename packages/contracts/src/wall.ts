@@ -250,8 +250,8 @@ const rankingWeekSchema = z.object({
   /** Its Monday and its Sunday, which are Clan days. */
   firstDay: z.iso.date(),
   lastDay: z.iso.date(),
-  /** With today: 1 on Monday and 7 on Sunday. */
-  daysElapsed: z.int().min(1).max(7),
+  /** Those that have ended, which are all that counts: 0 on Monday and 6 on Sunday. Never today. */
+  finishedDays: z.int().min(0).max(6),
 });
 
 export type RankingWeek = z.infer<typeof rankingWeekSchema>;
@@ -262,7 +262,10 @@ const rankingFamilySchema = z.object({
   name: groupNameSchema,
   /** That of whoever asks. */
   own: z.boolean(),
-  /** How long its bar is, in per cent. No screen writes it or says it (E08-REQ-63). */
+  /**
+   * How long its bar is, in per cent. 0 only if nobody has played: whoever has played a day gets at least
+   * one step (D-E08-66). No screen writes it or says it (E08-REQ-63).
+   */
   score: z.int().min(0).max(100).multipleOf(RANKING_STEP),
   /** Shared by those with the same `score`, and the next one is not skipped: 1, 1, 2. */
   position: z.int().min(1),
@@ -277,7 +280,7 @@ export const rankingResponseSchema = z.object({
   memberId: idSchema,
   /** The one that has `serverNow` in it. There is no other to ask for. */
   week: rankingWeekSchema,
-  /** Those with an active Member, in the order in which they are shown. */
+  /** Those with an active Member, in the order in which they are shown. None on Monday (D-E08-65). */
   families: z.array(rankingFamilySchema),
 });
 

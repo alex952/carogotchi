@@ -1,11 +1,11 @@
 /**
- * The friendly ranking of the Families in the week that is going on (AD-114). It only reads, and counts
- * what OKR-1 counts: `apps/api/test/CONTRACTS-8.3.md`.
+ * The friendly ranking of the Families in the days of this week that have ended (AD-114). It only reads,
+ * and counts what OKR-1 counts: `apps/api/test/CONTRACTS-8.3.md`.
  */
-import type { RankingFamily, RankingResponse } from '@caromagotchi/contracts/wall';
+import type { RankingFamily, RankingResponse, RankingWeek } from '@caromagotchi/contracts/wall';
 import type { Store } from '../../store/store';
 import type { RosterFamily } from '../clan/roster';
-import type { PlayedDay } from './queries';
+import type { MemberDays } from './queries';
 
 interface Services {
   readonly store: Store;
@@ -14,26 +14,26 @@ interface Services {
 
 /**
  * The days played of the possible ones, in per cent, to the nearest multiple of 5 and the halves up
- * (R394). With integers only. There is always an active Member and a day.
+ * (R394). With integers only. At least 5 with a day played (R421), and 0 if none was possible.
  */
-export function scoreOf(_memberDays: number, _activeMembers: number, _daysElapsed: number): number {
+export function scoreOf(_memberDays: number, _possibleDays: number): number {
   throw new Error('not implemented');
 }
 
 /**
  * The Families with somebody active, by `score` and, with the same one, in the order of the roster
- * (R396). Those of `played` who are not in the roster do not count.
+ * (R396). Only whoever is in both lists counts (R398).
  */
 export function rankFamilies(
   _roster: readonly RosterFamily[],
-  _played: readonly PlayedDay[],
-  _daysElapsed: number,
+  _memberDays: readonly MemberDays[],
+  _week: RankingWeek,
   _ownFamilyId: string,
 ): RankingFamily[] {
   throw new Error('not implemented');
 }
 
-/** `GET /api/ranking`, for that Member. */
+/** `GET /api/ranking`, for that Member. On Monday it asks the database for nothing (R422). */
 export async function readRanking(
   _services: Services,
   _actor: { readonly memberId: string; readonly familyId: string },
