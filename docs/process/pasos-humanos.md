@@ -474,7 +474,7 @@ D-E08-60 y D-E08-61 están sustituidas. Ya decididas por el responsable de produ
 
 ## Épica E09 – Caromagotchi instalable
 
-Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/epic-caromagotchi-instalable.md`. Los pasos 4 y 5 necesitan la 9.1 en `preview` y los pasos 6 a 9, la 9.2. De D-E09-01 a D-E09-23 ninguna es todavía del responsable de producto: lo único aprobado es el arte (UXQ-95). En los móviles, solo datos inventados. El push vacía la D1 de `preview`: antes de probar, arrancar de nuevo el Clan (pasos 1 a 3 de la historia 1.5) y borrar después el secreto de operador. No instalar el juego en tabletas compartidas (R-E09-03).
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/epic-caromagotchi-instalable.md`. Los pasos 4 y 5 necesitan la 9.1 en `preview` y los pasos 6 a 9 y 13, la 9.2. De D-E09-01 a D-E09-24 ninguna es todavía del responsable de producto: lo único aprobado es el arte (UXQ-95). En los móviles, solo datos inventados. El push vacía la D1 de `preview`: antes de probar, arrancar de nuevo el Clan (pasos 1 a 3 de la historia 1.5) y borrar después el secreto de operador. No instalar el juego en tabletas compartidas (R-E09-03).
 
 **Desplegar `preview` a mano sin vaciar la base** (pasos 7 y 8). Un push cierra todas las sesiones, así que no sirve para comprobar que se conservan. Con la sesión de Wrangler iniciada, desde la rama ya desplegada y con la dirección de `preview` en la variable `PREVIEW_ORIGIN` de la terminal, sin escribirla en ningún archivo (orden tomada de `ci.yml`, sin probar a mano):
 
@@ -485,7 +485,7 @@ pnpm build && pnpm --filter @caromagotchi/web exec wrangler deploy --var "PUBLIC
 
 | Paso | Comando exacto o lugar | Qué desbloquea | Estado |
 |---|---|---|---|
-| 1. Revisar D-E09-21 (la tarjeta cuenta como vista con la mitad a la vista), D-E09-22 (tras la recarga sola se ve el primer Carogotchi) y D-E09-23 (ofrecer instalar desde el primer día), que toman la recomendación de UXQ-162 a UXQ-164 | `EXPERIENCE.md`, «Open Questions», Épica E09 | Nada espera en la construcción; D-E09-23, antes de la 1.6 | pendiente |
+| 1. Revisar D-E09-21 (la tarjeta cuenta como vista con la mitad a la vista), D-E09-22 (tras la recarga sola se ve el primer Carogotchi) y D-E09-23 (ofrecer instalar desde el primer día), que toman la recomendación de UXQ-162 a UXQ-164, y D-E09-24 (sin recarga sola sin conexión ni con «Reintentar» a la vista) | `EXPERIENCE.md`, «Open Questions», Épica E09 | Nada espera en la construcción; D-E09-23, antes de la 1.6 | pendiente |
 | 2. Aprobar el arte: el icono de la aplicación y los pictogramas `install-share` e `install-add` (UXQ-95) | `DESIGN.md`, «Instalación (E09)»; `apps/web/public/icons/` y la última línea de `docs/art/hoja-de-contacto.png` | El push de la 9.1 | hecho el 2027-01-01 |
 | 3. Revisar D-E09-01 a D-E09-08, R-E09-01 a R-E09-03, UXQ-87 a UXQ-94, D-E09-10 a D-E09-20 y lo marcado como PINNED o «Decidido por el orquestador» en `apps/api/test/CONTRACTS-9.1.md`, responder UXQ-165 a UXQ-167 (no bloquean) y cambiar en el PRD el disparador de E09 si se confirman el orden (D-E09-09) y ofrecerlo desde el primer día (D-E09-23) | `epic-caromagotchi-instalable.md`, su diseño y `EXPERIENCE.md`, «Open Questions», Épica E09 | Cerrar las decisiones provisionales | pendiente |
 | 4. **Historia 9.1.** En un Android real con Chrome: «Yo», «Instalar», aceptar; comprobar el aviso, que la fila desaparece, el icono recortado por el lanzador y el nombre entero «Caromagotchi» | La URL de `preview` | E09-REQ-20 | pendiente |
@@ -497,6 +497,7 @@ pnpm build && pnpm --filter @caromagotchi/web exec wrangler deploy --var "PUBLIC
 | 10. Tras el primer despliegue, comprobar las cabeceras en el borde: `sw.js` y el manifiesto con `no-cache` y los iconos con un día | `curl -sI "$PREVIEW_ORIGIN/sw.js"`, `curl -sI "$PREVIEW_ORIGIN/manifest.webmanifest"` y `curl -sI "$PREVIEW_ORIGIN/icons/icon-192.png"` | E09-REQ-08 y E09-REQ-30 | pendiente |
 | 11. Si algún día hay que apagarlo de verdad: variable del repositorio a `1`, desplegar, comprobar y volver a `0` | `gh variable set SW_DISABLED --body 1` y, después, `gh variable set SW_DISABLED --body 0` | Retirar un service worker defectuoso | solo si hace falta |
 | 12. Antes de abrir `production`, borrar de los móviles de prueba la aplicación instalada desde `preview`: tiene el mismo nombre e icono | Los móviles de prueba | No confundir las dos | pendiente |
+| 13. **Historia 9.2.** En el Android, al instalar desde «Yo», medir cuánto tarda en salir «¡Listo! Ya está en tu pantalla» tras aceptar: la recarga sola lo espera 60 s como mucho. En los dos móviles, abrir además el juego en una ventana privada y cuidar una vez: funciona igual | La URL de `preview` | R501 y R506 de `CONTRACTS-9.2.md` en real | pendiente |
 
 ## Historial del repositorio
 

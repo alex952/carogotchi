@@ -97,7 +97,11 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - name: Build
+        run: pnpm build
+        # `1` publishes a service worker that removes itself from every device (AD-83).
+        env:
+          SW_DISABLED: ${{ vars.SW_DISABLED }}
       - name: Empty the preview database
         run: .github/scripts/empty-d1.sh --env preview --remote
         env:

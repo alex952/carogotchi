@@ -179,3 +179,6 @@ export const onInstalled = (listener: () => void): (() => void) => {
     installedListeners.delete(listener);
   };
 };
+
+/** `isInstallUnderWay` with what holds at this very moment. STUB. */
+export const isInstalling = (): boolean => false;

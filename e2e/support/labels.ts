@@ -708,4 +708,9 @@ export const LABELS = {
   seeHow: 'Ver cómo',
   /** Component Patterns, «Después de instalar». */
   installed: '¡Listo! Ya está en tu pantalla',
+
+  // Story 9.2. The rest are of before: `offline`, `actionFailed`, `retry` and `familyCodeField`.
+
+  /** Information Architecture, «Código de Familia»: under the field, only in the installed game. */
+  askForCode: '¿No tienes el código? Pídelo a quien lleva el clan',
 } as const;

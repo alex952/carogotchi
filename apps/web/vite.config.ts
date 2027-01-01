@@ -2,6 +2,7 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
 import { readLocalPorts } from './local-ports.ts';
+import { serviceWorker } from './scripts/sw/plugin.ts';
 
 const ports = readLocalPorts();
 // The browser tests serve several times at once, each with a database and a Vite cache of its own.
@@ -27,6 +28,8 @@ export default defineConfig(({ command }) => {
         ...(ownState ? { inspectorPort: false } : {}),
         config: port ? { vars: { PUBLIC_ORIGIN: `http://localhost:${port}` } } : {},
       }),
+      // The switch-off: a deploy with it takes the worker away from every device (AD-83).
+      serviceWorker(process.env.SW_DISABLED === '1'),
     ],
     // Inlined `data:` assets would break the `default-src 'self'` policy.
     build: { assetsInlineLimit: 0 },

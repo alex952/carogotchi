@@ -247,6 +247,11 @@ Leave untagged: variants of validation and of wording, layout at 320 px or with 
 reduced motion, focus details, cases with two tabs or windows and the offline band. Keep the subset
 at about 40 to 60 tests.
 
+One test of the offline band is tagged all the same, «la aplicación abre sin red y muestra la banda»
+of story 9.2 (E09-REQ-39): that the game opens without a connection depends on the service worker, its
+list and `_headers`, which only the built output has. `pnpm e2e` skips the rest of
+`service-worker.spec.ts`. To run it, set `E2E_TARGET=preview` (`CONTRACTS-9.2.md`).
+
 Tag a new test `@desktop` when its run on a wide window without touch can tell something that the one
 on `mobile` cannot. In doubt, tag it:
 

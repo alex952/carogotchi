@@ -120,7 +120,8 @@ describe('the commands', () => {
 
   it('E03-REQ-12, E03-REQ-23: the generator has no dependencies: only `node:` and its own files', () => {
     const imported = walk('apps/web/scripts')
-      .filter((file) => file.endsWith('.ts'))
+      // That folder is of the build of the web, which needs Vite (story 9.2).
+      .filter((file) => file.endsWith('.ts') && !file.startsWith('apps/web/scripts/sw/'))
       .flatMap((file) => {
         const code = readFileSync(path.join(ROOT, file), 'utf8');
         return [...code.matchAll(/^(?:import|export)(?! type)[^;]*?\bfrom '([^']+)'/gm)].map(

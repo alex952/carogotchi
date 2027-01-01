@@ -38,6 +38,9 @@ export function apiPost(path: ApiPath, body: unknown, signal?: AbortSignal): Pro
   });
 }
 
+/** How many `POST` have left and have no answer yet, whichever screen sent them. STUB. */
+export const pendingPosts = (): number => 0;
+
 async function send(path: ApiPath, init?: RequestInit): Promise<unknown> {
   const response = await fetch(path, init);
   if (response.ok) return response.json();

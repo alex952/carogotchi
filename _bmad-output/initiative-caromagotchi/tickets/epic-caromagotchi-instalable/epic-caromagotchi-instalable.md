@@ -50,6 +50,10 @@ Las tres siguientes responden a UXQ-162, UXQ-163 y UXQ-164 con la opción recome
 - **D-E09-22:** tras la recarga sola de la 9.2 se ve el primer Carogotchi, como en toda apertura.
 - **D-E09-23:** instalar se ofrece desde el primer día en `production`. El PRD (A-5) dice otra cosa y no se ha cambiado.
 
+Del commit de contratos de la 9.2:
+
+- **D-E09-24:** la recarga sola espera también a la conexión y a que no haya un «Reintentar» a la vista. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
 ### Preguntas abiertas para el responsable de producto
 
 UXQ-95 la aprobó el responsable de producto el 2027-01-01. Siguen sin respuesta UXQ-165 a UXQ-167, que no bloquean nada. Las opciones y sus consecuencias están en [EXPERIENCE.md](../../ux-system-caromagotchi/EXPERIENCE.md#open-questions).
@@ -272,6 +276,7 @@ La CI de la pull request solo ejecuta las pruebas `@ci`: aquí, «el service wor
 - Decision: 2027-01-01 – orden E07, E08, E09, 1.6 y E10, acordado por el responsable de producto el 2026-12-30: la 9.1 deja de esperar a la 1.6 (D-E09-09).
 - Decision: 2027-01-01 – D-E09-10 a D-E09-20, tomadas por motivos de arquitectura al contrastar el diseño con lo construido hasta E08.
 - Decision: 2027-01-01 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E09-21, D-E09-22 y D-E09-23, que cierran UXQ-162, UXQ-163 y UXQ-164 con la opción A.
+- Decision: 2027-01-01 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E09-24, la recarga sola espera también a la conexión y a que no haya un «Reintentar» a la vista; sale del commit de contratos de la 9.2.
 - Open question (responsable de producto): UXQ-165 a UXQ-167. UXQ-95 está aprobada desde el 2027-01-01.
 - Assumption: cerrar o recargar la aplicación con la tarjeta a la vista no cuenta como salir de Casa.
 - Assumption: iOS y Chromium son los únicos navegadores con entrada de instalar.
