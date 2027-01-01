@@ -10,7 +10,8 @@
 /sprites/sprites.css
   ! Cache-Control
   Cache-Control: no-cache
-# Read again each time: a change of name or of icon reaches whoever installs it next.
+# Read again each time: a change of name reaches whoever installs it next. One of an icon can take a
+# day, because its address carries no version and is kept as long as /icons/ says.
 /manifest.webmanifest
   Cache-Control: no-cache
   Content-Type: application/manifest+json

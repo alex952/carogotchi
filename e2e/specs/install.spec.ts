@@ -1,5 +1,5 @@
 /**
- * Story 9.1: the game is installed from the browser. Rules R436 to R470 and the list of tests are in
+ * Story 9.1: the game is installed from the browser. Rules R436 to R481 and the list of tests are in
  * `apps/api/test/CONTRACTS-9.1.md`; what stands for the browser and the steps, in `support/install.ts`;
  * texts in `support/labels.ts`. The pure functions are in `apps/api/test/node/install/`.
  */
@@ -244,7 +244,10 @@ async function fingerOn(key: Locator) {
 }
 
 /** An offer that `offerInstall` does not stand for. What `prompt()` gives is not what the person says. */
-async function oddOffer(page: Page, kind: 'its answer fails' | 'prompt says accepted at once') {
+async function oddOffer(
+  page: Page,
+  kind: 'its answer fails' | 'prompt says accepted at once' | 'prompt never ends',
+) {
   await page.evaluate((which) => {
     const scope = window as Window & { oddAnswer?: () => void };
     const userChoice =
@@ -255,7 +258,10 @@ async function oddOffer(page: Page, kind: 'its answer fails' | 'prompt says acce
           });
     userChoice.catch(() => {});
     const event = new Event('beforeinstallprompt', { cancelable: true });
-    const prompt = async () => ({ outcome: 'accepted', platform: 'web' });
+    const prompt = () =>
+      which === 'prompt never ends'
+        ? new Promise(() => {})
+        : Promise.resolve({ outcome: 'accepted', platform: 'web' });
     Object.assign(event, { platforms: ['web'], prompt, userChoice });
     window.dispatchEvent(event);
   }, kind);
@@ -613,33 +619,52 @@ test.describe('«Instalar» (R447 to R449, R451, R452)', () => {
     expect(await first.prompts()).toBe(1);
   });
 
-  test('E09-REQ-11 (R447): an offer that comes with the dialog open counts after the answer', async ({
+  test('E09-REQ-11 (R447, R479): an offer that comes with the dialog open takes its place', async ({
     page,
   }) => {
     await atMe(page);
     const first = await offerInstall(page);
     await installKey(page).click();
     await expect.poll(first.prompts).toBe(1);
+    await expect(installKey(page)).toHaveAttribute('aria-disabled', 'true');
 
     const second = await offerInstall(page);
-    await expect(installKey(page), 'the first one is still open').toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
-    await touch(installKey(page));
-    await wait(page);
-    expect(await second.prompts()).toBe(0);
-    await first.answer('dismissed');
-
     await expect(installKey(page)).not.toHaveAttribute('aria-disabled', 'true');
-    await touchReady(page);
     await installKey(page).click();
     await expect.poll(second.prompts).toBe(1);
 
-    // Unless it is accepted.
-    await offerInstall(page);
-    await second.answer('accepted');
+    // A late answer of the one before says nothing of this one.
+    await first.answer('dismissed');
+    await wait(page);
+    await expect(installKey(page)).toHaveAttribute('aria-disabled', 'true');
+    await second.answer('dismissed');
     await expectNoRow(page);
+
+    // Unless it is that the game is installed.
+    await touchReady(page);
+    const third = await offerInstall(page);
+    await installKey(page).click();
+    await expect.poll(third.prompts).toBe(1);
+    await offerInstall(page);
+    await third.answer('accepted');
+    await expectNoRow(page);
+  });
+
+  test('E09-REQ-11 (R447, R479): the answer counts also if `prompt()` never ends', async ({
+    page,
+  }) => {
+    await atMe(page);
+    const offer = await oddOffer(page, 'prompt never ends');
+    await installKey(page).click();
+    await expect(installKey(page)).toHaveAttribute('aria-disabled', 'true');
+
+    await offer.dismiss();
+
+    await expectNoRow(page);
+    await touchReady(page);
+    const next = await offerInstall(page);
+    await installKey(page).click();
+    await expect.poll(next.prompts).toBe(1);
   });
 
   for (const how of ['its dialog does not open', 'its answer fails'] as const) {
@@ -736,6 +761,36 @@ test.describe('«Instalar» (R447 to R449, R451, R452)', () => {
     expect(told.map(({ text }) => text)).toEqual([LABELS.installed]);
     told.forEach(expectThreeSeconds);
     expect(await topOf(page, signOutKey(page)), 'as it goes').toBe(place);
+  });
+
+  test('E09-REQ-12 (R449, R480): as «¡Listo!» scrolls the page, a touch does not land on «Salir»; the keyboard never waits', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.setViewportSize({ width: 320, height: 480 });
+    await atMe(page);
+    const offer = await offerInstall(page);
+    await installKey(page).click();
+    await expect.poll(offer.prompts).toBe(1);
+    await offer.answer('accepted');
+    await expectNoRow(page);
+    // What the row held as it went is over, and the notice is out of view.
+    await page.clock.runFor(1000);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await stopTheClock(page);
+
+    await tellInstalled(page);
+    await untilSaid(page, LABELS.installed);
+    await expectInSight(said(page, LABELS.installed));
+    expect(await scrollTop(page), 'control: the page has moved').toBeGreaterThan(0);
+    await page.mouse.click(...(await fingerOn(signOutKey(page))));
+    await page.clock.runFor(50);
+
+    await expect(onMe(page)).toBeVisible();
+    await expect(signOutKey(page)).not.toHaveAttribute('aria-disabled', 'true');
+    await signOutKey(page).focus();
+    await page.keyboard.press('Enter');
+    await untilThere(page, profile(page, NOA));
   });
 
   test('E09-REQ-12 (R448, R449): installed from the menu of the browser, the row goes and «Yo» says it', async ({
@@ -1309,10 +1364,9 @@ test.describe('what the card has and does (R459, R460)', () => {
   }) => {
     await openedOn(page);
     await atMe(page);
-    const first = await offerInstall(page);
+    const offer = await offerInstall(page);
     await installKey(page).click();
-    await expect.poll(first.prompts).toBe(1);
-    const second = await offerInstall(page);
+    await expect.poll(offer.prompts).toBe(1);
     await backButton(page).click();
     await expectBar(page, 'Casa');
 
@@ -1320,7 +1374,7 @@ test.describe('what the card has and does (R459, R460)', () => {
 
     await expect(installCard(page)).toHaveCount(0);
     await wait(page);
-    expect([await first.prompts(), await second.prompts()]).toEqual([1, 0]);
+    expect(await offer.prompts()).toBe(1);
   });
 
   test('E09-REQ-11 (R447, R449, R460): from Casa, a dialog that does not open says «No ha podido ser» there', async ({
@@ -2463,6 +2517,23 @@ test.describe('safe areas (R443)', () => {
     await understoodKey(page).scrollIntoViewIfNeeded();
     expect(await bottomOf(understoodKey(page))).toBeLessThanOrEqual((await heightOf(page)) - BELOW);
     await expectInSight(understoodKey(page));
+  });
+
+  test('E09-REQ-14 (R456, R481): with the phone on its side, the third step shows that there is more to scroll to', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await asIos(page);
+    await atMe(page);
+    await withNotch(page, { top: 0, right: 59, bottom: 21, left: 59 });
+    await openSteps(page);
+    await stopped(installSheet(page));
+
+    const words = await boxOf(stepWords(stepRows(page).nth(2)));
+    const end = (await boxOf(understoodKey(page))).y;
+    expect(end - words.y, 'half a line of it, at least').toBeGreaterThanOrEqual(12);
+    await stepRows(page).nth(2).scrollIntoViewIfNeeded();
+    await expectInSight(stepWords(stepRows(page).nth(2)));
   });
 
   test('E09-REQ-09 (R443, R449): what «Yo» says ends over the edge, and what Shift+Tab reaches is under the notch', async ({

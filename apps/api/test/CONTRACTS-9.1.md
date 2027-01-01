@@ -4,7 +4,7 @@ What the tracks of story 9.1 share: «El juego se instala desde el navegador», 
 
 - **There is no API**: no route, table, action or schema is new, and there is no `contract.yaml`. This file is here because the other ones are.
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree.
-- The rules go on from those of 8.3, **R436** to **R478**, so that a number names one rule in the whole project. A rule that says «amended» is not as it was in the first commit of these contracts: [«Rulings of the convergence»](#rulings-of-the-convergence) says why.
+- The rules go on from those of 8.3, **R436** to **R481**, so that a number names one rule in the whole project. A rule that says «amended» is not as it was in the first commit of these contracts: [«Rulings of the convergence»](#rulings-of-the-convergence) and [«Rulings of the fix pass»](#rulings-of-the-fix-pass) say why.
 - The **offer** is a `beforeinstallprompt` of the browser, and its **dialog**, what `prompt()` opens. The **row** is that of «Yo», the **card** that of Casa and the **sheet** the one with the steps of iOS. The **mode** is what `installModeOf` gives. The **view** is what can be seen of the page (R461). To **hold** is to drop touches for 400 ms, never the keyboard (`holdTabs`, `HELD_WITH_TABS`).
 
 Of story 9.2: the service worker, its block of `_headers`, opening without connection, the silent reload and the line under «Código de Familia». Text at 200 % is not a requirement (D-E05-47).
@@ -101,7 +101,7 @@ Without insets nothing moves by a pixel from where it was.
   - `isIos`: `'standalone' in navigator`, `!('onbeforeinstallprompt' in window)` and `navigator.maxTouchPoints > 0`, all three. Neither the `User-Agent` nor the size of the window is looked at. So Safari on a Mac is `unsupported`. In Safari on an iPhone the row stays also when the game is already installed: the web cannot know.
   - The offer and `appinstalled` are listened for from the moment that `install-store.ts` loads, which `main.tsx` imports before it paints, so also before anybody has a session.
 - **R446. The offer** (E09-REQ-11). The web calls `preventDefault()` on each one and keeps only the last, in memory: a reload forgets it. It comes at any moment, and the row or the card come in with it, without taking the focus or being announced. A new one after `dismissed` makes it `available` again.
-- **R447. `install()`**, only with an offer. It forgets the offer, calls its `prompt()` once and then waits for its `userChoice`, which is what says the answer: what `prompt()` itself gives is not looked at.
+- **R447. `install()`** (amended by R479), only with an offer. It forgets the offer, calls its `prompt()` once and then waits for its `userChoice`, which is what says the answer: what `prompt()` itself gives is not looked at.
 
 | What happens                                     | It gives    | Then the mode is | It says                              |
 | ------------------------------------------------ | ----------- | ---------------- | ------------------------------------ |
@@ -110,10 +110,10 @@ Without insets nothing moves by a pixel from where it was.
 | `prompt()` or `userChoice` throws or rejects     | `failed`    | `dismissed`      | `actionFailed`, without «Reintentar» |
 | There is no offer, or its dialog is already open | `ignored`   | The same         | Nothing                              |
 
-**While the dialog is open** (`asking`) the mode is still `available` (PINNED: `hasPrompt` also holds until the person answers; otherwise the row would go while «Instalar» has to be sunken). An offer that comes meanwhile is kept and is the one that counts after the answer, unless it was accepted.
+**While the dialog is open** (`asking`) the mode is still `available` (PINNED: `hasPrompt` also holds until the person answers; otherwise the row would go while «Instalar» has to be sunken). An offer that comes meanwhile takes the place of the one that is open (R479).
 
 - **R448. Installed is for good**, as long as the page is open: with `accepted` or `appinstalled`, a later offer changes nothing (PINNED). A reload looks again.
-- **R449. «¡Listo! Ya está en tu pantalla»** (E09-REQ-12, D-E09-20). Only `appinstalled` says it, once for each one, whether or not it came from `install()`: who accepted and has no such event is told nothing. It is a `toast` with its «✓» in a polite live region, for 3 s, as the others.
+- **R449. «¡Listo! Ya está en tu pantalla»** (amended by R480; E09-REQ-12, D-E09-20). Only `appinstalled` says it, once for each one, whether or not it came from `install()`: who accepted and has no such event is told nothing. It is a `toast` with its «✓» in a polite live region, for 3 s, as the others.
   - In **Casa**, in its notice and its queue: with something over Casa it waits until that closes.
   - In **«Yo»**, in a notice of its own, the last thing of the page, after «Salir», which comes into view (PINNED: «Guardado» is said far over the row, and here nothing moves when it goes). `actionFailed` of R447 is said there too.
   - With **any other screen** nothing is said, neither then nor on coming back.
@@ -124,7 +124,7 @@ Without insets nothing moves by a pixel from where it was.
   - `available`: the words, as text, and «Instalar», a secondary button, whose description (`aria-describedby`) is those words. It goes under them if both do not fit.
   - `ios`: one secondary button, as wide as the page, named by the words. There is no «Instalar».
   - It sends nothing, so it works without connection. It is disabled only while the rest of «Yo» is, which is while an answer of the server is awaited (PINNED).
-- **R451. «Instalar»** opens the dialog. Until the person answers it is sunken, with `aria-disabled="true"`, and a second touch or key opens nothing. It keeps the focus.
+- **R451. «Instalar»** opens the dialog. Until the person answers, or another offer comes (R479), it is sunken, with `aria-disabled="true"`, and a second touch or key opens nothing. It keeps the focus.
 - **R452. Where the focus goes when the row goes away** (amended by R471), only if the button of the row had it: to the control before the row, never to «Salir», and without scrolling. Otherwise it stays where it is. That is «Administrar el clan» for the clan admin, «Mi Familia» for a family admin and the box «Menos movimiento» for anybody else. «Salir» moves up into the place of the row, so «Yo» holds its touches as the row goes (PINNED).
 
 ## The sheet
@@ -134,7 +134,7 @@ Without insets nothing moves by a pixel from where it was.
   - It never says that the game is installed, nor asks.
 - **R454. The ways out.** «Entendido», Esc and the back of the browser close it and do nothing else: the screen is the same one, and the row stays. A touch outside does not close it. It opens with the focus on «Entendido», without scrolling, and the focus does not leave it. On closing, the focus goes back to the row or, if it came from the card, to «Yo» of the header.
 - **R455. The double touch** (D-E09-15). «Entendido» holds what was under the sheet, in «Yo» and in Casa, and the bar of the tabs: the second touch neither leaves the session nor cares for anybody. Opening the sheet holds «Entendido» in the same way, because the card was where it is (PINNED): the second touch on «Ver cómo» does not close it unseen. The keyboard never waits, and nothing has `aria-disabled` because of it. Esc and back hold nothing.
-- **R456. Layout** at 360×740, 320×480 and 1280×800: nothing scrolls sideways, each text breaks into lines beside its drawing, every button is 48 px high at least, and «Entendido» can be reached. What does not fit scrolls inside the sheet.
+- **R456. Layout** (amended by R481) at 360×740, 320×480 and 1280×800: nothing scrolls sideways, each text breaks into lines beside its drawing, every button is 48 px high at least, and «Entendido» can be reached. What does not fit scrolls inside the sheet.
 
 ## The card
 
@@ -338,6 +338,7 @@ The list comes from a run with a trial of the art track, since thrown away: `art
 ## For the product owner
 
 - **UXQ-95**: the icon and the two pictograms. Nothing is pushed without it.
+- **UXQ-165 to UXQ-167**, of the browser QA: whether something says that the row is in «Yo» after «Ahora no», that only an icon appears, and where «Compartir» is. Nothing waits for them.
 - **D-E09-21 to D-E09-23** have to be reviewed, and the PRD still says that E09 waits until the game is in use.
 
 ## Rulings of the convergence
@@ -352,3 +353,22 @@ By the orchestrator, on 2027-01-01. Decidido por el orquestador; pendiente de re
 - **R476. The drawings with forced colours** (amends R466), as R254 and R259 say of the icons of E07 and E06: on a dark page the outline takes the colour of the text. What is inside it, the «+» too, stays `ink`, because it is on `cream`. On a light page, and without forced colours, all of it is `ink`.
 - **R477. The sheet moves as the others** (amends R467). `EXPERIENCE.md` says of the `sheet` that it rises in 200 ms by steps and, with less motion, comes at once, and neither it nor `DESIGN.md` asks for anything else of this one. A test waits until it has stopped (`stopped`) before it measures it.
 - **R478. The hold is shared** (R452, R455, R460). What goes from «Yo» or from Casa holds the whole screen and the bar for 400 ms, and not only what was under the finger: also «Atrás» of «Yo» and «Yo» of the header. A browser test calls `touchReady` before its next touch.
+
+## Rulings of the fix pass
+
+By the orchestrator, on 2027-01-01, after the independent review and the browser QA. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- **R479. «Instalar» never stays sunken for good** (amends R447 and R451). The answer is that of `userChoice` alone, also if `prompt()` never ends: of `prompt()` only its failure counts. A new offer while a dialog is open takes its place: `asking` ends, «Instalar» can be used and opens the new one. What the replaced one says later counts only if it is `accepted`. Anything else gives `ignored`, says nothing and changes nothing. Before, both had to end, and the button stayed sunken until a reload, also for the next profile.
+- **R480. «¡Listo!» holds what it moves** (amends R449). In «Yo», what is said after «Salir» comes into view by scrolling the page, long after the hold of the row (R452) is over, and «Salir» may come under the finger. So the screen and the bar are held for 400 ms each time that it comes into view. The keyboard never waits. In Casa nothing more is held: none of its controls leaves the session or deletes anything, and its other messages scroll in the same way.
+- **R481. With the phone on its side, the third step is seen to be there** (amends R456). In a window lower than 480 px the steps are closer to each other and to the title, so that at 568×320, with the insets of a notch, at least 12 px of the third one are over «Entendido», cut. The 80 % of `DESIGN.md` stays. In a higher window nothing moves by a pixel.
+
+## Accepted, and noted
+
+Of the review and of the browser QA. Nothing changes because of them.
+
+- **A missing file under `/icons/` answers 200 with the page**, and the browser may keep it for a day, as under `/sprites/`. The design of 9.2 already checks the type and reads with `cache: 'reload'`.
+- **`writeArt` and symbolic links** (`apps/web/scripts/art/files.ts`). If `public/icons` itself were a link, it would delete files of its target, as `public/sprites` has always done. It takes a deliberate link in the checkout.
+- **One answer decides for the whole device** (R463). On a tablet that several siblings share, the first one to answer the card, or to leave Casa with it seen, spends it for all. The row in «Yo» stays.
+- **A changed icon can take a day to arrive** (R441): its address has no version. The comment of `_headers` says so.
+- **With an upper inset, what scrolls is seen through it** in Casa and over the segments of the Carodex. An installed iPhone with the usual status bar should give an inset of 0 there: it has to be looked at on a real one.
+- **Who closes the dialog by mistake on Android loses the card and the row** until the browser offers again, which is usually with a reload (R447, R460). It is UXQ-93.

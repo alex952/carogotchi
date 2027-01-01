@@ -755,6 +755,15 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
     /* Two lines of a message. */
     min-height: calc(3rem + 20px);
   }
+
+  /* So that the third step is seen to be cut: otherwise the sheet looks whole after the second. */
+  .sheet:has(.install-steps) > .row {
+    margin-bottom: 6px;
+  }
+
+  .install-steps {
+    gap: 0;
+  }
 }
 
 /* With text at 200 % the cells are smaller than `--touch-min` in rem. On the narrowest screen they

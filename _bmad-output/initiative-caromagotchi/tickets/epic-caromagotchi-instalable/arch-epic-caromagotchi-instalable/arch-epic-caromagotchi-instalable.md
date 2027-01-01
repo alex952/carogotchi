@@ -151,6 +151,8 @@ Cada historia deja además `apps/api/test/CONTRACTS-9.1.md` o `CONTRACTS-9.2.md`
 - Firmas de `register-sw.ts`, `reload-gate.ts` y `pendingPosts()`.
 - El formato de la primera línea de `sw.js` (`const BUILD = {…};`), que las pruebas reescriben para simular otra versión y el apagado.
 - El nombre de caché `caromagotchi-{version}`, la línea de «Código de Familia» en `labels.ts` y el archivo `service-worker.spec.ts` con sus saltos.
+- Qué permite recargar con una instalación en marcha. El `isFree` de Casa no mira `install.asking`: volver con el diálogo del navegador abierto podría recargar la página y perder la oferta. Hay que añadir `!install.asking` a lo que Casa da a `letReload`. Entre aceptar y `appinstalled`, `asking` ya es falso y la recarga perdería «¡Listo!»: el contrato dice si también espera. La hoja de pasos ya cuenta en `isFree`. Sale de la revisión de la 9.1.
+- Cómo tolera `register-sw.ts` un registro que no ocurre. Con `serviceWorkers: 'block'`, Playwright cambia `register` por una función que da `undefined` y escribe un aviso en la consola: el código no puede usar el resultado sin mirarlo, y las pruebas contra el build que prohíben mensajes en la consola tienen que admitir ese aviso. Sale de la revisión de la 9.1.
 
 ### Costuras de prueba
 
@@ -766,6 +768,12 @@ Ninguno se ha resuelto cambiando un documento para que siga al código.
 ## Open questions
 
 Para el responsable de producto, con sus opciones en [EXPERIENCE.md](../../../ux-system-caromagotchi/EXPERIENCE.md#open-questions): **UXQ-95** (aprobar el icono y los dos pictogramas; bloquea el push de la 9.1) sigue abierta. **UXQ-162**, **UXQ-163** y **UXQ-164** las cierran D-E09-21, D-E09-22 y D-E09-23, pendientes de su revisión.
+
+Del recorrido de la 9.1 en el navegador salen tres más, abiertas. Ninguna bloquea:
+
+- **UXQ-165:** tras «Ahora no», nada dice que instalar sigue en «Yo».
+- **UXQ-166:** «Instalar» no dice que solo aparece un icono.
+- **UXQ-167:** los pasos de iOS no dicen dónde está «Compartir».
 
 Las decisiones pendientes de revisión están en `D-E09-01` a `D-E09-08` y los riesgos en `R-E09-01` a `R-E09-03`, en la [épica](../epic-caromagotchi-instalable.md).
 

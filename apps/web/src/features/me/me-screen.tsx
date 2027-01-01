@@ -202,7 +202,8 @@ export function MeScreen({
           <Icon name="leave" />
           Salir
         </Button>
-        <Notice reveal={told?.text ?? false}>
+        {/* It may come long after the row went, and scroll «Salir» under the finger. */}
+        <Notice reveal={told?.text ?? false} onRevealed={hold}>
           {told && <Toast key={toldKey} message={told} />}
         </Notice>
       </Screen>

@@ -14,7 +14,10 @@ import {
   readOpenDays,
 } from './install-state';
 
-/** `failed`: the dialog did not open. `ignored`: there is no offer to use, or it is being answered. */
+/**
+ * `failed`: the dialog did not open. `ignored`: there is no offer to use, it is being answered, or a
+ * newer one has taken its place.
+ */
 export type InstallOutcome = 'accepted' | 'dismissed' | 'failed' | 'ignored';
 
 export interface Install {
@@ -45,7 +48,8 @@ const isIos =
 
 /** The last one, not used yet. */
 let offer: InstallOffer | undefined;
-let asking = false;
+/** The one whose dialog is open. */
+let asked: InstallOffer | undefined;
 let refused = false;
 let installedNow = false;
 let days: readonly string[] = [];
@@ -76,12 +80,12 @@ function look(): Install {
   const mode = installModeOf({
     standalone,
     installedNow,
-    hasPrompt: !!offer || asking,
+    hasPrompt: !!offer || !!asked,
     refused,
     isIos,
   });
   const cardDue = isCardDue({ mode, days, seen: seen || seenHere });
-  return { mode, asking, cardDue, install, markCardSeen };
+  return { mode, asking: !!asked, cardDue, install, markCardSeen };
 }
 
 function publish(): void {
@@ -90,21 +94,25 @@ function publish(): void {
 }
 
 async function install(): Promise<InstallOutcome> {
-  if (!offer || asking) return 'ignored';
+  if (!offer || asked) return 'ignored';
   const used = offer;
   // Before anything waits: the browser lets each one be used once.
   offer = undefined;
-  asking = true;
+  asked = used;
   publish();
   let outcome: InstallOutcome;
   try {
-    const [, choice] = await Promise.all([used.prompt(), used.userChoice]);
+    // `prompt()` may never end, and only its failure says anything (R479).
+    const notOpened = new Promise<never>((_, reject) => used.prompt().then(undefined, reject));
+    const choice = await Promise.race([used.userChoice, notOpened]);
     outcome = choice.outcome === 'accepted' ? 'accepted' : 'dismissed';
   } catch {
     outcome = 'failed';
   }
-  asking = false;
+  const isReplaced = asked !== used;
+  if (!isReplaced) asked = undefined;
   if (outcome === 'accepted') setInstalled();
+  else if (isReplaced) return 'ignored';
   else refused = true;
   publish();
   return outcome;
@@ -133,6 +141,8 @@ window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
   if (installedNow) return;
   offer = event as InstallOffer;
+  // The dialog of the one before may never be answered.
+  asked = undefined;
   publish();
 });
 
