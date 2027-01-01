@@ -24,11 +24,11 @@ Ventana de lectura: semanas 5–8 tras abrir el juego a todas las familias; los 
 
 | ID | Measure | Baseline | Passable | Good | Excellent | How Measured | Owning Children |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| OKR-1 | **Familias activas:** % de Familias con al menos un Miembro que cuida o interactúa en la semana | 0 | 60 % | 80 % | 100 % | Consulta semanal del registro de Actividad por Familia | E01, E02, E08 |
+| OKR-1 | **Familias activas:** % de Familias con al menos un Miembro que cuida o interactúa en la semana | 0 | 60 % | 80 % | 100 % | Consulta semanal del registro de Actividad por Familia | E01, E02, E08, E12 |
 | OKR-2 | **Constancia de cuidado:** % de Miembros que cuidan un Carogotchi al menos 3 días por semana | 0 | 30 % | 50 % | 70 % | Consulta semanal: Días del Clan distintos con cuidado, por Miembro | E02, E03, E04, E05, E09 |
 | OKR-3 | **Interacciones entre familias:** Ayudas, Regalos y Citas entre Familias distintas, por Miembro y semana | 0 | 0,5 (15 en total con 30 Miembros) | 1 (30) | 2 (60) | Consulta semanal de Interacciones cuyo autor y dueño son de Familias distintas. Los Emotes no cuentan | E04, E06, E07, E08, E10 |
 | OKR-4 | **Huevos de amistad:** Huevos de amistad eclosionados en total hasta el final de la semana 8 | 0 | 3 | 8 | 15 | Recuento de eclosiones con origen «amistad» en el registro de Actividad | E05, E07 |
-| OKR-5 | **Coste de funcionamiento:** coste mensual total de alojamiento y servicios | 0 | ≤ 5 € | ≤ 1 € | 0 € | Factura mensual del proveedor, leída por el Administrador del Clan | E01 |
+| OKR-5 | **Coste de funcionamiento:** coste mensual total de alojamiento y servicios | 0 | ≤ 5 € | ≤ 1 € | 0 € | Factura mensual del proveedor, leída por el Administrador del Clan | E01, E11 |
 
 Instrumentación: OKR-1 a OKR-4 son consultas con nombre del módulo `metrics` sobre Actividad (AD-8), que crea E02 y amplían E05, E06 y E07. OKR-5 es la factura del proveedor.
 
@@ -46,14 +46,14 @@ Contramétricas:
 
 | ID | Capability / Workstream | Owning Children | OKRs Moved |
 | --- | --- | --- | --- |
-| CAP-1 | **Acceso y roles:** Clan, Familias, Miembros, códigos y PIN | E01 | OKR-1 |
+| CAP-1 | **Acceso y roles:** Clan, Familias, Miembros, códigos y PIN | E01, E11, E12 | OKR-1 |
 | CAP-2 | **Cuidado y ciclo de vida:** estadísticas, acciones, etapas y recuperación | E02 | OKR-1, OKR-2 |
 | CAP-3 | **Escena pixel art:** sprites, estados y animaciones | E03 | OKR-2 |
 | CAP-4 | **Colección y huevos:** Especies, rareza, Carodex y origen de los Huevos | E05, E07 | OKR-2, OKR-4 |
 | CAP-5 | **Interacción social y amistad:** Visitas, Ayudas, Regalos, Citas, Emotes y Amistad | E06, E07 | OKR-3, OKR-4 |
 | CAP-6 | **Vida del clan:** Muro y ranking | E08 | OKR-1, OKR-3 |
 | CAP-7 | **Objetos y economía:** ganar, guardar y usar Objetos | E04 | OKR-2, OKR-3 |
-| CAP-8 | **Plataforma web:** base web para móvil (MVP) e instalación (posterior) | E01, E09 | OKR-2, OKR-5 |
+| CAP-8 | **Plataforma web:** base web para móvil (MVP) e instalación (posterior) | E01, E09, E11 | OKR-2, OKR-5 |
 | CAP-9 | **Tiempo real:** presencia y Citas en directo (posterior) | E10 | OKR-3 |
 
 ## Invariants
@@ -73,6 +73,7 @@ Contramétricas:
 ## Done when
 
 - E01 a E08 están en producción y cumplen su comprobación del Epic Map del PRD.
+- E11 está cerrada antes de abrir `production`: ningún hallazgo de seguridad crítico ni alto abierto y lo demás arreglado o aceptado por escrito.
 - OKR-5 alcanza al menos Passable antes de abrir el juego a todas las familias, leído en la factura del proveedor.
 - OKR-1 y OKR-2, leídos en las semanas 5–8 desde `metrics`, alcanzan al menos Passable.
 - OKR-3 y OKR-4, leídos en las semanas 5–8, alcanzan al menos Passable.
@@ -125,3 +126,8 @@ Contramétricas:
 - Decision: 2026-12-27 – epic-juntos-en-directo queda refinada solo a nivel de decisión (D-E10-01 a D-E10-07, R-E10-01 a R-E10-03): la entrada 10.1 es un spike de medición y las historias 10.2 a 10.4 siguen con `refined: false` hasta su resultado y hasta que E07 y E08 estén construidas. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - Decision: 2026-12-31 – el responsable de producto aprobó, tal como está construido, las decisiones D-E06 y D-E07 que estaban pendientes de su revisión, también las que citan las líneas anteriores.
 - Decision: 2027-01-01 – orden de lo que queda, acordado por el responsable de producto el 2026-12-30: E09, la historia 1.6 y E10. La 9.1 no espera a la 1.6 (D-E09-09); el disparador de E09 en el PRD (A-5) está por confirmar (UXQ-164, que D-E09-23 responde de forma provisional).
+- Decision: 2027-01-01 – decidido por el responsable de producto: se abre E11, la revisión de seguridad en profundidad (epic-revision-de-seguridad), y el orden de lo que queda pasa a ser E09, E12, E11, la historia 1.6 y, tras el lanzamiento, E10. Sustituye al orden de la línea anterior. La 1.6 espera a la historia 11.14.
+- Decision: 2027-01-01 – decidido por el responsable de producto: se abre E12 (epic-invitar-con-qr), códigos QR para unirse a una Familia, que genera quien la administra, y para crear una Familia nueva en el Clan, que genera el Administrador del Clan (D-E12-01 a D-E12-05). Va antes de E11 para que la revisión cubra sus enlaces de invitación.
+- Decision: 2027-01-01 – diseño de las invitaciones a nivel de decisión en epic-invitar-con-qr (D-E12-06 a D-E12-22, con las preguntas PQ-E12-1 a PQ-E12-8). Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- Decision: 2027-01-01 – método, severidades y trato de los hallazgos de E11 en epic-revision-de-seguridad (D-E11-02 a D-E11-08). Decidido por el orquestador; pendiente de revisión del responsable de producto. Las preguntas PQ-E11-1 a PQ-E11-7 las respondió el responsable de producto el 2027-01-01.
+- Source conflict: el Epic Map, la Capabilities Matrix y OKR-5 del PRD no recogen E11 ni E12, y OQ-12, INV-1 e INV-2 no prevén las invitaciones de E12. Las tablas de este archivo sí nombran las dos épicas; el PRD lo cambia el responsable de producto.

@@ -250,9 +250,10 @@ Análisis de la fase 2 de `docs/process/epic-loop.md`, 2026-12-26. El orden y la
 ```mermaid
 flowchart LR
   S1["1.1 Plataforma"] --> S5["1.5 Arranque y entrada"] --> S4["1.4 PIN y sesión"] --> S7["1.7 Avisos de entrada"] --> S8["1.8 Nombre del Clan"] --> S2["1.2 Familias"] --> S3["1.3 Gestión de Miembros"] --> S9["1.9 Peticiones repetidas"] --> S6["1.6 Producción"]
+  E11["11.14 Cierre de la revisión de seguridad (E11)"] --> S6
 ```
 
-Sin ciclos: `tickets.py status` da una sola cadena, `1.1 → 1.5 → 1.4 → 1.7 → 1.8 → 1.2 → 1.3 → 1.9 → 1.6`, sin `order_conflict` ni prerrequisitos sin declarar.
+Sin ciclos: `tickets.py status` da una sola cadena, `1.1 → 1.5 → 1.4 → 1.7 → 1.8 → 1.2 → 1.3 → 1.9 → 1.6`, sin prerrequisitos sin declarar. Desde el 2027-01-01 la 1.6 espera además a la 11.14, de una épica posterior, y `order_conflict` lo señala a propósito (D-E11-01).
 
 **E01 es una cadena.** Hay nueve oleadas de una historia y ninguna pareja de historias se ejecuta en paralelo. Las historias 1.5 a 1.3 escriben además en `packages/contracts`, `apps/api/src/features/clan`, `apps/api/migrations` y `apps/web`. El paralelismo está dentro de cada historia.
 
@@ -285,7 +286,7 @@ No hay una sola:
 | 6 | 1.2 Cada Familia entra desde su móvil | 1.8 | Alto: permisos, alta, códigos, pases, guarda de actor activo y carreras por la última plaza |
 | 7 | 1.3 El Administrador de Familia gestiona a los suyos | 1.2 | Alto: alcance entre Familias, retirada, reactivación y comprobación de la guarda de actor activo en todos los comandos |
 | 8 | 1.9 Las peticiones repetidas no cuentan dos veces | 1.3 | Alto: cambia el recuento de intentos de PIN y la renovación de sesión |
-| 9 | 1.6 El juego abre en producción con copias y vigilancia | 1.9 | Alto: datos reales, copias, borrado de caducados y migración de producción |
+| 9 | 1.6 El juego abre en producción con copias y vigilancia | 1.9 y 11.14 | Alto: datos reales, copias, borrado de caducados y migración de producción |
 
 Todas menos la 1.8 son de riesgo alto: implementación en Opus (fase 3 del loop) y revisión de seguridad del diff donde la historia la pide.
 

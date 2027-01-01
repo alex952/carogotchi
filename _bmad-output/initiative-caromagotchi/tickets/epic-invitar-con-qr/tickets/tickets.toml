@@ -1,0 +1,51 @@
+# Historias de E12. Orden de construcción: el de las tablas, en serie: las tres tocan la entrada y la administración.
+# La épica no está refinada: su fase 1 escribe `arch-epic`, `contract.yaml` y `ux-epic` y cada historia se refina al empezar (`refine = true`).
+# La 11.1 espera a la 3, la última: si cambia el reparto, se cambia también su `after`.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Quien abre un enlace de invitación entra en su Familia"
+description = "Un administrador crea un enlace de invitación para su Familia y quien lo abre llega con el código ya puesto: elige nombre, dibujo y PIN. Todavía sin código QR."
+verify = "Con un enlace recién creado, un dispositivo sin pase llega a «Soy nuevo» y crea su perfil; anulada la invitación, el mismo enlace da la misma negativa que uno inventado."
+covers = ["E12-REQ-01", "E12-REQ-02", "E12-REQ-03", "E12-REQ-04", "E12-REQ-05", "E12-REQ-06", "E12-REQ-07", "E12-REQ-08", "E12-REQ-09", "E12-REQ-10", "E12-REQ-11", "E12-REQ-12", "E12-REQ-13", "E12-REQ-14", "E12-REQ-15", "E12-REQ-16", "E12-REQ-17", "E12-REQ-18", "E12-REQ-19", "E12-REQ-20", "E12-REQ-21", "E12-REQ-22"]
+okrs = ["OKR-1"]
+invariants = ["INV-1", "INV-2", "INV-6", "INV-10", "INV-11"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml", "_bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-5, AD-11, AD-12, AD-14, AD-16, AD-18, AD-19 y AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md (AD-25 a AD-28), section Amenazas", "contract – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md (AD-82 y AD-83)", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns", "design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#components"]
+after = ["1.3", "9.2"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "El administrador enseña un código QR para entrar en su Familia"
+description = "«Invitar» enseña el enlace como un código QR dibujado en el propio dispositivo, con el código para escribirlo, «Copiar enlace» y «Compartir». Una persona lo escanea con móviles reales."
+verify = "Un decodificador ajeno lee en la pantalla el mismo enlace, sin ninguna petición de red para dibujarlo; un Android y un iPhone reales lo abren con su cámara."
+covers = ["E12-REQ-23", "E12-REQ-24", "E12-REQ-25", "E12-REQ-26", "E12-REQ-27", "E12-REQ-28", "E12-REQ-29", "E12-REQ-30", "E12-REQ-31", "E12-REQ-32", "E12-REQ-33", "E12-REQ-34"]
+okrs = []
+invariants = ["INV-1", "INV-6"]
+context = ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md"]
+references = ["design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#colors", "design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#components", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#accessibility-floor", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-17 y AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md (AD-81 y AD-82)"]
+after = [1]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Una invitación crea una Familia nueva con su administrador"
+description = "El Administrador del Clan enseña un código QR de un solo uso y quien lo escanea crea su Familia y queda como su Administrador. Las invitaciones pendientes se ven y se anulan."
+verify = "Dos dispositivos usan a la vez la misma invitación: se crea una sola Familia con un Administrador de Familia, y el otro recibe la negativa única."
+covers = ["E12-REQ-35", "E12-REQ-36", "E12-REQ-37", "E12-REQ-38", "E12-REQ-39", "E12-REQ-40", "E12-REQ-41", "E12-REQ-42", "E12-REQ-43", "E12-REQ-44", "E12-REQ-45", "E12-REQ-46", "E12-REQ-47", "E12-REQ-48", "E12-REQ-49", "E12-REQ-50", "E12-REQ-51", "E12-REQ-52", "E12-REQ-53", "E12-REQ-54"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-6", "INV-11"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-5, AD-11 a AD-14, AD-16, AD-19 y AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md (AD-25 a AD-31), section Amenazas", "contract – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#component-patterns", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#key-flows", "design – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md#components"]
+after = [2]
+hitl = true
+risk = "high"
+refine = true

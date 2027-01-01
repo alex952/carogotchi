@@ -1,6 +1,6 @@
 # Loop por épica
 
-Cada épica de Caromagotchi (E01–E10) pasa por el mismo ciclo de siete fases. Una épica no empieza hasta que las épicas de las que depende están cerradas, y no se cierra hasta que su fase 6 termina. Las fases 1 y 2 se hacen una vez por épica; las fases 3 a 6 se repiten por cada historia; la fase 7 cierra la épica. El plan de producto vive en `_bmad-output/initiative-caromagotchi/`; este documento solo describe cómo se construye cada épica.
+Cada épica de Caromagotchi (E01–E12) pasa por el mismo ciclo de siete fases. Una épica no empieza hasta que las épicas de las que depende están cerradas, y no se cierra hasta que su fase 6 termina. Las fases 1 y 2 se hacen una vez por épica; las fases 3 a 6 se repiten por cada historia; la fase 7 cierra la épica. El plan de producto vive en `_bmad-output/initiative-caromagotchi/`; este documento solo describe cómo se construye cada épica.
 
 ## Resumen
 
@@ -138,6 +138,12 @@ El mapa del PRD permite solapar épicas una vez cerrada E02: E03, E04 y E05 no d
 ## Puertas humanas
 
 El product owner interviene en cuatro puntos: responde el lote de preguntas en la fase 1, completa los pasos humanos cuando se alcanza el tope, decide cuando el bucle 4–5 se corta sin converger y aprueba el cierre en la fase 7.
+
+## Revisión de seguridad periódica
+
+Cada seis meses, tras E10 y antes de publicar un cambio de acceso, permisos, service worker o despliegue, una sesión nueva sigue [la guía de la revisión periódica](revision-de-seguridad-periodica.md). No sustituye a la revisión de cada historia (fase 5) ni a E11.
+
+- Decision: 2027-01-01 – la frecuencia la decidió el responsable de producto (PQ-E11-5).
 
 ## Tareas de herramientas previstas
 
