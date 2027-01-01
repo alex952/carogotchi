@@ -52,14 +52,17 @@ Las tres siguientes responden a UXQ-162, UXQ-163 y UXQ-164 con la opción recome
 
 ### Preguntas abiertas para el responsable de producto
 
-Solo UXQ-95 sigue sin respuesta. Las opciones y sus consecuencias están en [EXPERIENCE.md](../../ux-system-caromagotchi/EXPERIENCE.md#open-questions).
+UXQ-95 la aprobó el responsable de producto el 2027-01-01. Siguen sin respuesta UXQ-165 a UXQ-167, que no bloquean nada. Las opciones y sus consecuencias están en [EXPERIENCE.md](../../ux-system-caromagotchi/EXPERIENCE.md#open-questions).
 
 | ID | Pregunta | Bloquea | Recomendación |
 | --- | --- | --- | --- |
-| UXQ-95 | ¿Se aprueban el icono y los dos pictogramas de los pasos? | El push de la 9.1 | Aprobarlos |
+| UXQ-95 | ¿Se aprueban el icono y los dos pictogramas de los pasos? | El push de la 9.1 | Aprobados por el responsable de producto el 2027-01-01 |
 | UXQ-162 | La tarjeta cae fuera de la ventana en un móvil de 360×740: ¿cuándo cuenta como vista? | La tarjeta de la 9.1 (E09-REQ-17) | Solo si se ha visto de verdad. Tomada: D-E09-21 |
 | UXQ-163 | Tras la recarga sola, ¿qué Carogotchi se ve en Casa? | Una prueba de la 9.2 (E09-REQ-42) | El primero, como en toda apertura. Tomada: D-E09-22 |
 | UXQ-164 | Con E09 antes de abrir, ¿se ofrece instalar desde el primer día? | La publicación en `production` (1.6), no la construcción | Sí. Tomada: D-E09-23; falta que cambie el PRD |
+| UXQ-165 | Tras «Ahora no», ¿se dice que instalar sigue en «Yo»? | Nada | Sí, una sola vez |
+| UXQ-166 | ¿Se explica que «Instalar» solo añade un icono? | Nada | Una línea en «Yo» |
+| UXQ-167 | ¿Dicen los pasos de iOS dónde está «Compartir»? | Nada | No, hasta probarlos en un iPhone real |
 
 ### Decisiones de riesgo
 
@@ -269,7 +272,7 @@ La CI de la pull request solo ejecuta las pruebas `@ci`: aquí, «el service wor
 - Decision: 2027-01-01 – orden E07, E08, E09, 1.6 y E10, acordado por el responsable de producto el 2026-12-30: la 9.1 deja de esperar a la 1.6 (D-E09-09).
 - Decision: 2027-01-01 – D-E09-10 a D-E09-20, tomadas por motivos de arquitectura al contrastar el diseño con lo construido hasta E08.
 - Decision: 2027-01-01 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E09-21, D-E09-22 y D-E09-23, que cierran UXQ-162, UXQ-163 y UXQ-164 con la opción A.
-- Open question (responsable de producto): UXQ-95.
+- Open question (responsable de producto): UXQ-165 a UXQ-167. UXQ-95 está aprobada desde el 2027-01-01.
 - Assumption: cerrar o recargar la aplicación con la tarjeta a la vista no cuenta como salir de Casa.
 - Assumption: iOS y Chromium son los únicos navegadores con entrada de instalar.
 - Assumption: la prueba del generador de iconos y la de la lista de precarga corren en el proyecto `node` de `apps/api`.

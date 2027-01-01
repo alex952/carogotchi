@@ -79,7 +79,7 @@ Verify: En `preview`, en un Android real, «Instalar» en «Yo» abre el diálog
 - Orden de construcción: primera historia; necesita la 1.5 de E01 (base web y entrada), la 2.4 de E02 y la 3.1 de E03, ya hechas; no espera a la 1.6 (D-E09-09).
 - No va en paralelo con la 9.2. Puede ir en paralelo con historias de otras épicas que no toquen `apps/web/index.html`, `_headers`, `vite.config.ts`, `styles.css`, «Yo», Casa ni el generador de arte.
 - Commit de contratos y pistas: «Qué fija el commit de contratos» del diseño. Está en `apps/api/test/CONTRACTS-9.1.md`. La tarjeta de Casa entra con lo demás: UXQ-162 la cierra D-E09-21.
-- Arte nuevo: el icono de la aplicación, `install-share` e `install-add`. El push espera a que el responsable de producto lo apruebe (UXQ-95).
+- Arte nuevo: el icono de la aplicación, `install-share` e `install-add`. El responsable de producto lo aprobó el 2027-01-01 (UXQ-95).
 - Pantallas: ninguna nueva; una fila en «Yo», una tarjeta en Casa y una hoja.
 - La salida de iconos se añade al generador de E03 (`apps/web/scripts/build-art.ts`).
 - Pasos de persona: instalar en un Android y en un iPhone reales y comprobar que el texto de los pasos corresponde a lo que se ve en ese iPhone. Se recomienda no instalar el juego en tabletas compartidas (R-E09-03).

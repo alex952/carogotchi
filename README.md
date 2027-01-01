@@ -159,7 +159,7 @@ pnpm test          # pruebas unitarias y de integración (Vitest, D1 local)
 pnpm art:check     # el arte generado coincide con su fuente y cumple las reglas de dibujo
 ```
 
-El arte del juego son mapas de texto en `apps/web/art/`. Tras cambiarlos, `pnpm art:build` escribe las hojas y `pnpm art:sheet`, la [hoja de contacto](docs/art/hoja-de-contacto.png). Los archivos generados no se editan a mano.
+El arte del juego son mapas de texto en `apps/web/art/`. Tras cambiarlos, `pnpm art:build` escribe las hojas y los iconos de la aplicación, y `pnpm art:sheet`, la [hoja de contacto](docs/art/hoja-de-contacto.png). Los archivos generados no se editan a mano.
 
 Las pruebas de navegador usan Playwright en tamaño móvil y de escritorio. La primera vez hay que instalar el navegador:
 

@@ -32,7 +32,7 @@ No file is in two tracks. Each track formats only its own.
 | **Tests**  | `apps/api/test/**` (this file and `README.md` included) and `e2e/**`                                                                                                                                                                        |
 | **Nobody** | `index.html`, `public/_headers`, `public/manifest.webmanifest`, `public/sprites/**`, `src/scene/manifest.ts` and `src/app/install-icon-maps.ts` of `apps/web`, every `package.json` and what the next table calls complete: it is escalated |
 
-**The test track works in its own worktree and runs no browser test** (`docs/process/epic-loop.md`): its spec files pass the type check and `playwright test --list`, and run for the first time when the tracks meet. Nothing is pushed before the product owner approves the art (UXQ-95).
+**The test track works in its own worktree and runs no browser test** (`docs/process/epic-loop.md`): its spec files pass the type check and `playwright test --list`, and run for the first time when the tracks meet. The product owner approved the art (UXQ-95) on 2027-01-01, before the push.
 
 ## What this commit has
 
@@ -303,6 +303,8 @@ The list comes from a run with a trial of the art track, since thrown away: `art
 
 ## Where the documents disagree (PINNED)
 
+As they were when this was pinned: the design has said the same as the first two rows since the story was built.
+
 | Where                                                                              | What holds here                                                                                                    |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | The design: `install()` opens the sheet in `ios`, and gives `{ mode, cardDue, … }` | The screen opens it, because the sheet needs the button that takes the focus back. There is `asking` too, for R451 |
@@ -337,7 +339,7 @@ The list comes from a run with a trial of the art track, since thrown away: `art
 
 ## For the product owner
 
-- **UXQ-95**: the icon and the two pictograms. Nothing is pushed without it.
+- **UXQ-95**: the icon and the two pictograms. Approved by the product owner on 2027-01-01.
 - **UXQ-165 to UXQ-167**, of the browser QA: whether something says that the row is in «Yo» after «Ahora no», that only an icon appears, and where «Compartir» is. Nothing waits for them.
 - **D-E09-21 to D-E09-23** have to be reviewed, and the PRD still says that E09 waits until the game is in use.
 

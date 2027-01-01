@@ -137,7 +137,7 @@ Cada historia deja además `apps/api/test/CONTRACTS-9.1.md` o `CONTRACTS-9.2.md`
 **9.1**
 
 - `features/install/install-state.ts` completo (`InstallMode`, `installModeOf`, `nextOpenDays(days, today)` y `isCardDue({ mode, days, seen })`): es puro y las dos pistas lo usan.
-- Firmas de `install-store.ts`: `useInstall(): { mode, cardDue, install(), markCardSeen() }`.
+- Firmas de `install-store.ts`: `useInstall(): { mode, asking, cardDue, install(), markCardSeen() }` y `onInstalled(listener)`.
 - Firma de `scaleIcon` y `icon` en `ArtSources`; `app-icon.art.txt` copiado de `DESIGN.md` y los cuatro PNG. El archivo es obligatorio: los accesorios de `apps/api/test/node/art/` que montan su propia carpeta `art/` lo añaden en este commit.
 - `app/install-icon-maps.ts` con `install-share` e `install-add`, que la pista web pinta y la de arte pone en la hoja de contacto.
 - El manifiesto, los metadatos y las cabeceras, que son literales de este documento.
@@ -505,7 +505,7 @@ export type InstallMode = 'installed' | 'available' | 'ios' | 'dismissed' | 'uns
 export function installModeOf(signals: {
   standalone: boolean; // matchMedia('(display-mode: standalone)') or navigator.standalone === true
   installedNow: boolean; // `appinstalled`, or the native dialog accepted
-  hasPrompt: boolean; // a `beforeinstallprompt` kept and not yet used
+  hasPrompt: boolean; // a `beforeinstallprompt` kept and not yet used, or its dialog not yet answered
   refused: boolean; // the native dialog was closed without installing
   isIos: boolean; // 'standalone' in navigator && !('onbeforeinstallprompt' in window) && navigator.maxTouchPoints > 0
 }): InstallMode;
@@ -523,7 +523,7 @@ En Safari de iOS la entrada de «Yo» se sigue viendo aunque el juego ya esté i
 
 - **Aviso:** el `toast` «¡Listo! Ya está en tu pantalla» sale con `appinstalled`, también si se instaló desde la tarjeta, y entonces se muestra sobre Casa.
 - **Captura:** `features/install/install-store.ts` registra `beforeinstallprompt` y `appinstalled` al importarse, desde `main.tsx`, antes de que haya sesión. Llama a `preventDefault()` y guarda el último evento en memoria.
-- **`install()`:** en `available`, llama a `prompt()` una vez, descarta el evento y espera `userChoice`; en `ios`, abre el `sheet`. La usan «Instalar» y «Ver cómo».
+- **`install()`:** solo en `available`: descarta el evento, llama a `prompt()` una vez y espera `userChoice`; de `prompt()` solo cuenta su fallo. Mientras, `asking` deja «Instalar» hundido, hasta la respuesta o hasta otra oferta (R479). En `ios` es la pantalla la que abre el `sheet`. La usan «Instalar» y «Ver cómo».
 - **Claves de `localStorage`:** `install.openDays`, JSON con hasta 2 fechas locales `AAAA-MM-DD` distintas; `install.cardSeen`, `"1"`. Ninguna sale del dispositivo.
 - **Día:** al arrancar y cada vez que la página vuelve a ser visible, se añade la fecha local de hoy si no está y hay menos de 2.
 - **Tarjeta:** se pinta en Casa si el estado es `available` o `ios`, hay 2 fechas y no está puesto `install.cardSeen`. La clave se escribe al pulsar «Ver cómo» o «Ahora no» o al salir de Casa con la tarjeta a la vista; cerrar o recargar no cuenta como salir. Lo escribe `Entry` en su `onShow` cuando el paso va de `home` a `backpack`, `clan`, `wall`, `carodex` o `me`: «Mientras no estabas», un premio o el fin de la sesión también quitan Casa de la pantalla sin que nadie haya salido (D-E09-14). «A la vista» es haber tenido en la ventana al menos la mitad de la tarjeta (D-E09-21).
@@ -570,7 +570,7 @@ Ninguna usa guardas ni lotes: no hay filas que leer ni escribir.
 | Un despliegue de `preview` desde una rama anterior a la 9.2 | `/sw.js` responde HTML: el navegador rechaza la actualización y conserva el worker; las navegaciones van a la red | La web de esa rama, sin armazón nuevo sin conexión |
 | Despliegue a medias durante `install` | Comprobaciones de los pasos 2 y 3 | Sigue la versión anterior hasta otra visita |
 | Primera apertura sin conexión | Sin worker instalado no hay armazón | Error del navegador. En iOS incluye la primera apertura de la aplicación instalada, con almacenamiento propio (A-E09-5) |
-| El navegador ofrece instalar dos veces | Se guarda solo el último evento; `prompt()` se usa una vez y el evento se descarta antes de esperar | Un segundo toque no hace nada |
+| El navegador ofrece instalar dos veces | Se guarda solo el último evento; `prompt()` se usa una vez y el evento se descarta antes de esperar. Una oferta nueva con el diálogo abierto ocupa su lugar (R479) | Un segundo toque no hace nada |
 | Cookies en la aplicación instalada de iOS | Almacén aparte de Safari (AD-18): sin pase ni sesión | «Código de Familia», perfil y PIN una vez; Safari sigue como estaba |
 | Dos pestañas estrenan Casa | `install.cardSeen` se escribe al tocar un botón o salir de Casa | La tarjeta puede verse en las dos hasta entonces |
 
@@ -767,7 +767,7 @@ Ninguno se ha resuelto cambiando un documento para que siga al código.
 
 ## Open questions
 
-Para el responsable de producto, con sus opciones en [EXPERIENCE.md](../../../ux-system-caromagotchi/EXPERIENCE.md#open-questions): **UXQ-95** (aprobar el icono y los dos pictogramas; bloquea el push de la 9.1) sigue abierta. **UXQ-162**, **UXQ-163** y **UXQ-164** las cierran D-E09-21, D-E09-22 y D-E09-23, pendientes de su revisión.
+Para el responsable de producto, con sus opciones en [EXPERIENCE.md](../../../ux-system-caromagotchi/EXPERIENCE.md#open-questions): **UXQ-95** (el icono y los dos pictogramas) está aprobada desde el 2027-01-01. **UXQ-162**, **UXQ-163** y **UXQ-164** las cierran D-E09-21, D-E09-22 y D-E09-23, pendientes de su revisión.
 
 Del recorrido de la 9.1 en el navegador salen tres más, abiertas. Ninguna bloquea:
 
