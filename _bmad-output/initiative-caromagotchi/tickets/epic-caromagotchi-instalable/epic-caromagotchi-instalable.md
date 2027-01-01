@@ -27,6 +27,34 @@ Estas decisiones cierran la decisión aplazada «Caché de la aplicación, actua
 - **D-E09-07:** Nombre e icono: «Caromagotchi» como nombre y nombre corto y un icono propio de 32×32: un huevo crema liso con una franja de musgo `L` en la base, dentro de un nido, sobre `coral`. Alternativas: un Carogotchi como icono o un nombre corto abreviado. Motivo: es original, no imita una consola con forma de huevo y ningún huevo del juego lleva motas ni lunares (D-E03-08). Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E09-08:** No se mide quién instala: no se registra nada sobre la instalación (INV-6) y el efecto se lee en OKR-2. Alternativas: contar instalaciones en el servidor. Motivo: evita un dato nuevo de menores. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
+### Decisiones al preparar la construcción (2027-01-01)
+
+Tomadas por motivos de arquitectura al contrastar el diseño con lo construido hasta E08. El detalle y las alternativas están en el [diseño](./arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md#decisiones-al-preparar-la-construcción).
+
+- **D-E09-09:** E09 se construye antes de la historia 1.6, según el orden que fijó el responsable de producto el 2026-12-30.
+- **D-E09-10:** la lista de precarga admite hasta 768 KiB, no 512.
+- **D-E09-11:** el código de build del service worker vive en `apps/web/scripts/sw/`.
+- **D-E09-12:** las pruebas de navegador de la 9.2 van en `e2e/specs/service-worker.spec.ts` y su puerta se ejecuta contra el build.
+- **D-E09-13:** la recarga la autoriza Casa con el `isFree` que ya tiene y la cuenta de `POST` en curso, solo al volver a ser visible la página.
+- **D-E09-14:** una pantalla que se abre sola sobre Casa no da la tarjeta por vista.
+- **D-E09-15:** la hoja de iOS usa `Sheet` sin «Cerrar» y, al cerrarse, retiene un instante los toques de lo que tapaba.
+- **D-E09-16:** la 9.2 conecta `SW_DISABLED` en `preview`; la 1.6, en `production`.
+- **D-E09-17:** la sesión tras un despliegue se comprueba con un despliegue a mano que no vacía la base.
+- **D-E09-18:** el icono pasa por el generador como fuente obligatoria y los dos pictogramas, por la hoja de contacto.
+- **D-E09-19:** la tarjeta va detrás del aviso y de «Reintentar» de Casa.
+- **D-E09-20:** el aviso de instalado solo se dice en «Yo» y en Casa.
+
+### Preguntas abiertas para el responsable de producto
+
+No tienen respuesta provisional. Las opciones y sus consecuencias están en [EXPERIENCE.md](../../ux-system-caromagotchi/EXPERIENCE.md#open-questions).
+
+| ID | Pregunta | Bloquea | Recomendación |
+| --- | --- | --- | --- |
+| UXQ-95 | ¿Se aprueban el icono y los dos pictogramas de los pasos? | El push de la 9.1 | Aprobarlos |
+| UXQ-162 | La tarjeta cae fuera de la ventana en un móvil de 360×740: ¿cuándo cuenta como vista? | La tarjeta de la 9.1 (E09-REQ-17) | Solo si se ha visto de verdad |
+| UXQ-163 | Tras la recarga sola, ¿qué Carogotchi se ve en Casa? | Una prueba de la 9.2 (E09-REQ-42) | El primero, como en toda apertura |
+| UXQ-164 | Con E09 antes de abrir, ¿se ofrece instalar desde el primer día? | La publicación en `production` (1.6), no la construcción | Sí |
+
 ### Decisiones de riesgo
 
 - **RIESGO – R-E09-01 Datos de menores:** el contador de días abiertos en el dispositivo y la marca de tarjeta vista viven solo en `localStorage` y nunca viajan al servidor. Alternativas: guardarlos en el servidor por Miembro. Motivo: es la opción conservadora. No hay decisiones de dinero. Decidido por el orquestador; pendiente de revisión del responsable de producto.
@@ -35,7 +63,7 @@ Estas decisiones cierran la decisión aplazada «Caché de la aplicación, actua
 
 ## Description
 
-Épica E09 del PRD, fase posterior al MVP. Cada Miembro abre el juego desde un icono en su pantalla de inicio. Se construye cuando el MVP está en uso y se quiere el icono (A-5). Necesita la base web de E01, Casa y el `sheet` de E02 y el generador de arte de E03. Entrega el manifiesto, los iconos, la instalación desde «Yo» y Casa y un service worker que guarda solo el armazón. No añade rutas, tablas, permisos ni contratos de API, por lo que no tiene `contract.yaml`. Las decisiones de diseño están en el arch-epic (AD-80 a AD-87).
+Épica E09 del PRD, fase posterior al MVP. Cada Miembro abre el juego desde un icono en su pantalla de inicio. Se construye tras E08 y antes de abrir `production` (D-E09-09). Necesita la base web de E01, Casa y el `sheet` de E02 y el generador de arte de E03. Entrega el manifiesto, los iconos, la instalación desde «Yo» y Casa y un service worker que guarda solo el armazón. No añade rutas, tablas, permisos ni contratos de API, por lo que no tiene `contract.yaml`. Las decisiones de diseño están en el arch-epic (AD-80 a AD-87).
 
 ## Outcome
 
@@ -70,19 +98,19 @@ E09 no añade instrumentación (INV-6): su efecto se lee en OKR-2, en las semana
 - **E09-REQ-09 – Zonas seguras:** La web deberá sumar `env(safe-area-inset-bottom)` en la barra de pestañas y el teclado de PIN, `env(safe-area-inset-top)` en la cabecera y la banda «No hay conexión» y los márgenes seguros en los laterales.
 - **E09-REQ-10 – Entrada en «Yo»:** WHILE el juego se puede instalar y no está instalado, la web deberá mostrar en «Yo» la fila «Poner en la pantalla de inicio».
 - **E09-REQ-11 – Diálogo del navegador:** WHEN el navegador emite `beforeinstallprompt`, la web deberá llamar a `preventDefault()`, guardar el evento solo en memoria y abrir con él el diálogo del navegador al tocar «Instalar».
-- **E09-REQ-12 – Aviso de instalado:** WHEN llega el evento `appinstalled`, la web deberá mostrar el `toast` «¡Listo! Ya está en tu pantalla», también si se instaló desde la tarjeta de Casa, en cuyo caso se muestra sobre Casa.
+- **E09-REQ-12 – Aviso de instalado:** WHEN llega el evento `appinstalled`, la web deberá mostrar el `toast` «¡Listo! Ya está en tu pantalla», también si se instaló desde la tarjeta de Casa, en cuyo caso se muestra sobre Casa. Con otra pantalla a la vista no se dice nada (D-E09-20).
 - **E09-REQ-13 – Pasos en iOS:** WHEN un Miembro toca la fila en iOS Safari (`navigator.standalone` definido, sin `beforeinstallprompt` y con `navigator.maxTouchPoints > 0`), la web deberá mostrar el `sheet` «Ponlo en tu pantalla» con «1. Toca Compartir (si no lo ves, toca antes “…”)», «2. Elige “Añadir a pantalla de inicio”», «3. Toca “Añadir”», sus iconos de píxel (cuadrado con flecha hacia arriba y cuadrado con «+»), bajo los pasos «Mejor en tu propio móvil o tableta» y el botón «Entendido».
 - **E09-REQ-14 – Pasos accesibles:** La web deberá presentar los pasos de iOS como una lista ordenada con iconos acompañados de texto, en un `sheet` que se cierra con Esc y devuelve el foco.
 - **E09-REQ-15 – Sin entrada cuando no toca:** IF el navegador no admite instalar, el juego ya está instalado o llega `appinstalled`, THEN la web deberá ocultar la fila de «Yo» y la tarjeta de Casa, salvo la fila en Safari de iOS, donde no se puede saber que ya está instalado.
 - **E09-REQ-16 – Tarjeta única en Casa:** WHEN un Miembro abre Casa con dos fechas guardadas en `install.openDays`, sin `install.cardSeen` puesto y con el juego instalable, la web deberá mostrar la tarjeta «Pon el juego en tu pantalla» con «Ver cómo» y «Ahora no».
-- **E09-REQ-17 – Respuesta a la tarjeta:** WHEN un Miembro toca «Ver cómo» o «Ahora no» o sale de Casa con la tarjeta a la vista, la web deberá escribir `install.cardSeen` y no volver a mostrarla en ese dispositivo, abriendo con «Ver cómo» el diálogo del navegador o los pasos de iOS.
+- **E09-REQ-17 – Respuesta a la tarjeta:** WHEN un Miembro toca «Ver cómo» o «Ahora no» o sale de Casa con la tarjeta a la vista, la web deberá escribir `install.cardSeen` y no volver a mostrarla en ese dispositivo, abriendo con «Ver cómo» el diálogo del navegador o los pasos de iOS. Solo sale de Casa quien toca otra pestaña o «Yo»: una pantalla que se abre sola no cuenta (D-E09-14). Qué es «a la vista» lo decide UXQ-162.
 - **E09-REQ-18 – Datos solo en el dispositivo:** La web deberá guardar lo relativo a la instalación solo en `localStorage`, en `install.openDays` (hasta 2 fechas locales) e `install.cardSeen`, sin enviar nada al servidor ni registrar quién instala.
 - **E09-REQ-19 – Prueba del manifiesto:** Las pruebas de navegador deberán comprobar en `e2e/specs/install.spec.ts`, contra el build en Chromium y sin etiqueta `@ci` (puerta local o ejecución manual `full`), que el manifiesto se sirve con su tipo y sus campos.
 - **E09-REQ-20 – Instalación en teléfonos reales:** Una persona deberá instalar el juego desde `preview` o producción en un Android real y en un iPhone real y comprobar el icono, el nombre «Caromagotchi», las zonas seguras en un iPhone con muesca y que el texto de los pasos de iOS corresponde a lo que se ve en ese iPhone.
 
 **Historia 9.2 – La aplicación instalada abre sola, se actualiza y avisa sin conexión**
 
-- **E09-REQ-21 – Build del service worker:** La web deberá generar `dist/client/sw.js` desde `apps/web/src/sw/sw.ts` con un plugin local de `apps/web/vite.config.ts` que inyecta la lista de precarga sacada de `generateBundle`, sin dependencias nuevas y rompiendo el build si la lista pasa de 512 KiB.
+- **E09-REQ-21 – Build del service worker:** La web deberá generar `dist/client/sw.js` desde `apps/web/src/sw/sw.ts` con un plugin local de `apps/web/vite.config.ts` que inyecta la lista de precarga sacada de `generateBundle`, sin dependencias nuevas y rompiendo el build si la lista pasa de 768 KiB (D-E09-10).
 - **E09-REQ-22 – Registro solo en build:** WHEN termina el evento `load` en el build de producción o de `preview`, la web deberá llamar a `navigator.serviceWorker.register('/sw.js')`, sin registrarlo en `pnpm dev`.
 - **E09-REQ-23 – Precarga:** WHEN se instala el service worker, la web deberá precargar `/`, JS, CSS, fuentes, hojas de sprites e iconos de la lista y llamar a `skipWaiting()`.
 - **E09-REQ-24 – Limpieza de cachés:** WHEN se activa el service worker, la web deberá borrar las cachés de versiones anteriores, nombradas `caromagotchi-{hash}` con el hash del contenido de la lista, del código del service worker y de `_headers`, y llamar a `clients.claim()`.
@@ -97,15 +125,15 @@ E09 no añade instrumentación (INV-6): su efecto se lee en OKR-2, en las semana
 - **E09-REQ-33 – Nada del juego en el dispositivo:** La web deberá guardar en la caché del dispositivo solo el armazón estático, sin datos del juego ni respuestas de `/api` y sin enviar al servidor los errores del service worker.
 - **E09-REQ-34 – Ayuda sin código:** WHILE la aplicación está instalada y sin pase de dispositivo, la web deberá mostrar bajo el campo del código «¿No tienes el código? Pídelo a quien lleva el clan».
 - **E09-REQ-35 – Modo instalado:** La web deberá detectar el modo instalado con `matchMedia('(display-mode: standalone)')` o `navigator.standalone` solo para pintar la ayuda y ocultar la entrada de instalar, sin enviarlo al servidor.
-- **E09-REQ-36 (OKR-2) – Casa sin volver a entrar:** WHEN un Miembro abre la aplicación instalada con una sesión vigente, la web deberá mostrar Casa sin pedir código ni PIN.
+- **E09-REQ-36 (OKR-2) – Casa sin volver a entrar:** WHEN un Miembro abre la aplicación instalada con una sesión vigente, la web deberá mostrar Casa, o antes «Mientras no estabas» si hay novedades (E08), sin pedir código ni PIN.
 - **E09-REQ-37 – Prueba de la lista de precarga:** WHEN se ejecutan las pruebas de API, las pruebas de API deberán comprobar que la lista de precarga contiene `/` y ningún recurso de `/api`.
-- **E09-REQ-38 – La API fuera de la caché:** La integración continua deberá ejecutar en `install.spec.ts`, etiquetada `@ci`, la prueba «el service worker no guarda ni sirve respuestas de `/api`», en la que `/api/me` llega a la red y no aparece en `caches`.
-- **E09-REQ-39 – Arranque sin red:** La integración continua deberá ejecutar en `install.spec.ts`, etiquetada `@ci` como comprobación de plataforma y anotada como excepción en `apps/api/test/README.md`, la prueba «la aplicación abre sin red y muestra la banda».
-- **E09-REQ-40 – Ciclo de vida en el navegador:** Las pruebas de navegador deberán comprobar en `install.spec.ts`, sin etiqueta `@ci` (puerta local o ejecución manual `full`), que el service worker controla la página tras recargar, borra las cachés antiguas tras un despliegue con otra lista y con `SW_DISABLED=1` se da de baja, recargando y sondeando hasta ver 0 cachés y 0 registros.
+- **E09-REQ-38 – La API fuera de la caché:** La integración continua deberá ejecutar en `e2e/specs/service-worker.spec.ts`, etiquetada `@ci`, la prueba «el service worker no guarda ni sirve respuestas de `/api`», en la que `/api/me` llega a la red y no aparece en `caches`.
+- **E09-REQ-39 – Arranque sin red:** La integración continua deberá ejecutar en `service-worker.spec.ts`, etiquetada `@ci` como comprobación de plataforma y anotada como excepción en `apps/api/test/README.md`, la prueba «la aplicación abre sin red y muestra la banda».
+- **E09-REQ-40 – Ciclo de vida en el navegador:** Las pruebas de navegador deberán comprobar en `service-worker.spec.ts`, sin etiqueta `@ci` (puerta local contra el build o ejecución manual `full`), que el service worker controla la página tras recargar, borra las cachés antiguas tras un despliegue con otra lista y con `SW_DISABLED=1` se da de baja, recargando y sondeando hasta ver 0 cachés y 0 registros, sin volver a recargar mientras un worker se instala o se activa.
 - **E09-REQ-41 – Sesión en teléfonos reales:** Una persona deberá comprobar tras instalar y tras un despliegue que Android conserva la sesión y que en iOS se pide Código de Familia, perfil y PIN una sola vez y la sesión se conserva entre aperturas.
 - **E09-REQ-42 – Recarga al volver a Casa:** IF el service worker que controla la página ha cambiado desde que se cargó, THEN la web deberá recargarse sola la próxima vez que vuelva a ser visible estando en Casa y sin ninguna acción ni entrada con PIN en curso.
-- **E09-REQ-43 – Prueba de la recarga:** Las pruebas de navegador deberán comprobar en `install.spec.ts`, sin etiqueta `@ci` (puerta local o ejecución manual `full`), que tras un cambio de service worker la web no se recarga con un comando en curso ni fuera de Casa y sí al volver a ser visible en Casa sin nada en curso.
-- **E09-REQ-44 – Variable de apagado en el despliegue:** La integración continua deberá pasar la variable del repositorio `SW_DISABLED` al paso de compilación de `production` y de `preview` en los flujos de `.github/workflows/`.
+- **E09-REQ-43 – Prueba de la recarga:** Las pruebas de navegador deberán comprobar en `service-worker.spec.ts`, sin etiqueta `@ci` (puerta local contra el build o ejecución manual `full`), que tras un cambio de service worker la web no se recarga con un comando en curso ni fuera de Casa y sí al volver a ser visible en Casa sin nada en curso.
+- **E09-REQ-44 – Variable de apagado en el despliegue:** La integración continua deberá pasar la variable del repositorio `SW_DISABLED` al paso de compilación de cada despliegue: el de `preview` en esta historia y el de `production` cuando la 1.6 cree su flujo (D-E09-16).
 - **E09-REQ-45 – Carga diferida con fallo tratado:** IF la web carga un módulo con `import()` dinámico, THEN la web deberá tratar su fallo, porque un trozo antiguo deja de existir tras actualizar.
 
 ## Story Coverage Matrix
@@ -117,7 +145,7 @@ E09 no añade instrumentación (INV-6): su efecto se lee en OKR-2, en las semana
 
 ## Done when
 
-- La épica empieza cuando el MVP está en uso y se quiere el icono en la pantalla de inicio (A-5).
+- La épica empieza con E08 cerrada, antes de la historia 1.6 (D-E09-09; el PRD todavía pone como disparador el MVP en uso, A-5).
 - Un Miembro instala el juego en Android y en iOS y conserva su sesión al abrirlo. En iOS se admite entrar una vez más tras instalar, porque la aplicación instalada guarda sus datos aparte del navegador.
 - Contra el build, las pruebas `@ci` demuestran que ninguna respuesta de `/api` se guarda ni se sirve desde caché y que sin red, tras una primera apertura con red en ese dispositivo, la aplicación abre con la banda «No hay conexión» (INV-10).
 - Un despliegue llega a la aplicación instalada en la siguiente apertura o al volver a ella en Casa sin nada en curso y un despliegue con `SW_DISABLED=1` retira el service worker.
@@ -125,18 +153,19 @@ E09 no añade instrumentación (INV-6): su efecto se lee en OKR-2, en las semana
 
 ## Plan de oleadas
 
-Análisis de la fase 2 de `docs/process/epic-loop.md`, 2026-12-27. El orden y las dependencias mandan en `tickets/tickets.toml`; esta sección añade propiedad de archivos, pistas y pasos de persona.
+Análisis de la fase 2 de `docs/process/epic-loop.md`, 2026-12-27, revisado el 2027-01-01. El orden y las dependencias mandan en `tickets/tickets.toml`; esta sección añade propiedad de archivos, pistas y pasos de persona.
 
 ### Grafo y orden
 
 ```mermaid
 flowchart LR
-  E16["1.6 Producción abierta (E01)"] --> S1["9.1 Instalar"] --> S2["9.2 Abrir, actualizar y sin conexión"]
-  E24["2.4 (E02: Casa y sheet)"] --> S1
+  E24["2.4 (E02: Casa y sheet)"] --> S1["9.1 Instalar"] --> S2["9.2 Abrir, actualizar y sin conexión"]
+  S2 -.-> E16["1.6 Producción (E01)"]
   E31["3.1 (E03: generador de arte)"] --> S1
+  E15["1.5 (E01: base web y entrada)"] --> S1
 ```
 
-Sin ciclos. El orden es `9.1 → 9.2`: la 9.2 guarda en caché y comprueba en dispositivos lo que la 9.1 hace instalable.
+Sin ciclos. La línea de puntos es el orden acordado, no una dependencia. El orden es `9.1 → 9.2`: la 9.2 guarda en caché y comprueba en dispositivos lo que la 9.1 hace instalable.
 
 ### Historias de contrato
 
@@ -149,13 +178,15 @@ Valen las reglas de «Cómo trabajan las dos pistas» de `epic-entrar-en-el-clan
 - El paso 0 no toca `packages/contracts`: fija nombres de archivo, textos, claves y la forma de la lista de precarga.
 - Las pruebas de Node van en `apps/api/test/node/`, que el proyecto `node` de Vitest ya incluye.
 - Las pruebas de navegador de la 9.2 solo valen contra el build.
-- Las demás pruebas de navegador se ejecutan con `serviceWorkers: 'block'` para que `page.route` siga interceptando; solo `install.spec.ts` permite el service worker.
+- Las demás pruebas de navegador se ejecutan con `serviceWorkers: 'block'` para que `page.route` siga interceptando; solo `service-worker.spec.ts` permite el service worker.
+- No hay pista de API. En la 9.1 la implementación se puede partir en dos pistas sin archivos comunes: arte (`apps/web/art/`, `apps/web/scripts/art/`, `public/icons/` y hoja de contacto) y web (todo lo demás). La 9.2 es una sola pista.
+- `pnpm e2e` corre contra el servidor de desarrollo y se salta `service-worker.spec.ts`: la convergencia y cada ronda de la 9.2 añaden `E2E_TARGET=preview` sobre ese archivo (D-E09-12).
 
 ### Oleadas
 
 | Oleada | Historia | Tras | Riesgo |
 | --- | --- | --- | --- |
-| 1 | 9.1 El juego se instala desde el navegador | 1.6, 2.4 y 3.1 | Medio |
+| 1 | 9.1 El juego se instala desde el navegador | 1.5, 2.4 y 3.1, ya hechas | Medio |
 | 2 | 9.2 La aplicación instalada abre sola, se actualiza y avisa sin conexión | 9.1 | Alto: caché, sesión y versiones antiguas |
 
 La 9.2 se implementa en Opus (fase 3 del loop) con revisión de seguridad del diff.
@@ -164,8 +195,8 @@ La 9.2 se implementa en Opus (fase 3 del loop) con revisión de seguridad del di
 
 | Historia | Carpetas y archivos que crea (C) o amplía (A) | Contratos que crea | Contratos que consume |
 | --- | --- | --- | --- |
-| 9.1 | C: `apps/web/public/manifest.webmanifest`, `apps/web/public/icons`, `apps/web/art/app-icon.art.txt`, `apps/web/src/features/install`. A: generador de arte de E03 (`apps/web/scripts/`), `apps/web/index.html`, `apps/web/public/_headers`, `styles.css`, `features/me`, Casa, `e2e/playwright.config.ts` | Manifiesto, claves `install.openDays` e `install.cardSeen` | Base web de E01, Casa y `sheet` de E02, generador de E03 |
-| 9.2 | C: `apps/web/src/sw/` (con su `tsconfig.json`). A: `apps/web/vite.config.ts`, `apps/web/src/main.tsx`, `apps/web/src/app`, `apps/web/public/_headers`, `features/entry`, Casa, `biome.json`, `.github/workflows/`, `apps/api/test/README.md` | `dist/client/sw.js` y `SW_DISABLED` | 9.1, sesión y pase de E01 |
+| 9.1 | C: `apps/web/public/manifest.webmanifest`, `apps/web/public/icons`, `apps/web/art/app-icon.art.txt`, `apps/web/src/features/install`. A: generador de arte de E03 (`apps/web/scripts/`), `apps/web/index.html`, `apps/web/public/_headers`, `styles.css`, `features/me`, `features/entry/entry.tsx`, Casa, `app/sheet.tsx`, `docs/art/hoja-de-contacto.png`, `e2e/playwright.config.ts` | Manifiesto, claves `install.openDays` e `install.cardSeen` | Base web de E01, Casa y `sheet` de E02, generador de E03 |
+| 9.2 | C: `apps/web/src/sw/` (con su `tsconfig.json`), `apps/web/scripts/sw/`, `e2e/specs/service-worker.spec.ts`. A: `apps/web/vite.config.ts`, `apps/web/src/main.tsx`, `apps/web/src/app`, `apps/web/public/_headers`, `features/entry`, Casa, `biome.json`, `.github/workflows/`, `apps/api/test/README.md` | `dist/client/sw.js` y `SW_DISABLED` | 9.1, sesión y pase de E01 |
 
 No hay migraciones: E09 no toca datos. En las demás épicas los números de migración son orientativos porque una prueba exige numeración sin huecos.
 
@@ -173,8 +204,8 @@ No hay migraciones: E09 no toca datos. En las demás épicas los números de mig
 
 | Historia | Vitest (pista de tests) | Playwright (pista de tests) | Pista de implementación |
 | --- | --- | --- | --- |
-| 9.1 | `apps/api/test/node/**` (generador de iconos) | `e2e/specs/install.spec.ts` | Archivos de la fila 9.1 |
-| 9.2 | `apps/api/test/node/**` (lista de precarga) | `e2e/specs/install.spec.ts` | Archivos de la fila 9.2 |
+| 9.1 | `apps/api/test/node/**` (generador de iconos y estados de instalación) | `e2e/specs/install.spec.ts` | Archivos de la fila 9.1 |
+| 9.2 | `apps/api/test/node/**` (lista de precarga) | `e2e/specs/service-worker.spec.ts` | Archivos de la fila 9.2 |
 
 La CI de la pull request solo ejecuta las pruebas `@ci`: aquí, «el service worker no guarda ni sirve respuestas de `/api`» y «la aplicación abre sin red y muestra la banda». La segunda es una comprobación de plataforma, aunque `apps/api/test/README.md` deje sin etiqueta la banda sin conexión, y la 9.2 añade esa excepción al README. Lo demás va sin etiqueta y es de la puerta local o de la ejecución manual `full`.
 
@@ -187,7 +218,7 @@ La CI de la pull request solo ejecuta las pruebas `@ci`: aquí, «el service wor
 
 ### Qué puede ir en paralelo y dónde choca
 
-- **Dentro de la épica:** nada en paralelo; la 9.2 va tras la 9.1 y ambas comparten `_headers` e `install.spec.ts`.
+- **Dentro de la épica:** nada en paralelo; la 9.2 va tras la 9.1 y ambas comparten `_headers`, `main.tsx` y Casa.
 - **Con otras épicas:** E09 no toca API, datos ni política, así que solo choca en la web.
 - **Archivos de choque:** `apps/web/index.html`, `apps/web/public/_headers`, `apps/web/vite.config.ts`, `styles.css` (zonas seguras), la pantalla «Yo» (`features/me`), Casa, `apps/web/src/app` (`api-client.ts`), `.github/workflows/` y el generador de arte de E03.
 
@@ -214,7 +245,7 @@ La CI de la pull request solo ejecuta las pruebas `@ci`: aquí, «el service wor
 ## Notes
 
 - Decision: 2026-12-26 – guardado del PRD para esta épica: PWA instalable, deseable según el brief.
-- Waits on epic-entrar-en-el-clan because: base web de E01.
+- Waits on epic-entrar-en-el-clan because: base web de E01, ya construida; no espera a su historia 1.6 (D-E09-09).
 - Waits on epic-cuidar-un-carogotchi because: Casa y el `sheet` (historia 2.4).
 - Waits on epic-escena-pixel-art because: generador de arte (historia 3.1).
 - Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: E09 no tiene `contract.yaml` porque no añade rutas, tablas, permisos ni contratos de API.
@@ -229,6 +260,9 @@ La CI de la pull request solo ejecuta las pruebas `@ci`: aquí, «el service wor
 - Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: R-E09-01, datos de menores: el contador de días abiertos en el dispositivo y la marca de tarjeta vista viven solo en `localStorage` y nunca viajan al servidor.
 - Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: R-E09-02, caché y sesión: la protección es por ruta; solo se guardan la lista de precarga y los archivos con hash del mismo origen, nunca `/api/*` ni lo que no sea `GET`, ningún `POST` se repite ni se encola y el service worker se puede desactivar con un despliegue (AD-83).
 - Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: R-E09-03, tableta compartida instalada en iOS: la aplicación instalada tiene la sesión larga hasta que entra un segundo Miembro (AD-14); se acepta y se recomienda no instalar el juego en tabletas compartidas.
+- Decision: 2027-01-01 – orden E07, E08, E09, 1.6 y E10, acordado por el responsable de producto el 2026-12-30: la 9.1 deja de esperar a la 1.6 (D-E09-09).
+- Decision: 2027-01-01 – D-E09-10 a D-E09-20, tomadas por motivos de arquitectura al contrastar el diseño con lo construido hasta E08.
+- Open question (responsable de producto): UXQ-95, UXQ-162, UXQ-163 y UXQ-164.
 - Assumption: cerrar o recargar la aplicación con la tarjeta a la vista no cuenta como salir de Casa.
 - Assumption: iOS y Chromium son los únicos navegadores con entrada de instalar.
 - Assumption: la prueba del generador de iconos y la de la lista de precarga corren en el proyecto `node` de `apps/api`.

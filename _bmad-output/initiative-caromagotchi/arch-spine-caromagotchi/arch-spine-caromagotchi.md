@@ -2,7 +2,7 @@
 title: "Caromagotchi – Columna de arquitectura"
 template: arch-spine
 label: "Architecture Spine"
-version: 1.5.15
+version: 1.5.16
 category: delivery
 status: final
 created: "2026-12-26"
@@ -701,9 +701,11 @@ caromagotchi/
       src/app/             rutas, cliente de API y componentes comunes
       src/features/        pantallas por capacidad
       src/scene/           Sprite y escena
-      art/                 mapas de píxeles en texto: species/, faces, layers/ (E03)
-      scripts/             build-art.ts: genera hojas, manifest.ts y sprites.css (E03)
+      src/sw/              service worker (E09)
+      art/                 mapas de píxeles en texto: species/, faces, layers/ (E03); app-icon (E09)
+      scripts/             build-art.ts: genera hojas, manifest.ts y sprites.css (E03) e iconos (E09); sw/: lista de precarga (E09)
       public/sprites/      {species}-{stage}.png, generadas y confirmadas
+      public/icons/        iconos de la aplicación, generados y confirmados (E09)
   packages/
     rules/                 funciones puras
     content/               species/, care.json, clan.json, items.json, drops.json, limits.json
@@ -746,7 +748,7 @@ erDiagram
 
 - **Cuenta:** quien mantiene el juego crea una cuenta de Cloudflare en plan Free, con segundo factor. Crea una vez las dos bases, los secretos y el token. El product owner tiene también acceso, para que la cuenta no dependa de una persona. Ningún otro Miembro necesita cuenta.
 - **Desplegar:** fusionar en `main` ejecuta las puertas, aplica `wrangler d1 migrations apply` sobre producción, publica el Worker y consulta `/api/health`. Si una migración falla, el Worker no se publica.
-- **Deshacer un despliegue:** se publica de nuevo la versión anterior. Funciona porque las migraciones solo añaden (AD-19).
+- **Deshacer un despliegue:** se publica de nuevo la versión anterior. Funciona porque las migraciones solo añaden (AD-19). **E09:** desde la historia 9.2 todo despliegue publica `/sw.js`. Una versión anterior a ella no retira el service worker de los dispositivos: se retira desplegando con la variable del repositorio `SW_DISABLED` a `1` (AD-83), que el flujo de cada entorno pasa a su compilación.
 - **Restaurar datos:** Time Travel sobrescribe la base en su sitio y devuelve un marcador para deshacerlo. Si la cuenta no está accesible, solo queda la última exportación cifrada: hasta 7 días de pérdida.
 - **Dirección:** por defecto, `*.workers.dev`. Un dominio propio exige que su zona DNS esté activa en Cloudflare.
 - **Direcciones por versión:** cada entorno declara `workers_dev: true` y `preview_urls: false` en `wrangler.jsonc`. Sin lo segundo, cada versión subida sigue accesible en una URL pública propia contra la misma base de datos, con los límites que tuviera entonces. Los ids de versión aparecen en los registros de despliegue.
@@ -892,7 +894,7 @@ Los contratos son código compartido. Las rutas no existen aún: las crea la ép
 | Efecto de la Ayuda y la medicina (OQ-6) y Límites diarios (OQ-8) | E06 | Decidido en el refinamiento de E06 (D-E06-01 a D-E06-11 de su épica). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Umbral, hitos y repetición de la Amistad (OQ-9) | E07 | Decidido en el refinamiento de E07 (D-E07-01 a D-E07-10 de su épica) y cerrado en AD-100 y AD-103 de su diseño. Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Fórmula del ranking (OQ-10) y archivo de Actividad | E08 | Fórmula decidida en el refinamiento de E08 (D-E08-06 y D-E08-07) y cambiada por el responsable de producto el 2027-01-01 (D-E08-62 a D-E08-64); el archivo no se construye en el MVP y se revisa cuando D1 llegue a 300 MB (D-E08-08). Lo demás, decidido por el orquestador; pendiente de revisión del responsable de producto |
-| Caché de la aplicación, actualización e instalación | E09 | Decidido en el refinamiento de E09 (AD-80 a AD-87 de su diseño y D-E09-01 a D-E09-08 de su épica); se construye cuando el MVP esté en uso. Decidido por el orquestador; pendiente de revisión del responsable de producto |
+| Caché de la aplicación, actualización e instalación | E09 | Decidido en el refinamiento de E09 (AD-80 a AD-87 de su diseño y D-E09-01 a D-E09-08 de su épica); se construye tras E08 y antes de la historia 1.6 (D-E09-09). Decidido por el orquestador; pendiente de revisión del responsable de producto |
 | Protocolo de avisos, presencia y cierre de conexiones al revocar una sesión | E10 | Decidido a nivel de decisión en el refinamiento de E10; las medidas del plan gratuito y los valores de trabajo los fija su spike 10.1, que empieza cuando OKR-3 alcanza Good y el clan lo pide |
 | Notificaciones push | Posterior a E09 | El product owner las pide |
 | Construir la reserva en AWS | Product owner | Se cumple un motivo de AD-21 |

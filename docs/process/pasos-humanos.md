@@ -472,6 +472,32 @@ Decisiones de la E08 pendientes de revisión del responsable de producto, ademá
 
 D-E08-60 y D-E08-61 están sustituidas. Ya decididas por el responsable de producto el 2027-01-01, sin revisión pendiente: D-E08-62 (solo cuentan los días terminados), D-E08-63 (quien llega cuenta desde ese día), D-E08-64 (quien ha jugado tiene algo de barra) y D-E08-75 (se acepta lo que el ranking deja deducir).
 
+## Épica E09 – Caromagotchi instalable
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/epic-caromagotchi-instalable.md`. Las dos historias están refinadas y sin construir: los pasos 1 a 3 son de antes de construir o del push y los demás, de después. En los móviles, solo datos inventados. El push vacía la D1 de `preview`: antes de probar, arrancar de nuevo el Clan (pasos 1 a 3 de la historia 1.5) y borrar después el secreto de operador. No instalar el juego en tabletas compartidas (R-E09-03).
+
+**Desplegar `preview` a mano sin vaciar la base** (pasos 7 y 8). Un push cierra todas las sesiones, así que no sirve para comprobar que se conservan. Con la sesión de Wrangler iniciada, desde la rama ya desplegada y con la dirección de `preview` en la variable `PREVIEW_ORIGIN` de la terminal, sin escribirla en ningún archivo (orden tomada de `ci.yml`, sin probar a mano):
+
+```bash
+export CLOUDFLARE_ENV=preview
+pnpm build && pnpm --filter @caromagotchi/web exec wrangler deploy --var "PUBLIC_ORIGIN:$PREVIEW_ORIGIN"
+```
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Responder UXQ-162 (cuándo cuenta la tarjeta como vista), UXQ-163 (qué Carogotchi se ve tras la recarga sola) y UXQ-164 (ofrecer instalar desde el primer día) | `EXPERIENCE.md`, «Open Questions», Épica E09 | La tarjeta de la 9.1, una prueba de la 9.2 y la 1.6 | pendiente |
+| 2. Aprobar el arte: el icono de la aplicación y los pictogramas `install-share` e `install-add` (UXQ-95) | `DESIGN.md`, «Instalación (E09)»; al construir la 9.1, `apps/web/public/icons/` y `docs/art/hoja-de-contacto.png` | El push de la 9.1 | pendiente |
+| 3. Revisar D-E09-01 a D-E09-08, R-E09-01 a R-E09-03, UXQ-87 a UXQ-94 y D-E09-10 a D-E09-20, y cambiar en el PRD el disparador de E09 si se confirma el orden (D-E09-09) | `epic-caromagotchi-instalable.md` y su diseño | Cerrar las decisiones provisionales | pendiente |
+| 4. **Historia 9.1.** En un Android real con Chrome: «Yo», «Instalar», aceptar; comprobar el aviso, que la fila desaparece, el icono recortado por el lanzador y el nombre entero «Caromagotchi» | La URL de `preview` | E09-REQ-20 | pendiente |
+| 5. **Historia 9.1.** En un iPhone real con muesca y Safari: seguir los tres pasos de la hoja y comprobar que cada texto corresponde a lo que se ve, que nada queda bajo la muesca ni bajo el indicador de inicio (Casa, teclado de PIN, una hoja y la banda sin conexión) y el icono y el nombre. Repetir los pasos con Chrome de iPhone | La URL de `preview` | E09-REQ-20 y E09-REQ-09 | pendiente |
+| 6. **Historia 9.2.** Abrir el juego instalado: en Android, entra sin pedir nada; en iPhone pide código, perfil y PIN una vez, con la línea «¿No tienes el código?», y no los vuelve a pedir al cerrarlo del todo y abrirlo tres veces, una al día siguiente. Sin ningún push en medio | La URL de `preview` | E09-REQ-41 | pendiente |
+| 7. **Historia 9.2.** Cambiar algo que se vea en una copia local, desplegar a mano como arriba, volver a la aplicación en Casa dos veces y comprobar en los dos móviles que se ve el cambio y que no se pide entrar. Después, desplegar otra vez la rama sin el cambio | Las órdenes de arriba | E09-REQ-41 y E09-REQ-42 en real | pendiente |
+| 8. **Historia 9.2.** Ensayar el apagado antes de la 1.6: desplegar a mano con `export SW_DISABLED=1`, abrir el juego dos o tres veces con un par de segundos entre una y otra, poner el modo avión y comprobar que ya no abre; después, `unset SW_DISABLED` y desplegar de nuevo | Las órdenes de arriba | E09-REQ-31 en real | pendiente |
+| 9. **Historia 9.2.** En los dos móviles, modo avión y abrir el juego instalado: el huevo con «No hay conexión» y «Reintentar»; al quitarlo, entra solo | La URL de `preview` | E09-REQ-32 | pendiente |
+| 10. Tras el primer despliegue, comprobar las cabeceras en el borde: `sw.js` y el manifiesto con `no-cache` y los iconos con un día | `curl -sI "$PREVIEW_ORIGIN/sw.js"`, `curl -sI "$PREVIEW_ORIGIN/manifest.webmanifest"` y `curl -sI "$PREVIEW_ORIGIN/icons/icon-192.png"` | E09-REQ-08 y E09-REQ-30 | pendiente |
+| 11. Si algún día hay que apagarlo de verdad: variable del repositorio a `1`, desplegar, comprobar y volver a `0` | `gh variable set SW_DISABLED --body 1` y, después, `gh variable set SW_DISABLED --body 0` | Retirar un service worker defectuoso | solo si hace falta |
+| 12. Antes de abrir `production`, borrar de los móviles de prueba la aplicación instalada desde `preview`: tiene el mismo nombre e icono | Los móviles de prueba | No confundir las dos | pendiente |
+
 ## Historial del repositorio
 
 El 2026-12-31, a petición del responsable de producto, se reescribió el historial de `main` para que la dirección de correo de autor y de quien confirma cada commit sea su dirección personal. Los ids de commit que citan los documentos se actualizaron a los nuevos y se borraron las once ramas remotas ya fusionadas. Las referencias de las pull requests cerradas en GitHub todavía guardan los commits antiguos y solo el soporte de GitHub puede purgarlas.

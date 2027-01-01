@@ -96,7 +96,7 @@ title = "Caromagotchi instalable"
 description = "Cada Miembro abre el juego desde un icono en su pantalla de inicio."
 covers = ["CAP-8"]
 okrs = ["OKR-2"]
-after = [{ epic = 1, needs = "base web de E01 y producción abierta (historia 1.6)" }, { epic = 2, needs = "Casa y el componente sheet (historia 2.4)" }, { epic = 3, needs = "generador de arte para los iconos (historia 3.1)" }]
+after = [{ epic = 1, needs = "base web de E01; no espera a la historia 1.6 (D-E09-09)" }, { epic = 2, needs = "Casa y el componente sheet (historia 2.4)" }, { epic = 3, needs = "generador de arte para los iconos (historia 3.1)" }]
 
 [[epic]]
 id = 10

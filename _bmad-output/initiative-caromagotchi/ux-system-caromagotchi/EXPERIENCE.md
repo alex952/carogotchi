@@ -744,7 +744,7 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 | UXQ-85 | ¿Qué dibujo lleva una ficha y su silueta? | La cría; el adulto solo se ve en la ficha de especie | Responsable de producto |
 | UXQ-86 | ¿Los grupos vacíos del sheet se esconden y la tira sale con un solo Carogotchi? | Los grupos vacíos, sí. La tira, solo con dos o más o con un Huevo esperando. **Cambiada el 2026-12-29 (D-E05-27):** antes salía desde el primero | Responsable de producto |
 
-**Épica E09.** UXQ-87 a UXQ-95 son decisiones de diseño de la épica: «Decidido por el orquestador; pendiente de revisión del responsable de producto».
+**Épica E09.** UXQ-87 a UXQ-95 son decisiones de diseño de la épica: «Decidido por el orquestador; pendiente de revisión del responsable de producto». UXQ-162 a UXQ-164 están **abiertas**, sin valor de trabajo: salieron el 2027-01-01 al contrastar E09 con lo construido hasta E08.
 
 | ID | Pregunta | Valor de trabajo aquí | Quién y cuándo |
 |---|---|---|---|
@@ -756,7 +756,10 @@ Definido en [Information Architecture](#information-architecture). Navegadores m
 | UXQ-92 | ¿Qué se dice sobre las tabletas compartidas? (R-E09-03) | «Mejor en tu propio móvil o tableta» bajo los pasos de iOS y, en los pasos humanos, no instalar en tabletas compartidas | Responsable de producto |
 | UXQ-93 | ¿Qué pasa si el diálogo se cierra sin instalar o no se abre? | La fila y la tarjeta desaparecen hasta una oferta nueva del navegador; sin mensaje al cerrarlo y «No ha podido ser» si no se abre | Responsable de producto |
 | UXQ-94 | ¿Quién ve la línea de ayuda del código? | La aplicación instalada sin pase, en cualquier sistema | Responsable de producto |
-| UXQ-95 | ¿Se aprueba el icono? (D-E09-07) | Huevo crema liso con musgo en la base, en un nido, sobre `coral` ([DESIGN.md](./DESIGN.md#instalación-e09)) | Responsable de producto |
+| UXQ-95 | ¿Se aprueba el icono? (D-E09-07) | Huevo crema liso con musgo en la base, en un nido, sobre `coral` ([DESIGN.md](./DESIGN.md#instalación-e09)). Se aprueba junto con `install-share` e `install-add` | Responsable de producto, antes del push de la 9.1 |
+| UXQ-162 | La tarjeta sale una sola vez y va debajo de las teclas. En un móvil de 360×740, Casa con la tira llena la ventana y la tarjeta queda entera tras la barra; a 390×844 asoman 100 de sus 172 px. ¿Cuándo cuenta como vista? | **Abierta.** A: solo si ha estado en la ventana al menos la mitad; quien no desplaza la sigue teniendo pendiente, sin que nada se mueva. B: subirla encima de la mascota; se ve siempre, pero ese día baja las teclas y hay que desplazar para cuidar. C: como está escrito; en muchos móviles se gasta sin que nadie la vea y solo queda la fila de «Yo». Recomendación: A | Responsable de producto, antes de construir la tarjeta (9.1) |
+| UXQ-163 | La actualización recarga Casa sola y se pierde qué Carogotchi se estaba viendo. ¿Cuál se ve después? | **Abierta.** A: el primero, como en cualquier apertura; alguna vez, al volver, cambia el que estaba. B: el mismo; guarda su id en la pestaña del navegador, un dato nuevo en el dispositivo. Recomendación: A, porque pasa como mucho una vez por versión | Responsable de producto, antes de cerrar la 9.2 |
+| UXQ-164 | E09 se construye antes de abrir `production`, y el PRD la ponía con el juego ya en uso. ¿Se ofrece instalar desde el primer día? | **Abierta.** A: sí; cada familia ve la tarjeta en su segundo día, y en iPhone entra otra vez con código y PIN. B: esconder la fila y la tarjeta hasta que el juego esté en uso; menos cosas que aprender al empezar, pero hace falta otro despliegue para encenderlas. Recomendación: A. Con A, el PRD cambia el disparador de E09 (A-5) | Responsable de producto, antes de la 1.6 |
 
 **Épica E06.** UXQ-96 a UXQ-106 son decisiones de diseño de la épica: «Decidido por el orquestador; pendiente de revisión del responsable de producto».
 

@@ -2,11 +2,11 @@
 title: "Caromagotchi instalable – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.0.0
+version: 1.1.0
 category: delivery
 status: final
 created: "2026-12-27"
-updated: "2026-12-27"
+updated: "2027-01-01"
 sources:
   - ../epic-caromagotchi-instalable.md
   - ../tickets/story-el-juego-se-instala-desde-el-navegador.md
@@ -34,7 +34,9 @@ companions: []
 - [Test strategy](#test-strategy) – pruebas y pasos humanos
 - [Portability](#portability) – reserva de AWS
 - [Spine impact and deferred](#spine-impact-and-deferred) – enmiendas a la columna
-- [Open questions](#open-questions) – decisiones pendientes de revisión
+- [Decisiones al preparar la construcción](#decisiones-al-preparar-la-construcción) – D-E09-09 a D-E09-20
+- [Desajustes encontrados](#desajustes-encontrados) – entre documentos y con el código
+- [Open questions](#open-questions) – lo que decide el responsable de producto
 - [Assumptions](#assumptions) – lo que nadie había fijado
 
 ## Context and inherited spine
@@ -43,7 +45,7 @@ Este documento fija lo que comparten las historias 9.1 y 9.2 de [E09](../epic-ca
 
 | Historia | Qué entrega | Tras | Riesgo |
 |---|---|---|---|
-| 9.1 – El juego se instala desde el navegador | Manifiesto, iconos generados, metadatos, cabeceras, zonas seguras y `features/install` | 1.6, 2.4 y 3.1 | Medio |
+| 9.1 – El juego se instala desde el navegador | Manifiesto, iconos generados, metadatos, cabeceras, zonas seguras y `features/install` | 1.5, 2.4 y 3.1 | Medio |
 | 9.2 – La aplicación instalada abre sola, se actualiza y avisa sin conexión | Service worker, registro en el build, línea de ayuda y comprobaciones en dispositivos reales | 9.1 | Alto |
 
 - **Capacidad:** instalación (CAP-8). **OKR:** constancia de cuidado (OKR-2).
@@ -59,24 +61,28 @@ Este documento fija lo que comparten las historias 9.1 y 9.2 de [E09](../epic-ca
 
 ## Codebase grounding
 
-Leído en este worktree el 2026-12-27.
+Leído el 2026-12-27 y contrastado otra vez el 2027-01-01 con lo construido hasta E08 (`7d8f648`).
 
 | Costura construida | Qué hace hoy | Qué cambia E09 |
 |---|---|---|
-| `apps/web/index.html` | `charset`, `viewport` sin `viewport-fit`, título y estilos | Metadatos de [Cabecera del documento](#cabecera-del-documento) |
-| `apps/web/public/_headers` | Un bloque `/*` con CSP (`default-src 'self'`, `base-uri`, `form-action`, `frame-ancestors`), `Referrer-Policy` y `nosniff` | Tres bloques más; la CSP no cambia |
+| `apps/web/index.html` | `charset`, `viewport` sin `viewport-fit`, título y dos hojas: `styles.css` y `/sprites/sprites.css` | Metadatos de [Cabecera del documento](#cabecera-del-documento) |
+| `apps/web/public/_headers` | Un bloque `/*` con CSP (`default-src 'self'`, `base-uri`, `form-action`, `frame-ancestors`), `Referrer-Policy` y `nosniff`; `/sprites/*` un día y `/sprites/sprites.css` `no-cache` (E03) | Tres bloques más; la CSP no cambia, y `worker-config.test.ts` exige que sea la misma en `_headers`, Vite y la API |
 | `apps/web/vite.config.ts` | `cloudflare` y `preact`, `assetsInlineLimit: 0`, CSP repetida en `server` | Plugin local `serviceWorker` |
 | `apps/web/package.json` | `build`, `preview`, `typecheck`; sin pruebas propias | `typecheck` compila además `src/sw`; sin dependencias |
 | `apps/api/wrangler.jsonc` | Archivos de `../web/dist/client`, `not_found_handling: "single-page-application"`, `run_worker_first: ["/api/*"]` | Nada |
 | `apps/web/src/app/api-client.ts` | Único uso de `fetch` (regla de Biome) y `apiPost`, único camino de un `POST` | Biome excluye `apps/web/src/sw/**` de esa regla; cuenta los `POST` en curso (`pendingPosts()`) |
 | `features/entry/entry.tsx` y `loading-screen.tsx` | Si la primera lectura falla: «No ha podido ser», «Reintentar» y reintento solo al volver la conexión | Nada: es la pantalla sin conexión |
 | `features/entry/code-screen.tsx` | «Código de Familia» | Línea de ayuda en modo instalado |
-| `features/me/me-screen.tsx` | Perfil, «Cambiar PIN», «Menos movimiento», administración y «Salir» | Entrada de instalar antes de «Salir» |
-| `apps/web/src/app/styles.css` | `.screen` y `.pin-dock` ya usan `env(safe-area-inset-*)`, que hoy vale 0 sin `viewport-fit=cover`; `.band` no lo usa | Banda bajo la zona segura |
-| `e2e/playwright.config.ts` | `E2E_TARGET=preview` arranca `pnpm preview` (compila y sirve en 4173); sin él, `pnpm dev` | `serviceWorkers: 'block'` por defecto |
-| `.github/workflows/` y `package.json` raíz | `ci.yml` compila `preview` con `pnpm build`; `e2e:ci` y `e2e:preview` corren contra el build; `art:check` (E03) en `checks` | La compilación de `production` y `preview` recibe `SW_DISABLED` |
+| `features/me/me-screen.tsx` | Perfil, «Cambiar PIN», «Menos movimiento», administración y «Salir». No tiene hojas ni recibe `onCover` | Entrada de instalar antes de «Salir», su aviso y `onCover` para que «Atrás» cierre la hoja |
+| `features/home/home-screen.tsx` | `isFree` (sin hoja, acción ni premio), `useReturn`, cola de avisos y «Mientras no estabas» encima al volver otro día | Tarjeta, su hoja y el permiso para recargar |
+| `app/sheet.tsx` | Pinta siempre «Cerrar» y admite `initialFocus` | Opción para no pintar «Cerrar» (D-E09-15) |
+| `app/tab-hold.ts` | `holdTabs` y `HELD_WITH_TABS`: 400 ms sin toques tras cerrar una hoja | Se usa al cerrar la hoja de iOS |
+| `apps/web/scripts/art/` | `readSources`, `generate`, `checkArt` y `writeContactSheet`; solo conoce `public/sprites/` | Fuente `app-icon.art.txt` y salida `public/icons/` |
+| `apps/web/src/app/styles.css` | `.screen`, `.pin-dock`, `.sheet`, `.segments` y `.tab-bar` ya usan `env(safe-area-inset-*)`, que hoy vale 0 sin `viewport-fit=cover`; `.band` no lo usa y `--band` coloca los segmentos bajo ella | Banda bajo la zona segura |
+| `e2e/playwright.config.ts` | Fuera de la CI, `serve-workers.ts` da un servidor a cada proceso: `vite` o, con `E2E_TARGET=preview`, una sola compilación servida por `wrangler dev`. En la CI y en `e2e:ci`, `pnpm preview` | `serviceWorkers: 'block'` por defecto |
+| `.github/workflows/` y `package.json` raíz | `ci.yml` compila `preview` con `pnpm build`; `e2e:ci` y `e2e:preview` corren contra el build; `art:check` (E03) en `checks` | El paso `pnpm build` del trabajo `preview` recibe `SW_DISABLED`. No existe aún un flujo de `production` (D-E09-16) |
 
-La web no tiene hoy ningún `import()` dinámico.
+La web no tiene hoy ningún `import()` dinámico (comprobado el 2027-01-01).
 
 **Medido en una copia desechable** (`vite preview` y Chromium de Playwright 1.66.1; el borde real de Cloudflare se comprueba en el primer `preview`):
 
@@ -89,7 +95,22 @@ La web no tiene hoy ningún `import()` dinámico.
 | El bundle del cliente incluye `.assetsignore`, del plugin de Cloudflare | Los archivos ocultos no entran en la lista |
 | Manifiesto y service worker del mismo origen se registran sin avisos de CSP | No hacen falta `manifest-src` ni `worker-src`: heredan `'self'` |
 | Con el service worker activo, `page.route` sigue interceptando `/api`, pero no lo que el worker responde | Las demás pruebas bloquean el service worker |
+| La compilación de E08 pesa 408 126 bytes en 60 rutas (JS 286 498, tipografías 52 240, CSS 27 613, sprites 41 219 y la página 556); con el manifiesto y los iconos, 413 487 en 65 | El máximo de 512 KiB se quedaba corto (D-E09-10) |
 | `context.setOffline(true)` corta también las peticiones del worker y deja `navigator.onLine` en `false` | Sin conexión se prueba con ese método, sin abrir una sesión CDP en la misma prueba |
+
+**Prototipo del 2027-01-01.** El service worker, el plugin, el registro y los iconos de este documento se montaron en una copia desechable del código de E08, servida con `wrangler dev` como en `pnpm e2e:preview`, y se probaron en Chromium y en el WebKit de Playwright:
+
+| Hecho | Consecuencia |
+|---|---|
+| La página queda controlada en la primera carga, con 65 entradas en una sola caché y ninguna de `/api`; `/api/me` no pasa por el worker | REQ-23, 25 y 38 se pueden cumplir con el código de abajo |
+| Una navegación que no responde se sirve de la caché a los 4,04 s | El plazo de 4 s funciona |
+| Sin red, al recargar: «No hay conexión», «No ha podido ser» y «Reintentar»; al volver la red, sigue sola | REQ-32 no necesita código nuevo en la entrada |
+| `/assets/none.js` responde 200 con HTML y no se guarda. Una versión cuyo icono responde HTML no se instala y se conserva la anterior | La comprobación por tipo funciona |
+| Una versión nueva cambia la caché sin recargar; la recarga llega en la vuelta siguiente | REQ-24, 29 y 42 |
+| El apagado necesita de una a tres navegaciones. En Chromium, recargar cada 0,7 s lo aplaza sin fin; con 1 s de espera termina en la tercera | La prueba no recarga mientras un worker se instala o se activa |
+| En Chromium, `Emulation.setSafeAreaInsetsOverride` por CDP da valores a `env(safe-area-inset-*)`; emular `display-mode` por CDP no funciona | Las zonas seguras se prueban en local; el modo instalado se simula sustituyendo `matchMedia` |
+| El dibujo de `app-icon` mide 32×32, su esquina más alejada está a 17 píxeles justos del centro y los cuatro PNG pesan entre 506 y 1 561 bytes | El mapa de `DESIGN.md` cumple REQ-02 y REQ-04 sin cambios |
+| En Casa a 360×740 con la tira, el hueco bajo las teclas empieza en 676 px y la barra, en 672 | La tarjeta queda entera fuera de la ventana (UXQ-162) |
 
 ## Story seam contracts
 
@@ -101,24 +122,50 @@ La web no tiene hoy ningún `import()` dinámico.
 
 Sin migraciones ni esquemas en `packages/contracts`. No se añaden carpetas a `apps/api/vitest.config.ts`: las pruebas van en `apps/api/test/node/install/`, que el proyecto `node` ya incluye.
 
-| Historia | Paso 0 (se confirma antes de abrir las pistas) | Archivos de implementación |
-|---|---|---|
-| 9.1 | Firmas de `install-state.ts` y de `scaleIcon`, textos en `e2e/support/labels.ts` y `serviceWorkers: 'block'` en Playwright | `art/app-icon.art.txt`, `scripts/` (salida de iconos en el generador de E03), `public/{manifest.webmanifest,icons/}`, `public/_headers`, `index.html`, `styles.css`, `features/install/`, `features/me/`, Casa y `main.tsx` |
-| 9.2 | `sw-list.ts` con su firma, `sw-plugin.ts` que emite un `sw.js` vacío, `src/sw/tsconfig.json`, excepción de Biome e `include` de `sw-list.ts` en `apps/api/tsconfig.node.json` | `src/sw/sw.ts`, `sw-list.ts`, `app/register-sw.ts`, `app/api-client.ts`, `main.tsx`, `vite.config.ts`, `biome.json`, bloque `/sw.js` de `_headers`, `code-screen.tsx`, Casa, `.github/workflows/` y `apps/api/test/README.md` |
+| Historia | Archivos de implementación |
+|---|---|
+| 9.1, arte | `art/app-icon.art.txt`, `scripts/art/`, `scripts/build-art.ts`, `public/icons/`, `src/app/install-icon-maps.ts` y `docs/art/hoja-de-contacto.png` |
+| 9.1, web | `public/manifest.webmanifest`, `public/_headers`, `index.html`, `styles.css`, `features/install/`, `features/me/`, `features/home/`, `features/entry/entry.tsx`, `app/sheet.tsx` y `main.tsx` |
+| 9.2 | `src/sw/sw.ts`, `scripts/sw/`, `app/register-sw.ts`, `app/reload-gate.ts`, `app/api-client.ts`, `main.tsx`, `vite.config.ts`, `package.json`, `tsconfig.json`, `biome.json`, bloque `/sw.js` de `_headers`, `features/entry/code-screen.tsx`, `features/home/home-screen.tsx`, `.github/workflows/ci.yml` y `apps/api/test/README.md` |
 
 Las rutas de la tabla son de `apps/web/`. **Choques** con otras épicas: `index.html`, `_headers`, `vite.config.ts`, `styles.css`, `features/me/`, Casa, `app/api-client.ts`, `.github/workflows/`, `e2e/playwright.config.ts` y el generador de E03.
+
+### Qué fija el commit de contratos
+
+Cada historia deja además `apps/api/test/CONTRACTS-9.1.md` o `CONTRACTS-9.2.md`, como las demás épicas. En ambos commits pasan las puertas de la fase 3a del loop.
+
+**9.1**
+
+- `features/install/install-state.ts` completo (`InstallMode`, `installModeOf`, `nextOpenDays(days, today)` y `isCardDue({ mode, days, seen })`): es puro y las dos pistas lo usan.
+- Firmas de `install-store.ts`: `useInstall(): { mode, cardDue, install(), markCardSeen() }`.
+- Firma de `scaleIcon` y `icon` en `ArtSources`; `app-icon.art.txt` copiado de `DESIGN.md` y los cuatro PNG. El archivo es obligatorio: los accesorios de `apps/api/test/node/art/` que montan su propia carpeta `art/` lo añaden en este commit.
+- `app/install-icon-maps.ts` con `install-share` e `install-add`, que la pista web pinta y la de arte pone en la hoja de contacto.
+- El manifiesto, los metadatos y las cabeceras, que son literales de este documento.
+- Textos en `e2e/support/labels.ts`, los nombres accesibles de «Accessibility Floor» y `serviceWorkers: 'block'` en `e2e/playwright.config.ts`.
+- La respuesta a UXQ-162, si ya la hay. Si no, el commit sale sin la tarjeta ni sus pruebas, que esperan; lo demás no depende de ella.
+
+**9.2**
+
+- `scripts/sw/list.ts` con la firma de `swBuild` y `PRECACHE_MAX_BYTES`, y `scripts/sw/plugin.ts`, que emite un `sw.js` sin escuchas: se instala y no responde a nada.
+- `src/sw/tsconfig.json`, `exclude` de `src/sw` en el de la web, los dos en `typecheck` y la excepción de `fetch` en `biome.json`.
+- Firmas de `register-sw.ts`, `reload-gate.ts` y `pendingPosts()`.
+- El formato de la primera línea de `sw.js` (`const BUILD = {…};`), que las pruebas reescriben para simular otra versión y el apagado.
+- El nombre de caché `caromagotchi-{version}`, la línea de «Código de Familia» en `labels.ts` y el archivo `service-worker.spec.ts` con sus saltos.
 
 ### Costuras de prueba
 
 | Necesidad | Cómo |
 |---|---|
-| Service worker en una prueba | `serviceWorkers: 'block'` por defecto para que `page.route` siga interceptando; `test.use({ serviceWorkers: 'allow' })` solo en `install.spec.ts` |
-| Solo contra el build | `test.skip` si `E2E_TARGET` no es `preview` |
+| Service worker en una prueba | `serviceWorkers: 'block'` por defecto para que `page.route` siga interceptando; `test.use({ serviceWorkers: 'allow' })` solo en `service-worker.spec.ts` |
+| Solo contra el build | `test.skip(!builtOutput, …)` con `builtOutput` de `e2e/support/local-server.ts` |
 | Ofrecer «Instalar» sin el navegador | `window.dispatchEvent` de un `Event('beforeinstallprompt')` con `prompt()` y `userChoice` falsos |
 | Simular iOS | `addInitScript` que define `navigator.standalone = false` y `navigator.maxTouchPoints = 5` y borra `window.onbeforeinstallprompt`; con `standalone = true`, la aplicación instalada |
+| Simular Android u ordenador instalados | `addInitScript` que sustituye `matchMedia` para `(display-mode: standalone)` |
+| Muesca | Sesión CDP con `Emulation.setSafeAreaInsetsOverride` (47 arriba y 34 abajo), en `install.spec.ts` |
 | Segundo día | `localStorage['install.openDays'] = '["2027-01-04"]'` con `addInitScript` |
-| Otra lista y apagado | La prueba sirve `apps/web/dist/client` con un `node:http` propio en `localhost` y cambia la primera línea de `sw.js`; después llama a `registration.update()`. Para el apagado, recarga y sondea hasta ver 0 cachés y 0 registros |
+| Otra lista y apagado | La prueba sirve `apps/web/dist/client` con un `node:http` propio en `localhost` y cambia la primera línea de `sw.js`; después emite `visibilitychange`. Ese servidor reenvía `/api` o lo simula. Para el apagado, recarga, espera a que no haya ningún worker en `installing`, `waiting` ni `activating` y repite, hasta 5 veces, hasta ver 0 cachés y 0 registros |
 | Volver a la página | Redefinir `document.visibilityState` y emitir `visibilitychange`; `/api` se simula con `page.route`, que intercepta lo que el worker deja pasar; un comando en curso es un `POST` retenido |
+| Navegación que no responde | El mismo servidor deja sin respuesta lo que llega con `sec-fetch-mode: navigate` |
 | Lista y estados sin navegador | `swBuild(files, code, disabled)` y `installModeOf(...)` son funciones puras |
 
 ## Data schema and migrations
@@ -193,7 +240,7 @@ html:has(.band) .screen {
 }
 ```
 
-Son cambios sobre las reglas existentes. `.screen` y `.pin-dock` ya cubren los demás lados. Una barra de pestañas o un `toast` fijo abajo, de épicas posteriores, suman `env(safe-area-inset-bottom)`.
+Son cambios sobre las reglas existentes. `.screen` y `.pin-dock` ya cubren los demás lados. La barra de pestañas de E04 ya suma la inferior, y los segmentos del Carodex y del Muro bajan con `--band`, que ahora incluye la superior.
 
 ### Iconos
 
@@ -207,25 +254,25 @@ Fuente única: `apps/web/art/app-icon.art.txt`, cabecera `# art v1 icon`, una se
 | `icon-maskable-512.png` | ×12 | 32 × 12 = 384 | (512 − 384) / 2 = 64 |
 
 - **Zona enmascarable:** un círculo de radio 17 píxeles de arte desde el centro (16, 16) del dibujo de 32×32: ningún píxel distinto de `.` tiene su esquina más alejada a más de 17. En `icon-maskable-512.png` son 17 × 12 = 204 px, dentro del círculo de radio 512 × 0,4 = 204,8 px con el que puede recortar un lanzador.
-- **Generador:** el de E03 (`apps/web/scripts/build-art.ts`) gana esta salida con la función pura `scaleIcon(grid, scale, size): Grid` y su `encodePng(grid: Grid): Uint8Array` ([codificación de E03](../../epic-escena-pixel-art/arch-epic-escena-pixel-art/arch-epic-escena-pixel-art.md#codificación-png)).
-- **Puerta:** `pnpm art:check` falla si falta o sobra un archivo en `public/icons/` o si difieren `IHDR`, `PLTE`, `tRNS` o los datos descomprimidos.
+- **Generador:** el de E03 (`apps/web/scripts/art/`) lee `app-icon.art.txt` con `readSources`, que lo exige como a `faces` y `unknown`, y `writeArt` y `checkArt` miran `public/icons/` además de `public/sprites/`. El presupuesto de peso de E03 sigue contando solo los sprites. Gana esta salida con la función pura `scaleIcon(grid, scale, size): Grid` y su `encodePng(grid: Grid): Uint8Array` ([codificación de E03](../../epic-escena-pixel-art/arch-epic-escena-pixel-art/arch-epic-escena-pixel-art.md#codificación-png)).
+- **Puerta:** `pnpm art:check` falla si falta o sobra un archivo en `public/icons/` o si `difference` encuentra otros píxeles, como con las hojas.
 
 ### Service worker
 
-`/sw.js` necesita los nombres con hash, así que no puede vivir en `public/`. Un plugin local lee en `generateBundle` los archivos del build del cliente (`index.html` incluido) y los de `public/`, compila `src/sw/sw.ts` con `transformWithOxc` de Vite y antepone `const BUILD = …;` y emite `dist/client/sw.js`. No publica ningún manifest ni añade dependencias. Comprobado sobre una primera versión: compila, pasa `tsc` y Biome (con la excepción de `fetch`) y funciona en Chromium. El código de abajo pasa `tsc` en modo estricto; la comprobación por tipo de contenido y el plazo de 4 s no se han probado en un navegador.
+`/sw.js` necesita los nombres con hash, así que no puede vivir en `public/`. Un plugin local lee en `generateBundle` los archivos del build del cliente (`index.html` incluido) y los de `public/`, compila `src/sw/sw.ts` con `transformWithOxc` de Vite y antepone `const BUILD = …;` y emite `dist/client/sw.js`. No publica ningún manifest ni añade dependencias. El código de abajo pasa `tsc` en modo estricto y se ha probado en Chromium y en WebKit ([Codebase grounding](#codebase-grounding)).
 
-`apps/web/sw-list.ts`, puro y solo con `node:crypto`:
+`apps/web/scripts/sw/list.ts`, puro y solo con `node:crypto`:
 
 ```ts
 export interface SwBuild { readonly version: string; readonly precache: readonly string[]; readonly disabled: boolean }
-export const PRECACHE_MAX_BYTES = 512 * 1024;
+export const PRECACHE_MAX_BYTES = 768 * 1024;
 /** `files`: paths relative to the output, those of the client bundle and those of `public/`, `_headers` included. */
 export function swBuild(files: ReadonlyMap<string, string | Uint8Array>, code: string, disabled: boolean): SwBuild;
 ```
 
 `swBuild` recorre los nombres ordenados, omite de la lista los que empiezan por `.`, `_headers` y `sw.js`, convierte `index.html` en `/` y los demás en `/nombre`, lanza si falta `/`, si la lista pasa del máximo o si un archivo tiene una extensión sin tipo en `sw.ts` y calcula `version` (ver «Nombre y limpieza»).
 
-`apps/web/sw-plugin.ts` exporta `serviceWorker(disabled: boolean): Plugin`, que `vite.config.ts` registra como `serviceWorker(process.env.SW_DISABLED === '1')`. Lleva `apply: 'build'`, `enforce: 'post'` (después de que Vite emita `index.html`) y `applyToEnvironment` solo para `client`. Lee `this.environment.config.publicDir`, emite `sw.js` como `asset` y nada más.
+`apps/web/scripts/sw/plugin.ts` exporta `serviceWorker(disabled: boolean): Plugin`, que `vite.config.ts` registra como `serviceWorker(process.env.SW_DISABLED === '1')`. Lleva `apply: 'build'`, `enforce: 'post'` (después de que Vite emita `index.html`) y `applyToEnvironment` solo para `client`. Lee `this.environment.config.publicDir`, emite `sw.js` como `asset` y nada más.
 
 `apps/web/src/sw/sw.ts`. Es un guion clásico, sin `import` ni `export`. Su `tsconfig.json` propio usa `lib: ["es2024", "webworker"]`; el de la web excluye `src/sw` y `typecheck` ejecuta los dos.
 
@@ -380,14 +427,14 @@ Solo se guardan los archivos de la lista y los de `/assets/`, que llevan hash. N
 
 **Nombre y limpieza.** `version` son 12 caracteres del SHA-256 del contenido de la lista (cada ruta con el SHA-256 de su contenido), del código del service worker y del contenido de `_headers`, que no entra en la precarga. Cambia el nombre si cambia un icono, una hoja o la CSP aunque la lista de rutas sea la misma; sin cambios, `sw.js` es idéntico byte a byte y el navegador no instala nada.
 
-**Interruptor de apagado.** `SW_DISABLED=1 pnpm build` y desplegar. La 9.2 conecta la variable del repositorio `SW_DISABLED` al paso de compilación de `production` y de `preview` en `.github/workflows/`. Procedimiento: poner la variable a `1`, desplegar, comprobar y volver a `0`. Cada dispositivo lo recibe cuando vuelve a tener conexión y busca la versión nueva; el borrado ocurre normalmente en la segunda navegación, no al instante. La web sigue registrando `/sw.js`: en cada carga el worker vacío se instala y se da de baja, sin efecto. **Todo despliegue posterior a 9.2 publica `/sw.js`:** si falta, el navegador recibe HTML, rechaza la actualización y conserva el worker anterior.
+**Interruptor de apagado.** `SW_DISABLED=1 pnpm build` y desplegar. La 9.2 conecta la variable del repositorio `SW_DISABLED` al paso de compilación de `production` y de `preview` en `.github/workflows/`. Procedimiento: poner la variable a `1`, desplegar, comprobar y volver a `0`. Cada dispositivo lo recibe cuando vuelve a tener conexión y busca la versión nueva; el borrado ocurre en una a tres navegaciones, no al instante. La web sigue registrando `/sw.js`: en cada carga el worker vacío se instala y se da de baja, sin efecto. **Todo despliegue posterior a 9.2 publica `/sw.js`:** si falta, el navegador recibe HTML, rechaza la actualización y conserva el worker anterior.
 
 ### Registro
 
 `apps/web/src/app/register-sw.ts`, llamado desde `main.tsx`:
 
 ```ts
-/** `canReload`: Casa on screen, no `sheet` or dialog open and no `POST` in flight. */
+/** `canReload` is that of `reload-gate.ts`: Casa on the screen with nothing open, sent or to be told. */
 export function registerServiceWorker(canReload: () => boolean): void {
   // Not under `pnpm dev`. There is no `serviceWorker` outside a secure context.
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
@@ -420,7 +467,29 @@ export function registerServiceWorker(canReload: () => boolean): void {
 }
 ```
 
-`PROD` es cierto en el build y por tanto en `preview`. No hay temporizador ni mensajes a la página: la versión se busca al volver a ser visible y la recarga espera a la siguiente vuelta en Casa (D-E09-04). `canReload` se compone en `main.tsx` con la presencia de Casa, que ella marca al montarse, y `pendingPosts()` de `api-client.ts`.
+`PROD` es cierto en el build y por tanto en `preview`. No hay temporizador ni mensajes a la página: la versión se busca al volver a ser visible y la recarga espera a la siguiente vuelta en Casa (D-E09-04). `main.tsx` le pasa `canReload` de `apps/web/src/app/reload-gate.ts`:
+
+```ts
+import { pendingPosts } from './api-client';
+
+let isFree: (() => boolean) | undefined;
+
+/** Casa says while it is on the screen how to know whether nothing would be lost. Gives how to stop. */
+export function letReload(free: () => boolean): () => void {
+  isFree = free;
+  return () => {
+    if (isFree === free) isFree = undefined;
+  };
+}
+
+export const canReload = (): boolean => !!isFree?.() && pendingPosts() === 0;
+```
+
+Casa lo llama en un `useLayoutEffect` con `isFree.current && !untold().length`: ninguna hoja, acción, premio ni Objeto ganado por contar. `apiPost` suma 1 al enviar y resta 1 en un `finally`. Hace falta además de `isFree`, porque una acción de una Casa ya cerrada puede seguir en camino cuando se abre otra.
+
+El aviso se registra en `main.tsx` antes de pintar, así que corre antes que los `useReturn` de la página. Las lecturas que estos lancen mientras se recarga se cortan sin efecto: ninguna escribe, y «Mientras no estabas» solo se marca con «¡Vale!».
+
+La recarga pierde lo que solo vive en memoria: el Carogotchi elegido (UXQ-163), el punto de novedad de la Mochila, la capa de regalo y la posición del Muro. Es lo mismo que pierde cualquier apertura.
 
 ## Component and state flows
 
@@ -455,7 +524,11 @@ En Safari de iOS la entrada de «Yo» se sigue viendo aunque el juego ya esté i
 - **`install()`:** en `available`, llama a `prompt()` una vez, descarta el evento y espera `userChoice`; en `ios`, abre el `sheet`. La usan «Instalar» y «Ver cómo».
 - **Claves de `localStorage`:** `install.openDays`, JSON con hasta 2 fechas locales `AAAA-MM-DD` distintas; `install.cardSeen`, `"1"`. Ninguna sale del dispositivo.
 - **Día:** al arrancar y cada vez que la página vuelve a ser visible, se añade la fecha local de hoy si no está y hay menos de 2.
-- **Tarjeta:** se pinta en Casa si el estado es `available` o `ios`, hay 2 fechas y no está puesto `install.cardSeen`. La clave se escribe al pulsar «Ver cómo» o «Ahora no» o al salir de Casa con la tarjeta a la vista; cerrar o recargar no cuenta como salir.
+- **Tarjeta:** se pinta en Casa si el estado es `available` o `ios`, hay 2 fechas y no está puesto `install.cardSeen`. La clave se escribe al pulsar «Ver cómo» o «Ahora no» o al salir de Casa con la tarjeta a la vista; cerrar o recargar no cuenta como salir. Lo escribe `Entry` en su `onShow` cuando el paso va de `home` a `backpack`, `clan`, `wall`, `carodex` o `me`: «Mientras no estabas», un premio o el fin de la sesión también quitan Casa de la pantalla sin que nadie haya salido (D-E09-14). Qué es «a la vista» está abierto en UXQ-162.
+- **Sitio:** en el orden de la página, detrás del aviso de Casa y de «Reintentar» (D-E09-19).
+- **Hoja:** entra en el `isFree` y el `useCover` de Casa. `opener` es «Yo» si se abrió desde la tarjeta, que ya no está.
+- **Foco en «Yo» al desaparecer la fila:** va al control anterior con una referencia propia; `useKeptFocus` no sirve, porque la casilla de «Menos movimiento» no tiene texto.
+- **Safari borra** el almacenamiento de una web que pasa 7 días de uso sin abrirse (política de WebKit, sin comprobar aquí). En una pestaña de Safari la cuenta puede volver a empezar y la tarjeta, salir otra vez. Se acepta.
 - **Sin almacenamiento** (el navegador lo niega o el valor no se puede leer): no hay tarjeta; la entrada de «Yo» no cambia.
 
 | Ejemplo | `openDays` antes | Se abre el | `openDays` después | Tarjeta (estado `ios`, sin `cardSeen`) |
@@ -489,7 +562,10 @@ Ninguna usa guardas ni lotes: no hay filas que leer ni escribir.
 |---|---|---|
 | Dos pestañas durante una actualización | Un solo worker por origen; `skipWaiting` y `claim` lo cambian para ambas. Cada una se recarga la próxima vez que vuelve a ser visible en Casa sin nada en curso | Nada. Hasta entonces un archivo antiguo no cargado puede haber desaparecido (sin `import()` dinámico hoy no pasa) |
 | Actualización en mitad de un comando | El worker no responde a ningún `POST`, el cambio de worker no corta la petición y no se recarga con un `POST` en curso | Nada. Un fallo de red sigue el camino actual: «No ha podido ser» y el mismo `commandId` al reintentar |
-| Armazón antiguo contra una API más nueva | La navegación va primero a la red y, con la aplicación abierta, la versión se busca al volver. AD-19 y AD-44 garantizan un despliegue de compatibilidad | Nada dentro de esa garantía; quien no pasa por Casa sigue con la versión antigua hasta recargar |
+| Armazón antiguo contra una API más nueva | La navegación va primero a la red y, con la aplicación abierta, la versión se busca al volver. AD-19 y AD-44 garantizan un despliegue de compatibilidad. Las respuestas ignoran claves nuevas, salvo `Me`, que es estricta | Nada dentro de esa garantía; quien no pasa por Casa sigue con la versión antigua hasta recargar |
+| Recarga y «Mientras no estabas» en la misma vuelta | La recarga va antes; al abrir, la entrada vuelve a pedir el resumen | Nada: el resumen sale antes de Casa |
+| La tarjeta aparece al volver el segundo día y «Mientras no estabas» se abre encima | D-E09-14 | La tarjeta sigue pendiente y se ve al volver a Casa |
+| Un despliegue de `preview` desde una rama anterior a la 9.2 | `/sw.js` responde HTML: el navegador rechaza la actualización y conserva el worker; las navegaciones van a la red | La web de esa rama, sin armazón nuevo sin conexión |
 | Despliegue a medias durante `install` | Comprobaciones de los pasos 2 y 3 | Sigue la versión anterior hasta otra visita |
 | Primera apertura sin conexión | Sin worker instalado no hay armazón | Error del navegador. En iOS incluye la primera apertura de la aplicación instalada, con almacenamiento propio (A-E09-5) |
 | El navegador ofrece instalar dos veces | Se guarda solo el último evento; `prompt()` se usa una vez y el evento se descarta antes de esperar | Un segundo toque no hace nada |
@@ -516,14 +592,14 @@ Ninguna usa guardas ni lotes: no hay filas que leer ni escribir.
 
 - **Binds:** 9.2
 - **Prevents:** una dependencia para unas decenas de líneas, respuestas privadas en caché y una web antigua con conexión.
-- **Rule:** `sw.js` lo emite el build con su lista (máximo 512 KiB) y sigue el [algoritmo](#algoritmo). Nunca responde a `/api`, a otro origen ni a un método que no sea `GET`, ni usa colas o sincronización en segundo plano. Se registra solo en el build. La web busca versión al volver a ser visible y solo se recarga en Casa sin nada en curso. No usa `import()` dinámico sin tratar su fallo.
+- **Rule:** `sw.js` lo emite el build con su lista (máximo 768 KiB) y sigue el [algoritmo](#algoritmo). Nunca responde a `/api`, a otro origen ni a un método que no sea `GET`, ni usa colas o sincronización en segundo plano. Se registra solo en el build. La web busca versión al volver a ser visible y solo se recarga en Casa sin nada en curso. No usa `import()` dinámico sin tratar su fallo.
 - **Why:** INV-10, la regla de E01 de no repetir un inicio de sesión y una actualización sin aviso que llega también a una aplicación que lleva semanas abierta (AD-19).
 
 ### AD-83 – Interruptor de apagado
 
 - **Binds:** 9.2 y todo despliegue posterior
 - **Prevents:** no poder retirar un worker defectuoso de los dispositivos.
-- **Rule:** `SW_DISABLED=1` en el build emite un worker que borra las cachés y se da de baja. La 9.2 es dueña de la variable del repositorio y de su procedimiento. `/sw.js` nunca deja de publicarse.
+- **Rule:** `SW_DISABLED=1` en el build emite un worker que borra las cachés y se da de baja. La 9.2 es dueña de la variable del repositorio y de su procedimiento y la conecta en `preview`; la 1.6, en `production` (D-E09-16). `/sw.js` nunca deja de publicarse.
 - **Why:** borrar el archivo no desinstala nada.
 
 ### AD-84 – Cabeceras
@@ -551,10 +627,10 @@ Ninguna usa guardas ni lotes: no hay filas que leer ni escribir.
 
 - **Binds:** 9.2 y toda épica que añada archivos a la web
 - **Prevents:** una instalación que gaste datos o disco sin que nadie lo vea.
-- **Rule:** La lista suma como máximo 524 288 bytes sin comprimir; `swBuild` rompe el build si se pasa. E09 añade 0 peticiones a `/api`, 0 filas leídas o escritas y 0 ms de CPU de API.
-- **Why:** hoy la base medida ocupa unos 204 000 bytes (JS 142, tipografías 52 y CSS 8, en miles); con el máximo de E03 (153 600) quedan más de 150 000 libres.
+- **Rule:** La lista suma como máximo 786 432 bytes sin comprimir; `swBuild` rompe el build si se pasa. E09 añade 0 peticiones a `/api`, 0 filas leídas o escritas y 0 ms de CPU de API.
+- **Why:** la web de E08 con los iconos ocupa 413 487 bytes, el doble que al refinar E09 (JS de 142 000 a 286 498). Si los sprites llegaran a su máximo de E03 (153 600) serían unos 526 000: con 512 KiB el build se rompería; con 768 quedan unos 260 000 para E10 y Especies nuevas.
 
-Por instalación o versión nueva: una petición por ruta de la lista (hoy unas 11; con las hojas de E03, unas 65). En cada navegación, el navegador puede pedir `/sw.js`. Son archivos estáticos, que según Cloudflare no consumen la cuota de peticiones del Worker (sin comprobar aquí).
+Por instalación o versión nueva: una petición por ruta de la lista (65). En cada navegación, el navegador puede pedir `/sw.js`. Son archivos estáticos, que Cloudflare sirve [gratis y sin límite](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/).
 
 ## Security and privacy
 
@@ -578,11 +654,12 @@ Por instalación o versión nueva: una petición por ruta de la lista (hoy unas 
 | Capa | Dónde | Qué demuestra |
 |---|---|---|
 | Iconos (Node) | `apps/api/test/node/install/` | Tamaños 192, 512, 180 y 512; márgenes 0, 0, 10 y 64; círculo de radio 17; bytes estables; `art:check` falla con un PNG editado |
-| Lista (Node) | Igual | `swBuild` contiene `/`, ningún `/api`, ni `_headers` ni ocultos; la versión cambia si cambia un contenido o `_headers`; falla sin `index.html`, con 524 289 bytes y con una extensión sin tipo; `disabled` |
+| Lista (Node) | Igual | `swBuild` contiene `/`, ningún `/api`, ni `_headers` ni ocultos; la versión cambia si cambia un contenido o `_headers`; falla sin `index.html`, con 786 433 bytes y con una extensión sin tipo; `disabled` |
 | Estados (Node) | Igual | `installModeOf` y la regla de la tarjeta con la tabla de ejemplos |
-| Navegador | `e2e/specs/install.spec.ts`, solo Chromium | Ver abajo |
+| Navegador, 9.1 | `e2e/specs/install.spec.ts` | Contra `pnpm dev` y contra el build; las cabeceras, solo contra el build |
+| Navegador, 9.2 | `e2e/specs/service-worker.spec.ts` | Solo contra el build. En local: `pnpm --filter @caromagotchi/e2e exec playwright test specs/service-worker.spec.ts` con `E2E_TARGET=preview` |
 
-**Sin etiqueta** (la CI de la pull request no las ejecuta; son de la puerta local o de la ejecución manual `full`): manifiesto servido como `application/manifest+json` con sus campos y sus iconos como `image/png`; el worker controla la página tras recargar; otra lista borra la caché anterior; la web no se recarga con un comando en curso ni fuera de Casa y sí al volver a Casa; `disabled`, recargando y sondeando, deja cero cachés y registros; los cinco estados, la tarjeta, el `sheet` con teclado y la línea de ayuda. Las pruebas de instalación que no necesitan worker corren también contra `pnpm dev`.
+**Sin etiqueta** (la CI de la pull request no las ejecuta; son de la puerta local o de la ejecución manual `full`): manifiesto servido como `application/manifest+json` con sus campos y sus iconos como `image/png`; el worker controla la página tras recargar; otra lista borra la caché anterior; la web no se recarga con un comando en curso ni fuera de Casa y sí al volver a Casa; `disabled`, recargando y sondeando, deja cero cachés y registros; los cinco estados, la tarjeta, el `sheet` con teclado y la línea de ayuda. Las pruebas de instalación que no necesitan worker corren también contra `pnpm dev`. Ninguna necesita `@desktop`, salvo la disposición de la fila y de la tarjeta.
 
 **`@ci`, dos:**
 
@@ -598,9 +675,27 @@ Por instalación o versión nueva: una petición por ruta de la lista (hoy unas 
 | Instalar en un Android real y en un iPhone real, con su icono y nombre, y que el texto de los pasos corresponde a lo que se ve en el iPhone (no instalar en tabletas compartidas) | 9.1 |
 | Zonas seguras en un iPhone con muesca | 9.1 |
 | Android conserva la sesión; iOS pide código, perfil y PIN una vez y después conserva la sesión entre aperturas | 9.2 |
+| La sesión sigue tras un despliegue: a mano y sin vaciar la base (D-E09-17) | 9.2 |
 | Tras un despliegue, la aplicación instalada trae la versión nueva al abrirla o al volver a ella en Casa | 9.2 |
-| Apagado: `SW_DISABLED` a `1`, desplegar, comprobar y volver a `0` | 9.2, cuando haga falta |
+| Apagado: `SW_DISABLED` a `1`, desplegar, comprobar y volver a `0` | 9.2, un ensayo en `preview` antes de la 1.6 |
 | El borde de Cloudflare aplica los tres bloques de `_headers` | Primer `preview` |
+
+**Coste en la CI.** La 9.1 no añade pruebas `@ci`. La 9.2 añade dos, de unos segundos, a las 69 que ya hay: más de las 40 a 60 que pide `apps/api/test/README.md`, así que no se etiqueta ninguna más. Cada fragmento compila ya la web; el plugin añade menos de 0,1 s.
+
+### Cómo se prueba cada requisito
+
+| Requisitos | Vitest (`node`) | Playwright contra `dev` | Playwright contra el build | Solo un teléfono |
+|---|---|---|---|---|
+| 01, 02, 03, 19 | Campos del manifiesto contra los archivos | – | Tipo y campos servidos | Nombre e icono |
+| 04 a 07 | Generador, márgenes, radio y `art:check` | – | – | Aspecto del icono |
+| 08, 30 | Texto de `_headers` | – | Cabeceras servidas | – |
+| 09 | – | Zonas seguras por CDP | – | iPhone con muesca |
+| 10 a 18 | Estados, días y tarjeta | Sucesos y Safari simulados, foco y disposición | – | Diálogo real y textos de iOS |
+| 20, 41 | – | – | – | Sí |
+| 21, 23, 24, 37 | `swBuild` | – | Una caché, su nombre y su contenido | – |
+| 22, 25 a 29, 31 a 33, 36, 38 a 40, 42, 43 | – | Sin registro en `dev` (22) | `service-worker.spec.ts`; 38 y 39, `@ci` | Actualización tras un despliegue |
+| 34, 35 | – | Modo simulado | – | Primera apertura en iOS |
+| 44, 45 | Texto de `ci.yml`; ningún `import(` en `apps/web/src` | – | – | – |
 
 ## Portability
 
@@ -615,14 +710,14 @@ Con dirección nueva (sin dominio propio) la aplicación instalada se instala de
 
 ## Spine impact and deferred
 
-Este documento no edita la columna.
+Aplicado en la columna (AD-18, convenciones, índice de decisiones y, el 2027-01-01, árbol y operaciones), en `EXPERIENCE.md` y en `DESIGN.md`. La tabla queda como registro.
 
 | Dónde | Qué |
 |---|---|
 | AD-18 | Añadir las reglas de E09: se puede guardar en caché el armazón de la aplicación y nunca `/api`; la aplicación se actualiza al volver a ella |
 | Consistency conventions, «Preferencias del dispositivo» | Sumar las dos claves de `localStorage` `install.openDays` e `install.cardSeen` (solo en el dispositivo, nunca se envían) |
-| Índice de tickets de la iniciativa | E09 espera también a E02 (Casa y `sheet`) y a E03 (generador de arte) |
-| Structural seed | Añadir `apps/web/src/sw/` y `apps/web/art/app-icon.art.txt` |
+| Índice de tickets de la iniciativa | E09 espera también a E02 (Casa y `sheet`) y a E03 (generador de arte), y no a la historia 1.6 |
+| Structural seed | Añadir `apps/web/src/sw/`, `apps/web/scripts/sw/`, `apps/web/public/icons/` y `apps/web/art/app-icon.art.txt` |
 | Contract index | E09 no añade contratos de API |
 | Operations | `/sw.js` se publica siempre; apagado con `SW_DISABLED=1`; volver a una versión anterior a 9.2 deja el worker funcionando y se retira con el interruptor |
 | Explicitly deferred decisions | Cerrar «Caché de la aplicación, actualización e instalación»; queda enlazada a este documento |
@@ -630,9 +725,43 @@ Este documento no edita la columna.
 
 **Aplazado:** notificaciones push, datos sin conexión y pantalla de inicio propia en iOS. E10 no necesita cambios: el worker no ve las conexiones WebSocket.
 
+## Decisiones al preparar la construcción
+
+Del 2027-01-01, por motivos de arquitectura, al contrastar el diseño con lo construido hasta E08.
+
+- **D-E09-09 – E09 antes de la 1.6:** la 9.1 deja de esperar a la historia 1.6. Alternativas: mantener la dependencia, que bloquearía E09 detrás de la 1.9 y la 1.6. Motivo: es el orden que acordó el responsable de producto el 2026-12-30 y el que supone `docs/process/epic-loop.md`, «Tareas de herramientas previstas».
+- **D-E09-10 – 768 KiB de precarga:** sube desde 512. Alternativas: dejar fuera las siluetas o cargar los sprites a demanda. Motivo: la web ha doblado su tamaño y los sprites en su máximo de E03 ya romperían el build.
+- **D-E09-11 – `apps/web/scripts/sw/`:** `list.ts` y `plugin.ts` van con los demás scripts de build. Alternativas: la raíz de `apps/web`. Motivo: `apps/api/tsconfig.node.json` ya incluye `../web/scripts` y las pruebas de Node los importan sin tocar la configuración.
+- **D-E09-12 – Archivo de pruebas propio para la 9.2:** `service-worker.spec.ts`, con su puerta contra el build. Alternativas: todo en `install.spec.ts`. Motivo: necesita otro valor de `serviceWorkers` y otro servidor, y `pnpm e2e` se lo saltaría entero sin que nadie lo notara.
+- **D-E09-13 – Casa autoriza la recarga:** `isFree`, nada ganado por contar y ningún `POST` en curso, solo con `visibilitychange`. Alternativas: usar `useReturn`, que también salta con `focus` y `online`. Motivo: en una ventana de ordenador el foco llega con el clic, y la recarga se lo comería.
+- **D-E09-14 – Lo que se abre solo no es salir de Casa:** la tarjeta se da por vista solo al ir a otra pestaña o a «Yo». Alternativas: marcarla siempre que Casa se desmonte. Motivo: quien deja la aplicación abierta y vuelve el segundo día la perdería sin verla cuando «Mientras no estabas» se abre encima.
+- **D-E09-15 – `Sheet` sin «Cerrar» y con espera:** una propiedad nueva y opcional quita el botón, y «Entendido» llama a `holdTabs` y pone `HELD_WITH_TABS` en lo que queda debajo. Alternativas: dejar los dos botones. Motivo: `DESIGN.md` y UXQ-89 piden un solo botón, y en «Yo» el segundo toque de uno doble podría caer en «Salir».
+- **D-E09-16 – Cada flujo conecta su interruptor:** la 9.2 pasa `SW_DISABLED` en `ci.yml`; la 1.6 lo hace al crear el flujo de `production`. Alternativas: que la 9.2 cree ese flujo. Motivo: el flujo no existe y es de la 1.6.
+- **D-E09-17 – Despliegue a mano para probar la sesión:** la persona despliega `preview` dos veces sin vaciar la base. Alternativas: esperar a `production`. Motivo: cada pull request vacía la D1 de `preview` y cierra todas las sesiones, así que nunca podría demostrar E09-REQ-41.
+- **D-E09-18 – El arte pasa por los circuitos que ya hay:** el icono es una fuente obligatoria del generador; los pictogramas son mapas de `src/app/` en la hoja de contacto. Alternativas: PNG sueltos. Motivo: `art:check` los vigila y el responsable de producto los aprueba en un solo sitio.
+- **D-E09-19 – La tarjeta, detrás del aviso:** en el orden de la página va tras el aviso y «Reintentar». Alternativas: justo bajo el marco. Motivo: el resultado de una tecla sigue junto a las teclas y nada lo empuja.
+- **D-E09-20 – El aviso de instalado, solo en «Yo» y en Casa:** si se instala desde el menú del navegador con otra pantalla a la vista, no se dice nada. Alternativas: un aviso global. Motivo: es lo que dice `EXPERIENCE.md` y no hay aviso común a todas las pantallas.
+
+## Desajustes encontrados
+
+Ninguno se ha resuelto cambiando un documento para que siga al código.
+
+| Dónde | Qué choca | Propuesta |
+|---|---|---|
+| `prd-caromagotchi.md`, «Scope and non-goals» y A-5, contra `epic-loop.md`, «Tareas de herramientas previstas» | El PRD pone E09 cuando el MVP está en uso; el orden acordado la pone antes de abrir | Que el responsable de producto cambie el disparador del PRD. E09 ya sigue el orden (D-E09-09) |
+| E09-REQ-44 contra `.github/workflows/` | Pide la variable en el flujo de `production`, que no existe | D-E09-16 y nota en la historia 1.6 |
+| E09-REQ-41 contra `ci.yml`, «Empty the preview database» | Cada pull request cierra las sesiones de `preview` | D-E09-17 |
+| E09-REQ-36 contra E08 | «Mientras no estabas» sale antes que Casa | Requisito corregido: E08 está aprobada |
+| `DESIGN.md` y UXQ-89 contra `app/sheet.tsx` | La hoja de iOS no lleva «Cerrar» y `Sheet` siempre lo pinta | D-E09-15: manda el documento |
+| E09-REQ-17 y UXQ-88 contra D-E05-27 | Casa llena la ventana de 360×740 y la tarjeta única se gastaría sin haberse visto | UXQ-162 |
+| `apps/api/test/README.md`, «40 to 60 tests» | Hay 69 etiquetas `@ci` | Fuera de E09: la tarea de bajar pruebas a Vitest, prevista tras E09 |
+| `epic-loop.md`, «`pnpm e2e` una vez» como ejecución completa de la historia | No ejecuta nada de la 9.2 | D-E09-12; el loop no cambia |
+
 ## Open questions
 
-Ninguna abierta. Las decisiones pendientes de revisión están en `D-E09-01` a `D-E09-08` y los riesgos en `R-E09-01` a `R-E09-03`, en la [épica](../epic-caromagotchi-instalable.md).
+Para el responsable de producto, sin respuesta provisional y con sus opciones en [EXPERIENCE.md](../../../ux-system-caromagotchi/EXPERIENCE.md#open-questions): **UXQ-95** (aprobar el icono y los dos pictogramas; bloquea el push de la 9.1), **UXQ-162** (cuándo cuenta la tarjeta como vista; bloquea la tarjeta), **UXQ-163** (qué Carogotchi se ve tras la recarga sola) y **UXQ-164** (si se ofrece instalar desde el primer día en `production`).
+
+Las decisiones pendientes de revisión están en `D-E09-01` a `D-E09-08` y los riesgos en `R-E09-01` a `R-E09-03`, en la [épica](../epic-caromagotchi-instalable.md).
 
 ## Assumptions
 
@@ -643,6 +772,6 @@ Ninguna abierta. Las decisiones pendientes de revisión están en `D-E09-01` a `
 - **A-E09-5 – Primera apertura sin red:** «nunca una página de error del navegador» vale tras una primera apertura con red en ese dispositivo y mientras el sistema no borre la caché.
 - **A-E09-6 – Tarjeta:** cerrar o recargar con la tarjeta a la vista no cuenta como salir de Casa; «Ver cómo» hace lo mismo que «Yo»; el día es la fecha local del dispositivo.
 - **A-E09-7 – Instalación:** `dismissed` es el diálogo del navegador rechazado; la línea de ayuda se ve en cualquier modo instalado; en iOS, un navegador que no sea Safari ve los mismos pasos.
-- **A-E09-8 – Componentes:** los pasos usan el `sheet` de E02, que «atrás» cierra con `cover`, y la tarjeta va en la Casa de E02 y E03.
-- **A-E09-9 – Presupuesto:** la precarga tiene un tope de 512 KiB.
+- **A-E09-8 – Componentes:** los pasos usan el `sheet` de E02, que «atrás» cierra con `cover`, y la tarjeta va en la Casa de E02 a E08.
+- **A-E09-9 – Presupuesto:** la precarga tiene un tope de 768 KiB (D-E09-10).
 - **A-E09-10 – Playwright:** bloquear el service worker en las demás pruebas evita que cambie lo que ya comprueban con `page.route`.
