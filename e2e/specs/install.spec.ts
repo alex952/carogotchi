@@ -1,5 +1,6 @@
 /**
- * Story 9.1: the game is installed from the browser. Rules R436 to R481 and the list of tests are in
+ * Story 9.1: the game is installed from the browser, and, of story 9.2, what the installed game paints:
+ * R520 and R521 of `CONTRACTS-9.2.md`. Rules R436 to R481 and the list of tests are in
  * `apps/api/test/CONTRACTS-9.1.md`; what stands for the browser and the steps, in `support/install.ts`;
  * texts in `support/labels.ts`. The pure functions are in `apps/api/test/node/install/`.
  */
@@ -117,7 +118,7 @@ import {
 } from '../support/install';
 import { LABELS } from '../support/labels';
 import { builtOutput } from '../support/local-server';
-import { comeBackToTheApp, expectInSight } from '../support/pin-session';
+import { comeBackToTheApp, expectInSight, RATE_LIMITED } from '../support/pin-session';
 import { familiesWith, openRanking, serveRanking } from '../support/ranking';
 import { expectRoom, holdOne, placesOfControls } from '../support/scene-states';
 import {
@@ -2591,5 +2592,181 @@ test.describe('safe areas (R443)', () => {
     await openSteps(page);
     await stopped(installSheet(page));
     await expectClear('the sheet');
+  });
+});
+
+/* ---------- The installed game (story 9.2) ---------- */
+
+test.describe('the line under the code (R520)', () => {
+  const askLine = (page: Page) => page.getByText(LABELS.askForCode, { exact: true });
+  const atCode = async (page: Page) => {
+    await page.goto('/');
+    await expect(codeField(page)).toBeVisible();
+  };
+  const OPENED = [
+    ['on Android or a computer', (page: Page) => asInstalled(page)],
+    ['on an iPhone', (page: Page) => asIos(page, { installed: true })],
+  ] as const;
+
+  /** Right under the field, over its notice and «Entrar», and heard with the field. */
+  async function expectLine(page: Page, notice?: Locator) {
+    await expect(askLine(page)).toHaveCount(1);
+    await expect(askLine(page)).toBeVisible();
+    await expect(codeField(page)).toHaveAccessibleDescription(
+      new RegExp(escaped(LABELS.askForCode)),
+    );
+    const [field, line, enterKey] = [
+      await boxOf(codeField(page)),
+      await boxOf(askLine(page)),
+      await boxOf(button(page, LABELS.enter)),
+    ];
+    expect(field.y + field.height, 'under the field').toBeLessThanOrEqual(line.y);
+    expect(line.y + line.height, 'over «Entrar»').toBeLessThanOrEqual(enterKey.y);
+    expect(await comesAfter(codeField(page), askLine(page))).toBe(true);
+    if (!notice) return;
+    await expect(notice).toBeVisible();
+    expect(line.y + line.height, 'over the notice').toBeLessThanOrEqual((await boxOf(notice)).y);
+  }
+  const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  for (const [where, open] of OPENED) {
+    test(`E09-REQ-34 (R520, R526): opened from its icon ${where}, it is a text of the field, and stays with an error, with a limit and without connection`, async ({
+      page,
+    }) => {
+      await open(page);
+      await atCode(page);
+      await expectLine(page);
+      expect(await isInLiveRegion(askLine(page))).toBe(false);
+      expect(
+        await askLine(page).evaluate(
+          (line) => !!line.closest('button, a, [role="button"], [tabindex="0"]'),
+        ),
+        'it is no control',
+      ).toBe(false);
+
+      await codeField(page).fill('ZZZZZ-ZZZZZ');
+      await button(page, LABELS.enter).click();
+      await expectLine(page, page.getByText(LABELS.invalidCode).first());
+
+      await page.route('**/api/device-pass/redeem', (route) => route.fulfill(RATE_LIMITED), {
+        times: 1,
+      });
+      await codeField(page).fill('YYYYY-YYYYY');
+      await button(page, LABELS.enter).click();
+      await expectLine(page, page.getByText(LABELS.rateLimited).first());
+
+      await page.context().setOffline(true);
+      await expectOfflineBand(page);
+      await expectLine(page);
+      await page.context().setOffline(false);
+    });
+  }
+
+  test('E09-REQ-34 (R520): with a pass it is nowhere: neither in the profiles, nor in the PIN, nor in Casa, nor after «Salir»', async ({
+    page,
+  }) => {
+    await asInstalled(page);
+    markAsSeen(NOA);
+    await atCode(page);
+    await expectLine(page);
+    await codeField(page).fill(FAMILY.code);
+    await button(page, LABELS.enter).click();
+
+    await expect(profile(page, NOA)).toBeVisible();
+    await expect(askLine(page)).toHaveCount(0);
+    await profile(page, NOA).click();
+    await expect(button(page, LABELS.erase)).toBeVisible();
+    await expect(askLine(page)).toHaveCount(0);
+    await typePin(page, PIN);
+    await expect(home(page)).toBeVisible();
+    await expect(askLine(page)).toHaveCount(0);
+    await signOut(page);
+    await expect(profile(page, NOA)).toBeVisible();
+    await expect(askLine(page)).toHaveCount(0);
+    await page.reload();
+    await expect(profile(page, NOA)).toBeVisible();
+    await expect(askLine(page)).toHaveCount(0);
+  });
+
+  test('E09-REQ-34 (R520): not in a tab, also if the game has just been installed from it', async ({
+    page,
+  }) => {
+    await atCode(page);
+    await wait(page);
+    await expect(askLine(page)).toHaveCount(0);
+
+    await offerInstall(page);
+    await tellInstalled(page);
+    await wait(page);
+    await expect(askLine(page)).toHaveCount(0);
+  });
+
+  test('E09-REQ-34 (R520): not in Safari on an iPhone', async ({ page }) => {
+    await asIos(page);
+    await atCode(page);
+    await wait(page);
+    await expect(askLine(page)).toHaveCount(0);
+  });
+
+  for (const [width, height] of SIZES) {
+    test(`E09-REQ-35 (R520): at ${width}×${height}, with and without less motion, nothing is cut nor scrolls sideways`, {
+      tag: '@desktop',
+    }, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await asInstalled(page);
+      for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+        await page.emulateMedia({ reducedMotion });
+        await atCode(page);
+        await expectLine(page);
+        await expectUncut(askLine(page));
+        await expectWholeWords(askLine(page));
+        await expectRoom(page);
+        expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
+        expect(await movingIn(askLine(page))).toBe(0);
+        await askLine(page).scrollIntoViewIfNeeded();
+        await expectInSight(askLine(page));
+        await button(page, LABELS.enter).scrollIntoViewIfNeeded();
+        await expectInSight(button(page, LABELS.enter));
+      }
+    });
+  }
+});
+
+test.describe('the session of the installed game (R521)', () => {
+  test('E09-REQ-35, E09-REQ-36 (R521): it opens in Casa without a code or a PIN, and nothing that is sent says that it is installed', async ({
+    page,
+  }) => {
+    await asInstalled(page);
+    const requests: string[] = [];
+    page.on('request', async (request) => {
+      if (!new URL(request.url()).pathname.startsWith('/api/')) return;
+      const headers = JSON.stringify(await request.allHeaders().catch(() => ({})));
+      requests.push([request.url(), headers, request.postData()].join('\n'));
+    });
+    await enter(page);
+    const { posts } = requestsOf(page);
+
+    await page.goto('/');
+
+    await expectBar(page, 'Casa');
+    await expect(codeField(page)).toHaveCount(0);
+    await expect(button(page, LABELS.erase)).toHaveCount(0);
+    await wait(page);
+    expect(posts()).toEqual([]);
+    expect(requests.length, 'control').toBeGreaterThan(0);
+    expect(requests.filter((text) => /instal|standalone/i.test(text))).toEqual([]);
+  });
+
+  test('E09-REQ-36 (R521): with news, first «Mientras no estabas»', async ({ page }) => {
+    await asInstalled(page);
+    await enter(page);
+    giveFacts([{ type: 'visit.made', actor: GIL, owner: NOA, pet: BROTE }]);
+
+    await page.goto('/');
+
+    await expect(summary(page)).toBeVisible();
+    await touchReady(page);
+    await okayAway(page).click();
+    await expectCasa(page);
   });
 });

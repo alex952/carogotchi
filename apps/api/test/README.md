@@ -201,6 +201,10 @@ Written from the requirements, without reading the implementation.
   are in `features/install/install-state.ts`. Chromium offers to install nothing in a test: in the browser,
   `e2e/support/install.ts` stands for the offer, for an iPhone and for the game opened from its icon, and
   the steps are in `e2e/specs/install.spec.ts`.
+  The contracts of story 9.2, the service worker, are in [CONTRACTS-9.2.md](./CONTRACTS-9.2.md).
+  `worker-support.ts` runs the published code in Node with a browser that stands for the real one. What only
+  a browser can tell is in `e2e/specs/service-worker.spec.ts`, with the deploys of
+  `e2e/support/service-worker.ts`.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body, or its query in a `GET`, in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.
