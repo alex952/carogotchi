@@ -498,6 +498,32 @@ pnpm build && pnpm --filter @caromagotchi/web exec wrangler deploy --var "PUBLIC
 | 11. Si algún día hay que apagarlo de verdad: variable del repositorio a `1`, desplegar, comprobar y volver a `0` | `gh variable set SW_DISABLED --body 1` y, después, `gh variable set SW_DISABLED --body 0` | Retirar un service worker defectuoso | solo si hace falta |
 | 12. Antes de abrir `production`, borrar de los móviles de prueba la aplicación instalada desde `preview`: tiene el mismo nombre e icono | Los móviles de prueba | No confundir las dos | pendiente |
 
+## Épica E11 – Revisión de seguridad en profundidad
+
+Origen: `_bmad-output/initiative-caromagotchi/tickets/epic-revision-de-seguridad/epic-revision-de-seguridad.md`. Orden de lo que queda, decidido por el responsable de producto el 2027-01-01: E09, E12 (códigos QR, aún sin abrir), E11, la historia 1.6 y, tras el lanzamiento, E10. Los pasos 1 a 3 van antes de empezar la 11.1. Las órdenes están sin probar: cada historia las confirma al refinarse.
+
+**El detalle de un hallazgo sin arreglar no se escribe aquí**, ni en ningún otro archivo, rama, pull request o incidencia del repositorio: vive en el registro privado, cuya ruta va en la variable `CARO_SECURITY_DIR` de la terminal. Este archivo es público: en la columna «Estado» se anota solo `hecho` y la fecha.
+
+| Paso | Comando exacto o lugar | Qué desbloquea | Estado |
+|---|---|---|---|
+| 1. Responder en un solo lote PQ-E11-1 a PQ-E11-7: prueba externa, consejo legal, contacto de `SECURITY.md`, lugar del registro privado, frecuencia de la revisión ligera, peor día aceptable y qué se borra | `epic-revision-de-seguridad.md`, «Preguntas abiertas» | Refinar la épica | pendiente |
+| 2. Revisar D-E11-02 a D-E11-08 y decidir si el PRD recoge E11 en su Epic Map (D-E11-01 ya es del responsable de producto) | `epic-revision-de-seguridad.md`, «Decisiones», y el PRD | Cerrar las decisiones provisionales | pendiente |
+| 3. **Historia 11.1.** Crear la carpeta cifrada del registro privado, fuera de todo repositorio y de carpetas compartidas, y dar su ruta en la terminal de la sesión. Después, confirmar las prioridades del modelo de amenazas | `export CARO_SECURITY_DIR=<ruta>`, sin escribirla en ningún archivo | Todas las historias de E11 | pendiente |
+| 4. **Historia 11.6.** Activar el análisis de secretos de GitHub y su bloqueo al subir, y leer las alertas. Si aparece un secreto real: primero revocarlo y sustituirlo, después pensar en el historial | GitHub, Settings, «Code security»; `gh api 'repos/{owner}/{repo}/secret-scanning/alerts'` | E11-REQ-36 y E11-REQ-38 | pendiente |
+| 5. **Historia 11.6.** Con el resultado del análisis, decidir si se pide al soporte de GitHub purgar las referencias de pull requests cerradas («Historial del repositorio», más abajo) | El formulario de soporte de GitHub | E11-REQ-36 | pendiente |
+| 6. **Historia 11.7.** Recorrer la lista de la cuenta: segundo factor de cada acceso, miembros, alcance y caducidad de cada token y quién puede desplegar, leer D1 y leer registros | Panel de Cloudflare, «Manage Account» y «API Tokens»; la lista la da la 11.7 | E11-REQ-41 | pendiente |
+| 7. **Historia 11.8.** Recorrer la lista del repositorio: protección de `main`, quién aprueba, fusiona y lanza flujos, permisos por defecto y aprobación de flujos de forks | GitHub, Settings, «Rules», «Actions» y «Collaborators»; `gh api 'repos/{owner}/{repo}/rulesets'` y `gh secret list` | E11-REQ-50 | pendiente |
+| 8. **Historia 11.8.** Abrir desde un fork la pull request inocua que prepara la historia, sin explicar en ella qué se comprueba, y cerrarla después | GitHub, desde otra cuenta | E11-REQ-48 | pendiente |
+| 9. **Historias 11.9 y 11.11.** Fijar el porcentaje del peor día y aceptar o cambiar lo que un Miembro puede hacerle a otro | La lista que entrega cada historia, en el registro privado | E11-REQ-54 y E11-REQ-70 | pendiente |
+| 10. **Historia 11.10.** Decidir plazos y borrado, aceptar lo que un Miembro deduce de otro y llevar las preguntas legales a quien corresponda. Un agente no da dictamen legal | La lista que entrega la 11.10 | E11-REQ-61, E11-REQ-62 y E11-REQ-65; la limpieza y las copias de la 1.6 | pendiente |
+| 11. **Historia 11.12.** Activar los avisos privados de vulnerabilidades y elegir el contacto de `SECURITY.md` | `gh api -X PUT 'repos/{owner}/{repo}/private-vulnerability-reporting'` | E11-REQ-75 | pendiente |
+| 12. **Historia 11.12.** Hacer el simulacro en `preview` con la guía delante y sin ayuda, mejor desde un móvil y alguien que no la haya escrito | `docs/security/guia-de-incidentes.md`, que crea la historia | E11-REQ-73 y E11-REQ-76 | pendiente |
+| 13. **Historia 11.13.** Leer la política vigente de Cloudflare sobre pruebas en recursos propios y autorizar por escrito la ventana, el objetivo y el volumen | La documentación de Cloudflare; la autorización, en el registro privado | E11-REQ-77 | pendiente |
+| 14. **Historia 11.13.** Arrancar el Clan inventado de `preview` (pasos 1 a 3 de la historia 1.5) y no subir nada al repositorio durante la ventana: una pull request vacía `preview` | `preview` | La prueba dinámica | pendiente |
+| 15. **Historia 11.13.** Al acabar, borrar el secreto de operador, vaciar `preview` y comprobarlo | `pnpm --filter @caromagotchi/api exec wrangler secret delete OPERATOR_TOKEN --env preview` y, después, `pnpm --filter @caromagotchi/api exec wrangler secret list --env preview` | E11-REQ-82 | pendiente |
+| 16. **Historia 11.14.** Aceptar por escrito, con fecha y motivo, cada hallazgo medio sin arreglar y el riesgo residual, y aprobar el cierre de la épica | La lista única que entrega la 11.14, en el registro privado | La historia 1.6 | pendiente |
+| 17. **Después de E10 y con la frecuencia de PQ-E11-5.** Repetir la revisión ligera | `docs/process/revision-de-seguridad.md`, que crea la 11.14 | Mantener lo revisado | pendiente |
+
 ## Historial del repositorio
 
 El 2026-12-31, a petición del responsable de producto, se reescribió el historial de `main` para que la dirección de correo de autor y de quien confirma cada commit sea su dirección personal. Los ids de commit que citan los documentos se actualizaron a los nuevos y se borraron las once ramas remotas ya fusionadas. Las referencias de las pull requests cerradas en GitHub todavía guardan los commits antiguos y solo el soporte de GitHub puede purgarlas.

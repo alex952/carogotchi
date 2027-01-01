@@ -1,0 +1,229 @@
+# Historias de E11. Orden de construcción: el de las tablas; qué puede ir en paralelo está en la épica.
+# La épica no está refinada: cada historia se refina al empezar (`refine = true`) con lo que diga la 11.1.
+# E11 empieza cuando E12 esté construida (D-E11-01). Al abrir E12, su última historia se añade al `after` de la entrada 1 y se quita su `unknown`.
+# Un hallazgo crítico o alto que no quepa en su historia entra como `bug` con título neutro y se añade al `after` de la 14.
+
+[[entry]]
+id = 1
+type = "story"
+title = "Se sabe qué proteger, de quién y en qué orden"
+description = "Un modelo de amenazas del sistema entero dice qué se protege, de quién y por dónde, y ordena el resto de la épica. Una persona confirma las prioridades y crea el registro privado de hallazgos."
+verify = "Cada frontera de confianza tiene sus seis filas STRIDE, cada amenaza nombra la historia que la comprueba y el registro privado existe fuera de todo repositorio."
+covers = ["E11-REQ-01", "E11-REQ-02", "E11-REQ-03", "E11-REQ-04", "E11-REQ-05", "E11-REQ-06"]
+okrs = []
+invariants = ["INV-1", "INV-6"]
+context = ["_bmad-output/initiative-caromagotchi/prd-caromagotchi/prd-caromagotchi.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md"]
+references = ["prd – _bmad-output/initiative-caromagotchi/prd-caromagotchi/prd-caromagotchi.md, section Invariants", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-11 a AD-16, AD-18, AD-21 y AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md, section Amenazas", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md (AD-80 a AD-87)", "decision – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md"]
+after = ["9.2"]
+hitl = true
+risk = "high"
+refine = true
+unknown = "¿Está construida E12? Se quita esta clave al enlazar su última historia en `after`."
+
+[[entry]]
+id = 2
+type = "story"
+title = "Nadie ve ni cambia lo que no le toca"
+description = "Cada ruta se prueba con cada papel contra la tabla de política, también con ids ajenos, campos de más y Miembros retirados."
+verify = "La matriz de rutas por papeles no tiene ninguna celda sin probar y toda diferencia con la política es un hallazgo con ficha."
+covers = ["E11-REQ-07", "E11-REQ-08", "E11-REQ-09", "E11-REQ-10", "E11-REQ-11", "E11-REQ-12", "E11-REQ-13"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-6", "INV-7", "INV-11"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml", "_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-4, AD-11, AD-12, AD-15 y AD-20)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "contract – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md (AD-95)"]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "El código, el PIN y la sesión resisten a quien insiste"
+description = "Se mide cuánto cuesta entrar sin permiso por cada vía y qué puede hacerle a un niño quien abusa del bloqueo, y se prueba el ciclo completo de sesión."
+verify = "Cada vía de entrada tiene su coste calculado y medido, y cada suceso que cierra sesiones deja inservible la cookie anterior."
+covers = ["E11-REQ-14", "E11-REQ-15", "E11-REQ-16", "E11-REQ-17", "E11-REQ-18", "E11-REQ-19", "E11-REQ-20"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-6"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-12, AD-13, AD-14, AD-15 y AD-20)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md (AD-23 a AD-27), section Amenazas", "contract – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#key-flows"]
+after = [1, "1.9"]
+hitl = false
+risk = "high"
+refine = true
+
+[[entry]]
+id = 4
+type = "story"
+title = "Ningún texto que entra se convierte en código"
+description = "Se sigue cada dato que entra hasta D1, el registro y la pantalla para comprobar que siempre se trata como dato."
+verify = "Cada entrada tiene su validación localizada, cada SQL sus valores enlazados y la lista de nombres hostiles se ve como texto en todas las pantallas."
+covers = ["E11-REQ-21", "E11-REQ-22", "E11-REQ-23", "E11-REQ-24", "E11-REQ-25"]
+okrs = []
+invariants = ["INV-4", "INV-6"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-4, AD-5, AD-16 y AD-22)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#accessibility-floor"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 5
+type = "story"
+title = "El navegador solo ejecuta y guarda lo que es del juego"
+description = "Se comprueban contra la salida compilada la CSP, las cabeceras, el control de origen, lo que queda en el dispositivo y el service worker."
+verify = "Cada directiva y cada cabecera tienen un intento de violación que falla y el inventario del dispositivo no contiene datos del juego ni credenciales."
+covers = ["E11-REQ-26", "E11-REQ-27", "E11-REQ-28", "E11-REQ-29", "E11-REQ-30", "E11-REQ-31", "E11-REQ-32"]
+okrs = []
+invariants = ["INV-1", "INV-6", "INV-10"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-14, AD-18 y Open questions)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md (AD-80 a AD-87)", "experience – _bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md#state-patterns"]
+after = [1]
+hitl = false
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 6
+type = "story"
+title = "Los secretos no están a la vista y se pueden cambiar"
+description = "Se revisa cada hash, firma y número al azar, se ensaya cambiar `AUTH_PEPPER` y se buscan secretos en todo el historial y en los registros públicos. Una persona revoca lo que haga falta y confirma las alertas de GitHub."
+verify = "El análisis del clon espejo completo no deja ningún secreto válido sin resolver y el cambio de `AUTH_PEPPER` está ensayado en local paso a paso."
+covers = ["E11-REQ-33", "E11-REQ-34", "E11-REQ-35", "E11-REQ-36", "E11-REQ-37", "E11-REQ-38"]
+okrs = []
+invariants = ["INV-1", "INV-6"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-12, AD-13, AD-14 y AD-15)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md (AD-27)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md (AD-111)"]
+after = [1]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 7
+type = "story"
+title = "Cada entorno enseña solo lo que debe"
+description = "Se contrasta la configuración de cada entorno con lo que de verdad responde en internet. Una persona revisa la cuenta de Cloudflare."
+verify = "Cada clave de configuración y cada dirección pública tienen un motivo y la lista de la cuenta de Cloudflare está firmada."
+covers = ["E11-REQ-39", "E11-REQ-40", "E11-REQ-41", "E11-REQ-42", "E11-REQ-43", "E11-REQ-44"]
+okrs = []
+invariants = ["INV-1", "INV-6"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-1, AD-15, AD-16 y AD-21; Structural seed and operations)", "decision – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md"]
+after = [1]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 8
+type = "story"
+title = "Lo que se publica es lo que se ha revisado"
+description = "Se revisan las dependencias, los flujos de GitHub y quién puede hacer que algo se despliegue desde un repositorio público. Una persona comprueba los ajustes del repositorio."
+verify = "Ningún aviso alto de dependencias queda sin resolver y una pull request de un fork de prueba no lee secretos ni despliega."
+covers = ["E11-REQ-45", "E11-REQ-46", "E11-REQ-47", "E11-REQ-48", "E11-REQ-49", "E11-REQ-50", "E11-REQ-51"]
+okrs = []
+invariants = ["INV-1"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-19 y Structural seed and operations; A-ARQ-2)", "decision – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/decision-record-hosting-caromagotchi.md"]
+after = [1]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 9
+type = "story"
+title = "El juego aguanta a quien quiere pararlo"
+description = "Se mide cuánto cuesta agotar el plan gratuito o llenar la base, desde fuera y desde dentro del clan."
+verify = "Cada ruta tiene su límite o su motivo y el peor día de un solo Miembro está medido contra el plan gratuito."
+covers = ["E11-REQ-52", "E11-REQ-53", "E11-REQ-54", "E11-REQ-55", "E11-REQ-56", "E11-REQ-57", "E11-REQ-58"]
+okrs = ["OKR-5"]
+invariants = ["INV-1", "INV-2", "INV-8"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-1, AD-3, AD-6 y AD-13; Coste y capacidad)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md (AD-116)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md"]
+after = [1, "1.9"]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 10
+type = "story"
+title = "Los datos de los niños son pocos, tienen plazo y se pueden borrar"
+description = "Un inventario dice qué se guarda de cada persona, quién lo ve, cuánto dura y cómo se borra. Una persona decide sobre los plazos y sobre la consulta legal."
+verify = "Cada dato personal tiene motivo, quién lo ve, plazo y forma de borrarlo, y las preguntas legales están respondidas o asignadas a una persona."
+covers = ["E11-REQ-59", "E11-REQ-60", "E11-REQ-61", "E11-REQ-62", "E11-REQ-63", "E11-REQ-64", "E11-REQ-65"]
+okrs = []
+invariants = ["INV-1", "INV-6"]
+context = ["_bmad-output/initiative-caromagotchi/prd-caromagotchi/prd-caromagotchi.md", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md"]
+references = ["prd – _bmad-output/initiative-caromagotchi/prd-caromagotchi/prd-caromagotchi.md, section Invariants", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-8, AD-16 y AD-20; Copias y recuperación)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md (AD-31)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md (AD-110 y AD-115)", "story – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-el-juego-abre-en-produccion-con-copias-y-vigilancia.md, section Notes"]
+after = [1]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 11
+type = "story"
+title = "Las reglas del juego aguantan a quien hace trampas"
+description = "Se intenta ganar de más o fastidiar a otro con peticiones válidas, repetidas, simultáneas o fuera de hora."
+verify = "Cada regla con premio o límite tiene su intento de trampa, y ninguno da más de lo que permiten las reglas."
+covers = ["E11-REQ-66", "E11-REQ-67", "E11-REQ-68", "E11-REQ-69", "E11-REQ-70"]
+okrs = []
+invariants = ["INV-7", "INV-8", "INV-10", "INV-11"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi/arch-epic-cuidar-un-carogotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md", "_bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md", "_bmad-output/initiative-caromagotchi/tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md", "_bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-5, AD-6, AD-7, AD-9 y AD-20)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex/arch-epic-coleccion-y-carodex.md (AD-75)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar/arch-epic-visitar-y-ayudar.md", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis/arch-epic-amistad-entre-carogotchis.md", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-vida-del-clan/arch-epic-vida-del-clan/arch-epic-vida-del-clan.md"]
+after = [1, "1.9"]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 12
+type = "story"
+title = "Un ataque se nota y se sabe qué apagar"
+description = "Se comprueba qué señal dejaría cada ataque y se escribe y ensaya una guía corta de incidentes, con un `SECURITY.md` para avisar en privado. Una persona ensaya los apagados y elige el contacto."
+verify = "Una persona sigue la guía en `preview` sin ayuda y deja el juego cerrado y abierto de nuevo; `SECURITY.md` dice cómo avisar en privado."
+covers = ["E11-REQ-71", "E11-REQ-72", "E11-REQ-73", "E11-REQ-74", "E11-REQ-75", "E11-REQ-76"]
+okrs = []
+invariants = ["INV-6"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-15, AD-16 y Structural seed and operations)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md (AD-31)", "architecture – _bmad-output/initiative-caromagotchi/tickets/epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable/arch-epic-caromagotchi-instalable.md (AD-83)"]
+after = [6, 7]
+hitl = true
+risk = "medium"
+refine = true
+
+[[entry]]
+id = 13
+type = "story"
+title = "El juego se ataca en `preview` antes de que lo haga otro"
+description = "Un escaneo, una prueba aleatoria de cada ruta y una intrusión a mano contra `preview`, con datos inventados. Una persona autoriza la ventana y prepara el entorno."
+verify = "Cada ruta ha recibido entradas aleatorias sin un error interno, el escaneo está clasificado y los recorridos de ataque del modelo se han intentado."
+covers = ["E11-REQ-77", "E11-REQ-78", "E11-REQ-79", "E11-REQ-80", "E11-REQ-81", "E11-REQ-82"]
+okrs = []
+invariants = ["INV-1", "INV-2", "INV-6", "INV-7", "INV-8", "INV-11"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml"]
+references = ["architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md (AD-11 a AD-16)", "contract – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml", "process – docs/process/pasos-humanos.md, section Historia 1.5"]
+after = [2, 3, 4, 5, 7, 9, 11]
+hitl = true
+risk = "high"
+refine = true
+
+[[entry]]
+id = 14
+type = "story"
+title = "El juego abre con los riesgos cerrados o aceptados"
+description = "Se verifica cada arreglo, el responsable de producto acepta por escrito lo que queda y la historia 1.6 recibe su puerta de seguridad."
+verify = "No queda ningún hallazgo crítico ni alto abierto, los medios están arreglados o aceptados con fecha y la 1.6 lleva la lista de la puerta."
+covers = ["E11-REQ-83", "E11-REQ-84", "E11-REQ-85", "E11-REQ-86", "E11-REQ-87", "E11-REQ-88", "E11-REQ-89", "E11-REQ-90"]
+okrs = []
+invariants = ["INV-1", "INV-6"]
+context = ["_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-el-juego-abre-en-produccion-con-copias-y-vigilancia.md"]
+references = ["story – _bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/tickets/story-el-juego-abre-en-produccion-con-copias-y-vigilancia.md", "architecture – _bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md, section Structural seed and operations", "process – docs/process/epic-loop.md, section Fase 7 – Cierre de la épica"]
+after = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+hitl = true
+risk = "high"
+refine = true

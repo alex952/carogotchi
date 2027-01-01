@@ -7,7 +7,7 @@ covers: ["E01-REQ-76", "E01-REQ-77", "E01-REQ-78", "E01-REQ-79", "E01-REQ-80", "
 okrs: [OKR-5]
 invariants: [INV-6]
 context: ["_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/EXPERIENCE.md", "_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/mockups/entrada-pin.html", "_bmad-output/initiative-caromagotchi/arch-spine-caromagotchi/arch-spine-caromagotchi.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan.md", "_bmad-output/initiative-caromagotchi/tickets/epic-entrar-en-el-clan/arch-epic-entrar-en-el-clan/contract.yaml"]
-after: [9]
+after: [9, "11.14"]
 refined: true
 hitl: true
 risk: high
@@ -61,3 +61,6 @@ Verify: En producción, `/api/health` responde tras fusionar en `main`, una copi
 - Condiciones de salida que deja E03: los PNG de `/sprites/` se guardan un día y, durante un despliegue, una hoja equivocada puede quedar guardada bajo su `?v=`; antes de abrir, valorar el hash en el nombre del archivo o un `max-age` más corto. La prueba de `Cache-Control` solo corre contra la salida compilada (`pnpm e2e:preview`), no en la CI de la pull request: pasarla antes de publicar.
 - Parked: un dominio propio antes de abrir (columna de arquitectura, Open questions) lo decide el product owner; no cambia el código y cuenta para OKR-5.
 - El flujo de `production` pasa la variable del repositorio `SW_DISABLED` a su paso de compilación, como el de `preview` desde la 9.2 (E09-REQ-44, D-E09-16): sin ella no se puede retirar un service worker defectuoso de los móviles.
+- Decision: 2027-01-01 – decidido por el responsable de producto: esta historia va después de E12 y de E11, la revisión de seguridad en profundidad, y espera a la 11.14.
+- Puerta de seguridad: la 11.14 añade aquí la lista que hay que pasar antes de abrir `production` (E11-REQ-86 y E11-REQ-87). IF queda un hallazgo crítico o alto sin cerrar, THEN no se abre. La lista incluye revisar el propio cambio de esta historia (entorno `production`, flujos, copias y errores de la web), que E11 no puede ver porque se construye después.
+- La 11.7 deja la configuración que debe tener `production`, la 11.10 responde a la pregunta del borrado de datos y a quién puede leer las copias, y la 11.12 dice qué más debe avisar.

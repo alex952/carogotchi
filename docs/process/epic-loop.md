@@ -1,6 +1,6 @@
 # Loop por épica
 
-Cada épica de Caromagotchi (E01–E10) pasa por el mismo ciclo de siete fases. Una épica no empieza hasta que las épicas de las que depende están cerradas, y no se cierra hasta que su fase 6 termina. Las fases 1 y 2 se hacen una vez por épica; las fases 3 a 6 se repiten por cada historia; la fase 7 cierra la épica. El plan de producto vive en `_bmad-output/initiative-caromagotchi/`; este documento solo describe cómo se construye cada épica.
+Cada épica de Caromagotchi (E01–E12) pasa por el mismo ciclo de siete fases. Una épica no empieza hasta que las épicas de las que depende están cerradas, y no se cierra hasta que su fase 6 termina. Las fases 1 y 2 se hacen una vez por épica; las fases 3 a 6 se repiten por cada historia; la fase 7 cierra la épica. El plan de producto vive en `_bmad-output/initiative-caromagotchi/`; este documento solo describe cómo se construye cada épica.
 
 ## Resumen
 

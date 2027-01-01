@@ -1,4 +1,8 @@
-# Epic Map del PRD adoptado tal cual (E01-E10). El orden de las tablas es el orden de construcción.
+# Epic Map del PRD adoptado tal cual (E01-E10) más E11, que pidió el responsable de producto el 2027-01-01 y el PRD aún no recoge.
+# El orden de las tablas es el orden de construcción. Orden de lo que queda: E09, E12, E11, la historia 1.6 y, tras el lanzamiento, E10.
+# El id 12 está reservado para E12 (códigos QR para unirse a una Familia y para crear una Familia nueva en el Clan): su tabla va
+# entre las de E09 y E11, y entonces E11 añade `epic = 12` a su `after`.
+# La historia 1.6 es de E01 pero espera a la 11.14: por eso `order_conflict` señala a E01. Es a propósito.
 
 [[epic]]
 id = 1
@@ -9,6 +13,7 @@ title = "Entrar en el clan"
 description = "Cada familia entra desde su móvil con código, perfil y PIN, y su administrador la gestiona."
 covers = ["CAP-1", "CAP-8"]
 okrs = ["OKR-1", "OKR-5"]
+after = [{ epic = 11, needs = "cierre de la revisión de seguridad (historia 11.14), solo para la historia 1.6" }]
 
 [[epic]]
 id = 2
@@ -97,6 +102,16 @@ description = "Cada Miembro abre el juego desde un icono en su pantalla de inici
 covers = ["CAP-8"]
 okrs = ["OKR-2"]
 after = [{ epic = 1, needs = "base web de E01; no espera a la historia 1.6 (D-E09-09)" }, { epic = 2, needs = "Casa y el componente sheet (historia 2.4)" }, { epic = 3, needs = "generador de arte para los iconos (historia 3.1)" }]
+
+[[epic]]
+id = 11
+phase = "antes del lanzamiento"
+slug = "epic-revision-de-seguridad"
+title = "Revisión de seguridad en profundidad"
+description = "Las familias entran en un juego cuyos riesgos conocidos están cerrados o aceptados por escrito."
+covers = ["CAP-1", "CAP-8"]
+okrs = ["OKR-5"]
+after = [{ epic = 9, needs = "service worker de E09 (historia 9.2)" }, { epic = 1, needs = "recuento de intentos y repeticiones de la historia 1.9; no espera a la 1.6" }]
 
 [[epic]]
 id = 10
