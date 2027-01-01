@@ -26,7 +26,7 @@ export const WALL = /\/api\/wall\?/;
 export const FIRST_PAGE = /\/api\/wall\?(?!.*\bcursor=)/;
 export const NEXT_PAGE = /\/api\/wall\?.*\bcursor=/;
 
-/** Its segment, its `scope` and its title (R296). */
+/** Its segment, its `scope` and its title (R296). «Ranking», which has no `scope`, is in `ranking.ts`. */
 export const SEGMENTS = [
   { name: LABELS.ofFamily, scope: 'family', title: LABELS.wall },
   { name: LABELS.clanTab, scope: 'clan', title: INVENTED_CLAN_NAME },
@@ -50,11 +50,12 @@ export const panel = (page: Page) => page.getByRole('tabpanel');
 export const panelOf = (page: Page, scope: Scope) =>
   page.getByRole('tabpanel', { name: segmentOf(scope).name, exact: true });
 
-/** That segment is chosen and the other one is not, with its title and its panel. */
+/** That segment is chosen and no other one is, with its title and its panel. */
 export async function expectSegment(page: Page, scope: Scope) {
   for (const { scope: one } of SEGMENTS) {
     await expect(segment(page, one)).toHaveAttribute('aria-selected', String(one === scope));
   }
+  await expect(segments(page).getByRole('tab', { selected: true })).toHaveCount(1);
   await expect(panel(page)).toHaveCount(1);
   await expect(panelOf(page, scope)).toBeVisible();
   await expect(wallTitle(page, scope)).toBeVisible();

@@ -52,6 +52,7 @@ import { closeScene, expectScene, goOnDate } from '../support/friendship';
 import { INVENTED_CLAN_NAME } from '../support/invented-names';
 import { LABELS } from '../support/labels';
 import { comeBackToTheApp, expectInSight } from '../support/pin-session';
+import { expectRanking, rankingTab } from '../support/ranking';
 import { expectRoom } from '../support/scene-states';
 import {
   back,
@@ -713,7 +714,11 @@ test.describe('the segments', () => {
     await expect(wallMain(page)).toBeFocused();
     await expect(meButton(page)).toBeVisible();
     await expect(wallMain(page).locator('.device-frame')).toHaveCount(0);
-    await expect(segments(page).getByRole('tab')).toHaveText([LABELS.ofFamily, LABELS.clanTab]);
+    await expect(segments(page).getByRole('tab')).toHaveText([
+      LABELS.ofFamily,
+      LABELS.clanTab,
+      LABELS.rankingTab,
+    ]);
     await expectSegment(page, 'family');
     await expectIds(page, [ids.across, ids.within, ids.ofGil]);
 
@@ -723,8 +728,10 @@ test.describe('the segments', () => {
     await expect(wallMain(page, 'clan')).toBeVisible();
     await expect(headingOne(page, LABELS.wall)).toHaveCount(0);
     await expectIds(page, Object.values(ids));
-    // The other tab and «Ranking», which comes with another story.
-    expect(await everyWord(page)).not.toContain('Ranking');
+    // Of the ranking, only its segment (R403 of story 8.3): its own tests are in `ranking.spec.ts`.
+    for (const text of [LABELS.thisWeek, LABELS.lastWeek, LABELS.rankingFoot]) {
+      expect(await everyWord(page)).not.toContain(text);
+    }
   });
 
   test('E08-REQ-16 (R296): changing segment is not a step, and each one is read as it is chosen', async ({
@@ -2163,14 +2170,19 @@ test.describe('layout (R295, R296, R314)', () => {
       }
       const widths = bar.map((box) => box.width);
       expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
-      const [left, right] = [
+      // A third of the width each (R403 of story 8.3).
+      const [left, middle, right] = [
         await boxOf(segment(page, 'family')),
         await boxOf(segment(page, 'clan')),
+        await boxOf(rankingTab(page)),
       ];
-      expect(Math.abs(left.width - right.width)).toBeLessThanOrEqual(1);
-      expect(left.y).toBe(right.y);
-      expect(Math.min(left.height, right.height)).toBeGreaterThanOrEqual(48);
-      expect(left.x + left.width).toBeLessThanOrEqual(right.x + 5);
+      for (const other of [middle, right]) {
+        expect(Math.abs(left.width - other.width)).toBeLessThanOrEqual(1);
+        expect(other.y).toBe(left.y);
+      }
+      expect(Math.min(left.height, middle.height, right.height)).toBeGreaterThanOrEqual(48);
+      expect(left.x + left.width).toBeLessThanOrEqual(middle.x + 5);
+      expect(middle.x + middle.width).toBeLessThanOrEqual(right.x + 5);
 
       await choose(page, 'clan');
       await expectIds(page, ids.slice(0, 20));
@@ -2254,20 +2266,24 @@ test.describe('keyboard (R296, R312, R313)', () => {
     await page.keyboard.press('Tab');
     await expect(segment(page, 'family')).toBeFocused();
     await expect(segment(page, 'family'), 'its ring is seen').toHaveCSS('outline-style', 'solid');
-    for (const [key, scope] of [
+    // They go round the three (R403 of story 8.3).
+    for (const [key, chosen] of [
       ['ArrowRight', 'clan'],
+      ['ArrowRight', 'ranking'],
       ['ArrowRight', 'family'],
+      ['ArrowLeft', 'ranking'],
       ['ArrowLeft', 'clan'],
       ['ArrowLeft', 'family'],
-      ['End', 'clan'],
-      ['End', 'clan'],
+      ['End', 'ranking'],
+      ['End', 'ranking'],
       ['Home', 'family'],
       ['Home', 'family'],
-      ['End', 'clan'],
+      ['ArrowRight', 'clan'],
     ] as const) {
       await page.keyboard.press(key);
-      await expect(segment(page, scope), key).toBeFocused();
-      await expectSegment(page, scope);
+      const tab = chosen === 'ranking' ? rankingTab(page) : segment(page, chosen);
+      await expect(tab, key).toBeFocused();
+      await (chosen === 'ranking' ? expectRanking(page) : expectSegment(page, chosen));
     }
     await expectIds(page, ids.slice(0, 20));
 
