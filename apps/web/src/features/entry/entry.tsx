@@ -21,6 +21,7 @@ import { useOnline } from '../../app/use-online';
 import { useReturn } from '../../app/use-return';
 import { AFTER_SCENE_MS } from '../../app/use-settled';
 import { useSteps } from '../../app/use-steps';
+import { within } from '../../app/within';
 import { AdminClanScreen } from '../admin-clan/admin-clan-screen';
 import { ClanProgressScreen } from '../admin-clan/clan-progress-screen';
 import { AdminFamilyScreen } from '../admin-family/admin-family-screen';
@@ -223,10 +224,10 @@ async function newsOf(
   me: Me,
   get: () => Promise<WhileAwayResponse>,
 ): Promise<WhileAwayResponse | undefined> {
-  const tooLong = new Promise<undefined>((resolve) =>
-    setTimeout(() => resolve(undefined), SLOW_MS),
+  const answer = await within(
+    SLOW_MS,
+    get().catch(() => undefined),
   );
-  const answer = await Promise.race([get().catch(() => undefined), tooLong]);
   return answer?.memberId === me.id ? answer : undefined;
 }
 

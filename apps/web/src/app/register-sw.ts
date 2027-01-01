@@ -1,6 +1,7 @@
 /** How the page gets its service worker. Contracts: `apps/api/test/CONTRACTS-9.2.md`. */
 import { apiRefresh } from './api-client';
 import { freeze } from './reload-gate';
+import { within } from './within';
 
 /** The page waits this long to know that the server is there, and no more. */
 const SERVER_MS = 4000;
@@ -16,17 +17,11 @@ export const isReloading = (): Promise<boolean> => reloading;
  * never answers for `/api`, and without the API the new page could not show Casa either.
  */
 async function isServerThere(): Promise<boolean> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const tooLong = new Promise<false>((resolve) => {
-    timer = setTimeout(() => resolve(false), SERVER_MS);
-  });
-  const answers = apiRefresh('/api/health').then(
+  const answer = apiRefresh('/api/health').then(
     () => true,
     () => false,
   );
-  const isThere = await Promise.race([answers, tooLong]);
-  clearTimeout(timer);
-  return isThere;
+  return (await within(SERVER_MS, answer)) ?? false;
 }
 
 /** Whether the person has done anything since. */

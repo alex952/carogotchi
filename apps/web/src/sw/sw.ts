@@ -100,7 +100,7 @@ async function install(): Promise<void> {
   await sw.skipWaiting();
 }
 
-/** What the promise gives, or nothing if it takes longer. */
+/** As that of `app/within.ts`, which a script without imports cannot read. */
 const within = <Result>(ms: number, promise: Promise<Result>): Promise<Result | undefined> =>
   Promise.race([
     promise,
@@ -131,11 +131,11 @@ async function activate(): Promise<void> {
 const askNetwork = (request: Request): Promise<Response | undefined> =>
   fetch(request).catch(() => undefined);
 
-/** Nothing if there is no copy, and also if the storage of the browser fails (R501). */
+/** `path` has no query, as what is kept. Nothing if there is no copy, and also if the storage of the browser fails (R501). */
 async function copyOf(path: string): Promise<Response | undefined> {
   try {
     const cache = await caches.open(CACHE);
-    return await cache.match(path, { ignoreSearch: true, ignoreVary: true });
+    return await cache.match(path);
   } catch {
     return undefined;
   }
