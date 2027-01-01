@@ -3,7 +3,12 @@
  * R523). It runs the code that the build publishes: `startWorker` of `worker-support.ts`.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CONTENT_TYPES, cacheNameOf, type SwBuild } from '../../../../web/scripts/sw/build-line.ts';
+import {
+  CONTENT_TYPES,
+  cacheNameOf,
+  PRECACHE_MAX_BYTES,
+  type SwBuild,
+} from '../../../../web/scripts/sw/build-line.ts';
 import { workerCode } from '../../../../web/scripts/sw/compile.ts';
 import { stripComments } from '../../support/repo';
 import {
@@ -159,6 +164,10 @@ describe('installing (R492, R493, R499)', () => {
       'the page names a style sheet that is not in the list',
       { network: site({ '/': { body: `${PAGE}<link href="/assets/index-9z9z.css">` } }) },
     ],
+    [
+      'the page names no file: it is not that of the game (R539)',
+      { network: site({ '/': { body: 'sign in to this network' } }) },
+    ],
     ['there is no room', { storage: 'full' }],
     ['Cache Storage is refused', { storage: 'refused' }],
   ];
@@ -188,7 +197,8 @@ describe('installing (R492, R493, R499)', () => {
   const withFile = (path: string, contentType: string) =>
     startWorker({
       build: { ...BUILD, precache: ['/', path] },
-      network: (asked) => (asked === path ? { contentType, body: 'x' } : { body: 'a page' }),
+      network: (asked) =>
+        asked === path ? { contentType, body: 'x' } : { body: `<a href="${path}">` },
     });
   const TYPES = Object.entries(CONTENT_TYPES).flatMap(([extension, types]) =>
     types.map((type) => [extension, type] as const),
@@ -215,6 +225,98 @@ describe('installing (R492, R493, R499)', () => {
       }
     },
   );
+});
+
+describe('an install that fails costs little (R538)', () => {
+  const MANY: SwBuild = {
+    ...BUILD,
+    precache: ['/', SCRIPT, STYLES, ...Array.from({ length: 60 }, (_, at) => `/icons/${at}.png`)],
+  };
+  const many = (changes: Site = {}) => {
+    const answers = site(changes);
+    return (path: string) =>
+      path.startsWith('/icons/') && !changes[path] ? { contentType: 'image/png' } : answers(path);
+  };
+  const settle = () => new Promise((done) => setTimeout(done, 20));
+
+  it.each([
+    ['it fails', { status: 500, body: PAGE }],
+    ['it is of another version', { body: `${PAGE}<script src="/assets/index-9z9z.js"></script>` }],
+    ['it is of somebody else', { body: 'sign in to this network' }],
+    ['there is no connection', offline],
+  ] as [string, Site[string]][])(
+    'E09-REQ-23: the page goes first, and if %s nothing else is asked for',
+    async (_, page) => {
+      const world = await start({ build: MANY, network: many({ '/': page }) });
+      await expect(world.install()).rejects.toThrow();
+      await settle();
+
+      expect(world.asked.map(({ path }) => path)).toEqual(['/']);
+    },
+  );
+
+  it('E09-REQ-23: it stops at the first file that fails, each time that the browser tries', async () => {
+    const world = await start({ build: MANY, network: many({ [SCRIPT]: { body: PAGE } }) });
+    for (let times = 1; times <= 3; times += 1) {
+      await expect(world.install()).rejects.toThrow();
+      await settle();
+      expect(world.asked.length).toBeLessThanOrEqual(7 * times);
+    }
+    expect(snapshot(world)).toEqual([]);
+  });
+
+  it('E09-REQ-23: the whole list, when nothing fails', async () => {
+    const world = await start({ build: MANY, network: many() });
+    await world.install();
+
+    expect(world.asked).toHaveLength(63);
+    expect(world.kept.get(OWN)?.size).toBe(63);
+  });
+
+  const room = (free: number) => ({ quota: 5_000_000, usage: 5_000_000 - free });
+
+  it('E09-REQ-23, E09-REQ-28: without room for the heaviest shell it asks for nothing', async () => {
+    const world = await start({ room: room(PRECACHE_MAX_BYTES - 1) });
+    world.kept.set(BEFORE, new Map([['/', 'the page of before']]));
+    await expect(world.install()).rejects.toThrow();
+
+    expect(world.asked).toEqual([]);
+    expect(world.calls).toEqual([]);
+    expect(snapshot(world)).toEqual([[BEFORE, { '/': 'the page of before' }]]);
+  });
+
+  it.each([
+    ['there is just enough', room(PRECACHE_MAX_BYTES)],
+    ['the browser cannot say', undefined],
+    ['the browser fails to say', 'fails' as const],
+    ['it gives no figures', {}],
+  ])('E09-REQ-23: it gets installed when %s', async (_, given) => {
+    const world = await start({ room: given });
+    await world.install();
+
+    expect(world.kept.get(OWN)?.size).toBe(BUILD.precache.length);
+  });
+
+  it('E09-REQ-31 (R517): the switch-off needs no room', async () => {
+    const world = await start({ build: { ...BUILD, disabled: true }, room: room(0) });
+    await world.install();
+
+    expect(world.calls).toEqual(['skipWaiting']);
+  });
+});
+
+it('E09-REQ-23 (R541): a cache that another version deletes while it is being filled is not taken for whole', async () => {
+  const world = await start({
+    network: site({
+      [SHEET]: () => {
+        world.kept.delete(OWN);
+        return { contentType: 'image/png' };
+      },
+    }),
+  });
+  await expect(world.install()).rejects.toThrow();
+
+  expect(world.calls).toEqual([]);
 });
 
 /* ---------- Taking over ---------- */
@@ -264,6 +366,20 @@ describe('activating (R493, R494)', () => {
 
     expect(world.calls).toEqual(['claim']);
   });
+});
+
+/** More than the worker waits for a storage that says nothing, and less than the browser would. */
+const LIMIT_MS = 5000;
+
+it('E09-REQ-24 (R494, R540): a storage that never answers does not keep it from taking the pages', async () => {
+  const world = await start({ storage: 'silent' });
+  vi.useFakeTimers();
+  const activated = vi.fn();
+  world.activate().then(activated);
+  await vi.advanceTimersByTimeAsync(LIMIT_MS);
+
+  expect(world.calls).toEqual(['claim']);
+  expect(activated).toHaveBeenCalled();
 });
 
 /* ---------- What it leaves alone ---------- */
@@ -543,6 +659,15 @@ describe('what has a hash in its name (R497, R499)', () => {
     expect(world.asked).toEqual([]);
   });
 
+  it('E09-REQ-27 (R497): the browser is told to wait for what is being kept, which the page does not wait for', async () => {
+    const world = await installed({ network: site({ [NEW]: SOUND }), storage: 'slow' });
+
+    // `request` waits for nothing but what the worker has given to `waitUntil`.
+    await world.request(NEW);
+
+    expect(world.kept.get(OWN)?.get(NEW)).toBe('new code');
+  });
+
   it('E09-REQ-27 (R497): without a copy, asks for it once and keeps it', async () => {
     const world = await installed({ network: site({ [NEW]: SOUND }) });
 
@@ -747,6 +872,31 @@ describe('what is kept (R500, R522)', () => {
   });
 });
 
+describe('what comes with a copy (R483, R496, R497)', () => {
+  it('E09-REQ-26, E09-REQ-30: the page of the cache has the policy that it was kept with, and each copy its type', async () => {
+    let isOffline = false;
+    const world = await start({
+      network: (path) => {
+        if (isOffline) return offline();
+        return path === '/'
+          ? { body: PAGE, headers: { 'content-security-policy': "default-src 'self'" } }
+          : (site()(path) as Answer);
+      },
+    });
+    await world.install();
+    isOffline = true;
+
+    const page = (await world.request('/anything', NAVIGATION)) as Response;
+    expect(page.headers.get('content-security-policy')).toBe("default-src 'self'");
+    expect(page.headers.get('content-type')).toContain('text/html');
+    // Also with the headers of the page that asks for it, which are not those of the install.
+    for (const path of [SCRIPT, STYLES, ICON, MANIFEST]) {
+      const copy = (await world.request(path)) as Response;
+      expect(copy.headers.get('content-type'), path).toBe(typeOf(path));
+    }
+  });
+});
+
 /* ---------- The switch-off ---------- */
 
 describe('switched off (R517)', () => {
@@ -782,6 +932,18 @@ describe('switched off (R517)', () => {
 
     expect(world.calls).toEqual(['skipWaiting', 'unregister']);
     expect(world.asked).toEqual([]);
+  });
+
+  it('E09-REQ-31 (R517, R540): goes away at once with a storage that never answers, and does not wait for it for ever', async () => {
+    const world = await start({ build: OFF, network: offline, storage: 'silent' });
+    vi.useFakeTimers();
+    const activated = vi.fn();
+    world.activate().then(activated);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(world.calls).toEqual(['unregister']);
+
+    await vi.advanceTimersByTimeAsync(LIMIT_MS);
+    expect(activated).toHaveBeenCalled();
   });
 
   it('E09-REQ-31 (R517, R528): goes away also when one cache cannot be deleted, and deletes the others', async () => {

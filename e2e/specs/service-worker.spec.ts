@@ -181,6 +181,35 @@ async function expectShell(page: Page) {
 /** What has reached the server with that method, by its path without its query. */
 const arrived = ({ arrivals }: Deployments, method: string, path: RegExp) =>
   arrivals.filter((one) => one.method === method && path.test(one.path.split('?')[0] as string));
+/** What the page asks before it reloads (R535). */
+const HEALTH = '**/api/health';
+const delayHealth = (page: Page, ms: number) =>
+  page.route(HEALTH, async (route) => {
+    await new Promise((done) => setTimeout(done, ms));
+    await route.continue();
+  });
+/**
+ * The page as it is every 50 ms, told through the console: while a navigation waits for its answer,
+ * Playwright asks the page for nothing.
+ */
+async function watchOldPage(page: Page) {
+  const seen: { inert: boolean; title: string | null; focused: string; loading: boolean }[] = [];
+  page.on('console', async (message) => {
+    const [, told] = /^seen (.*)$/.exec(message.text()) ?? [];
+    if (told) seen.push(JSON.parse(told));
+  });
+  await page.evaluate((loading) => {
+    setInterval(() => {
+      const { inert } = document.documentElement;
+      const title = document.querySelector('h1')?.textContent ?? null;
+      const focused = document.activeElement?.tagName ?? '';
+      const words = document.body.textContent ?? '';
+      const now = { inert, title, focused, loading: words.includes(loading) };
+      console.debug(`seen ${JSON.stringify(now)}`);
+    }, 50);
+  }, LABELS.loading);
+  return seen;
+}
 const workerAsked = (deployments: Deployments) => arrived(deployments, 'GET', /^\/sw\.js$/).length;
 
 /**
@@ -856,13 +885,15 @@ deployTest.describe('with deploys', () => {
       await atCasa(page);
       await publish(page, deployments, 'a');
       const more = (body: object) => ({ ...body, later: { of: 'another version' } });
-      // All but `Me`, which is strict (AD-44, R533).
-      await altering(page, /\/api\/(?!me$)/, more);
+      // `Me` too (R537), which a page reads again each time that the person comes back.
+      await altering(page, '/api/**', more);
       await alterNext(page, CARE, more);
 
       await care(page);
       await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
       await openClan(page);
+      await comeBack(page);
+      await clanReady(page);
       await homeTab(page).click();
       await expect(home(page)).toBeVisible();
       await wait(page);
@@ -974,6 +1005,208 @@ deployTest.describe('with deploys', () => {
       await comeBack(page);
       await loads.expect(1);
       await expectBar(page, 'Casa');
+    },
+  );
+
+  deployTest(
+    'E09-REQ-29 (R537; AD-44): at the PIN too, where nothing reloads: a login whose answer says more opens the game',
+    async ({ page, deployments }) => {
+      markAsSeen(NOA);
+      const more = (body: object) => ({ ...body, later: { of: 'another version' } });
+      await altering(page, '/api/**', more);
+      await atPin(page, NOA, FAMILY.code);
+      await waitForWorker(page);
+      await publish(page, deployments, 'a');
+      await alterNext(page, LOGIN, (body) => ({
+        ...more(body),
+        family: more(body.family as object),
+      }));
+
+      await typePin(page, PIN);
+
+      await expectBar(page, 'Casa');
+      await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
+    },
+  );
+
+  deployTest(
+    'E09-REQ-29, E09-REQ-42 (R536): a page that cannot read who is there gets out of it by coming back, once there is a new version',
+    async ({ page, deployments }) => {
+      await atCasa(page);
+      // What only another version would understand.
+      await altering(page, '/api/me', () => ({ of: 'another version' }));
+      await page.reload();
+      await expect(page.getByText(LABELS.actionFailed).first()).toBeVisible();
+      await expect(retry(page)).toBeVisible();
+      const loads = countLoads(page);
+      await comeBack(page);
+      await loads.expect(0);
+      await publish(page, deployments, 'a');
+      await page.unroute('**/api/me');
+
+      await comeBack(page);
+
+      await loads.expect(1);
+      await expectBar(page, 'Casa');
+      expect(await deployShown(page)).toBe('a');
+    },
+  );
+
+  deployTest(
+    'E09-REQ-42, E09-REQ-43 (R536): not while a login without an answer may have left a session open',
+    async ({ page, deployments }) => {
+      markAsSeen(NOA);
+      await atPin(page, NOA, FAMILY.code);
+      await waitForWorker(page);
+      await loseAnswers(page, LOGIN);
+      await typePin(page, PIN);
+      await expect(page.getByText(LABELS.actionFailed).first()).toBeVisible();
+      await page.route('**/api/session/logout', (route) => route.abort());
+      await back(page).click();
+      await expect(page.getByText(LABELS.actionFailed).first()).toBeVisible();
+      await expect(codeField(page)).toHaveCount(0);
+      const loads = countLoads(page);
+      await publish(page, deployments, 'a');
+
+      await comeBack(page);
+
+      await loads.expect(0);
+      await expect(retry(page)).toBeVisible();
+    },
+  );
+
+  deployTest(
+    'E09-REQ-42, E09-REQ-43 (R534): from the decision until the new page comes, the old one takes neither touches nor keys and sends nothing, and nothing of it is seen',
+    async ({ page, deployments }) => {
+      await atCasa(page);
+      await publish(page, deployments, 'a');
+      const { posts } = requestsOf(page);
+      const loads = countLoads(page);
+      const me = page.locator('button', { has: page.locator('svg') }).first();
+      const box = await me.boundingBox();
+      const clean = await careKey(page, 'clean').boundingBox();
+      if (!box || !clean) throw new Error('Casa has no buttons');
+      // The worker gives its copy at 4 s: until then the old page is on the screen.
+      deployments.holdNavigations(true);
+      const pages = () => arrived(deployments, 'GET', /^\/$/).length;
+      const before = pages();
+      const seen = await watchOldPage(page);
+
+      await comeBack(page);
+      await expect.poll(pages, { message: 'the new page has been asked for' }).toBe(before + 1);
+
+      await page.mouse.click(clean.x + clean.width / 2, clean.y + clean.height / 2);
+      await page.touchscreen.tap(clean.x + clean.width / 2, clean.y + clean.height / 2);
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      for (const key of ['Tab', 'Enter', 'Tab', 'Space', 'a']) await page.keyboard.press(key);
+      await wait(page);
+
+      expect(loads.now(), 'control: it is still the old one').toBe(0);
+      const after = seen.slice(seen.findIndex(({ inert }) => inert));
+      expect(after.length, 'control').toBeGreaterThan(5);
+      for (const now of after) {
+        expect(now).toEqual({ inert: true, title: 'Casa', focused: 'BODY', loading: false });
+      }
+      expect(posts()).toEqual([]);
+      await loads.expect(1);
+      await expectBar(page, 'Casa');
+      await wait(page);
+      expect(posts()).toEqual([]);
+    },
+  );
+
+  deployTest(
+    'E09-REQ-42, E09-REQ-43 (R534): if the new page does not come, the old one works again and nothing takes its place later',
+    async ({ page, deployments }) => {
+      await atCasa(page);
+      await publish(page, deployments, 'a');
+      const loads = countLoads(page);
+      // Without a copy the worker waits for as long as it takes (R496, R532).
+      await page.evaluate(async () => {
+        for (const name of await caches.keys()) await caches.delete(name);
+      });
+      deployments.holdNavigations(true);
+      const seen = await watchOldPage(page);
+      const isInert = () => seen.at(-1)?.inert;
+      await comeBack(page);
+      await expect.poll(isInert).toBe(true);
+
+      await expect.poll(isInert, { timeout: 12_000 }).toBe(false);
+      await care(page);
+      await loads.expect(0);
+
+      deployments.holdNavigations(false);
+      await comeBack(page);
+      await loads.expect(1);
+      await expectBar(page, 'Casa');
+    },
+  );
+
+  for (const how of ['cut', '503'] as const) {
+    deployTest(
+      `E09-REQ-42 (R535): with the network up and the server out of reach (${how}), Casa stays, and the next return tries again`,
+      async ({ page, deployments }) => {
+        await atCasa(page);
+        await publish(page, deployments, 'a');
+        const loads = countLoads(page);
+        deployments.breakDown(how);
+
+        await comeBack(page);
+
+        await page.waitForTimeout(1500);
+        await loads.expect(0);
+        await expect(home(page)).toBeVisible();
+        await expect(page.getByText(LABELS.actionFailed)).toHaveCount(0);
+
+        deployments.breakDown(undefined);
+        await comeBack(page);
+        await loads.expect(1);
+        await expectBar(page, 'Casa');
+      },
+    );
+  }
+
+  deployTest(
+    'E09-REQ-42, E09-REQ-43 (R535): a touch while the server is asked is heard, and the reload waits for the next return',
+    async ({ page, deployments }) => {
+      await atCasa(page);
+      await publish(page, deployments, 'a');
+      const loads = countLoads(page);
+      await delayHealth(page, 1500);
+
+      await comeBack(page);
+      await care(page);
+
+      await page.waitForTimeout(1500);
+      await loads.expect(0);
+      await page.unroute(HEALTH);
+      await comeBack(page);
+      await loads.expect(1);
+    },
+  );
+
+  deployTest(
+    'E09-REQ-42 (R535, R349): on another day with news, «Mientras no estabas» waits for the new page and comes with it',
+    async ({ page, deployments }) => {
+      await atCasa(page);
+      await publish(page, deployments, 'a');
+      giveFacts([{ type: 'visit.made', actor: GIL, owner: NOA, pet: BROTE }]);
+      await page.evaluate(() => {
+        const now = Date.now.bind(Date);
+        Date.now = () => now() + 86_400_000;
+      });
+      const loads = countLoads(page);
+      // The news come first.
+      await delayHealth(page, 1000);
+      const news = page.waitForResponse(/\/api\/while-away$/);
+      await comeBack(page);
+      await news;
+      await wait(page);
+      await expect(summary(page)).toHaveCount(0);
+
+      await loads.expect(1);
+      await expect(summary(page)).toBeVisible();
+      expect(await deployShown(page)).toBe('a');
     },
   );
 

@@ -8,17 +8,19 @@ import {
   profilesResponseSchema,
   type RedeemRequest,
 } from '@caromagotchi/contracts/auth';
+import { tolerant } from '@caromagotchi/contracts/tolerant';
 import { apiGet, apiPost, apiRefresh } from '../../app/api-client';
 import { changeSession, confirmSession } from './browser-session';
 
 export const readMe = (): Promise<Me> =>
-  confirmSession(async () => meSchema.parse(await apiGet('/api/me')));
+  confirmSession(async () => tolerant(meSchema).parse(await apiGet('/api/me')));
 
 /** Fails with `unauthenticated` when the session is over, and does not renew one that is not. */
-export const checkSession = async (): Promise<Me> => meSchema.parse(await apiRefresh('/api/me'));
+export const checkSession = async (): Promise<Me> =>
+  tolerant(meSchema).parse(await apiRefresh('/api/me'));
 
 export const listProfiles = async (): Promise<Profile[]> =>
-  profilesResponseSchema.parse(await apiGet('/api/profiles')).profiles;
+  tolerant(profilesResponseSchema).parse(await apiGet('/api/profiles')).profiles;
 
 export const redeemCode = (request: RedeemRequest) =>
   changeSession(() => apiPost('/api/device-pass/redeem', request));
@@ -28,7 +30,9 @@ export const releaseDevicePass = () => changeSession(() => apiPost('/api/device-
 
 /** For what opens a session: the answer says whose it is. */
 const openSession = (...request: Parameters<typeof apiPost>): Promise<Me> =>
-  changeSession(() => confirmSession(async () => meSchema.parse(await apiPost(...request))));
+  changeSession(() =>
+    confirmSession(async () => tolerant(meSchema).parse(await apiPost(...request))),
+  );
 
 /** «Soy nuevo». */
 export const createProfile = (request: CreateProfileRequest, signal: AbortSignal): Promise<Me> =>

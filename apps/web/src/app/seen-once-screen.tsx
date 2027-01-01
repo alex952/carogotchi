@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { BackRow } from './button';
+import { WarningIcon } from './icon';
 import { Screen } from './screen';
 
 interface SeenOnceScreenProps {
@@ -17,7 +18,8 @@ export function SeenOnceScreen({ title, secret, children, onClose }: SeenOnceScr
       <div class="card stack">
         <p class="seen-once">{secret}</p>
         <p>
-          <span aria-hidden="true">!</span> Solo se ve ahora
+          <WarningIcon />
+          Solo se ve ahora
         </p>
       </div>
       {children}

@@ -3,7 +3,7 @@
  * is tested without a browser. Contracts: `apps/api/test/CONTRACTS-9.2.md`.
  */
 
-/** What Casa says of itself while it is on the screen. */
+/** What Casa says of itself while it is on the screen. The loading screen that has failed is as a free one. */
 export interface HomeNow {
   /** It shows its Carogotchis, with nothing over it, no command on its way and no prize to show. */
   readonly free: boolean;

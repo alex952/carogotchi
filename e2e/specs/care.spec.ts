@@ -193,7 +193,7 @@ test.describe('the care of each day', () => {
 });
 
 test.describe('the meters and the keys', () => {
-  test('E02-REQ-82: four meters in order, with their names; low ones in `brick` with «!»', async ({
+  test('E02-REQ-82: four meters in order, with their names; low ones in `brick` with the sign of a warning', async ({
     page,
   }) => {
     give({
@@ -211,7 +211,8 @@ test.describe('the meters and the keys', () => {
       await expect(page.getByText(LABELS.meters[stat], { exact: true }).first()).toBeVisible();
     }
     await expectMeters(page, { food: 1, hygiene: 2, happiness: 0, energy: 5 });
-    await expect(page.getByText('!', { exact: true }).filter({ visible: true })).toHaveCount(2);
+    const signs = page.locator('.stat-level .warning-sign');
+    await expect(signs.filter({ visible: true })).toHaveCount(2);
     expect(await countInMeter(page, 'food', 'brick')).toBeGreaterThan(0);
     expect(await countInMeter(page, 'hygiene', 'brick')).toBe(0);
     expect(await countInMeter(page, 'energy', 'brick')).toBe(0);

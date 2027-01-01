@@ -230,7 +230,7 @@ test.describe('the line of an expired session', () => {
     await expect(warning(page)).toHaveCount(0);
     await expect(message(page, LABELS.wrongPin)).toHaveCount(0);
     // DESIGN.md: a notice carries an icon, in the same card as the others.
-    await expectIcon(page, LABELS.expiredSession, LABELS.weakPinIcon);
+    await expectIcon(page, LABELS.expiredSession);
     await expect(expiredLine(page)).toHaveCSS('border-top-style', 'solid');
     await expectPadEnabled(page);
     await expectLegibleFigures(page);
@@ -565,7 +565,7 @@ test.describe('choosing a PIN', () => {
       await expect(page.getByText(LABELS.pinProgress(0))).toBeAttached();
       await expect(backButton(page)).toHaveCount(0);
       await expect(hint(page)).toBeVisible();
-      await expectIcon(page, LABELS.weakPin, LABELS.weakPinIcon);
+      await expectIcon(page, LABELS.weakPin);
       await expectPadEnabled(page);
       await expectFocusInPad(page);
 

@@ -240,7 +240,7 @@ for (const [single, sick] of [
       await expect(shown).toHaveCount([single, sick][index] ? 1 : 0);
       if (![single, sick][index]) continue;
       const card = await cardOf(shown);
-      expect(card?.picture || card?.text.includes('!'), `«!» beside «${warning}»`).toBe(true);
+      expect(card?.picture, `the sign of a warning beside «${warning}»`).toBe(true);
       // `brick`, which DESIGN.md keeps off these cards.
       expect(card?.background).not.toBe('rgb(168, 57, 47)');
       expect(await top(shown)).toBeGreaterThan(

@@ -15,6 +15,11 @@ const sw = self as unknown as ServiceWorkerGlobalScope;
 const PREFIX = 'caromagotchi-';
 const CACHE = `${PREFIX}${BUILD.version}`;
 const NAVIGATION_TIMEOUT_MS = 4000;
+const STORAGE_TIMEOUT_MS = 3000;
+const DOWNLOADS_AT_ONCE = 6;
+
+/** As that of `scripts/sw/build-line.ts`, which a script without imports cannot read. */
+const PRECACHE_MAX_BYTES = 768 * 1024;
 
 /** As `CONTENT_TYPES` of `scripts/sw/build-line.ts`, which a script without imports cannot read. */
 const TYPES: ReadonlyMap<string, readonly string[]> = new Map([
@@ -41,21 +46,46 @@ function mayKeep(response: Response, path: string): boolean {
   );
 }
 
+/** Fails if the browser says that there is less room than the heaviest shell takes. */
+async function needRoom(): Promise<void> {
+  // Some browsers cannot say, and then it is tried.
+  const { quota, usage } = (await sw.navigator.storage?.estimate?.().catch(() => undefined)) ?? {};
+  if (quota !== undefined && usage !== undefined && quota - usage < PRECACHE_MAX_BYTES) {
+    throw new Error('there is no room');
+  }
+}
+
+/** The path from the network, past the cache of the browser. Fails if it cannot be kept. */
+async function download(path: string): Promise<Response> {
+  const response = await fetch(path, { cache: 'reload' });
+  if (!mayKeep(response, path)) throw new Error(`${path} cannot be kept`);
+  return response;
+}
+
+/**
+ * An install that fails is tried again each time that the person comes back: the page goes first, which
+ * tells a deploy half way through, and the rest stops at the first file that fails.
+ */
 async function precache(): Promise<void> {
+  await needRoom();
   const cache = await caches.open(CACHE);
-  await Promise.all(
-    BUILD.precache.map(async (path) => {
-      const response = await fetch(path, { cache: 'reload' });
-      if (!mayKeep(response, path)) throw new Error(`${path} cannot be kept`);
-      await cache.put(path, response);
-    }),
-  );
-  // A deploy half way through can give the page of one version and the list of another.
-  const page = await (await cache.match('/', { ignoreVary: true }))?.text();
-  const named = page?.match(/\/assets\/[^"'`\s<>()?#]+/g) ?? [];
-  if (!page || named.some((path) => !BUILD.precache.includes(path))) {
+  const page = await download('/');
+  const named = (await page.clone().text()).match(/\/assets\/[^"'`\s<>()?#]+/g) ?? [];
+  // The page of one version with the list of another, or one that is not of the game.
+  if (!named.length || named.some((path) => !BUILD.precache.includes(path))) {
     throw new Error('the page is of another version');
   }
+  await cache.put('/', page);
+  const rest = BUILD.precache.filter((path) => path !== '/');
+  for (let from = 0; from < rest.length; from += DOWNLOADS_AT_ONCE) {
+    await Promise.all(
+      rest
+        .slice(from, from + DOWNLOADS_AT_ONCE)
+        .map(async (path) => cache.put(path, await download(path))),
+    );
+  }
+  // Another version that was taking over meanwhile deletes every cache but its own.
+  if (!(await caches.has(CACHE))) throw new Error('the cache has been deleted');
 }
 
 async function install(): Promise<void> {
@@ -70,18 +100,29 @@ async function install(): Promise<void> {
   await sw.skipWaiting();
 }
 
+/** What the promise gives, or nothing if it takes longer. */
+const within = <Result>(ms: number, promise: Promise<Result>): Promise<Result | undefined> =>
+  Promise.race([
+    promise,
+    new Promise<undefined>((resolve) => {
+      setTimeout(resolve, ms);
+    }),
+  ]);
+
+/** A storage that fails, or that never answers, holds nobody up. */
+const tryToDeleteCaches = (isOld: (name: string) => boolean): Promise<void> =>
+  within(STORAGE_TIMEOUT_MS, deleteCaches(isOld)).catch(() => {});
+
 async function deleteCaches(isOld: (name: string) => boolean): Promise<void> {
   const names = await caches.keys();
   await Promise.all(names.filter(isOld).map((name) => caches.delete(name)));
 }
 
 async function activate(): Promise<void> {
-  // With a storage that fails the worker has to take over, or to go away, all the same.
   if (BUILD.disabled) {
-    await deleteCaches(() => true).catch(() => {});
-    await sw.registration.unregister();
+    await Promise.all([sw.registration.unregister(), tryToDeleteCaches(() => true)]);
   } else {
-    await deleteCaches((name) => name.startsWith(PREFIX) && name !== CACHE).catch(() => {});
+    await tryToDeleteCaches((name) => name.startsWith(PREFIX) && name !== CACHE);
     await sw.clients.claim();
   }
 }
@@ -112,10 +153,7 @@ async function keep(path: string, response: Response): Promise<void> {
 /** The answer of the network is never kept: the page is that of the install, with its own files. */
 async function navigate(request: Request): Promise<Response> {
   const network = askNetwork(request);
-  const late = new Promise<undefined>((resolve) => {
-    setTimeout(resolve, NAVIGATION_TIMEOUT_MS);
-  });
-  const inTime = await Promise.race([network, late]);
+  const inTime = await within(NAVIGATION_TIMEOUT_MS, network);
   // Without a copy, a network that is only slow still counts.
   return inTime ?? (await copyOf('/')) ?? (await network) ?? Response.error();
 }

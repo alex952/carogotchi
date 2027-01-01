@@ -24,7 +24,8 @@ Las fases 4 y 5 forman un bucle interior: cada arreglo de la fase 5 vuelve a pas
 - **Evidencia, no afirmaciones.** Las puertas (lint, tipos, tests, navegador) las repite un agente independiente después de cada ronda de cambios, incluidos los cambios de documentación. Qué pruebas de navegador se ejecutan en cada momento está en «Cuándo se ejecutan las pruebas de navegador».
 - **El orquestador es dueño del estado.** Actualiza el estado de cada ticket y su archivo de resultado al cambiar de fase.
 - **Ningún agente espera con un bucle.** No se espera a otro proceso con un bucle de shell sobre `pgrep` o `grep`: el bucle coincide con su propia línea de órdenes o espera una línea que nunca llega. Una orden larga se ejecuta en primer plano con un tiempo límite generoso, o en segundo plano confiando en el aviso de que ha terminado.
-- **Una pull request puede llevar una sola historia** cuando así es más rápido que esperar al bloque.
+- **Una pull request por épica.** Siempre que se pueda, una sola pull request lleva todas las historias de la épica, y se piden una vez por épica la aprobación de las pantallas, el push, la verificación en `preview` y el permiso para fusionar. Una pull request de una sola historia necesita un motivo, que se escribe en su descripción.
+  - Decision: 2027-01-01 – Del responsable de producto. Sustituye a lo acordado el 2026-12-31, que permitía una pull request por historia cuando era más rápido.
 
 ## Cuándo se ejecutan las pruebas de navegador
 

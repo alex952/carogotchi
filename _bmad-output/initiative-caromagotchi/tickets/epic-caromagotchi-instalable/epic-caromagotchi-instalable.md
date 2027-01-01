@@ -54,6 +54,13 @@ Del commit de contratos de la 9.2:
 
 - **D-E09-24:** la recarga sola espera también a la conexión y a que no haya un «Reintentar» a la vista. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
+De la revisión y del recorrido en el navegador de la 9.2:
+
+- **D-E09-25:** antes de recargar sola, la página comprueba que el servidor responde, y no se recarga si la persona ya ha tocado algo. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-26:** desde que decide recargarse hasta que llega la nueva, la página antigua no acepta toques ni teclas ni envía nada. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-27:** la pantalla de carga que ha fallado también puede recargarse cuando hay versión nueva. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-28:** el «!» de los avisos pasa de carácter a icono de píxel. Decidido por el responsable de producto el 2027-01-01; falta que apruebe el dibujo.
+
 ### Preguntas abiertas para el responsable de producto
 
 UXQ-95 la aprobó el responsable de producto el 2027-01-01. Siguen sin respuesta UXQ-165 a UXQ-167, que no bloquean nada. Las opciones y sus consecuencias están en [EXPERIENCE.md](../../ux-system-caromagotchi/EXPERIENCE.md#open-questions).
@@ -277,6 +284,8 @@ La CI de la pull request solo ejecuta las pruebas `@ci`: aquí, «el service wor
 - Decision: 2027-01-01 – D-E09-10 a D-E09-20, tomadas por motivos de arquitectura al contrastar el diseño con lo construido hasta E08.
 - Decision: 2027-01-01 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E09-21, D-E09-22 y D-E09-23, que cierran UXQ-162, UXQ-163 y UXQ-164 con la opción A.
 - Decision: 2027-01-01 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E09-24, la recarga sola espera también a la conexión y a que no haya un «Reintentar» a la vista; sale del commit de contratos de la 9.2.
+- Decision: 2027-01-01 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E09-25, D-E09-26 y D-E09-27, de la revisión y del recorrido en el navegador de la 9.2.
+- Decision: 2027-01-01 – D-E09-28, del responsable de producto: el «!» de los avisos es un icono de píxel.
 - Open question (responsable de producto): UXQ-165 a UXQ-167. UXQ-95 está aprobada desde el 2027-01-01.
 - Assumption: cerrar o recargar la aplicación con la tarjeta a la vista no cuenta como salir de Casa.
 - Assumption: iOS y Chromium son los únicos navegadores con entrada de instalar.

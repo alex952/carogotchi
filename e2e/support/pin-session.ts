@@ -105,21 +105,11 @@ export async function expectPadState(page: Page) {
   await expectNoSidewaysScroll(page);
 }
 
-/** The icon of a state, as a character of the message or as a picture inside it. */
-export async function expectIcon(page: Page, text: string, glyph: string) {
+/** The icon of a state: a character of the message or, without one, the sign of a warning. */
+export async function expectIcon(page: Page, text: string, glyph?: string) {
   const region = message(page, text);
-  await expect
-    .poll(
-      () =>
-        region.evaluate(
-          (element, icon) =>
-            (element.textContent ?? '').replace(/¡[^!]*!/g, '').includes(icon) ||
-            !!element.querySelector('svg, img'),
-          glyph,
-        ),
-      { message: `the icon ${glyph} beside «${text}»` },
-    )
-    .toBe(true);
+  if (glyph) await expect(region).toContainText(glyph);
+  else await expect(region.locator('.warning-sign')).toBeVisible();
 }
 
 /** The message, whole and without scrolling: what the person has in front of them. */

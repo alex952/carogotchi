@@ -183,7 +183,7 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | `pet-screen` | Cuadrada; en Casa con la tira de Mis Carogotchis, su alto es el de la escena más el borde (200 px en 360×740, con la escena a ×6), para que medidores y teclas sigan a la vista (D-E05-27). Cielo `sky`, suelo `leaf`, sprite centrado a escala entera. Variante `pet-screen-night` al dormir. Lluvia (triste) y manta con termómetro (enfermo) son capas de sprite. Desde E03, ver [Escena de la mascota](#escena-de-la-mascota-e03). **E06:** sus capas y su insignia se pintan entre ellas y nunca sobre la banda «No hay conexión» (CONTRACTS-6.3, R131). En la Visita de una cría o un adulto, en ventanas de 560 px de alto o más, deja de ser cuadrada cuando hace falta sitio para «Regalo» y «Emote»: el cielo cede alto sin bajar del de la escena (200 px, o 264 px desde 600 px de ancho); en 360×740 mide 244 px de alto en lugar de 312. En ventanas más bajas y en un Huevo no cambia (D-E06-94). **E07:** el sitio es para los tres botones, «Regalo», «Cita» y «Emote», también con una cabecera más alta. Los 244 px de 360×740 valen con una cabecera de hasta 80 px (un nombre de una línea y un dueño de dos); lo que pase de ahí lo cede el cielo, sin bajar de 200 px: con dos líneas de nombre y dos de dueño mide 212 px. Con una cabecera de más de 124 px ya no cede más y se llega a los botones desplazando (D-E07-31, pendiente de revisión). **E08:** los botones de Ayuda miden siempre 92 px, también con usos, y el cielo deja siempre ese sitio (D-E08-15, aprobado por el responsable de producto el 2026-12-31), así que las cifras son ahora 232 px a 360×740 con una cabecera de hasta 80 px, 208 con tres líneas de dueño y 200 con dos de nombre y dos de dueño, y deja de ceder desde una cabecera de más de 112 px (antes 244, 212 y 124) |
 | `button-primary`, `button-secondary`, `button-danger` | Icono 16×16 a ×2 más etiqueta. Una sola acción primaria por vista |
 | `action-key` | Icono 16×16 a ×2 sobre etiqueta `label`. Rejilla de 5 columnas. Variante `action-key-disabled`. Estados: **reposo** (`cream`, `shadow-md`); **pulsada o en curso** (baja 4 px, sin sombra, hasta la respuesta); **no disponible pero tocable** (`action-key-disabled`: `mist`, borde discontinuo, sin sombra); **necesaria** (fondo `sun`, borde `ink` de 4 px y 2 parpadeos de 500 ms entre `sun` y `cream`; después queda marcada); **«Curar» resaltada** (enfermo: el mismo estilo que necesaria). Con un Huevo, la única tecla, «Calor», ocupa una columna, centrada, y mide 48 px de ancho como mínimo (D-E03-37) |
-| `stat-meter` | Icono más 5 segmentos con borde `ink`. Lleno `forest`; con 1 segmento o ninguno, `brick` más un signo «!». Segmentos encendidos: valor (0 a 7200) entre 1440, redondeado hacia arriba. Con colores forzados, los encendidos (también los de «Calor») usan el color del texto del sistema y la escena conserva los suyos (D-E03-36). Tarjeta `cream` con icono 16×16 a ×1, nombre `label` y segmentos de 12 px de alto; 2×2 en Casa. Iconos: Comida `icon-food`, Limpieza `icon-hygiene`, Alegría `icon-happiness`, Energía `icon-energy` |
+| `stat-meter` | Icono más 5 segmentos con borde `ink`. Lleno `forest`; con 1 segmento o ninguno, `brick` más el [icono de aviso](#icono-de-aviso-1616). Segmentos encendidos: valor (0 a 7200) entre 1440, redondeado hacia arriba. Con colores forzados, los encendidos (también los de «Calor») usan el color del texto del sistema y la escena conserva los suyos (D-E03-36). Tarjeta `cream` con icono 16×16 a ×1, nombre `label` y segmentos de 12 px de alto; 2×2 en Casa. Iconos: Comida `icon-food`, Limpieza `icon-hygiene`, Alegría `icon-happiness`, Energía `icon-energy` |
 | `heat-meter` | Como `stat-meter`, a todo el ancho: icono `icon-warmth`, nombre «Calor» y 5 segmentos. Lleno `tangerine` con un cuadro `ink` de 4×4 px en el centro, porque `tangerine` sobre `cream` no llega a 3:1. Sin estado bajo ni «!» |
 | Eclosión y evolución | Pantalla completa sobre `paper`, sin carcasa: título `title` arriba, `pet-screen` en el centro y abajo, al alcance del pulgar, el campo «Nombre» con «Listo» (eclosión) o «¡Vale!» (evolución). En «Cambiar nombre» y eclosión el campo mide 48 px de alto. Una sola acción primaria |
 | `badge`, `badge-sick` | Cuadro de 24 px en la esquina de una miniatura: gota o lágrima (triste), termómetro (enfermo), «Z» (dormido), huevo (huevo), regalo (novedad). En la pantalla de la mascota de E02 el cuadro mide 40 px, arriba a la izquierda, con el icono a ×2. E05: quien descansa lleva la suya, [`badge-rest`](#insignias-de-estado-1616), una tumbona con sombrilla, y nunca la «Z», que solo dice que duerme (D-E05-48). Un Huevo que aún espera no lleva insignia |
@@ -195,7 +195,7 @@ Rectángulos con borde `{colors.ink}`. `rounded.sm` (4 px) en botones y tarjetas
 | Hoja de un Objeto | `sheet`: fila con el nombre (`title`) y «Cerrar»; icono a ×3 con «Tienes 3»; una fila por efecto con el icono del medidor a ×2 (`icon-food`, `icon-happiness` o `key-heal`), la palabra en `body` y «+3» en `number` (o «Cura»); abajo, «Usar» `button-primary` a todo el ancho. El diálogo de confirmación lleva «Usar» (`button-primary`) y «No» (`button-secondary`) «Usar» queda siempre a la vista y se desplaza solo lo de encima; el motivo por el que no se puede usar va en una tarjeta entre los efectos y «Usar» (D-E04-36). En una ventana baja con el texto grande, el diálogo «¿Usar …?» se desplaza lo justo para que «No» y su anillo se vean enteros (D-E04-46). |
 | Hoja de cuidado | `sheet`: fila con el título y «Cerrar»; debajo, una columna de botones `button-secondary` de 64 px como mínimo, separados `spacing.2`. El primero, la opción gratis con `tab-home` a ×2; después, cada Objeto: icono a ×2, nombre y `quantity-badge` a la derecha |
 | `sheet` | Sube desde abajo, altura máxima 80 %, título `title` y botón cerrar de 48 px. En «Cambiar nombre»: fila con el título y «Cerrar», etiqueta «Nombre», campo de 48 px con borde `ink` de 2 px, línea de error con «!» y botón `button-primary` «Guardar» a todo el ancho. Fondo `paper`, borde de 4 px y `rounded.md` arriba. Sin atenuar lo de detrás con transparencias |
-| Tarjeta «Cómo va el clan» | `card` con dos filas: etiqueta en `body` y las cifras («3 de 4») en Atkinson Hyperlegible negrita a tamaño `number`. Cada aviso, en su propia `card` con «!» y texto `body`, sin `brick` de fondo. Encima, «Semana 3» con «Anterior» y «Siguiente» (`button-secondary`) |
+| Tarjeta «Cómo va el clan» | `card` con dos filas: etiqueta en `body` y las cifras («3 de 4») en Atkinson Hyperlegible negrita a tamaño `number`. Cada aviso, en su propia `card` con el [icono de aviso](#icono-de-aviso-1616) y texto `body`, sin `brick` de fondo. Encima, «Semana 3» con «Anterior» y «Siguiente» (`button-secondary`) |
 | `pin-key` | Teclado 3×4 propio. Los dígitos escritos se ven como cuadrados rellenos. Tecla desactivada: fondo `mist`, borde discontinuo y sin sombra. Con los cuatro dígitos escritos se desactivan las cifras, no «Borrar». Alto de tecla de 64 px fijos, no en `rem`. Los cuadrados y el teclado van fijos abajo sobre fondo `paper`; en una ventana de menos de 480 px de alto se desplazan con la página |
 | `toast` | Una línea con icono, sobre la barra de pestañas. Sin barra (E02), abajo del todo y sin tapar las teclas; si no cabe debajo de ellas, sobre la pantalla de la mascota. Con barra (E04) tampoco tapa las teclas: si no cabe entre ellas y la barra, va sobre la pantalla de la mascota. Con un sheet o un diálogo abierto, los mensajes de la página esperan a que se cierre (D-E04-36): es modal y lo de detrás queda inerte. Si el texto no cabe, pasa a dos líneas. Dos seguidos van uno detrás de otro, nunca apilados |
 | `focus-ring` | Contorno de 4 px separado 2 px: `sea` sobre claro, `ink` sobre `coral`, `sun` sobre `night` o `ink`. **E08:** el de la mascota, en Casa y en la Visita, rodea todo el cielo: en `ink` por fuera del borde; de noche, en `sun` justo por dentro; con colores forzados, el de fuera lleva el color del texto (D-E08-54, pendiente de revisión) |
@@ -849,7 +849,7 @@ KKKKKKKKKKKKKKKK
 
 #### Hoja de contacto
 
-`docs/art/hoja-de-contacto.png` (`pnpm art:sheet`): todas las Especies, etapas, filas y siluetas, cada capa sobre los tres fondos, la reserva `unknown`, los cinco iconos de pestaña, seguidos en su línea desde la 5.2 de las cinco insignias de estado (triste, enfermo, dormido, descansa y huevo) y, desde E04, en una línea más, los nueve iconos de Objeto, `UNKNOWN_ITEM` y el punto de regalo (D-E04-19) y, desde la 5.3, los signos de rareza (D-E05-42) y, desde la 6.1, en otra línea más, los doce iconos de la Visita (D-E06-44), seguidos en esa misma línea desde la 7.1 y la 7.2 de los cuatro de la E07 (`heart-full`, `heart-empty`, `date` y `friendship-egg`; D-E07-28), dieciséis en total, y, en una línea más cada vez, los cinco del Muro desde la 8.1 y, desde la 9.1, el icono de la aplicación sobre su `coral` con `install-share` e `install-add` (D-E09-18), a ×4 sobre fondo `paper` y sin texto (D-E03-25). No se despliega. Una persona la mira y aprueba el aspecto y la originalidad antes de abrir el juego.
+`docs/art/hoja-de-contacto.png` (`pnpm art:sheet`): todas las Especies, etapas, filas y siluetas, cada capa sobre los tres fondos, la reserva `unknown`, los cinco iconos de pestaña, seguidos en su línea desde la 5.2 de las cinco insignias de estado (triste, enfermo, dormido, descansa y huevo) y, desde E04, en una línea más, los nueve iconos de Objeto, `UNKNOWN_ITEM` y el punto de regalo (D-E04-19) y, desde la 5.3, los signos de rareza (D-E05-42) y, desde la 6.1, en otra línea más, los doce iconos de la Visita (D-E06-44), seguidos en esa misma línea desde la 7.1 y la 7.2 de los cuatro de la E07 (`heart-full`, `heart-empty`, `date` y `friendship-egg`; D-E07-28), dieciséis en total, y, en una línea más cada vez, los cinco del Muro desde la 8.1 y, desde la 9.1, el icono de la aplicación sobre su `coral` con `install-share` e `install-add` (D-E09-18) y, desde la 9.2, `warning` (D-E09-28), a ×4 sobre fondo `paper` y sin texto (D-E03-25). No se despliega. Una persona la mira y aprueba el aspecto y la originalidad antes de abrir el juego.
 
 ### Arte provisional de E02
 
@@ -1928,6 +1928,33 @@ Pictogramas propios, a ×2 junto a su paso y ocultos al lector de pantalla. Repr
 .KCCCCCCCCCCCCK.
 .KCCCCCCCCCCCCK.
 ..KKKKKKKKKKKK..
+................
+```
+
+#### Icono de aviso (16×16)
+
+Donde estos documentos ponen el signo «!» junto a un aviso o a un medidor bajo, la web pinta este triángulo y no un carácter de texto: delante de una frase parecía una exclamación que se abre y no se cierra. Va a ×1, a la altura de la línea de texto, 6 px antes de las palabras, y oculto al lector de pantalla. Su interior es `sun` con la marca `ink`, así que se distingue tanto sobre `cream` como sobre la banda `ink` del `toast`, donde su contorno no se ve. Con colores forzados, el contorno toma el color del texto. «✓» y «✕» siguen siendo caracteres.
+
+- Decision: 2027-01-01 – Del responsable de producto: el «!» de los avisos pasa de carácter a icono de píxel, separado de las palabras (D-E09-28). El dibujo está pendiente de que lo apruebe.
+
+**`warning`** – un triángulo con la marca dentro.
+
+```text
+................
+.......KK.......
+......KYYK......
+......KYYK......
+.....KYYYYK.....
+.....KYKKYK.....
+....KYYKKYYK....
+....KYYKKYYK....
+...KYYYKKYYYK...
+...KYYYKKYYYK...
+..KYYYYYYYYYYK..
+..KYYYYKKYYYYK..
+.KYYYYYKKYYYYYK.
+.KYYYYYYYYYYYYK.
+.KKKKKKKKKKKKKK.
 ................
 ```
 

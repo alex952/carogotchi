@@ -1,4 +1,5 @@
 import { type PinLockedDetails, pinLockedDetailsSchema } from '@caromagotchi/contracts/auth';
+import { tolerant } from '@caromagotchi/contracts/tolerant';
 import { ApiError, rateLimitOf } from '../../app/api-client';
 import { RateLimitedCard, WarningCard } from '../../app/notice';
 
@@ -10,7 +11,7 @@ export function pinStopOf(error: unknown): readonly [PinStop, number] | undefine
   const limit = rateLimitOf(error);
   if (limit !== undefined) return [{ reason: 'rate' }, limit];
   if (!(error instanceof ApiError) || error.code !== 'pin_locked') return;
-  const lock = pinLockedDetailsSchema.parse(error.details);
+  const lock = tolerant(pinLockedDetailsSchema).parse(error.details);
   return [lock, lock.reason === 'wait' ? lock.retryAfterSeconds : Number.POSITIVE_INFINITY];
 }
 

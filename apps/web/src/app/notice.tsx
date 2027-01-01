@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import { isApiError } from './api-client';
 import { Button } from './button';
-import { Icon } from './icon';
+import { Icon, WarningIcon } from './icon';
 import type { Message } from './toast-queue';
 import type { useAction } from './use-action';
 import { FOCUS_HOME } from './use-kept-focus';
@@ -70,7 +70,8 @@ export function ErrorCard({ children }: { readonly children: ComponentChildren }
 export function WarningCard({ children }: { readonly children: ComponentChildren }) {
   return (
     <p class="card">
-      <span aria-hidden="true">!</span> {children}
+      <WarningIcon />
+      {children}
     </p>
   );
 }
@@ -99,7 +100,8 @@ export function RetryButton({ onRetry }: { readonly onRetry: () => void }) {
 /** Goes in a `Notice`. */
 export const Toast = ({ message: { text, done } }: { readonly message: Message }) => (
   <p class="toast">
-    <span aria-hidden="true">{done ? '✓' : '!'}</span> {text}
+    {done ? <span aria-hidden="true">✓ </span> : <WarningIcon />}
+    {text}
   </p>
 );
 

@@ -1,3 +1,5 @@
+import { fromArtLegend } from './art-legend';
+import { WARNING } from './notice-icon-maps';
 import { PixelArt } from './pixel-art';
 
 const ICONS = {
@@ -10,6 +12,13 @@ const ICONS = {
 export function Icon({ name }: { readonly name: keyof typeof ICONS }) {
   return <PixelArt rows={ICONS[name]} scale={3} inTextColour />;
 }
+
+const WARNING_ROWS = fromArtLegend(WARNING);
+
+/** Goes right before the words that warn, which say it all: nobody hears it. */
+export const WarningIcon = () => (
+  <PixelArt class="warning-sign" rows={WARNING_ROWS} scale={1} inTextColour="outline" />
+);
 
 /** Provisional: bars of signal and a cross. For a dark background, unlike the rest. */
 const NO_SIGNAL = [

@@ -4,6 +4,7 @@ import {
   pinIncorrectDetailsSchema,
 } from '@caromagotchi/contracts/auth';
 import type { ErrorCode } from '@caromagotchi/contracts/errors';
+import { tolerant } from '@caromagotchi/contracts/tolerant';
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { ApiError, isApiError } from '../../app/api-client';
@@ -82,7 +83,7 @@ export function PinEntry<Answer>({
       const stopped = pinStopOf(error);
       if (stopped) return pause(...stopped);
       if (!(error instanceof ApiError) || error.code !== 'pin_incorrect') throw error;
-      setWrong(pinIncorrectDetailsSchema.safeParse(error.details).data ?? {});
+      setWrong(tolerant(pinIncorrectDetailsSchema).safeParse(error.details).data ?? {});
       return;
     }
     onAccepted(answer, pin);

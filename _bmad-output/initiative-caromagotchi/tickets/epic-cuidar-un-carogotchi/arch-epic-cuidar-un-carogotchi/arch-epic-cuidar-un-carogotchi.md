@@ -722,6 +722,7 @@ La numeración es la de esta épica: AD-40 a AD-49. E01 usa AD-23 a AD-31 y tien
 - **Prevents:** que añadir un campo rompa las pestañas abiertas con la web anterior.
 - **Rule:** Los esquemas de respuesta nuevos de `packages/contracts` son objetos que ignoran claves desconocidas (`z.object`, no `z.strictObject`). Las peticiones siguen siendo estrictas. `Me` no cambia.
 - **Why:** AD-19 aplicado a contratos. Responde hacia delante la pregunta abierta de E01 sobre `meSchema`, sin tocar `Me`.
+- **Aclaración (2027-01-01, historia 9.2):** quien lee una respuesta es siempre tolerante. `Me` y las demás de E01 conservan su esquema estricto, al que las pruebas sujetan a la API, y la web las lee con `tolerant` (`packages/contracts/src/tolerant.ts`), que deja fuera las claves que no conoce.
 
 ### AD-45 – Vista pública y lectura sin escritura
 

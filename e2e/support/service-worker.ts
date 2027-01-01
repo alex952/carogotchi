@@ -3,7 +3,12 @@
  * `apps/api/test/CONTRACTS-9.2.md`. The service worker exists only in the built output, so its spec file
  * runs with `E2E_TARGET=preview` and with `test.use({ serviceWorkers: 'allow' })`.
  */
-import { createServer, type IncomingHttpHeaders, request as send } from 'node:http';
+import {
+  createServer,
+  type IncomingHttpHeaders,
+  type ServerResponse,
+  request as send,
+} from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { buffer } from 'node:stream/consumers';
 import { cacheNameOf, readWorker, writeWorker } from '../../apps/web/scripts/sw/build-line.ts';
@@ -140,8 +145,13 @@ export interface Deployments {
   readonly url: string;
   /** From now on. Until the first call, what has been built, as it is. */
   readonly deploy: (next: Deploy) => void;
-  /** Navigations get no answer, until it is called with `false`. Those held are never answered. */
+  /**
+   * Navigations get no answer, until it is called with `false`, which cuts those held: while one waits,
+   * Chromium keeps the next one for the same address waiting too.
+   */
   readonly holdNavigations: (held: boolean) => void;
+  /** The server cannot be reached, with the network up, or answers everything with an error. */
+  readonly breakDown: (how: 'cut' | '503' | undefined) => void;
   /** Everything that has reached the server, in order. What a cache answers is not here. */
   readonly arrivals: readonly Arrival[];
   readonly close: () => Promise<void>;
@@ -166,6 +176,8 @@ export async function startDeployments(upstream: string): Promise<Deployments> {
   const arrivals: Arrival[] = [];
   let current: Deploy | undefined;
   let isHolding = false;
+  let held: ServerResponse[] = [];
+  let broken: 'cut' | '503' | undefined;
 
   const ask = async (method: string, path: string, headers: IncomingHttpHeaders, body?: Buffer) => {
     const { promise, resolve, reject } = Promise.withResolvers<{
@@ -193,7 +205,9 @@ export async function startDeployments(upstream: string): Promise<Deployments> {
     const { method = 'GET', url: path = '/', headers } = incoming;
     const navigation = headers['sec-fetch-mode'] === 'navigate';
     arrivals.push({ method, path, navigation });
-    if (navigation && isHolding) return;
+    if (navigation && isHolding) return void held.push(outgoing);
+    if (broken === 'cut') return void outgoing.destroy();
+    if (broken) return void outgoing.writeHead(503).end('out of order');
     try {
       const forwarded: IncomingHttpHeaders = {
         ...headers,
@@ -237,8 +251,14 @@ export async function startDeployments(upstream: string): Promise<Deployments> {
     deploy: (next) => {
       current = next;
     },
-    holdNavigations: (held) => {
-      isHolding = held;
+    holdNavigations: (hold) => {
+      isHolding = hold;
+      if (hold) return;
+      for (const outgoing of held) outgoing.destroy();
+      held = [];
+    },
+    breakDown: (how) => {
+      broken = how;
     },
     arrivals,
     close: () => {

@@ -1,5 +1,6 @@
 import type { CarogotchiView, HatchResponse } from '@caromagotchi/contracts/carogotchi';
 import { validationFailedDetailsSchema } from '@caromagotchi/contracts/errors';
+import { tolerant } from '@caromagotchi/contracts/tolerant';
 import { useState } from 'preact/hooks';
 import { ApiError, isApiError } from '../../app/api-client';
 import { BackRow } from '../../app/button';
@@ -30,7 +31,7 @@ interface HatchScreenProps {
 const refusesName = (error: unknown): boolean =>
   error instanceof ApiError &&
   error.code === 'validation_failed' &&
-  !!validationFailedDetailsSchema.safeParse(error.details).data?.fields.includes('name');
+  !!tolerant(validationFailedDetailsSchema).safeParse(error.details).data?.fields.includes('name');
 
 export function HatchScreen({
   egg,

@@ -12,6 +12,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ApiError, isApiError, isSessionExpired } from '../../app/api-client';
 import { ForbiddenScreen } from '../../app/forbidden-screen';
 import type { ProfileDraft } from '../../app/profile-form';
+import { isReloading } from '../../app/register-sw';
+import { letReload } from '../../app/reload-gate';
 import type { Tab } from '../../app/shell';
 import { type Message, NOTHING_TO_SAY, say, type ToastQueue, win } from '../../app/toast-queue';
 import { SLOW_MS } from '../../app/use-action';
@@ -39,7 +41,7 @@ import { createPetChoice } from '../home/pet-choice';
 import { PrizeScreen } from '../home/prize-screen';
 import type { OnCard } from '../install/install-card';
 import { isLeavingHome } from '../install/install-state';
-import { useInstall } from '../install/install-store';
+import { isInstalling, useInstall } from '../install/install-store';
 import { ConfirmPinScreen } from '../me/confirm-pin-screen';
 import { changePin } from '../me/me-api';
 import { MeScreen } from '../me/me-screen';
@@ -532,7 +534,8 @@ export function Entry() {
     asking.current = true;
     const answer = await newsOf(me, refreshWhileAway);
     asking.current = false;
-    if (!answer) return;
+    // The new page asks for it again. And if it opened now, a new version would have to wait.
+    if (!answer || (await isReloading())) return;
     if (!hasNews(answer)) return keepTold(answer);
     // Something has been opened or sent meanwhile: it is still to be asked for.
     if (!isFree()) return;
@@ -600,6 +603,18 @@ export function Entry() {
   }, [load]);
 
   const failed = loading?.failed ?? false;
+  // Nothing is written there, and a page that is too old to read the answers has no other way out.
+  useLayoutEffect(() => {
+    if (!failed) return;
+    return letReload(() => ({
+      // A session that may be of somebody else has to be closed first.
+      free: !unsettled.current,
+      retrying: false,
+      untold: 0,
+      installing: isInstalling(),
+    }));
+  }, [failed]);
+
   // Only the return of the connection retries by itself; any other failure waits for the person.
   const wasOnline = useRef(online);
   useEffect(() => {

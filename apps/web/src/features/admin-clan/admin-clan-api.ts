@@ -15,17 +15,20 @@ import {
   type SetRoleRequest,
 } from '@caromagotchi/contracts/clan';
 import { type MetricsResponse, metricsResponseSchema } from '@caromagotchi/contracts/metrics';
+import { tolerant } from '@caromagotchi/contracts/tolerant';
 import { apiGet, apiPost } from '../../app/api-client';
 import { changeSession } from '../entry/browser-session';
 
 export const listFamilies = async (): Promise<AdminFamily[]> =>
-  adminFamiliesResponseSchema.parse(await apiGet('/api/admin/families')).families;
+  tolerant(adminFamiliesResponseSchema).parse(await apiGet('/api/admin/families')).families;
 
 export const createFamily = async (request: CreateFamilyRequest): Promise<CreateFamilyResponse> =>
-  createFamilyResponseSchema.parse(await apiPost('/api/families', request));
+  tolerant(createFamilyResponseSchema).parse(await apiPost('/api/families', request));
 
 export const issueFamilyCode = async (familyId: string): Promise<IssueFamilyCodeResponse> =>
-  issueFamilyCodeResponseSchema.parse(await apiPost(`/api/families/${familyId}/code/issue`, {}));
+  tolerant(issueFamilyCodeResponseSchema).parse(
+    await apiPost(`/api/families/${familyId}/code/issue`, {}),
+  );
 
 export const annulFamilyCode = (familyId: string) =>
   apiPost(`/api/families/${familyId}/code/annul`, {});
@@ -35,16 +38,17 @@ export const closeFamilySessions = (familyId: string) =>
   changeSession(() => apiPost(`/api/families/${familyId}/sessions/close`, {}));
 
 export const listFamilyMembers = async (familyId: string): Promise<AdminMember[]> =>
-  familyMembersResponseSchema.parse(await apiGet(`/api/families/${familyId}/members`)).members;
+  tolerant(familyMembersResponseSchema).parse(await apiGet(`/api/families/${familyId}/members`))
+    .members;
 
 export const setMemberRole = async (
   memberId: string,
   request: SetRoleRequest,
 ): Promise<AdminMember> =>
-  adminMemberSchema.parse(await apiPost(`/api/members/${memberId}/role`, request));
+  tolerant(adminMemberSchema).parse(await apiPost(`/api/members/${memberId}/role`, request));
 
 export const renameClan = async (request: RenameClanRequest): Promise<RenameClanResponse> =>
-  renameClanResponseSchema.parse(await apiPost('/api/clan/rename', request));
+  tolerant(renameClanResponseSchema).parse(await apiPost('/api/clan/rename', request));
 
 /** The figures of a closed week; without `week`, of the latest one. */
 export const readMetrics = async (week?: number): Promise<MetricsResponse> =>

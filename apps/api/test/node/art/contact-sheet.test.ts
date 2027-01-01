@@ -35,6 +35,7 @@ import {
 } from '../../../../web/scripts/art/index.ts';
 import { INSTALL_ADD, INSTALL_SHARE } from '../../../../web/src/app/install-icon-maps.ts';
 import { GIFT_DOT, ITEM_ICONS, UNKNOWN_ITEM } from '../../../../web/src/app/item-icon-maps.ts';
+import { WARNING } from '../../../../web/src/app/notice-icon-maps.ts';
 import {
   BADGE_EGG,
   BADGE_REST,
@@ -235,11 +236,12 @@ const REAL_VISIT: Grid[] = [
 /** The five of the Muro, in the order of DESIGN.md, from where they are read (story 8.1). */
 const REAL_WALL: Grid[] = [...DESIGNED_WALL_ICONS.values()];
 
-/** The one of the app on its coral, and the two of the steps of iOS (story 9.1, R440). */
+/** The one of the app on its coral, the two of the steps of iOS (story 9.1, R440) and the warning (R543). */
 const realInstall = (sources: ArtSources): Grid[] => [
   sources.icon.map((row) => row.replaceAll('.', 'R')),
   INSTALL_SHARE,
   INSTALL_ADD,
+  WARNING,
 ];
 
 /** With the line of the Muro, which the web track adds after that of a visit (CONTRACTS-8.1.md). */
@@ -724,7 +726,7 @@ describe('the sheet of the repository', () => {
     expectGrid(grid.slice(4 * from, 4 * (from + 34)), enlarged(wanted.slice(from, from + 34)));
   });
 
-  it('E09-REQ-13 (R440): is up to date with the three drawings of installing', () => {
+  it('E09-REQ-13 (R440): is up to date with the three drawings of installing and with the sign of a warning (R543)', () => {
     const { grid } = decodePng(readFileSync(path.join(ROOT, SHEET)));
     const wanted = wholeSheet();
 

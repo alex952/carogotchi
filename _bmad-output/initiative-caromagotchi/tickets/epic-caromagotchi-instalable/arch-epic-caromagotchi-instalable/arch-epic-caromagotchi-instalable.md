@@ -34,7 +34,7 @@ companions: []
 - [Test strategy](#test-strategy) – pruebas y pasos humanos
 - [Portability](#portability) – reserva de AWS
 - [Spine impact and deferred](#spine-impact-and-deferred) – enmiendas a la columna
-- [Decisiones al preparar la construcción](#decisiones-al-preparar-la-construcción) – D-E09-09 a D-E09-24
+- [Decisiones al preparar la construcción](#decisiones-al-preparar-la-construcción) – D-E09-09 a D-E09-28
 - [Desajustes encontrados](#desajustes-encontrados) – entre documentos y con el código
 - [Open questions](#open-questions) – lo que decide el responsable de producto
 - [Assumptions](#assumptions) – lo que nadie había fijado
@@ -766,6 +766,13 @@ Las tres siguientes son de producto. El orquestador ha tomado la recomendación 
 Del commit de contratos de la 9.2:
 
 - **D-E09-24 – La recarga sola espera a la red y a «Reintentar»:** al volver a Casa sin conexión, o con «Reintentar» a la vista, no se recarga; se mira otra vez en la vuelta siguiente. Alternativas: recargar igualmente. Motivo: sin conexión, Casa se cambiaría por el huevo de «No hay conexión», y el botón desaparecería con la acción que repite. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+De la revisión y del recorrido en el navegador de la 9.2:
+
+- **D-E09-25 – Antes de recargar se comprueba que el servidor responde:** la página pide `/api/health` y solo se recarga si contesta bien en 4 s; si no, o si la persona toca algo mientras tanto, sigue como está y se mira otra vez en la vuelta siguiente. Lo que se abre solo sobre Casa («Mientras no estabas») espera a esa respuesta. Alternativas: fiarse de `navigator.onLine`, que también es cierto en una red sin internet. Motivo: es la intención de D-E09-24, que Casa no se cambie por el huevo, y la recarga no puede comerse un toque. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-26 – Decidida la recarga, la página antigua no acepta nada:** queda `inert` y ningún `POST` sale, sin que se vea nada, hasta que llega la nueva, unos 4 s como mucho si hay copia. Si en 8 s no ha llegado, deja de esperarla y vuelve a funcionar. Alternativas: un aviso o un indicador. Motivo: lo que se escribiera o se cuidara en ese rato se perdería o se vería atrasado. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-27 – La pantalla de carga que ha fallado también puede recargarse:** si no se ha podido saber quién está y hay versión nueva, al volver se recarga con las mismas condiciones, salvo que una entrada sin respuesta haya podido dejar una sesión abierta. Alternativas: solo Casa. Motivo: un juego instalado no tiene botón de recargar y una página antigua que no entiende la respuesta no llega nunca a Casa. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-28 – El «!» de los avisos es un icono de píxel:** un triángulo `warning` separado de las palabras, en los cuatro sitios en que se pintaba el carácter. Alternativas: seguir con el carácter. Motivo: delante de una frase en español parecía una exclamación que se abre y no se cierra. Decidido por el responsable de producto el 2027-01-01; el dibujo está pendiente de que lo apruebe.
 
 ## Desajustes encontrados
 

@@ -16,6 +16,8 @@ export interface Answer {
   readonly body?: string;
   readonly type?: ResponseType;
   readonly redirected?: boolean;
+  /** Besides `content-type` and `vary`, which every answer has. */
+  readonly headers?: Readonly<Record<string, string>>;
 }
 
 interface Asked {
@@ -52,8 +54,13 @@ export interface WorldOptions {
   readonly build: SwBuild;
   /** What the network gives for each path. Throwing is a network error; a promise that never ends, silence. */
   readonly network: (path: string) => Answer | Promise<Answer>;
-  /** Cache Storage fails: always, or only when something is written. */
-  readonly storage?: 'refused' | 'full';
+  /**
+   * Cache Storage fails: always, or only when something is written. `slow`: what is written takes a
+   * moment. `silent`: neither its caches are told nor any is deleted, and it never says so.
+   */
+  readonly storage?: 'refused' | 'full' | 'slow' | 'silent';
+  /** What the browser says of the room that there is. Without it, it cannot say. */
+  readonly room?: StorageEstimate | 'fails';
 }
 
 /** What `put` and `match` use as key. */
@@ -61,6 +68,12 @@ const pathOf = (request: string | { url: string }) => {
   const url = new URL(typeof request === 'string' ? request : request.url, ORIGIN);
   return url.origin === ORIGIN ? url.pathname + url.search : url.href;
 };
+
+/** What the requests of the page carry and those that the worker makes of a path do not. */
+const PAGE_HEADERS = { accept: 'of the page' };
+
+const headersOfRequest = (request: string | { url: string; headers?: HeadersInit }) =>
+  new Headers(typeof request === 'string' ? undefined : request.headers);
 
 const withoutQuery = (path: string) => path.split('?')[0];
 
@@ -70,12 +83,13 @@ function responseOf({
   body = '',
   type = 'basic',
   redirected = false,
+  headers = {},
 }: Answer): Response {
   // An opaque answer says 0, which the constructor refuses.
   const hasBody = status !== 204 && status !== 304 && status !== 0;
   const response = new Response(hasBody ? body : null, {
     status: status || 200,
-    headers: { 'content-type': contentType },
+    headers: { 'content-type': contentType, vary: 'Accept', ...headers },
   });
   const clone = response.clone.bind(response);
   const seen = (of: Response): Response => {
@@ -88,8 +102,15 @@ function responseOf({
   return seen(response);
 }
 
-export async function startWorker({ build, network, storage }: WorldOptions): Promise<WorkerWorld> {
+export async function startWorker({
+  build,
+  network,
+  storage,
+  room,
+}: WorldOptions): Promise<WorkerWorld> {
   const kept: WorkerWorld['kept'] = new Map();
+  /** Of each copy that the worker has kept: the headers of its request and those of its answer. */
+  const headersOf = new WeakMap<Map<string, string>, Map<string, [Headers, Headers]>>();
   const asked: Asked[] = [];
   const calls: string[] = [];
   const listeners = new Map<string, (event: unknown) => void>();
@@ -104,24 +125,43 @@ export async function startWorker({ build, network, storage }: WorldOptions): Pr
     return {
       match: async (
         request: string | { url: string },
-        { ignoreSearch = false }: CacheQueryOptions = {},
+        { ignoreSearch = false, ignoreVary = false }: CacheQueryOptions = {},
       ) => {
         const wanted = pathOf(request);
-        const found = [...cache].find(([path]) =>
-          ignoreSearch ? withoutQuery(path) === withoutQuery(wanted) : path === wanted,
+        const found = [...cache].find(([path]) => {
+          if (ignoreSearch ? withoutQuery(path) !== withoutQuery(wanted) : path !== wanted) {
+            return false;
+          }
+          const [asked, given] = headersOf.get(cache)?.get(path) ?? [];
+          const varies = ignoreVary ? [] : (given?.get('vary')?.split(',') ?? []);
+          return varies.every(
+            (name) => asked?.get(name.trim()) === headersOfRequest(request).get(name.trim()),
+          );
+        });
+        return (
+          found && new Response(found[1], { headers: headersOf.get(cache)?.get(found[0])?.[1] })
         );
-        return found && new Response(found[1]);
       },
       put: async (request: string | { url: string }, response: Response) => {
         if (storage === 'full') throw new DOMException('full', 'QuotaExceededError');
-        cache.set(pathOf(request), await response.text());
+        const text = await response.text();
+        if (storage === 'slow') await new Promise((done) => setTimeout(done, 5));
+        const path = pathOf(request);
+        cache.set(path, text);
+        const headers = headersOf.get(cache) ?? new Map<string, [Headers, Headers]>();
+        headersOf.set(cache, headers.set(path, [headersOfRequest(request), response.headers]));
       },
     };
   };
   const caches = {
     open,
+    has: async (name: string) => {
+      refuse();
+      return kept.has(name);
+    },
     keys: async () => {
       refuse();
+      if (storage === 'silent') await new Promise(() => {});
       return [...kept.keys()];
     },
     delete: async (name: string) => {
@@ -140,6 +180,14 @@ export async function startWorker({ build, network, storage }: WorldOptions): Pr
   };
   const self = {
     location: new URL('/sw.js', ORIGIN),
+    navigator: {
+      storage: room && {
+        estimate: async () => {
+          if (room === 'fails') throw new TypeError('no estimate');
+          return room;
+        },
+      },
+    },
     registration: {
       unregister: async () => {
         calls.push('unregister');
@@ -180,7 +228,7 @@ export async function startWorker({ build, network, storage }: WorldOptions): Pr
     request: async (path, { method = 'GET', mode = 'cors' } = {}) => {
       let answer: Promise<Response> | undefined;
       const waited = await dispatch('fetch', {
-        request: { url: new URL(path, ORIGIN).href, method, mode },
+        request: { url: new URL(path, ORIGIN).href, method, mode, headers: PAGE_HEADERS },
         respondWith: (given: Response | Promise<Response>) => {
           answer = Promise.resolve(given);
         },

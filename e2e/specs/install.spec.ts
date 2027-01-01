@@ -129,6 +129,7 @@ import {
   GIL,
   HOLD_MS,
   IRIS,
+  linesOfText,
   NOA,
   OTHER_FAMILY,
   PIN,
@@ -2719,6 +2720,12 @@ test.describe('the line under the code (R520)', () => {
         await atCode(page);
         await expectLine(page);
         await expectUncut(askLine(page));
+        const widths = (await linesOfText(page.locator('form'), LABELS.askForCode)).map(
+          ({ width: wide }) => wide,
+        );
+        expect(Math.min(...widths), 'no line is left with its last words').toBeGreaterThan(
+          Math.max(...widths) / 2,
+        );
         await expectWholeWords(askLine(page));
         await expectRoom(page);
         expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);

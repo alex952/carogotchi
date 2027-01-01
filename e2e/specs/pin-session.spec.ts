@@ -352,7 +352,7 @@ test.describe('a weak PIN', () => {
     await typePin(page, '1234');
 
     await expect(message(page, LABELS.weakPin)).toBeVisible();
-    await expectIcon(page, LABELS.weakPin, LABELS.weakPinIcon);
+    await expectIcon(page, LABELS.weakPin);
     await expect(heading(page, LABELS.chooseNewPin)).toBeVisible();
     await expect(page.getByText(LABELS.repeatPin, { exact: true })).toHaveCount(0);
     await expect(page.getByText(LABELS.pinProgress(0))).toBeAttached();
