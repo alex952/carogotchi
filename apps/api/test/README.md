@@ -187,6 +187,15 @@ Written from the requirements, without reading the implementation.
   query reads. Today never counts, and a Monday shows the week before. In the browser, `givePlayedDays` of
   `e2e/support/database.ts` counts the finished days of this week from the real one, and makes that Member
   arrive before it: one created today has no day that counts.
+  `ranking-access.test.ts` has who may read it, the answer as it is sent, what nobody learns and the log,
+  `ranking.test.ts` what is a played day, the score, who arrives, whoever is retired, which Families and
+  their order, `ranking-week.test.ts` which week is shown and which of its days count, and
+  `ranking-cost.test.ts` how many queries and rows there are, by which index, and what happens between its
+  two reads. Those use `rankingStore` of `support/store-hooks.ts`: the ranking reads no Carogotchi, so
+  `read` of `hookedStore` never runs in it. What they share is in `wall/ranking-setup.ts`.
+  `node/ranking.test.ts` has the pure functions of the web. The browser tests are in
+  `e2e/specs/ranking.spec.ts`, with their steps in `e2e/support/ranking.ts`: `serveRanking` changes the
+  answer on its way to the page, so that they do not depend on the day.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body, or its query in a `GET`, in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.
@@ -525,3 +534,12 @@ on `mobile` cannot. In doubt, tag it:
 | E08-REQ-39     | Two marks at the same instant on a deployed D1                                        | Local D1 is one process                        |
 | E08-REQ-70     | An app left open for days, with the phone asleep, asks for the summary                | The tests move the clock of the page           |
 | E08-REQ-43, 48 | What a real screen reader says of each step, and the back of a real phone, Safari too | Only roles, names, focus and Chromium are read |
+
+## Not automatable locally – story 8.3
+
+| Requirement | What a person or a deployed environment must check                                                                  | Reason                               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| E08-REQ-73  | The rows and the CPU of the ranking on a deployed D1                                                                | Only the panel of Cloudflare says it |
+| E08-REQ-72  | `0016` is applied to a D1 that already has facts                                                                    | A remote D1 needs a real deploy      |
+| E08-REQ-64  | What a real screen reader says of a list without its own numbers                                                    | Only roles, names and texts are read |
+| E08-REQ-63  | A child understands the bars, that today is counted tomorrow and «La semana pasada», and no Family feels pointed at | People tell, in the first weeks      |
