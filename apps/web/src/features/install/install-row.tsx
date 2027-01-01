@@ -1,3 +1,4 @@
+import type { RefObject } from 'preact';
 import { useId } from 'preact/hooks';
 import { Button } from '../../app/button';
 import type { Install } from './install-store';
@@ -7,6 +8,8 @@ interface InstallRowProps {
   readonly install: Install;
   /** The rest of the screen waits for an answer. */
   readonly disabled: boolean;
+  /** For whoever looks at whether its button has the focus. */
+  readonly control: RefObject<HTMLButtonElement | null>;
   /** «Instalar». */
   readonly onInstall: () => void;
   /** On an iPhone or an iPad, where the whole row is the button that opens the steps. */
@@ -14,11 +17,11 @@ interface InstallRowProps {
 }
 
 /** «Poner en la pantalla de inicio» of «Yo», only where the game can be installed. */
-export function InstallRow({ install, disabled, onInstall, onSteps }: InstallRowProps) {
+export function InstallRow({ install, disabled, control, onInstall, onSteps }: InstallRowProps) {
   const wordsId = useId();
   if (install.mode === 'ios') {
     return (
-      <Button worksOffline disabled={disabled} onClick={onSteps}>
+      <Button worksOffline disabled={disabled} control={control} onClick={onSteps}>
         {ON_HOME_SCREEN}
       </Button>
     );
@@ -32,6 +35,7 @@ export function InstallRow({ install, disabled, onInstall, onSteps }: InstallRow
       <Button
         worksOffline
         disabled={disabled}
+        control={control}
         pressed={install.asking}
         describedBy={wordsId}
         onClick={onInstall}

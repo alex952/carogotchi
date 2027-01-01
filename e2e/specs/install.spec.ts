@@ -39,6 +39,7 @@ import {
   movingIn,
   openAllPets,
   saidOutside,
+  thumbnail,
   touch,
   touchesInVain,
 } from '../support/collection';
@@ -56,7 +57,7 @@ import {
   removeFamily,
   SPECIES,
 } from '../support/database';
-import { later, prizeReady } from '../support/eggs';
+import { later, prize, prizeReady } from '../support/eggs';
 import {
   backButton,
   button,
@@ -71,7 +72,7 @@ import {
   typePin,
   watchConsole,
 } from '../support/entry';
-import { expectOfflineBand, offlineBand } from '../support/entry-notices';
+import { expectOfflineBand } from '../support/entry-notices';
 import {
   expectFitsInside,
   expectUncut,
@@ -451,6 +452,21 @@ test.describe('the row of «Yo» (R444 to R446, R450)', () => {
     expect((await boxOf(stepsKey(page))).width).toBeGreaterThanOrEqual(PHONE.width - 2 * 16);
   });
 
+  test('E09-REQ-15 (R445): a phone that has `standalone` but can offer to install is no iPhone', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'standalone', { value: false, configurable: true });
+      Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
+    });
+    await openedOn(page);
+    await enter(page);
+    expect(await page.evaluate(() => 'onbeforeinstallprompt' in window), 'control').toBe(true);
+    await expect(installCard(page)).toHaveCount(0);
+    await openMe(page);
+    await expectNoRow(page);
+  });
+
   test('E09-REQ-15 (R445): the name of an iPhone alone makes no iPhone', async ({ page }) => {
     const devtools = await page.context().newCDPSession(page);
     await devtools.send('Emulation.setUserAgentOverride', {
@@ -650,6 +666,32 @@ test.describe('«Instalar» (R447 to R449, R451, R452)', () => {
     });
   }
 
+  test('E09-REQ-11 (R447, R474): «No ha podido ser» lasts 3 s in «Yo», and in Casa until the next message', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await openedOn(page);
+    await atMe(page);
+    await offerInstall(page, { fails: true });
+    await stopTheClock(page);
+    await installKey(page).click();
+    await untilSaid(page, LABELS.actionFailed);
+    const inMe = await listenFor(page, 7000, [LABELS.actionFailed]);
+    expect(inMe).toHaveLength(1);
+    inMe.forEach(expectThreeSeconds);
+
+    await backButton(page).click();
+    await untilThere(page, home(page));
+    await offerInstall(page, { fails: true });
+    await untilThere(page, seeHowKey(page));
+    await seeHowKey(page).click();
+    await untilSaid(page, LABELS.actionFailed);
+    const inCasa = await listenFor(page, 7000, [LABELS.actionFailed]);
+    expect(inCasa).toEqual([{ text: LABELS.actionFailed, ms: 7000 }]);
+    await careKey(page, 'clean').click();
+    await untilGone(page, said(page, LABELS.actionFailed));
+  });
+
   test('E09-REQ-11 (R447): the answer is that of `userChoice`, and not what `prompt()` gives', async ({
     page,
   }) => {
@@ -764,28 +806,54 @@ test.describe('«Instalar» (R447 to R449, R451, R452)', () => {
       if (who === 'the clan admin') await enterAsClanAdmin(page);
       else await enter(page, who === 'a family admin' ? GIL : NOA);
       await openMe(page);
-      for (const hasFocus of [true, false]) {
-        const offer = await offerInstall(page);
-        await installKey(page).focus();
-        await scrollDown(page);
-        const top = await scrollTop(page);
-        await page.keyboard.press('Enter');
-        await expect.poll(offer.prompts).toBe(1);
-        if (!hasFocus) {
-          await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-        }
+      const offer = await offerInstall(page);
+      await installKey(page).focus();
+      await scrollDown(page);
+      const top = await scrollTop(page);
+      await page.keyboard.press('Enter');
+      await expect.poll(offer.prompts).toBe(1);
 
-        await offer.answer('dismissed');
+      await offer.answer('dismissed');
 
-        await expectNoRow(page);
-        await expect(before(page)).toBeFocused();
-        await expect(signOutKey(page)).not.toBeFocused();
-        // The page is shorter now, so it may not be able to stay where it was.
-        const end = await page.evaluate(
-          () => document.documentElement.scrollHeight - window.innerHeight,
+      await expectNoRow(page);
+      await expect(before(page)).toBeFocused();
+      await expect(signOutKey(page)).not.toBeFocused();
+      // The page is shorter now, so it may not be able to stay where it was.
+      const end = await page.evaluate(
+        () => document.documentElement.scrollHeight - window.innerHeight,
+      );
+      expect(Math.abs((await scrollTop(page)) - Math.min(top, end))).toBeLessThanOrEqual(1);
+    });
+  }
+
+  const blur = (page: Page) =>
+    page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  for (const [where, first, leave] of [
+    ['the screen itself', lessMotion, (page: Page) => page.locator('main').focus()],
+    ['nothing at all', lessMotion, blur],
+    ['nothing at all, after «Instalar»', installKey, blur],
+  ] as const) {
+    test(`E09-REQ-11, E09-REQ-12 (R452, R471): with the focus on ${where}, no control takes it as the row goes`, async ({
+      page,
+    }) => {
+      const isNobody = () =>
+        page.evaluate(() =>
+          [document.body, document.querySelector('main')].includes(
+            document.activeElement as HTMLElement,
+          ),
         );
-        expect(Math.abs((await scrollTop(page)) - Math.min(top, end))).toBeLessThanOrEqual(1);
-      }
+      await atMe(page);
+      await offerInstall(page);
+      await expect(installKey(page)).toBeVisible();
+      await first(page).focus();
+      await leave(page);
+      expect(await isNobody(), 'control').toBe(true);
+
+      await tellInstalled(page);
+
+      await expectNoRow(page);
+      await wait(page);
+      expect(await isNobody()).toBe(true);
     });
   }
 
@@ -886,6 +954,16 @@ test.describe('the sheet «Ponlo en tu pantalla» (R453 to R455)', () => {
       expect(box.x + box.width, 'on the left of its text').toBeLessThanOrEqual(words.x);
       expect(await drawingOf(drawing, 16)).toEqual(drawnInDesign(name));
     }
+    // The marker of a list goes outside its item: that room is what keeps it inside the sheet. A counter
+    // needs none (R472).
+    const isOutside = await stepRows(page)
+      .first()
+      .evaluate((element) => {
+        const { listStylePosition, listStyleType } = getComputedStyle(element);
+        return listStyleType !== 'none' && listStylePosition === 'outside';
+      });
+    const room = (await boxOf(stepRows(page).first())).x - (await boxOf(sheet)).x;
+    expect(room, 'the numbers are seen').toBeGreaterThanOrEqual(isOutside ? 24 : 0);
     expect(Math.max(...lefts) - Math.min(...lefts), 'the three start together').toBeLessThanOrEqual(
       1,
     );
@@ -1218,10 +1296,31 @@ test.describe('what the card has and does (R459, R460)', () => {
     // Another offer brings the row, and not the card.
     await offerInstall(page);
     await expect(installKey(page)).toBeVisible();
+    // «Yo» holds its touches as the row goes (R452).
+    await touchReady(page);
     await backButton(page).click();
     await expectBar(page, 'Casa');
     await wait(page);
     await expect(installCard(page)).toHaveCount(0);
+  });
+
+  test('E09-REQ-11 (R447, R460): with the dialog of «Yo» still open, «Ver cómo» does not open another one', async ({
+    page,
+  }) => {
+    await openedOn(page);
+    await atMe(page);
+    const first = await offerInstall(page);
+    await installKey(page).click();
+    await expect.poll(first.prompts).toBe(1);
+    const second = await offerInstall(page);
+    await backButton(page).click();
+    await expectBar(page, 'Casa');
+
+    await seeHowKey(page).click();
+
+    await expect(installCard(page)).toHaveCount(0);
+    await wait(page);
+    expect([await first.prompts(), await second.prompts()]).toEqual([1, 0]);
   });
 
   test('E09-REQ-11 (R447, R449, R460): from Casa, a dialog that does not open says «No ha podido ser» there', async ({
@@ -1237,6 +1336,31 @@ test.describe('what the card has and does (R459, R460)', () => {
     await expect(retry(page)).toHaveCount(0);
     await expect(installCard(page)).toHaveCount(0);
     await expectBar(page, 'Casa');
+  });
+
+  test('E09-REQ-14, E09-REQ-16 (R454): back closes the sheet of the card and stays in Casa, with the focus on «Yo»', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    await atCard(page);
+    await backpackTab(page).click();
+    await expectBar(page, 'Mochila');
+    await touchReady(page);
+    await homeTab(page).click();
+    await expectBar(page, 'Casa');
+    await touchReady(page);
+    await scrollToCard(page);
+    await seeHowKey(page).click();
+    await expect(installSheet(page)).toBeVisible();
+    const top = await scrollTop(page);
+    expect(top, 'control').toBeGreaterThan(0);
+
+    await page.goBack();
+
+    await expect(installSheet(page)).toHaveCount(0);
+    expect(await scrollTop(page), '«Yo» takes the focus without scrolling').toBe(top);
+    await expectBar(page, 'Casa');
+    await expect(meButton(page)).toBeFocused();
   });
 
   test('E09-REQ-16, E09-REQ-17 (R460): «Ahora no» takes it away for good, without connection too, with the focus on «Yo» and no scroll of its own', async ({
@@ -1283,6 +1407,31 @@ test.describe('what the card has and does (R459, R460)', () => {
     await expect(installCard(page)).toHaveCount(0);
     await expectSeen(page, '1');
     care.release();
+  });
+
+  test('E09-REQ-16 (R460): with an egg about to be shown «Ver cómo» does nothing and «Ahora no» works', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    giveStreak(NOA, 2);
+    await atCard(page);
+    await stopTheClock(page);
+    await careKey(page, 'clean').click();
+    // The answer is there, and the animation does not move with the clock.
+    await untilThere(page, page.locator('[data-layer="bubbles"]'));
+
+    await touch(seeHowKey(page));
+    await page.clock.runFor(50);
+    await expect(installSheet(page)).toHaveCount(0);
+    await expect(installCard(page)).toBeVisible();
+    await expectSeen(page, null);
+
+    await touch(notNowKey(page));
+    await untilGone(page, installCard(page));
+    await expectSeen(page, '1');
+    await expect(prize(page), 'control: it had yet to come').toHaveCount(0);
+    await page.clock.runFor(3000);
+    await untilThere(page, prize(page));
   });
 
   test('E09-REQ-16 (R460): as the card goes, the second touch of a double one neither cares nor changes the screen', async ({
@@ -1433,6 +1582,11 @@ test.describe('seen and leaving Casa (R461, R462)', () => {
     await comeHome(page);
     await expect(installCard(page)).toBeVisible();
 
+    // Casa is painted again with what it reads as it opens, and once it takes touches: that would look
+    // at the card too, and only the scroll has to tell.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await touchReady(page);
+    await wait(page);
     await showPart(page, 0.6);
     await page.evaluate(() => window.scrollTo(0, 0));
     await wait(page);
@@ -1454,12 +1608,83 @@ test.describe('seen and leaving Casa (R461, R462)', () => {
     await forget(page);
     await page.evaluate(() => window.scrollTo(0, 0));
     expect(await cardInView(page), 'control').toBeLessThan(0.5);
+    // As above: only the new size has to tell.
+    await touchReady(page);
+    await wait(page);
     await page.setViewportSize(TALL);
     await expect.poll(() => cardInView(page)).toBeGreaterThan(0.95);
     await wait(page);
     await page.setViewportSize(PHONE);
     await wait(page);
     await leaveBy(page, backpackTab);
+    await expectSeen(page, '1');
+  });
+
+  for (const what of ['the band goes', 'an egg, which has fewer things, is chosen'] as const) {
+    test(`E09-REQ-17 (R461, R475): moved into the view without a scroll, because ${what}, it is seen`, async ({
+      page,
+    }) => {
+      const isBand = what === 'the band goes';
+      if (!isBand) givePets(NOA, [well(BROTE), { warmth: 1 }]);
+      await page.setViewportSize(PHONE);
+      await atCard(page);
+      const bringIn = async () => {
+        if (!isBand) return thumbnail(page, LABELS.eggAlt(1)).click();
+        // What is read again with the connection never answers: it would paint Casa once more.
+        await page.route('**/api/**', () => {});
+        await page.context().setOffline(false);
+      };
+      if (isBand) {
+        await page.context().setOffline(true);
+        await expectOfflineBand(page);
+      }
+      // As high as it takes for a little less than half of it to be over the bar.
+      const { top, height } = await installCard(page).evaluate((card) =>
+        card.getBoundingClientRect(),
+      );
+      const bar = (await boxOf(tabBar(page))).height;
+      await page.setViewportSize({ width: 360, height: Math.round(top + height * 0.4 + bar) });
+      await wait(page);
+      const before = await cardInView(page);
+      expect(before, 'control').toBeGreaterThan(0.2);
+      expect(before, 'control').toBeLessThan(0.5);
+      // Looking again as it is left would be too late.
+      await page.evaluate(() => {
+        Object.assign(window, { scrolled: 0 });
+        window.addEventListener('scroll', () => {
+          (window as unknown as { scrolled: number }).scrolled += 1;
+        });
+      });
+
+      await bringIn();
+
+      await expect.poll(() => cardInView(page), 'control').toBeGreaterThan(0.5);
+      await wait(page);
+      expect(
+        await page.evaluate(() => (window as unknown as { scrolled: number }).scrolled),
+        'control: nothing has scrolled',
+      ).toBe(0);
+      await page.setViewportSize({ width: 360, height: 480 });
+      expect(await cardInView(page), 'control').toBeLessThan(0.5);
+      await expectSeen(page, null);
+      await leaveBy(page, backpackTab);
+      await expectSeen(page, '1');
+    });
+  }
+
+  test('E09-REQ-17 (R461, R462): whoever scrolls to it and leaves before the page hears of the scroll has seen it', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await atCard(page);
+    await touchReady(page);
+    const tab = await backpackTab(page).elementHandle();
+    await page.evaluate((one) => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      (one as HTMLElement).click();
+    }, tab);
+
+    await expectBar(page, 'Mochila');
     await expectSeen(page, '1');
   });
 
@@ -1553,6 +1778,26 @@ test.describe('seen and leaving Casa (R461, R462)', () => {
     await leaveBy(page, backpackTab);
     await wait(page);
     await expectSeen(page, null);
+  });
+
+  test('E09-REQ-14 (R454, D-E09-14): nothing opens over Casa by itself while the sheet of the card is there', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    visitedByNoa({ told: false });
+    await asIos(page);
+    await openedOn(page);
+    await comeIn(page);
+    await expectCasa(page);
+    await seeHowKey(page).click();
+    await expect(installSheet(page)).toBeVisible();
+    tellOfNoa();
+    await page.clock.fastForward(26 * 3_600_000);
+    await comeBackToTheApp(page);
+    await wait(page);
+
+    await expect(installSheet(page)).toBeVisible();
+    await expect(summary(page)).toHaveCount(0);
   });
 
   /** Iris has Brisa, whom Noa has visited while she was away. */
@@ -1735,6 +1980,56 @@ test.describe('what is kept (R463, R464)', () => {
     expect(watch.errors).toEqual([]);
   });
 
+  test('E09-REQ-18 (R463): if it refuses only to read, there is the row and no card, and what is kept stays as it was', async ({
+    page,
+  }) => {
+    const watch = watchConsole(page);
+    watch.expect401(...FIRST_VISIT);
+    await openedOn(page);
+    await page.addInitScript(() => {
+      // After what `openedOn` writes.
+      Storage.prototype.getItem = () => {
+        throw new DOMException('refused', 'SecurityError');
+      };
+    });
+    await asIos(page);
+    await enter(page);
+    await comeBackToTheApp(page);
+    await wait(page);
+    await expect(installCard(page)).toHaveCount(0);
+    expect(
+      await page.evaluate(([days, seen]) => [localStorage[days], localStorage[seen]], [
+        OPEN_DAYS,
+        CARD_SEEN,
+      ] as const),
+    ).toEqual([JSON.stringify([EARLIER_DAY]), undefined]);
+
+    await openMe(page);
+    await openSteps(page);
+    expect(watch.errors).toEqual([]);
+  });
+
+  test('E09-REQ-16, E09-REQ-18 (R457, R463): a day that it refuses to write does not count, so there is no card', async ({
+    page,
+  }) => {
+    await asIos(page);
+    await openedOn(page);
+    await page.addInitScript(() => {
+      // After what `openedOn` writes.
+      Storage.prototype.setItem = () => {
+        throw new DOMException('refused', 'QuotaExceededError');
+      };
+    });
+    await enter(page);
+    await comeBackToTheApp(page);
+    await wait(page);
+
+    await expect(installCard(page)).toHaveCount(0);
+    expect((await installKept(page)).openDays).toBe(JSON.stringify([EARLIER_DAY]));
+    await openMe(page);
+    await expect(stepsKey(page)).toBeVisible();
+  });
+
   test('E09-REQ-18 (R463): if it refuses to write with the card there, this goes once it is answered', async ({
     page,
   }) => {
@@ -1851,29 +2146,33 @@ test.describe('layout (R456, R459, R465)', () => {
   }
 
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-    // Literal reading of R467: the other sheets come up in 200 ms where motion is allowed.
-    test(`E09-REQ-14 (R467): with \`prefers-reduced-motion: ${reducedMotion}\`, the card, the row and the sheet come at once`, async ({
+    test(`E09-REQ-14 (R467): with \`prefers-reduced-motion: ${reducedMotion}\`, the card, the row and the toast come at once, and the sheet as every other one`, async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion });
       await atCard(page);
+      const movement = (target: Locator) =>
+        target.evaluate((element) => {
+          const { animationName, animationDuration, transitionDuration } =
+            getComputedStyle(element);
+          const moves = animationName !== 'none';
+          return [moves ? animationDuration : 'none', Number.parseFloat(transitionDuration)];
+        });
       const isStill = async (target: Locator) => {
         expect(await movingIn(target)).toBe(0);
-        const { animationName, transitionDuration } = await target.evaluate((element) => {
-          const style = getComputedStyle(element);
-          return {
-            animationName: style.animationName,
-            transitionDuration: style.transitionDuration,
-          };
-        });
-        expect([animationName, Number.parseFloat(transitionDuration)]).toEqual(['none', 0]);
+        expect(await movement(target)).toEqual(['none', 0]);
       };
       await isStill(installCard(page));
       await seeHowKey(page).click();
       await expect(installSheet(page)).toBeVisible();
-      await isStill(installSheet(page));
+      if (reducedMotion === 'reduce') await isStill(installSheet(page));
+      else expect(await movement(installSheet(page)), 'it rises').toEqual(['0.2s', 0]);
+      await stopped(installSheet(page));
+      expect(await movingIn(installSheet(page))).toBe(0);
       await page.keyboard.press('Escape');
       await expect(installSheet(page)).toHaveCount(0);
+      // Casa holds its touches since the card went (R460).
+      await touchReady(page);
       await openMe(page);
       expect(await movingIn(stepsKey(page))).toBe(0);
       await tellInstalled(page);
@@ -1939,12 +2238,16 @@ test.describe('forced colours and the keyboard (R466, R459, R450)', () => {
       await expect(installSheet(page)).toBeVisible();
       expect(await hasEdge(installSheet(page)), 'the sheet').toBe(true);
       expect(await hasEdge(understoodKey(page)), '«Entendido»').toBe(true);
-      // The first `K` of each map, in its second row.
-      for (const [at, column] of [7, 2].entries()) {
-        const row = stepRows(page).nth(at);
-        const colour = await stepWords(row).evaluate((element) => getComputedStyle(element).color);
-        expect(await pixelOf(row.locator('svg'), column, 1), `drawing ${at + 1}`).toBe(colour);
-      }
+      // As `friendship.spec.ts` has it: a colour that is asked of the page would be forced too.
+      const ink = 'rgb(43, 34, 51)';
+      const [share, add] = [stepRows(page).nth(0), stepRows(page).nth(1)];
+      const colour = await stepWords(share).evaluate((element) => getComputedStyle(element).color);
+      expect(colour, 'control').not.toBe(ink);
+      // The first `K` of each map, in its second row: only on black would it not be seen (R254, R259).
+      const outline = colorScheme === 'dark' ? colour : ink;
+      expect(await pixelOf(share.locator('svg'), 7, 1), 'the arrow').toBe(outline);
+      expect(await pixelOf(add.locator('svg'), 2, 1), 'the square').toBe(outline);
+      expect(await pixelOf(add.locator('svg'), 7, 4), 'the «+», on `cream`').toBe(ink);
     });
   }
 
@@ -2108,12 +2411,15 @@ test.describe('safe areas (R443)', () => {
       element.contains(document.elementFromPoint(window.innerWidth / 2, 10)),
     );
     expect(isOver, 'its background is under the notch').toBe(true);
-    for (const inside of [
-      offlineBand(page).getByText(LABELS.offline).first(),
-      band(page).locator('svg'),
-    ]) {
-      expect((await boxOf(inside)).y).toBeGreaterThanOrEqual(ABOVE);
-    }
+    expect((await boxOf(band(page).locator('svg'))).y).toBeGreaterThanOrEqual(ABOVE);
+    // The words themselves: what holds them is the band, which starts at 0.
+    await expect(band(page)).toHaveText(LABELS.offline);
+    const words = await band(page).evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element.lastChild as Node);
+      return range.getBoundingClientRect().top;
+    });
+    expect(words).toBeGreaterThanOrEqual(ABOVE);
     const under = (await firstControl(page)) - (covering.y + covering.height);
     expect(Math.abs(under - gap), 'as far from it as without a notch').toBeLessThanOrEqual(1);
     expect(under).toBeGreaterThanOrEqual(12);
@@ -2143,7 +2449,7 @@ test.describe('safe areas (R443)', () => {
     await expect
       .poll(async () => Math.abs((await boxOf(segments(page))).y - end - plain))
       .toBeLessThanOrEqual(1);
-    await page.context().setOffline(false);
+    // Still without connection: with it the ranking is read again, and the test would end meanwhile.
   });
 
   test('E09-REQ-09 (R443): «Entendido» ends over the edge', async ({ page }) => {
@@ -2157,6 +2463,29 @@ test.describe('safe areas (R443)', () => {
     await understoodKey(page).scrollIntoViewIfNeeded();
     expect(await bottomOf(understoodKey(page))).toBeLessThanOrEqual((await heightOf(page)) - BELOW);
     await expectInSight(understoodKey(page));
+  });
+
+  test('E09-REQ-09 (R443, R449): what «Yo» says ends over the edge, and what Shift+Tab reaches is under the notch', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 480 });
+    await atMe(page);
+    await withNotch(page);
+    await offerInstall(page);
+    await expect(installKey(page)).toBeVisible();
+    await tellInstalled(page);
+    const words = said(page, LABELS.installed);
+    await expect(words).toBeVisible();
+    expect(await bottomOf(words)).toBeLessThanOrEqual((await heightOf(page)) - BELOW);
+
+    await signOutKey(page).focus();
+    for (let count = 0; count < 20; count += 1) {
+      await page.keyboard.press('Shift+Tab');
+      const top = await page.evaluate(() => document.activeElement?.getBoundingClientRect().top);
+      expect(top).toBeGreaterThanOrEqual(ABOVE);
+      if (await backButton(page).evaluate((one) => one === document.activeElement)) return;
+    }
+    throw new Error('Shift+Tab does not reach «Atrás»');
   });
 
   test('E09-REQ-09 (R443): with the phone on its side, no control and no word is under either edge', async ({

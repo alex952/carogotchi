@@ -4,7 +4,7 @@ What the tracks of story 9.1 share: «El juego se instala desde el navegador», 
 
 - **There is no API**: no route, table, action or schema is new, and there is no `contract.yaml`. This file is here because the other ones are.
 - **PINNED**: not written in the documents in so many words, or written in two ways. This file fixes it so that the tracks agree.
-- The rules go on from those of 8.3, **R436** to **R470**, so that a number names one rule in the whole project.
+- The rules go on from those of 8.3, **R436** to **R478**, so that a number names one rule in the whole project. A rule that says «amended» is not as it was in the first commit of these contracts: [«Rulings of the convergence»](#rulings-of-the-convergence) says why.
 - The **offer** is a `beforeinstallprompt` of the browser, and its **dialog**, what `prompt()` opens. The **row** is that of «Yo», the **card** that of Casa and the **sheet** the one with the steps of iOS. The **mode** is what `installModeOf` gives. The **view** is what can be seen of the page (R461). To **hold** is to drop touches for 400 ms, never the keyboard (`holdTabs`, `HELD_WITH_TABS`).
 
 Of story 9.2: the service worker, its block of `_headers`, opening without connection, the silent reload and the line under «Código de Familia». Text at 200 % is not a requirement (D-E05-47).
@@ -69,13 +69,13 @@ No file is in two tracks. Each track formats only its own.
 Both keep those of `/*`, and the CSP is the one of before: it has no `manifest-src`, because no browser asks for it. A path that does not exist answers 200 with the page, and here with the type of the manifest: a test reads the body, never only the status or the type.
 
 - **R442. The page** (E09-REQ-03). In the `head`: `viewport` with `width=device-width, initial-scale=1, viewport-fit=cover`, `theme-color` `#E4685D`, `mobile-web-app-capable` `yes`, `apple-mobile-web-app-title` «Caromagotchi», `link rel="manifest"` to `/manifest.webmanifest` and `link rel="apple-touch-icon"` to `/icons/apple-touch-icon-180.png`. Nothing else is new: there is no script, no start image of iOS (D-E09-06) and no service worker.
-- **R443. Safe areas** (E09-REQ-09), with `withNotch(page)`, 47 px above and 34 below:
+- **R443. Safe areas** (amended by R473; E09-REQ-09), with `withNotch(page)`, 47 px above and 34 below:
 
 | What                             | Where it is                                                                                                            |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | A screen without the band        | Its first control starts at 47 px or lower                                                                             |
 | The band «No hay conexión»       | It starts at 0 and its background covers the 47; its words and its icon are under them. It is 47 px taller than before |
-| A screen with the band           | It starts 12 px under the band, and not 47 more                                                                        |
+| A screen with the band           | Its first control is as far under the band as without a notch, 12 px at least                                          |
 | The segments, with the page down | Right under the band or, without it, at 47 px                                                                          |
 | The bar of the tabs              | At the bottom; its five buttons end 34 px over the edge or higher                                                      |
 | The pad of the PIN               | Its last row of keys ends 34 px over the edge or higher                                                                |
@@ -125,12 +125,12 @@ Without insets nothing moves by a pixel from where it was.
   - `ios`: one secondary button, as wide as the page, named by the words. There is no «Instalar».
   - It sends nothing, so it works without connection. It is disabled only while the rest of «Yo» is, which is while an answer of the server is awaited (PINNED).
 - **R451. «Instalar»** opens the dialog. Until the person answers it is sunken, with `aria-disabled="true"`, and a second touch or key opens nothing. It keeps the focus.
-- **R452. Where the focus goes when the row goes away**, if the row had it or nobody has it: to the control before the row, never to «Salir», and without scrolling. That is «Administrar el clan» for the clan admin, «Mi Familia» for a family admin and the box «Menos movimiento» for anybody else. «Salir» moves up into the place of the row, so «Yo» holds its touches as the row goes (PINNED).
+- **R452. Where the focus goes when the row goes away** (amended by R471), only if the button of the row had it: to the control before the row, never to «Salir», and without scrolling. Otherwise it stays where it is. That is «Administrar el clan» for the clan admin, «Mi Familia» for a family admin and the box «Menos movimiento» for anybody else. «Salir» moves up into the place of the row, so «Yo» holds its touches as the row goes (PINNED).
 
 ## The sheet
 
 - **R453. What it has** (E09-REQ-13, 14). A modal `dialog` named «Ponlo en tu pantalla», which is its `h2`. Then an `ol` with the three of `installSteps`, in order; `ownDevice`; and «Entendido», primary, as wide as the sheet, **its only button**: there is no «Cerrar».
-  - The numbers are those of the list, and the text of a step does not have them. Each step has its whole text, and beside it, on the left, a drawing ×2 hidden from the screen reader: `INSTALL_SHARE` in the first and `INSTALL_ADD` in the second. The third has the same gap, empty, so the three texts start at the same place, ±1 px.
+  - The numbers are those of the list, by its own marker or by a counter (R472), and the text of a step does not have them. Each step has its whole text, and beside it, on the left, a drawing ×2 hidden from the screen reader: `INSTALL_SHARE` in the first and `INSTALL_ADD` in the second. The third has the same gap, empty, so the three texts start at the same place, ±1 px.
   - It never says that the game is installed, nor asks.
 - **R454. The ways out.** «Entendido», Esc and the back of the browser close it and do nothing else: the screen is the same one, and the row stays. A touch outside does not close it. It opens with the focus on «Entendido», without scrolling, and the focus does not leave it. On closing, the focus goes back to the row or, if it came from the card, to «Yo» of the header.
 - **R455. The double touch** (D-E09-15). «Entendido» holds what was under the sheet, in «Yo» and in Casa, and the bar of the tabs: the second touch neither leaves the session nor cares for anybody. Opening the sheet holds «Entendido» in the same way, because the card was where it is (PINNED): the second touch on «Ver cómo» does not close it unseen. The keyboard never waits, and nothing has `aria-disabled` because of it. Esc and back hold nothing.
@@ -188,8 +188,8 @@ When Casa opens again with the card still due, it has to be seen again: what was
 ## Layout, colours and movement
 
 - **R465. Layout** of the row and the card at 360×740, 320×480 and 1280×800: nothing scrolls sideways, no word is cut, and every button is 48 px high at least. Scrolled to its end, Casa shows the whole card over the bar. At 360×740, with two Carogotchis, the card opens out of the view.
-- **R466. Forced colours**: the edges of the card, of the sheet and of their buttons are seen, and the line of both drawings has the colour of the text (`inTextColour`).
-- **R467. Less motion** changes nothing: the row, the card, the sheet and the `toast` come and go at once with and without it.
+- **R466. Forced colours**: the edges of the card, of the sheet and of their buttons are seen, and on a dark page the outline of both drawings has the colour of the text (`inTextColour="outline"`; amended by R476).
+- **R467. Less motion** (amended by R477). The row, the card and the `toast` come and go at once with and without it. The sheet comes as every other one: it rises in 200 ms by steps and, with less motion, it is there at once.
 
 ## For the tests
 
@@ -339,3 +339,16 @@ The list comes from a run with a trial of the art track, since thrown away: `art
 
 - **UXQ-95**: the icon and the two pictograms. Nothing is pushed without it.
 - **D-E09-21 to D-E09-23** have to be reviewed, and the PRD still says that E09 waits until the game is in use.
+
+## Rulings of the convergence
+
+By the orchestrator, on 2027-01-01. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- **R471. Nobody loses the focus that they have** (amends R452). As the row goes, the focus moves only if the button of the row had it at that moment. With it on another control, on the screen itself (`main`) or on nothing (`body`) no control takes it, whether the row goes because of an answer or because of `appinstalled`. `body` and `main` are the same here: nobody has it.
+- **R472. The numbers of the steps** (R453). Any way of numbering is valid if the steps are an ordered list for a screen reader and the numbers are seen: the marker of the list or a counter. They are never text of the step.
+- **R473. Measuring the safe areas** (amends R443). «Starts under the band» is measured on the first control of the screen: at 12 px at least, and as far from the band as without a notch, ±1 px. With the page down, the segments move by exactly the upper inset or, with the band, are as far under it as they were from the edge. The words of the band are measured, and not the box that holds them, which starts at 0.
+- **R474. How long «No ha podido ser» is there** (R447, R449). In Casa, as its other refusals: until the next message or action. In «Yo», 3 s.
+- **R475. Seen without a scroll** (R461). A card that the page moves into the view, because the band goes or because what is over it is shorter, counts as seen as if somebody had scrolled to it.
+- **R476. The drawings with forced colours** (amends R466), as R254 and R259 say of the icons of E07 and E06: on a dark page the outline takes the colour of the text. What is inside it, the «+» too, stays `ink`, because it is on `cream`. On a light page, and without forced colours, all of it is `ink`.
+- **R477. The sheet moves as the others** (amends R467). `EXPERIENCE.md` says of the `sheet` that it rises in 200 ms by steps and, with less motion, comes at once, and neither it nor `DESIGN.md` asks for anything else of this one. A test waits until it has stopped (`stopped`) before it measures it.
+- **R478. The hold is shared** (R452, R455, R460). What goes from «Yo» or from Casa holds the whole screen and the bar for 400 ms, and not only what was under the finger: also «Atrás» of «Yo» and «Yo» of the header. A browser test calls `touchReady` before its next touch.

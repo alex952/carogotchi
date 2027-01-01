@@ -75,14 +75,24 @@ export function MeScreen({
   const adminButton = useRef<HTMLButtonElement>(null);
   const hasRow = install.mode === 'available' || install.mode === 'ios';
   const hadRow = useRef(hasRow);
+  const rowControl = useRef<HTMLButtonElement>(null);
+  // As it is before this render takes the row away: afterwards it cannot be told from nobody having it.
+  const isInRow = !!rowControl.current && rowControl.current === document.activeElement;
   useLayoutEffect(() => {
     const isGone = hadRow.current && !hasRow;
     hadRow.current = hasRow;
     if (!isGone) return;
     // «Salir» moves up into its place.
     hold();
+    if (!isInRow) {
+      // It stays where it was (R471). Nowhere is the same as the screen, where `useKeptFocus` lets it be:
+      // it could remember the row as the last that had it, and would give it to the notice.
+      if (document.activeElement === document.body) {
+        motionBox.current?.closest('main')?.focus({ preventScroll: true });
+      }
+      return;
+    }
     // Not for `useKeptFocus`, which knows nothing of a box without words.
-    if (document.activeElement !== document.body) return;
     (adminButton.current ?? motionBox.current)?.focus({ preventScroll: true });
   }, [hasRow]);
 
@@ -178,6 +188,7 @@ export function MeScreen({
         <InstallRow
           install={install}
           disabled={busy}
+          control={rowControl}
           onInstall={openDialog}
           onSteps={setStepsOpener}
         />
