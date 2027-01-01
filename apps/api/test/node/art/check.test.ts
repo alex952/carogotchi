@@ -4,6 +4,7 @@
  */
 import {
   appendFileSync,
+  existsSync,
   readdirSync,
   readFileSync,
   rmSync,
@@ -35,7 +36,9 @@ const MANIFEST = 'src/scene/manifest.ts';
 /** Every generated file of the folder, by path from it, with its bytes and its time of writing. */
 function generated(web: string) {
   const names = [
-    ...readdirSync(path.join(web, 'public/sprites')).map((name) => `public/sprites/${name}`),
+    ...['public/sprites', 'public/icons']
+      .filter((folder) => existsSync(path.join(web, folder)))
+      .flatMap((folder) => readdirSync(path.join(web, folder)).map((name) => `${folder}/${name}`)),
     MANIFEST,
   ].sort();
   return names.map((name) => {
@@ -83,13 +86,14 @@ function rewritten(
 }
 
 describe('two runs with the same sources', () => {
-  it('E03-REQ-12: two folders get the same bytes in PNG, manifest and style sheet', () => {
+  it('E03-REQ-12, E09-REQ-06 (R439): two folders get the same bytes in PNG, icons, manifest and style sheet', () => {
     const [first, second] = [webDir(), webDir()];
 
     const [written, again] = [writeArt(first), writeArt(second)];
 
     expect(names(written)).toEqual(names(again));
-    expect(written).toHaveLength(13);
+    // 12 in `public/sprites/`, the manifest and the four of `public/icons/`.
+    expect(written).toHaveLength(17);
     expect(contents(first)).toEqual(contents(second));
   });
 
