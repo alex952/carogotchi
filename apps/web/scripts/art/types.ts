@@ -46,6 +46,8 @@ export interface ArtSources {
   /** By name of the file, backgrounds included. */
   readonly layers: ReadonlyMap<string, LayerArt>;
   readonly unknown: Readonly<Record<Stage, Grid>>;
+  /** That of the app: 32×32, and `.` is what the generator fills with coral. */
+  readonly icon: Grid;
 }
 
 /** How a frame of a baby or an adult is made. */

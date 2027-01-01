@@ -37,8 +37,11 @@
   --type-number: 700 1.5rem / 1.5rem var(--font-text);
   --touch-min: 3rem;
   --touch-action: 4rem;
-  /* One line of text and its padding. */
-  --band: 2.5rem;
+  /* The upper safe area, which the band covers when it is there. Nothing is brought into view under it. */
+  --notch: env(safe-area-inset-top, 0px);
+  scroll-padding-top: var(--notch);
+  /* One line of text and its padding, under the upper safe area. */
+  --band: calc(2.5rem + env(safe-area-inset-top, 0px));
   /* As tall as `spacing.touch-action`, but in px: a key grows only if its figure needs it. */
   --pin-key: max(64px, 1.5rem + 12px);
   --pin-dock-end: calc(8px + max(12px, env(safe-area-inset-bottom)));
@@ -160,7 +163,7 @@ main:focus {
   width: 100%;
   max-width: var(--screen-max);
   margin: 0 auto;
-  padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+  padding: max(0.75rem, var(--notch)) max(0.75rem, env(safe-area-inset-right))
     max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
 }
 
@@ -479,6 +482,60 @@ main:focus {
   margin-top: 12px;
 }
 
+/* «Poner en la pantalla de inicio» of «Yo»: «Instalar» goes under its words if both do not fit. */
+.install-words {
+  flex: 1 1 auto;
+}
+
+/* The card of Casa: its two buttons side by side, or each as wide as the card. */
+.install-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  /* The room of their shadow. */
+  margin-bottom: 4px;
+}
+
+.install-answers > .button {
+  flex: 1 1 auto;
+}
+
+/* «Ponlo en tu pantalla»: the number of the list, the drawing and the words, which start at the same
+   place also without a drawing. */
+.install-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0 0 0 1.5rem;
+}
+
+.install-steps > li::marker {
+  font-weight: 700;
+}
+
+.install-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.install-step-art {
+  flex: none;
+  width: 32px;
+}
+
+.install-step-art > svg {
+  display: block;
+}
+
+.install-step-words {
+  flex: 1;
+  /* The number of the list goes with its first line. */
+  align-self: baseline;
+  min-width: 0;
+  padding-block: 4px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:not(.less-motion) .sheet[open] {
     animation: come-up 200ms steps(4);
@@ -539,11 +596,13 @@ main:focus {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding-inline: 4px;
+  padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));
+  padding-inline: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right));
 }
 
 /* Nothing is brought into view under the band. */
 html:has(.band) {
+  --notch: 0px;
   scroll-padding-top: var(--band);
 }
 
@@ -606,6 +665,11 @@ html:has(.tab-bar) .notice:has(+ .button) {
 
 .retry {
   scroll-margin-block-end: 8px;
+}
+
+/* The last thing of a page without a bar: it comes into view over the lower safe area. */
+.screen:not(:has(~ .tab-bar)) > .notice:last-child {
+  --over-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* «Reintentar» comes into view with its message, except without connection, when it does nothing
@@ -690,6 +754,15 @@ html:not(:has(.band)) .notice:has(+ .button ~ .pin-dock) {
   .notice:has(~ .pin-dock) {
     /* Two lines of a message. */
     min-height: calc(3rem + 20px);
+  }
+
+  /* So that the third step is seen to be cut: otherwise the sheet looks whole after the second. */
+  .sheet:has(.install-steps) > .row {
+    margin-bottom: 6px;
+  }
+
+  .install-steps {
+    gap: 0;
   }
 }
 

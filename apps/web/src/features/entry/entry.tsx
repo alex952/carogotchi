@@ -37,6 +37,9 @@ import { refreshMyCarogotchis } from '../home/home-api';
 import { HomeScreen, type Prize } from '../home/home-screen';
 import { createPetChoice } from '../home/pet-choice';
 import { PrizeScreen } from '../home/prize-screen';
+import type { OnCard } from '../install/install-card';
+import { isLeavingHome } from '../install/install-state';
+import { useInstall } from '../install/install-store';
 import { ConfirmPinScreen } from '../me/confirm-pin-screen';
 import { changePin } from '../me/me-api';
 import { MeScreen } from '../me/me-screen';
@@ -249,6 +252,13 @@ export function Entry() {
   /** The name of a new profile whose answer was lost: there may be a profile with it. */
   const lostName = useRef<string | undefined>(undefined);
 
+  const { markCardSeen } = useInstall();
+  /** While the card for installing is in Casa: whether it has been in the view since that Casa opened. */
+  const isCardSeen = useRef<() => boolean>(undefined);
+  const keepCard = useCallback<OnCard>((isSeen) => {
+    isCardSeen.current = isSeen;
+  }, []);
+
   const mayMove = (from: Step, to: Step): boolean => {
     if (unsettled.current && !NEW_PROFILE.includes(to.name)) {
       abandonLogin();
@@ -272,6 +282,8 @@ export function Entry() {
       isSecret: ({ name }) => name === 'change-pin-new',
       onShow: (next) => {
         // `step` is what is on the screen until `next` renders.
+        // What opens over Casa by itself does not spend the card (D-E09-14).
+        if (isLeavingHome(next.name) && isCardSeen.current?.()) markCardSeen();
         if (step.name === 'clan' && next.name === 'visit' && clanSpot.current) {
           // Also forward, with the browser: it is left again from where it is now.
           clanSpot.current = { ...clanSpot.current, y: window.scrollY };
@@ -886,6 +898,7 @@ export function Entry() {
           gifted={gifts?.memberId === step.me.id ? gifts.ids : []}
           onReturn={(isFree) => askAgain(step.me, isFree)}
           onHold={hold}
+          onCard={keepCard}
           onCover={cover}
           onSomebodyElse={startAgain}
           onClosed={closed}
@@ -1130,6 +1143,7 @@ export function Entry() {
           onChangePin={() => push({ name: 'change-pin', me: step.me })}
           onAdminClan={() => push({ name: 'admin-clan', me: step.me })}
           onAdminFamily={() => push({ name: 'admin-family', me: step.me })}
+          onCover={cover}
           onLeft={toProfiles}
           onSomebodyElse={startAgain}
           onClosed={closed}

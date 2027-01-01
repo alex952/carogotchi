@@ -1,6 +1,14 @@
 /** `pnpm art:build`, `pnpm art:check` (`--check`) and `pnpm art:sheet` (`--sheet`). */
 import path from 'node:path';
-import { ArtSourceError, checkArt, problemLine, writeArt, writeContactSheet } from './art/index.ts';
+import {
+  ArtSourceError,
+  checkArt,
+  loadSources,
+  problemLine,
+  scaleIcon,
+  writeArt,
+  writeContactSheet,
+} from './art/index.ts';
 
 const WEB = path.resolve(import.meta.dirname, '..');
 
@@ -41,6 +49,7 @@ else if (mode === '--check') {
     MOON,
     WALL_ICONS,
   } = await import('../src/app/visit-icon-maps.ts');
+  const { INSTALL_ADD, INSTALL_SHARE } = await import('../src/app/install-icon-maps.ts');
   const { BADGE_EGG, BADGE_REST, BADGE_SAD, BADGE_SICK, BADGE_SLEEP } = await import(
     '../src/app/provisional-art.ts'
   );
@@ -64,5 +73,10 @@ else if (mode === '--check') {
     FRIENDSHIP_EGG,
   ];
   const icons = [...Object.values(TAB_ICONS), ...badges];
-  write(() => writeContactSheet(WEB, icons, items, visit, Object.values(WALL_ICONS)));
+  write(() => {
+    // The icon of the app at one pixel for each of its own, so that it is seen on its coral.
+    const appIcon = scaleIcon(loadSources(path.join(WEB, 'art')).icon, 1, 32);
+    const install = [appIcon, INSTALL_SHARE, INSTALL_ADD];
+    return writeContactSheet(WEB, icons, items, visit, Object.values(WALL_ICONS), install);
+  });
 } else fail([`Unknown option: ${mode}`]);

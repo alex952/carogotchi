@@ -34,7 +34,7 @@ companions: []
 - [Test strategy](#test-strategy) – pruebas y pasos humanos
 - [Portability](#portability) – reserva de AWS
 - [Spine impact and deferred](#spine-impact-and-deferred) – enmiendas a la columna
-- [Decisiones al preparar la construcción](#decisiones-al-preparar-la-construcción) – D-E09-09 a D-E09-20
+- [Decisiones al preparar la construcción](#decisiones-al-preparar-la-construcción) – D-E09-09 a D-E09-23
 - [Desajustes encontrados](#desajustes-encontrados) – entre documentos y con el código
 - [Open questions](#open-questions) – lo que decide el responsable de producto
 - [Assumptions](#assumptions) – lo que nadie había fijado
@@ -110,7 +110,7 @@ La web no tiene hoy ningún `import()` dinámico (comprobado el 2027-01-01).
 | El apagado necesita de una a tres navegaciones. En Chromium, recargar cada 0,7 s lo aplaza sin fin; con 1 s de espera termina en la tercera | La prueba no recarga mientras un worker se instala o se activa |
 | En Chromium, `Emulation.setSafeAreaInsetsOverride` por CDP da valores a `env(safe-area-inset-*)`; emular `display-mode` por CDP no funciona | Las zonas seguras se prueban en local; el modo instalado se simula sustituyendo `matchMedia` |
 | El dibujo de `app-icon` mide 32×32, su esquina más alejada está a 17 píxeles justos del centro y los cuatro PNG pesan entre 506 y 1 561 bytes | El mapa de `DESIGN.md` cumple REQ-02 y REQ-04 sin cambios |
-| En Casa a 360×740 con la tira, el hueco bajo las teclas empieza en 676 px y la barra, en 672 | La tarjeta queda entera fuera de la ventana (UXQ-162) |
+| En Casa a 360×740 con la tira, el hueco bajo las teclas empieza en 676 px y la barra, en 672 | La tarjeta queda entera fuera de la ventana y no cuenta como vista hasta que se desplaza (D-E09-21) |
 
 ## Story seam contracts
 
@@ -137,12 +137,12 @@ Cada historia deja además `apps/api/test/CONTRACTS-9.1.md` o `CONTRACTS-9.2.md`
 **9.1**
 
 - `features/install/install-state.ts` completo (`InstallMode`, `installModeOf`, `nextOpenDays(days, today)` y `isCardDue({ mode, days, seen })`): es puro y las dos pistas lo usan.
-- Firmas de `install-store.ts`: `useInstall(): { mode, cardDue, install(), markCardSeen() }`.
+- Firmas de `install-store.ts`: `useInstall(): { mode, asking, cardDue, install(), markCardSeen() }` y `onInstalled(listener)`.
 - Firma de `scaleIcon` y `icon` en `ArtSources`; `app-icon.art.txt` copiado de `DESIGN.md` y los cuatro PNG. El archivo es obligatorio: los accesorios de `apps/api/test/node/art/` que montan su propia carpeta `art/` lo añaden en este commit.
 - `app/install-icon-maps.ts` con `install-share` e `install-add`, que la pista web pinta y la de arte pone en la hoja de contacto.
 - El manifiesto, los metadatos y las cabeceras, que son literales de este documento.
 - Textos en `e2e/support/labels.ts`, los nombres accesibles de «Accessibility Floor» y `serviceWorkers: 'block'` en `e2e/playwright.config.ts`.
-- La respuesta a UXQ-162, si ya la hay. Si no, el commit sale sin la tarjeta ni sus pruebas, que esperan; lo demás no depende de ella.
+- La respuesta a UXQ-162, que es D-E09-21: la tarjeta entra en el commit con lo demás.
 
 **9.2**
 
@@ -151,6 +151,8 @@ Cada historia deja además `apps/api/test/CONTRACTS-9.1.md` o `CONTRACTS-9.2.md`
 - Firmas de `register-sw.ts`, `reload-gate.ts` y `pendingPosts()`.
 - El formato de la primera línea de `sw.js` (`const BUILD = {…};`), que las pruebas reescriben para simular otra versión y el apagado.
 - El nombre de caché `caromagotchi-{version}`, la línea de «Código de Familia» en `labels.ts` y el archivo `service-worker.spec.ts` con sus saltos.
+- Qué permite recargar con una instalación en marcha. El `isFree` de Casa no mira `install.asking`: volver con el diálogo del navegador abierto podría recargar la página y perder la oferta. Hay que añadir `!install.asking` a lo que Casa da a `letReload`. Entre aceptar y `appinstalled`, `asking` ya es falso y la recarga perdería «¡Listo!»: el contrato dice si también espera. La hoja de pasos ya cuenta en `isFree`. Sale de la revisión de la 9.1.
+- Cómo tolera `register-sw.ts` un registro que no ocurre. Con `serviceWorkers: 'block'`, Playwright cambia `register` por una función que da `undefined` y escribe un aviso en la consola: el código no puede usar el resultado sin mirarlo, y las pruebas contra el build que prohíben mensajes en la consola tienen que admitir ese aviso. Sale de la revisión de la 9.1.
 
 ### Costuras de prueba
 
@@ -489,7 +491,7 @@ Casa lo llama en un `useLayoutEffect` con `isFree.current && !untold().length`: 
 
 El aviso se registra en `main.tsx` antes de pintar, así que corre antes que los `useReturn` de la página. Las lecturas que estos lancen mientras se recarga se cortan sin efecto: ninguna escribe, y «Mientras no estabas» solo se marca con «¡Vale!».
 
-La recarga pierde lo que solo vive en memoria: el Carogotchi elegido (UXQ-163), el punto de novedad de la Mochila, la capa de regalo y la posición del Muro. Es lo mismo que pierde cualquier apertura.
+La recarga pierde lo que solo vive en memoria: el Carogotchi elegido (D-E09-22), el punto de novedad de la Mochila, la capa de regalo y la posición del Muro. Es lo mismo que pierde cualquier apertura.
 
 ## Component and state flows
 
@@ -503,7 +505,7 @@ export type InstallMode = 'installed' | 'available' | 'ios' | 'dismissed' | 'uns
 export function installModeOf(signals: {
   standalone: boolean; // matchMedia('(display-mode: standalone)') or navigator.standalone === true
   installedNow: boolean; // `appinstalled`, or the native dialog accepted
-  hasPrompt: boolean; // a `beforeinstallprompt` kept and not yet used
+  hasPrompt: boolean; // a `beforeinstallprompt` kept and not yet used, or its dialog not yet answered
   refused: boolean; // the native dialog was closed without installing
   isIos: boolean; // 'standalone' in navigator && !('onbeforeinstallprompt' in window) && navigator.maxTouchPoints > 0
 }): InstallMode;
@@ -521,10 +523,10 @@ En Safari de iOS la entrada de «Yo» se sigue viendo aunque el juego ya esté i
 
 - **Aviso:** el `toast` «¡Listo! Ya está en tu pantalla» sale con `appinstalled`, también si se instaló desde la tarjeta, y entonces se muestra sobre Casa.
 - **Captura:** `features/install/install-store.ts` registra `beforeinstallprompt` y `appinstalled` al importarse, desde `main.tsx`, antes de que haya sesión. Llama a `preventDefault()` y guarda el último evento en memoria.
-- **`install()`:** en `available`, llama a `prompt()` una vez, descarta el evento y espera `userChoice`; en `ios`, abre el `sheet`. La usan «Instalar» y «Ver cómo».
+- **`install()`:** solo en `available`: descarta el evento, llama a `prompt()` una vez y espera `userChoice`; de `prompt()` solo cuenta su fallo. Mientras, `asking` deja «Instalar» hundido, hasta la respuesta o hasta otra oferta (R479). En `ios` es la pantalla la que abre el `sheet`. La usan «Instalar» y «Ver cómo».
 - **Claves de `localStorage`:** `install.openDays`, JSON con hasta 2 fechas locales `AAAA-MM-DD` distintas; `install.cardSeen`, `"1"`. Ninguna sale del dispositivo.
 - **Día:** al arrancar y cada vez que la página vuelve a ser visible, se añade la fecha local de hoy si no está y hay menos de 2.
-- **Tarjeta:** se pinta en Casa si el estado es `available` o `ios`, hay 2 fechas y no está puesto `install.cardSeen`. La clave se escribe al pulsar «Ver cómo» o «Ahora no» o al salir de Casa con la tarjeta a la vista; cerrar o recargar no cuenta como salir. Lo escribe `Entry` en su `onShow` cuando el paso va de `home` a `backpack`, `clan`, `wall`, `carodex` o `me`: «Mientras no estabas», un premio o el fin de la sesión también quitan Casa de la pantalla sin que nadie haya salido (D-E09-14). Qué es «a la vista» está abierto en UXQ-162.
+- **Tarjeta:** se pinta en Casa si el estado es `available` o `ios`, hay 2 fechas y no está puesto `install.cardSeen`. La clave se escribe al pulsar «Ver cómo» o «Ahora no» o al salir de Casa con la tarjeta a la vista; cerrar o recargar no cuenta como salir. Lo escribe `Entry` en su `onShow` cuando el paso va de `home` a `backpack`, `clan`, `wall`, `carodex` o `me`: «Mientras no estabas», un premio o el fin de la sesión también quitan Casa de la pantalla sin que nadie haya salido (D-E09-14). «A la vista» es haber tenido en la ventana al menos la mitad de la tarjeta (D-E09-21).
 - **Sitio:** en el orden de la página, detrás del aviso de Casa y de «Reintentar» (D-E09-19).
 - **Hoja:** entra en el `isFree` y el `useCover` de Casa. `opener` es «Yo» si se abrió desde la tarjeta, que ya no está.
 - **Foco en «Yo» al desaparecer la fila:** va al control anterior con una referencia propia; `useKeptFocus` no sirve, porque la casilla de «Menos movimiento» no tiene texto.
@@ -568,7 +570,7 @@ Ninguna usa guardas ni lotes: no hay filas que leer ni escribir.
 | Un despliegue de `preview` desde una rama anterior a la 9.2 | `/sw.js` responde HTML: el navegador rechaza la actualización y conserva el worker; las navegaciones van a la red | La web de esa rama, sin armazón nuevo sin conexión |
 | Despliegue a medias durante `install` | Comprobaciones de los pasos 2 y 3 | Sigue la versión anterior hasta otra visita |
 | Primera apertura sin conexión | Sin worker instalado no hay armazón | Error del navegador. En iOS incluye la primera apertura de la aplicación instalada, con almacenamiento propio (A-E09-5) |
-| El navegador ofrece instalar dos veces | Se guarda solo el último evento; `prompt()` se usa una vez y el evento se descarta antes de esperar | Un segundo toque no hace nada |
+| El navegador ofrece instalar dos veces | Se guarda solo el último evento; `prompt()` se usa una vez y el evento se descarta antes de esperar. Una oferta nueva con el diálogo abierto ocupa su lugar (R479) | Un segundo toque no hace nada |
 | Cookies en la aplicación instalada de iOS | Almacén aparte de Safari (AD-18): sin pase ni sesión | «Código de Familia», perfil y PIN una vez; Safari sigue como estaba |
 | Dos pestañas estrenan Casa | `install.cardSeen` se escribe al tocar un botón o salir de Casa | La tarjeta puede verse en las dos hasta entonces |
 
@@ -742,24 +744,36 @@ Del 2027-01-01, por motivos de arquitectura, al contrastar el diseño con lo con
 - **D-E09-19 – La tarjeta, detrás del aviso:** en el orden de la página va tras el aviso y «Reintentar». Alternativas: justo bajo el marco. Motivo: el resultado de una tecla sigue junto a las teclas y nada lo empuja.
 - **D-E09-20 – El aviso de instalado, solo en «Yo» y en Casa:** si se instala desde el menú del navegador con otra pantalla a la vista, no se dice nada. Alternativas: un aviso global. Motivo: es lo que dice `EXPERIENCE.md` y no hay aviso común a todas las pantallas.
 
+Las tres siguientes son de producto. El orquestador ha tomado la recomendación de cada pregunta para no parar la construcción.
+
+- **D-E09-21 – La tarjeta cuenta como vista con la mitad a la vista (UXQ-162, opción A):** salir de Casa solo la gasta si al menos la mitad ha estado en la ventana desde que se abrió esa Casa. Quien no desplaza la sigue teniendo pendiente. Alternativas: subirla encima de la mascota, que ese día baja las teclas, o gastarla sin que se vea. Motivo: sale una sola vez y a 360×740 queda entera tras la barra. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-22 – Tras la recarga sola se ve el primer Carogotchi (UXQ-163, opción A):** como en cualquier apertura. Alternativas: guardar en la pestaña el id del que se veía, un dato nuevo en el dispositivo. Motivo: pasa como mucho una vez por versión. Se fija en la 9.2. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-23 – Instalar se ofrece desde el primer día en `production` (UXQ-164, opción A):** ni la fila ni la tarjeta esperan a que el juego esté en uso. Alternativas: esconderlas hasta entonces, que pide otro despliegue. Motivo: es lo construido y la tarjeta ya espera al segundo día de cada dispositivo. El PRD dice otra cosa y no se ha cambiado: queda en «Desajustes encontrados». Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
 ## Desajustes encontrados
 
 Ninguno se ha resuelto cambiando un documento para que siga al código.
 
 | Dónde | Qué choca | Propuesta |
 |---|---|---|
-| `prd-caromagotchi.md`, «Scope and non-goals» y A-5, contra `epic-loop.md`, «Tareas de herramientas previstas» | El PRD pone E09 cuando el MVP está en uso; el orden acordado la pone antes de abrir | Que el responsable de producto cambie el disparador del PRD. E09 ya sigue el orden (D-E09-09) |
+| `prd-caromagotchi.md`, «Scope and non-goals» y A-5, contra `epic-loop.md`, «Tareas de herramientas previstas» | El PRD pone E09 cuando el MVP está en uso; el orden acordado la pone antes de abrir | Que el responsable de producto cambie el disparador del PRD. E09 ya sigue el orden (D-E09-09) y se ofrece desde el primer día (D-E09-23). **Sin resolver:** el PRD no se ha tocado |
 | E09-REQ-44 contra `.github/workflows/` | Pide la variable en el flujo de `production`, que no existe | D-E09-16 y nota en la historia 1.6 |
 | E09-REQ-41 contra `ci.yml`, «Empty the preview database» | Cada pull request cierra las sesiones de `preview` | D-E09-17 |
 | E09-REQ-36 contra E08 | «Mientras no estabas» sale antes que Casa | Requisito corregido: E08 está aprobada |
 | `DESIGN.md` y UXQ-89 contra `app/sheet.tsx` | La hoja de iOS no lleva «Cerrar» y `Sheet` siempre lo pinta | D-E09-15: manda el documento |
-| E09-REQ-17 y UXQ-88 contra D-E05-27 | Casa llena la ventana de 360×740 y la tarjeta única se gastaría sin haberse visto | UXQ-162 |
+| E09-REQ-17 y UXQ-88 contra D-E05-27 | Casa llena la ventana de 360×740 y la tarjeta única se gastaría sin haberse visto | UXQ-162, resuelta con D-E09-21 |
 | `apps/api/test/README.md`, «40 to 60 tests» | Hay 69 etiquetas `@ci` | Fuera de E09: la tarea de bajar pruebas a Vitest, prevista tras E09 |
 | `epic-loop.md`, «`pnpm e2e` una vez» como ejecución completa de la historia | No ejecuta nada de la 9.2 | D-E09-12; el loop no cambia |
 
 ## Open questions
 
-Para el responsable de producto, sin respuesta provisional y con sus opciones en [EXPERIENCE.md](../../../ux-system-caromagotchi/EXPERIENCE.md#open-questions): **UXQ-95** (aprobar el icono y los dos pictogramas; bloquea el push de la 9.1), **UXQ-162** (cuándo cuenta la tarjeta como vista; bloquea la tarjeta), **UXQ-163** (qué Carogotchi se ve tras la recarga sola) y **UXQ-164** (si se ofrece instalar desde el primer día en `production`).
+Para el responsable de producto, con sus opciones en [EXPERIENCE.md](../../../ux-system-caromagotchi/EXPERIENCE.md#open-questions): **UXQ-95** (el icono y los dos pictogramas) está aprobada desde el 2027-01-01. **UXQ-162**, **UXQ-163** y **UXQ-164** las cierran D-E09-21, D-E09-22 y D-E09-23, pendientes de su revisión.
+
+Del recorrido de la 9.1 en el navegador salen tres más, abiertas. Ninguna bloquea:
+
+- **UXQ-165:** tras «Ahora no», nada dice que instalar sigue en «Yo».
+- **UXQ-166:** «Instalar» no dice que solo aparece un icono.
+- **UXQ-167:** los pasos de iOS no dicen dónde está «Compartir».
 
 Las decisiones pendientes de revisión están en `D-E09-01` a `D-E09-08` y los riesgos en `R-E09-01` a `R-E09-03`, en la [épica](../epic-caromagotchi-instalable.md).
 

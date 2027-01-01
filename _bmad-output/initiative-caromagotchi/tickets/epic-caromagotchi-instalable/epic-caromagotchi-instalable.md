@@ -44,16 +44,25 @@ Tomadas por motivos de arquitectura al contrastar el diseño con lo construido h
 - **D-E09-19:** la tarjeta va detrás del aviso y de «Reintentar» de Casa.
 - **D-E09-20:** el aviso de instalado solo se dice en «Yo» y en Casa.
 
+Las tres siguientes responden a UXQ-162, UXQ-163 y UXQ-164 con la opción recomendada. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+- **D-E09-21:** la tarjeta de Casa solo cuenta como vista si al menos la mitad ha estado en la ventana.
+- **D-E09-22:** tras la recarga sola de la 9.2 se ve el primer Carogotchi, como en toda apertura.
+- **D-E09-23:** instalar se ofrece desde el primer día en `production`. El PRD (A-5) dice otra cosa y no se ha cambiado.
+
 ### Preguntas abiertas para el responsable de producto
 
-No tienen respuesta provisional. Las opciones y sus consecuencias están en [EXPERIENCE.md](../../ux-system-caromagotchi/EXPERIENCE.md#open-questions).
+UXQ-95 la aprobó el responsable de producto el 2027-01-01. Siguen sin respuesta UXQ-165 a UXQ-167, que no bloquean nada. Las opciones y sus consecuencias están en [EXPERIENCE.md](../../ux-system-caromagotchi/EXPERIENCE.md#open-questions).
 
 | ID | Pregunta | Bloquea | Recomendación |
 | --- | --- | --- | --- |
-| UXQ-95 | ¿Se aprueban el icono y los dos pictogramas de los pasos? | El push de la 9.1 | Aprobarlos |
-| UXQ-162 | La tarjeta cae fuera de la ventana en un móvil de 360×740: ¿cuándo cuenta como vista? | La tarjeta de la 9.1 (E09-REQ-17) | Solo si se ha visto de verdad |
-| UXQ-163 | Tras la recarga sola, ¿qué Carogotchi se ve en Casa? | Una prueba de la 9.2 (E09-REQ-42) | El primero, como en toda apertura |
-| UXQ-164 | Con E09 antes de abrir, ¿se ofrece instalar desde el primer día? | La publicación en `production` (1.6), no la construcción | Sí |
+| UXQ-95 | ¿Se aprueban el icono y los dos pictogramas de los pasos? | El push de la 9.1 | Aprobados por el responsable de producto el 2027-01-01 |
+| UXQ-162 | La tarjeta cae fuera de la ventana en un móvil de 360×740: ¿cuándo cuenta como vista? | La tarjeta de la 9.1 (E09-REQ-17) | Solo si se ha visto de verdad. Tomada: D-E09-21 |
+| UXQ-163 | Tras la recarga sola, ¿qué Carogotchi se ve en Casa? | Una prueba de la 9.2 (E09-REQ-42) | El primero, como en toda apertura. Tomada: D-E09-22 |
+| UXQ-164 | Con E09 antes de abrir, ¿se ofrece instalar desde el primer día? | La publicación en `production` (1.6), no la construcción | Sí. Tomada: D-E09-23; falta que cambie el PRD |
+| UXQ-165 | Tras «Ahora no», ¿se dice que instalar sigue en «Yo»? | Nada | Sí, una sola vez |
+| UXQ-166 | ¿Se explica que «Instalar» solo añade un icono? | Nada | Una línea en «Yo» |
+| UXQ-167 | ¿Dicen los pasos de iOS dónde está «Compartir»? | Nada | No, hasta probarlos en un iPhone real |
 
 ### Decisiones de riesgo
 
@@ -103,7 +112,7 @@ E09 no añade instrumentación (INV-6): su efecto se lee en OKR-2, en las semana
 - **E09-REQ-14 – Pasos accesibles:** La web deberá presentar los pasos de iOS como una lista ordenada con iconos acompañados de texto, en un `sheet` que se cierra con Esc y devuelve el foco.
 - **E09-REQ-15 – Sin entrada cuando no toca:** IF el navegador no admite instalar, el juego ya está instalado o llega `appinstalled`, THEN la web deberá ocultar la fila de «Yo» y la tarjeta de Casa, salvo la fila en Safari de iOS, donde no se puede saber que ya está instalado.
 - **E09-REQ-16 – Tarjeta única en Casa:** WHEN un Miembro abre Casa con dos fechas guardadas en `install.openDays`, sin `install.cardSeen` puesto y con el juego instalable, la web deberá mostrar la tarjeta «Pon el juego en tu pantalla» con «Ver cómo» y «Ahora no».
-- **E09-REQ-17 – Respuesta a la tarjeta:** WHEN un Miembro toca «Ver cómo» o «Ahora no» o sale de Casa con la tarjeta a la vista, la web deberá escribir `install.cardSeen` y no volver a mostrarla en ese dispositivo, abriendo con «Ver cómo» el diálogo del navegador o los pasos de iOS. Solo sale de Casa quien toca otra pestaña o «Yo»: una pantalla que se abre sola no cuenta (D-E09-14). Qué es «a la vista» lo decide UXQ-162.
+- **E09-REQ-17 – Respuesta a la tarjeta:** WHEN un Miembro toca «Ver cómo» o «Ahora no» o sale de Casa con la tarjeta a la vista, la web deberá escribir `install.cardSeen` y no volver a mostrarla en ese dispositivo, abriendo con «Ver cómo» el diálogo del navegador o los pasos de iOS. Solo sale de Casa quien toca otra pestaña o «Yo»: una pantalla que se abre sola no cuenta (D-E09-14). Está «a la vista» si al menos la mitad de la tarjeta ha estado en la ventana desde que se abrió esa Casa (D-E09-21).
 - **E09-REQ-18 – Datos solo en el dispositivo:** La web deberá guardar lo relativo a la instalación solo en `localStorage`, en `install.openDays` (hasta 2 fechas locales) e `install.cardSeen`, sin enviar nada al servidor ni registrar quién instala.
 - **E09-REQ-19 – Prueba del manifiesto:** Las pruebas de navegador deberán comprobar en `e2e/specs/install.spec.ts`, contra el build en Chromium y sin etiqueta `@ci` (puerta local o ejecución manual `full`), que el manifiesto se sirve con su tipo y sus campos.
 - **E09-REQ-20 – Instalación en teléfonos reales:** Una persona deberá instalar el juego desde `preview` o producción en un Android real y en un iPhone real y comprobar el icono, el nombre «Caromagotchi», las zonas seguras en un iPhone con muesca y que el texto de los pasos de iOS corresponde a lo que se ve en ese iPhone.
@@ -262,7 +271,8 @@ La CI de la pull request solo ejecuta las pruebas `@ci`: aquí, «el service wor
 - Decision: 2026-12-27 – Decidido por el orquestador; pendiente de revisión del responsable de producto: R-E09-03, tableta compartida instalada en iOS: la aplicación instalada tiene la sesión larga hasta que entra un segundo Miembro (AD-14); se acepta y se recomienda no instalar el juego en tabletas compartidas.
 - Decision: 2027-01-01 – orden E07, E08, E09, 1.6 y E10, acordado por el responsable de producto el 2026-12-30: la 9.1 deja de esperar a la 1.6 (D-E09-09).
 - Decision: 2027-01-01 – D-E09-10 a D-E09-20, tomadas por motivos de arquitectura al contrastar el diseño con lo construido hasta E08.
-- Open question (responsable de producto): UXQ-95, UXQ-162, UXQ-163 y UXQ-164.
+- Decision: 2027-01-01 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E09-21, D-E09-22 y D-E09-23, que cierran UXQ-162, UXQ-163 y UXQ-164 con la opción A.
+- Open question (responsable de producto): UXQ-165 a UXQ-167. UXQ-95 está aprobada desde el 2027-01-01.
 - Assumption: cerrar o recargar la aplicación con la tarjeta a la vista no cuenta como salir de Casa.
 - Assumption: iOS y Chromium son los únicos navegadores con entrada de instalar.
 - Assumption: la prueba del generador de iconos y la de la lista de precarga corren en el proyecto `node` de `apps/api`.

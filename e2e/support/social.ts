@@ -334,6 +334,12 @@ export const boxOf = async (target: Locator) => {
   return box;
 };
 
+/** The middle of that key, where the finger stays. */
+export async function fingerOn(key: Locator) {
+  const { x, y, width, height } = await boxOf(key);
+  return [x + width / 2, y + height / 2] as const;
+}
+
 /** What forced colours leave of a control and what is in it: lines and underlines, not shadows. */
 export const linesLeft = (control: Locator) =>
   control.evaluate((element) =>

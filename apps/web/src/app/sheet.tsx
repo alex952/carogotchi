@@ -13,6 +13,11 @@ interface SheetProps {
   /** Its heading, which names the dialog. */
   readonly title: string;
   readonly children: ComponentChildren;
+  /**
+   * Without it there is no «Cerrar»: what the sheet holds closes it, and needs the `initialFocus`. The
+   * focus then comes and goes without scrolling.
+   */
+  readonly closeButton?: boolean;
   /** Takes the focus when the sheet opens. Without it, «Cerrar» does. */
   readonly initialFocus?: RefObject<HTMLElement | null>;
   /** Something takes the place of the screen, or its answer has come: hidden, with what it holds. */
@@ -36,6 +41,7 @@ export function Sheet({
   opener,
   title,
   children,
+  closeButton = true,
   initialFocus,
   hidden = false,
   busy = false,
@@ -58,8 +64,9 @@ export function Sheet({
 
   // After the one above, so that on leaving the dialog has closed and the page takes the focus.
   useLayoutEffect(() => {
-    initialFocus?.current?.focus();
-    return () => opener?.focus();
+    const options = { preventScroll: !closeButton };
+    initialFocus?.current?.focus(options);
+    return () => opener?.focus(options);
   }, []);
 
   return (
@@ -75,9 +82,11 @@ export function Sheet({
         <h2 id={titleId} class="title">
           {title}
         </h2>
-        <Button worksOffline disabled={busy} onClick={onClose}>
-          Cerrar
-        </Button>
+        {closeButton && (
+          <Button worksOffline disabled={busy} onClick={onClose}>
+            Cerrar
+          </Button>
+        )}
       </div>
       {children}
     </dialog>

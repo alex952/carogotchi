@@ -29,9 +29,10 @@ const MAX_LAYER_FRAMES = 4;
 const CRACK_FRAMES = 3;
 
 /** What was read without errors of grammar. A file with one is left out. */
-export interface ReadSources extends Omit<ArtSources, 'faces' | 'unknown'> {
+export interface ReadSources extends Omit<ArtSources, 'faces' | 'unknown' | 'icon'> {
   readonly faces: Faces | undefined;
   readonly unknown: ArtSources['unknown'] | undefined;
+  readonly icon: Grid | undefined;
 }
 
 interface Section {
@@ -51,7 +52,7 @@ interface SectionShape {
 }
 
 interface FileShape {
-  readonly type: 'species' | 'faces' | 'layer' | 'unknown';
+  readonly type: 'species' | 'faces' | 'layer' | 'unknown' | 'icon';
   readonly letters: string;
   /** Keys before the first section. */
   readonly headerKeys: readonly string[];
@@ -81,6 +82,14 @@ const UNKNOWN_SHAPE: FileShape = {
   headerKeys: [],
   sections: new Map(STAGES.map((stage) => [stage, map32()])),
   required: () => STAGES,
+};
+
+const ICON_SHAPE: FileShape = {
+  type: 'icon',
+  letters: LEGEND,
+  headerKeys: [],
+  sections: new Map([['icon', map32()]]),
+  required: () => ['icon'],
 };
 
 const FACE_SECTIONS = new Map<string, SectionShape>([
@@ -310,5 +319,7 @@ export function readSources(artDir: string): { sources: ReadSources; problems: A
     adult: rowsOf(sections, 'adult'),
   }));
 
-  return { sources: { species, faces, layers, unknown }, problems };
+  const icon = readFile('app-icon.art.txt', ICON_SHAPE, ({ sections }) => rowsOf(sections, 'icon'));
+
+  return { sources: { species, faces, layers, unknown, icon }, problems };
 }

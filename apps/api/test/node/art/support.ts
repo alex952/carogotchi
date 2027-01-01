@@ -20,10 +20,20 @@ import {
   type Stage,
   validate,
 } from '../../../../web/scripts/art/index.ts';
-import { ROOT } from '../../support/repo';
+import { ROOT, read } from '../../support/repo';
 import { ADULT_MAP, BABY_MAP, EGG_MAP, EYES, MOUTHS } from './musguin';
 
 export const WEB = path.join(ROOT, 'apps/web');
+
+/** The map under that name in DESIGN.md. */
+export function designed(name: string): string[] {
+  const design = read('_bmad-output/initiative-caromagotchi/ux-system-caromagotchi/DESIGN.md');
+  const map = new RegExp(
+    `\\*\\*\`${name}\`\\*\\*[^\\n]*\\n+\`\`\`text\\n([\\s\\S]*?)\\n\`\`\``,
+  ).exec(design)?.[1];
+  if (!map) throw new Error(`DESIGN.md has no «${name}»`);
+  return map.split('\n');
+}
 
 /* ---------- Grids ---------- */
 
@@ -268,6 +278,12 @@ export const unknownText = (): string =>
     .map(([stage, grid]) => `[${stage}]\n${map(grid)}\n`)
     .join('\n')}`;
 
+/** That of the app: an egg that stays well inside the circle of R438. */
+export const APP_ICON = box(14, 18, 'C');
+
+export const iconText = (grid: Grid = APP_ICON): string =>
+  `# art v1 icon\n\n[icon]\n${map(grid)}\n`;
+
 /** By path under `art/`. */
 export type ArtFiles = Record<string, string>;
 
@@ -283,6 +299,7 @@ export function artFiles(species: Record<string, SpeciesFixture> = { musguin: MU
     'layers/crack.art.txt': layerText(300, CRACK),
     'layers/nest.art.txt': layerText(200, [NEST]),
     'unknown.art.txt': unknownText(),
+    'app-icon.art.txt': iconText(),
   };
 }
 
@@ -323,7 +340,7 @@ export function webDir(files: ArtFiles = artFiles()): string {
 /** What `art:check` reads of the real `apps/web`, copied: the files that a test may break. */
 export function realWebCopy(): string {
   const web = path.join(tempDir(), 'apps/web');
-  for (const name of ['art', 'public/sprites', 'src/scene/manifest.ts']) {
+  for (const name of ['art', 'public/sprites', 'public/icons', 'src/scene/manifest.ts']) {
     cpSync(path.join(WEB, name), path.join(web, name), { recursive: true });
   }
   return web;

@@ -849,7 +849,7 @@ KKKKKKKKKKKKKKKK
 
 #### Hoja de contacto
 
-`docs/art/hoja-de-contacto.png` (`pnpm art:sheet`): todas las Especies, etapas, filas y siluetas, cada capa sobre los tres fondos, la reserva `unknown`, los cinco iconos de pestaña, seguidos en su línea desde la 5.2 de las cinco insignias de estado (triste, enfermo, dormido, descansa y huevo) y, desde E04, en una línea más, los nueve iconos de Objeto, `UNKNOWN_ITEM` y el punto de regalo (D-E04-19) y, desde la 5.3, los signos de rareza (D-E05-42) y, desde la 6.1, en otra línea más, los doce iconos de la Visita (D-E06-44), seguidos en esa misma línea desde la 7.1 y la 7.2 de los cuatro de la E07 (`heart-full`, `heart-empty`, `date` y `friendship-egg`; D-E07-28), dieciséis en total, a ×4 sobre fondo `paper` y sin texto (D-E03-25). No se despliega. Una persona la mira y aprueba el aspecto y la originalidad antes de abrir el juego.
+`docs/art/hoja-de-contacto.png` (`pnpm art:sheet`): todas las Especies, etapas, filas y siluetas, cada capa sobre los tres fondos, la reserva `unknown`, los cinco iconos de pestaña, seguidos en su línea desde la 5.2 de las cinco insignias de estado (triste, enfermo, dormido, descansa y huevo) y, desde E04, en una línea más, los nueve iconos de Objeto, `UNKNOWN_ITEM` y el punto de regalo (D-E04-19) y, desde la 5.3, los signos de rareza (D-E05-42) y, desde la 6.1, en otra línea más, los doce iconos de la Visita (D-E06-44), seguidos en esa misma línea desde la 7.1 y la 7.2 de los cuatro de la E07 (`heart-full`, `heart-empty`, `date` y `friendship-egg`; D-E07-28), dieciséis en total, y, en una línea más cada vez, los cinco del Muro desde la 8.1 y, desde la 9.1, el icono de la aplicación sobre su `coral` con `install-share` e `install-add` (D-E09-18), a ×4 sobre fondo `paper` y sin texto (D-E03-25). No se despliega. Una persona la mira y aprueba el aspecto y la originalidad antes de abrir el juego.
 
 ### Arte provisional de E02
 
@@ -1828,6 +1828,8 @@ KHHHHKVCVVVVVVVK
 ```
 
 ### Instalación (E09)
+
+El icono de la aplicación y los dos pictogramas los aprobó el responsable de producto el 2027-01-01 (UXQ-95).
 
 #### Icono de la aplicación
 

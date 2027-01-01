@@ -89,7 +89,7 @@ Verify: Contra el build, con la red cortada una recarga muestra el armazón con 
 - Las pruebas con service worker solo valen contra el build (`pnpm e2e:preview` o `pnpm e2e:ci`), no contra `pnpm dev`.
 - Pasos de persona: comprobar la sesión en un Android y un iPhone reales tras instalar y tras un despliegue.
 - Pasos de persona, apagado del service worker: 1) poner la variable del repositorio `SW_DISABLED` a `1`; 2) desplegar; 3) comprobar en un dispositivo que no quedan cachés ni registro (en dos o tres navegaciones, separadas un par de segundos); 4) volver a poner la variable a `0`.
-- Commit de contratos: «Qué fija el commit de contratos» del diseño. UXQ-163 solo decide una prueba y no bloquea el commit.
+- Commit de contratos: «Qué fija el commit de contratos» del diseño, que incluye dos avisos de la revisión de la 9.1: la recarga sola no puede cortar una instalación en marcha (`install.asking`) y `register` puede dar `undefined`. UXQ-163 la cierra D-E09-22: tras la recarga sola se ve el primer Carogotchi.
 - Sin arte ni pantallas nuevas: una línea en «Código de Familia».
 - `pnpm e2e` se salta `service-worker.spec.ts`: la puerta de esta historia añade ese archivo contra el build (D-E09-12).
 - La sesión tras un despliegue no se puede comprobar con una pull request, que vacía la base de `preview`: los pasos están en `docs/process/pasos-humanos.md` (D-E09-17).

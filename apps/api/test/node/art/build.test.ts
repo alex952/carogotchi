@@ -42,6 +42,13 @@ const PNGS = [
   'layers.png',
   'scenes.png',
 ];
+/** Of the app, which are not of any Species (CONTRACTS-9.1.md, R437). */
+const ICONS = [
+  'icon-192.png',
+  'icon-512.png',
+  'icon-maskable-512.png',
+  'apple-touch-icon-180.png',
+].map((name) => `public/icons/${name}`);
 const MANIFEST = 'src/scene/manifest.ts';
 const CSS = 'public/sprites/sprites.css';
 
@@ -99,9 +106,9 @@ function version(name: string): string {
 const url = (name: string) => `/sprites/${name}?v=${version(name)}`;
 
 describe('the generated files', () => {
-  it('E03-REQ-01, E03-REQ-09, E03-REQ-10: with one Species, 12 files in `public/sprites/` and the manifest', () => {
+  it('E03-REQ-01, E03-REQ-09, E03-REQ-10, E09-REQ-05 (R439): with one Species, 12 files in `public/sprites/`, the four icons and the manifest', () => {
     expect([...outputs().keys()].sort()).toEqual(
-      [...PNGS.map((name) => `public/sprites/${name}`), CSS, MANIFEST].sort(),
+      [...PNGS.map((name) => `public/sprites/${name}`), ...ICONS, CSS, MANIFEST].sort(),
     );
   });
 

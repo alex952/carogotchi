@@ -28,12 +28,17 @@ import { useRefresh } from '../../app/use-refresh';
 import { useReturn } from '../../app/use-return';
 import { DOUBLE_TOUCH_MS, useSettled } from '../../app/use-settled';
 import { useToasts } from '../../app/use-toasts';
+import { useTouchHold } from '../../app/use-touch-hold';
 import { PetScene } from '../../scene/pet-scene';
 import { sceneOf } from '../../scene/state';
 import { usePlayed } from '../../scene/use-playing';
 import { rereadItems } from '../backpack/backpack-api';
 import { heldOf, winsOf } from '../backpack/items';
 import { LoadingScreen } from '../entry/loading-screen';
+import { InstallCard, type OnCard } from '../install/install-card';
+import { InstallSheet } from '../install/install-sheet';
+import { onInstalled, useInstall } from '../install/install-store';
+import { installedMessage, notOpenedMessage } from '../install/install-text';
 import { CareSheet } from './care-sheet';
 import { changedText, HAS_CHANGED, RESULTS, refusalText, refusedText } from './changed-text';
 import { EggBadge, WarmthIcon } from './egg-icons';
@@ -101,6 +106,11 @@ interface HomeScreenProps {
   readonly onReturn: (isFree: () => boolean) => void;
   /** Whether what covers Casa waits for an answer: leaving has to wait too. */
   readonly onHold: (held: boolean) => void;
+  /**
+   * How to ask whether the card for installing has been seen, while it is there. Whoever moves between
+   * screens knows if the person leaves, and then a card that has been seen does not come again.
+   */
+  readonly onCard: OnCard;
   /** What back closes before it leaves Casa, while there is something. */
   readonly onCover: OnCover;
   /** The session in this browser is now of another profile. */
@@ -132,6 +142,7 @@ export function HomeScreen({
   gifted,
   onReturn,
   onHold,
+  onCard,
   onCover,
   onSomebodyElse,
   onClosed,
@@ -155,6 +166,13 @@ export function HomeScreen({
   const stopChoosing = () => setChoosing(undefined);
   /** «Todos», while it is open: the button that opened it. */
   const [allOpener, setAllOpener] = useState<HTMLElement>();
+  const install = useInstall();
+  /** The steps of iOS, from the card. */
+  const [stepsOpen, setStepsOpen] = useState(false);
+  const closeSteps = () => setStepsOpen(false);
+  const meButton = useRef<HTMLButtonElement>(null);
+  const [isHolding, holdTouches] = useTouchHold();
+  const cardSeen = useRef(false);
   /** The choice is kept outside: this renders Casa again. */
   const [, setChosen] = useState<string>();
   /** Given by the last care and not yet shown: until then Casa takes no touch (D-E05-50). */
@@ -173,19 +191,23 @@ export function HomeScreen({
   /** As it opened: whoever says it forgets it at once. */
   const opensHeld = useRef(startHeld).current;
   const canBeTouched = useSettled(DOUBLE_TOUCH_MS);
-  useCover(!!renaming || !!choosing, renaming ? stopRenaming : stopChoosing, onCover);
-  const settled = useSettled(undefined, !!renaming || !!choosing || !!allOpener);
+  const closeSheet = renaming ? stopRenaming : choosing ? stopChoosing : closeSteps;
+  useCover(!!renaming || !!choosing || stepsOpen, closeSheet, onCover);
+  const isCovered = !!renaming || !!choosing || !!allOpener || stepsOpen;
+  const settled = useSettled(undefined, isCovered);
   const action = useAction({ givesUp: true });
   const isSending = (name: Command) => action.busy && pending === name;
   /** Something takes the place of the message, or covers it. */
   const isAway = !known || !settled || isSending('adopt') || action.failed;
   const { told, toldKey, tell, tellWins, untold } = useToasts(isAway, arrival);
+  // In the queue: it waits its turn, and for whatever is over Casa.
+  useLayoutEffect(() => onInstalled(() => tellWins([installedMessage()])), []);
   /** An answer can come when Casa is no longer on the screen. */
   const alive = useAlive();
   const attempts = useRef(0);
 
   const isFree = useRef(false);
-  isFree.current = !!known && !renaming && !choosing && !allOpener && !action.busy && !prize;
+  isFree.current = !!known && !isCovered && !action.busy && !prize;
   useReturn(() => onReturn(() => alive.current && isFree.current));
 
   /** False if the answer is of another profile. */
@@ -436,6 +458,22 @@ export function HomeScreen({
     if (!action.busy && !prize) setAllOpener(opener);
   };
 
+  /** The card goes, and the page gets shorter under the finger. */
+  const answerCard = () => {
+    holdTouches();
+    meButton.current?.focus({ preventScroll: true });
+    install.markCardSeen();
+  };
+
+  /** The same as the row of «Yo». */
+  const seeHow = async () => {
+    if (action.busy || prize) return;
+    answerCard();
+    if (install.mode === 'ios') return setStepsOpen(true);
+    const outcome = await install.install();
+    if (outcome === 'failed' && alive.current) tell(notOpenedMessage());
+  };
+
   /** The new egg does not take the place of the one on the screen (ruling 2 of 5.1). */
   const claimed = (grantId: string, answer: CarogotchiResponse): boolean => {
     if (answer.carogotchi.ownerId !== me.id) {
@@ -479,10 +517,10 @@ export function HomeScreen({
 
   return (
     <Shell tabs={tabs}>
-      <Screen title="Casa" hideTitle holdsWithTabs={opensHeld && !canBeTouched}>
+      <Screen title="Casa" hideTitle holdsWithTabs={(opensHeld && !canBeTouched) || isHolding}>
         <div class="device-frame">
           <header class="row">
-            <MeButton avatarId={me.avatarId} onClick={onMe} />
+            <MeButton avatarId={me.avatarId} control={meButton} onClick={onMe} />
             {pet && !egg && !pet.resting ? (
               <Button variant="name" onClick={(element) => startRenaming(pet, element)}>
                 <span class="title">{pet.name}</span>
@@ -604,6 +642,15 @@ export function HomeScreen({
           )}
         </Notice>
         {action.failed && <RetryButton onRetry={retry} />}
+        {install.cardDue && (
+          <InstallCard
+            covered={isCovered}
+            seen={cardSeen}
+            onCard={onCard}
+            onSeeHow={seeHow}
+            onNotNow={answerCard}
+          />
+        )}
       </Screen>
       {renaming && (
         <RenameSheet
@@ -641,6 +688,16 @@ export function HomeScreen({
           held={heldOf(items, choosing.action)}
           onChoose={(itemId) => choose(choosing.action, choosing.opener, itemId)}
           onClose={stopChoosing}
+        />
+      )}
+      {stepsOpen && (
+        <InstallSheet
+          opener={meButton.current}
+          onUnderstood={() => {
+            holdTouches();
+            closeSteps();
+          }}
+          onClose={closeSteps}
         />
       )}
     </Shell>
