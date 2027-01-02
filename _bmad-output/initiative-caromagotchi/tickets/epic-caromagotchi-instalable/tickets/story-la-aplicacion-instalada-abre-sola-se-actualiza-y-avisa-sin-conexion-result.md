@@ -1,7 +1,7 @@
 ---
 title: "La aplicación instalada abre sola, se actualiza y avisa sin conexión"
 ticket: 2
-status: built
+status: done
 baseline_revision: "910481b"
 ---
 
