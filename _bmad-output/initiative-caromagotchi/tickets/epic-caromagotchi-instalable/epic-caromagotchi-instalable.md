@@ -50,6 +50,17 @@ Las tres siguientes responden a UXQ-162, UXQ-163 y UXQ-164 con la opción recome
 - **D-E09-22:** tras la recarga sola de la 9.2 se ve el primer Carogotchi, como en toda apertura.
 - **D-E09-23:** instalar se ofrece desde el primer día en `production`. El PRD (A-5) dice otra cosa y no se ha cambiado.
 
+Del commit de contratos de la 9.2:
+
+- **D-E09-24:** la recarga sola espera también a la conexión y a que no haya un «Reintentar» a la vista. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+De la revisión y del recorrido en el navegador de la 9.2:
+
+- **D-E09-25:** antes de recargar sola, la página comprueba que el servidor responde, y no se recarga si la persona ya ha tocado algo. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-26:** desde que decide recargarse hasta que llega la nueva, la página antigua no acepta toques ni teclas ni envía nada. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-27:** la pantalla de carga que ha fallado también puede recargarse cuando hay versión nueva. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-28:** el «!» de los avisos pasa de carácter a icono de píxel. Decidido por el responsable de producto el 2027-01-01; falta que apruebe el dibujo.
+
 ### Preguntas abiertas para el responsable de producto
 
 UXQ-95 la aprobó el responsable de producto el 2027-01-01. Siguen sin respuesta UXQ-165 a UXQ-167, que no bloquean nada. Las opciones y sus consecuencias están en [EXPERIENCE.md](../../ux-system-caromagotchi/EXPERIENCE.md#open-questions).
@@ -140,7 +151,7 @@ E09 no añade instrumentación (INV-6): su efecto se lee en OKR-2, en las semana
 - **E09-REQ-39 – Arranque sin red:** La integración continua deberá ejecutar en `service-worker.spec.ts`, etiquetada `@ci` como comprobación de plataforma y anotada como excepción en `apps/api/test/README.md`, la prueba «la aplicación abre sin red y muestra la banda».
 - **E09-REQ-40 – Ciclo de vida en el navegador:** Las pruebas de navegador deberán comprobar en `service-worker.spec.ts`, sin etiqueta `@ci` (puerta local contra el build o ejecución manual `full`), que el service worker controla la página tras recargar, borra las cachés antiguas tras un despliegue con otra lista y con `SW_DISABLED=1` se da de baja, recargando y sondeando hasta ver 0 cachés y 0 registros, sin volver a recargar mientras un worker se instala o se activa.
 - **E09-REQ-41 – Sesión en teléfonos reales:** Una persona deberá comprobar tras instalar y tras un despliegue que Android conserva la sesión y que en iOS se pide Código de Familia, perfil y PIN una sola vez y la sesión se conserva entre aperturas.
-- **E09-REQ-42 – Recarga al volver a Casa:** IF el service worker que controla la página ha cambiado desde que se cargó, THEN la web deberá recargarse sola la próxima vez que vuelva a ser visible estando en Casa y sin ninguna acción ni entrada con PIN en curso.
+- **E09-REQ-42 – Recarga al volver a Casa:** IF el service worker que controla la página ha cambiado desde que se cargó, THEN la web deberá recargarse sola la próxima vez que vuelva a ser visible estando en Casa y sin ninguna acción ni entrada con PIN en curso. Antes comprueba que el servidor responde (D-E09-25), y vale también la pantalla de carga que ha fallado (D-E09-27).
 - **E09-REQ-43 – Prueba de la recarga:** Las pruebas de navegador deberán comprobar en `service-worker.spec.ts`, sin etiqueta `@ci` (puerta local contra el build o ejecución manual `full`), que tras un cambio de service worker la web no se recarga con un comando en curso ni fuera de Casa y sí al volver a ser visible en Casa sin nada en curso.
 - **E09-REQ-44 – Variable de apagado en el despliegue:** La integración continua deberá pasar la variable del repositorio `SW_DISABLED` al paso de compilación de cada despliegue: el de `preview` en esta historia y el de `production` cuando la 1.6 cree su flujo (D-E09-16).
 - **E09-REQ-45 – Carga diferida con fallo tratado:** IF la web carga un módulo con `import()` dinámico, THEN la web deberá tratar su fallo, porque un trozo antiguo deja de existir tras actualizar.
@@ -272,6 +283,9 @@ La CI de la pull request solo ejecuta las pruebas `@ci`: aquí, «el service wor
 - Decision: 2027-01-01 – orden E07, E08, E09, 1.6 y E10, acordado por el responsable de producto el 2026-12-30: la 9.1 deja de esperar a la 1.6 (D-E09-09).
 - Decision: 2027-01-01 – D-E09-10 a D-E09-20, tomadas por motivos de arquitectura al contrastar el diseño con lo construido hasta E08.
 - Decision: 2027-01-01 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E09-21, D-E09-22 y D-E09-23, que cierran UXQ-162, UXQ-163 y UXQ-164 con la opción A.
+- Decision: 2027-01-01 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E09-24, la recarga sola espera también a la conexión y a que no haya un «Reintentar» a la vista; sale del commit de contratos de la 9.2.
+- Decision: 2027-01-01 – Decidido por el orquestador; pendiente de revisión del responsable de producto: D-E09-25, D-E09-26 y D-E09-27, de la revisión y del recorrido en el navegador de la 9.2.
+- Decision: 2027-01-01 – D-E09-28, del responsable de producto: el «!» de los avisos es un icono de píxel.
 - Open question (responsable de producto): UXQ-165 a UXQ-167. UXQ-95 está aprobada desde el 2027-01-01.
 - Assumption: cerrar o recargar la aplicación con la tarjeta a la vista no cuenta como salir de Casa.
 - Assumption: iOS y Chromium son los únicos navegadores con entrada de instalar.

@@ -9,6 +9,7 @@ import {
   type InstallMode,
   installModeOf,
   isCardDue,
+  isInstallUnderWay,
   localDay,
   nextOpenDays,
   readOpenDays,
@@ -39,7 +40,8 @@ interface InstallOffer extends Event {
 }
 
 // Only a new page changes these two.
-const standalone =
+/** The game was opened from its icon, whatever has been installed since (R445). */
+export const standalone =
   matchMedia('(display-mode: standalone)').matches ||
   ('standalone' in navigator && navigator.standalone === true);
 /** Neither the `User-Agent` nor the size of the window: Safari on a Mac has no touch screen. */
@@ -52,6 +54,10 @@ let offer: InstallOffer | undefined;
 let asked: InstallOffer | undefined;
 let refused = false;
 let installedNow = false;
+/** `appinstalled` has come. It can come before the answer of the dialog. */
+let confirmed = false;
+/** When the dialog was accepted, until `appinstalled` comes. */
+let acceptedAt: number | undefined;
 let days: readonly string[] = [];
 let seen = false;
 /** In this page, also when the browser refuses to write it. */
@@ -111,8 +117,10 @@ async function install(): Promise<InstallOutcome> {
   }
   const isReplaced = asked !== used;
   if (!isReplaced) asked = undefined;
-  if (outcome === 'accepted') setInstalled();
-  else if (isReplaced) return 'ignored';
+  if (outcome === 'accepted') {
+    if (!confirmed) acceptedAt = Date.now();
+    setInstalled();
+  } else if (isReplaced) return 'ignored';
   else refused = true;
   publish();
   return outcome;
@@ -147,6 +155,8 @@ window.addEventListener('beforeinstallprompt', (event) => {
 });
 
 window.addEventListener('appinstalled', () => {
+  confirmed = true;
+  acceptedAt = undefined;
   setInstalled();
   publish();
   for (const listener of installedListeners) listener();
@@ -179,3 +189,7 @@ export const onInstalled = (listener: () => void): (() => void) => {
     installedListeners.delete(listener);
   };
 };
+
+/** `isInstallUnderWay` with what holds at this very moment. */
+export const isInstalling = (): boolean =>
+  isInstallUnderWay({ asking: !!asked, acceptedAt, now: Date.now() });

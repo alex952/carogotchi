@@ -618,6 +618,14 @@ html:has(.tab-bar) {
 
 .hint {
   text-align: center;
+  text-wrap: balance;
+}
+
+/* As tall as the letters, and apart from the first of them. */
+.warning-sign {
+  flex: none;
+  margin-inline-end: 6px;
+  vertical-align: -2px;
 }
 
 .notice {
@@ -1203,6 +1211,10 @@ button.pet-scene {
   column-gap: 4px;
   overflow-wrap: anywhere;
   font: 700 0.875rem / 1rem var(--font-text);
+}
+
+.stat-level > .warning-sign {
+  margin: -2px 0;
 }
 
 .stat-level {

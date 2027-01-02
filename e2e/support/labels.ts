@@ -47,9 +47,8 @@ export const LABELS = {
    * «1 minuto» does not match «1 minutos».
    */
   waitFor: (time: string) => new RegExp(`Prueba en ${time}(?!\\p{L})`, 'u'),
-  /** ASSUMED glyphs: State Patterns names the icons «✕» (wrong PIN) and «!» (weak PIN). */
+  /** ASSUMED glyph: State Patterns names the icon «✕». That of a weak PIN is a drawing. */
   wrongPinIcon: '✕',
-  weakPinIcon: '!',
   /**
    * Not in EXPERIENCE.md – implementation's wording, accepted by the ruling of story 1.4 and
    * flagged for UX. It follows `blocked` when `resetBy` is «family».
@@ -314,7 +313,7 @@ export const LABELS = {
     `Familias activas: ${active} de ${families}`,
   constantMembers: (constant: number, members: number) =>
     `Cuidan 3 días o más: ${constant} de ${members}`,
-  /** The two warnings, in this order. A «!» goes before each one. */
+  /** The two warnings, in this order. The sign of a warning goes before each one. */
   singleMemberFamilies: 'Ojo: una sola persona mueve a muchas familias',
   longSick: 'Ojo: muchos llevan días malitos',
   /** State Patterns, «Métricas sin semanas cerradas». */
@@ -708,4 +707,9 @@ export const LABELS = {
   seeHow: 'Ver cómo',
   /** Component Patterns, «Después de instalar». */
   installed: '¡Listo! Ya está en tu pantalla',
+
+  // Story 9.2. The rest are of before: `offline`, `actionFailed`, `retry` and `familyCodeField`.
+
+  /** Information Architecture, «Código de Familia»: under the field, only in the installed game. */
+  askForCode: '¿No tienes el código? Pídelo a quien lleva el clan',
 } as const;

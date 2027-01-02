@@ -201,6 +201,12 @@ Written from the requirements, without reading the implementation.
   are in `features/install/install-state.ts`. Chromium offers to install nothing in a test: in the browser,
   `e2e/support/install.ts` stands for the offer, for an iPhone and for the game opened from its icon, and
   the steps are in `e2e/specs/install.spec.ts`.
+  The contracts of story 9.2, the service worker, are in [CONTRACTS-9.2.md](./CONTRACTS-9.2.md).
+  `register-sw.test.ts` has when and how the page reloads, and `node/web-answers.test.ts`, that the web
+  leaves out of every answer what it does not know.
+  `worker-support.ts` runs the published code in Node with a browser that stands for the real one. What only
+  a browser can tell is in `e2e/specs/service-worker.spec.ts`, with the deploys of
+  `e2e/support/service-worker.ts`.
 - `families/unimplemented-routes.test.ts` also fails for a route that turns every call away: a new one
   needs its body, or its query in a `GET`, in `support/examples.ts` and, for its `:id`, a target in the test. The routes that a story
   still has without logic are listed in `support/pending.ts`, which `social/inv7.test.ts` leaves out too.
@@ -246,6 +252,11 @@ Tag a new test `{ tag: '@ci' }` when it is one of these:
 Leave untagged: variants of validation and of wording, layout at 320 px or with text at 200 %,
 reduced motion, focus details, cases with two tabs or windows and the offline band. Keep the subset
 at about 40 to 60 tests.
+
+One test of the offline band is tagged all the same, «la aplicación abre sin red y muestra la banda»
+of story 9.2 (E09-REQ-39): that the game opens without a connection depends on the service worker, its
+list and `_headers`, which only the built output has. `pnpm e2e` skips the rest of
+`service-worker.spec.ts`. To run it, set `E2E_TARGET=preview` (`CONTRACTS-9.2.md`).
 
 Tag a new test `@desktop` when its run on a wide window without touch can tell something that the one
 on `mobile` cannot. In doubt, tag it:

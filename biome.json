@@ -95,7 +95,7 @@
       "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
     },
     {
-      "includes": ["apps/web/src/**", "!apps/web/src/app/api-client.ts"],
+      "includes": ["apps/web/src/**", "!apps/web/src/app/api-client.ts", "!apps/web/src/sw/**"],
       "linter": {
         "rules": {
           "style": {

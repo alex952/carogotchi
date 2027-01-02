@@ -17,3 +17,7 @@
   Content-Type: application/manifest+json
 /icons/*
   Cache-Control: public, max-age=86400
+# A browser keeps a worker until it sees another one here, so this must never come from a cache.
+/sw.js
+  Cache-Control: no-cache
+  Service-Worker-Allowed: /

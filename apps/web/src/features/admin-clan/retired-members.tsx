@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'preact/hooks';
 import { isApiError } from '../../app/api-client';
 import { Avatar } from '../../app/avatar';
 import { Button } from '../../app/button';
+import { WarningIcon } from '../../app/icon';
 import { NameForm } from '../../app/name-form';
 import { Notice } from '../../app/notice';
 import { listRetiredMembers, reactivateMember } from '../admin-family/admin-family-api';
@@ -123,7 +124,8 @@ function RetiredItem({ member, administration, onReactivated }: RetiredItemProps
       </div>
       {!member.codeAnnulledSince && (
         <p>
-          <span aria-hidden="true">!</span> Código sin cambiar
+          <WarningIcon />
+          Código sin cambiar
         </p>
       )}
       {renaming ? (

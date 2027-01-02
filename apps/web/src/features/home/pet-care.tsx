@@ -2,6 +2,7 @@ import type { CareAction, CarogotchiView } from '@caromagotchi/contracts/carogot
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { Button } from '../../app/button';
+import { WarningIcon } from '../../app/icon';
 import { PixelArt } from '../../app/pixel-art';
 import {
   ICON_ENERGY,
@@ -101,7 +102,7 @@ export function PetCare({ pet, needed, sending, held, onMeter, onKey, children }
                       />
                     ))}
                   </span>
-                  {low && <span aria-hidden="true">!</span>}
+                  {low && <WarningIcon />}
                 </span>
               </div>
               {/* Asleep, «Dormir» is not there to be pointed at. */}

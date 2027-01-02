@@ -120,12 +120,24 @@ describe('portability boundary', () => {
   });
 
   it('E01-REQ-125: only one module of the web, in src/app, sends requests', () => {
-    const web = sources().filter((file) => file.startsWith('apps/web/src/'));
+    // The service worker is not the page, and it sends no `POST` (R527 of `CONTRACTS-9.2.md`).
+    const web = sources().filter(
+      (file) => file.startsWith('apps/web/src/') && !file.startsWith('apps/web/src/sw/'),
+    );
     const senders = offenders(web, /\bfetch\s*\(|\bXMLHttpRequest\b|\bsendBeacon\s*\(/);
     expect(senders, 'the shared API client').toHaveLength(1);
     expect(senders[0]).toMatch(/^apps\/web\/src\/app\//);
     expect(code(senders[0] as string)).toMatch(/['"]POST['"]/);
     expect(offenders(web, /<form[^>]*method\s*=\s*["']?post/i)).toEqual([]);
+  });
+
+  it('E01-REQ-125, E09-REQ-25 (R527): `fetch` is called only in the API client and in the service worker', () => {
+    const calling = offenders(
+      sources().filter((file) => file.startsWith('apps/web/src/')),
+      /\bfetch\s*\(/,
+    );
+
+    expect(calling.sort()).toEqual(['apps/web/src/app/api-client.ts', 'apps/web/src/sw/sw.ts']);
   });
 });
 

@@ -49,6 +49,7 @@ else if (mode === '--check') {
     MOON,
     WALL_ICONS,
   } = await import('../src/app/visit-icon-maps.ts');
+  const { WARNING } = await import('../src/app/notice-icon-maps.ts');
   const { INSTALL_ADD, INSTALL_SHARE } = await import('../src/app/install-icon-maps.ts');
   const { BADGE_EGG, BADGE_REST, BADGE_SAD, BADGE_SICK, BADGE_SLEEP } = await import(
     '../src/app/provisional-art.ts'
@@ -76,7 +77,7 @@ else if (mode === '--check') {
   write(() => {
     // The icon of the app at one pixel for each of its own, so that it is seen on its coral.
     const appIcon = scaleIcon(loadSources(path.join(WEB, 'art')).icon, 1, 32);
-    const install = [appIcon, INSTALL_SHARE, INSTALL_ADD];
+    const install = [appIcon, INSTALL_SHARE, INSTALL_ADD, WARNING];
     return writeContactSheet(WEB, icons, items, visit, Object.values(WALL_ICONS), install);
   });
 } else fail([`Unknown option: ${mode}`]);

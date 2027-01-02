@@ -39,7 +39,7 @@ export const isChosen = (option: Locator) =>
  * («El color nunca es la única señal»), which is hidden from assistive technology.
  */
 export const notice = (page: Page | Locator, text: string) =>
-  page.getByText(new RegExp(`^(?:[✕!✓] )?${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
+  page.getByText(new RegExp(`^(?:[✕✓] )?${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`));
 
 /** What a control looks like with everything in its label, leaving every colour out. */
 export const shapeOf = (control: Locator) =>

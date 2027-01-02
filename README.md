@@ -170,6 +170,12 @@ pnpm e2e:preview   # lo mismo contra la versión compilada
 pnpm e2e:all       # todas en los dos tamaños: obligatorio antes de publicar en producción
 ```
 
+El service worker solo existe en la versión compilada, así que `pnpm e2e` y `pnpm e2e:all` se saltan casi todas sus pruebas. Se ejecutan aparte:
+
+```sh
+E2E_TARGET=preview pnpm --filter @caromagotchi/e2e exec playwright test specs/service-worker.spec.ts
+```
+
 La integración continua de cada pull request ejecuta las cuatro comprobaciones anteriores y un subconjunto de las pruebas de navegador, las etiquetadas `@ci` (`pnpm e2e:ci`), contra la versión compilada y repartidas en tres partes. En local, `pnpm e2e` se ejecuta en cada pull request. La suite completa en los dos tamaños también se puede lanzar a mano en GitHub Actions contra la versión compilada (flujo `CI`, opción `full`).
 
 Estas tres órdenes reparten los archivos de pruebas entre cuatro procesos (`E2E_WORKERS` cambia el número), cada uno con su propio servidor y su propia base de datos, así que no tocan la de `pnpm dev`. En cambio, `pnpm e2e:ci` modifica la base local de siempre (entre otras cosas, el PIN y el código del Administrador del Clan).

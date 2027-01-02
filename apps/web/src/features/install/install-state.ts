@@ -95,3 +95,26 @@ const LEFT_FOR: readonly string[] = ['backpack', 'clan', 'wall', 'carodex', 'me'
  * takes its place without anybody having chosen to leave, is not that (D-E09-14).
  */
 export const isLeavingHome = (to: string): boolean => LEFT_FOR.includes(to);
+
+/** How long after an accepted dialog the web waits for the browser to say that it is installed. */
+export const INSTALL_WAIT_MS = 60_000;
+
+/**
+ * Whether an install is half way: its dialog is open, or it was accepted less than a minute ago and
+ * `appinstalled` has not come. Some browsers never send it, so the wait has an end.
+ */
+export function isInstallUnderWay({
+  asking,
+  acceptedAt,
+  now,
+}: {
+  readonly asking: boolean;
+  /** When the dialog was accepted, until `appinstalled` comes. In milliseconds, as `now`. */
+  readonly acceptedAt: number | undefined;
+  readonly now: number;
+}): boolean {
+  if (asking) return true;
+  if (acceptedAt === undefined) return false;
+  // A clock that somebody has put back must not stop the updates.
+  return now >= acceptedAt && now - acceptedAt < INSTALL_WAIT_MS;
+}

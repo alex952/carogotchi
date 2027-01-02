@@ -2,7 +2,7 @@
 title: "Caromagotchi instalable – Diseño técnico"
 template: arch-epic
 label: "Epic Technical Design"
-version: 1.1.0
+version: 1.2.0
 category: delivery
 status: final
 created: "2026-12-27"
@@ -34,7 +34,7 @@ companions: []
 - [Test strategy](#test-strategy) – pruebas y pasos humanos
 - [Portability](#portability) – reserva de AWS
 - [Spine impact and deferred](#spine-impact-and-deferred) – enmiendas a la columna
-- [Decisiones al preparar la construcción](#decisiones-al-preparar-la-construcción) – D-E09-09 a D-E09-23
+- [Decisiones al preparar la construcción](#decisiones-al-preparar-la-construcción) – D-E09-09 a D-E09-28
 - [Desajustes encontrados](#desajustes-encontrados) – entre documentos y con el código
 - [Open questions](#open-questions) – lo que decide el responsable de producto
 - [Assumptions](#assumptions) – lo que nadie había fijado
@@ -91,7 +91,7 @@ La web no tiene hoy ningún `import()` dinámico (comprobado el 2027-01-01).
 | Una ruta inexistente, `/sw.js` y `/assets/x.js` incluidos, responde 200 con `index.html` y `text/html` | El service worker no guarda HTML fuera de `/`; la prueba no se fía del estado |
 | Con el bloque de `_headers`, un manifiesto ausente responde `index.html` con `application/manifest+json` | La prueba lee el manifiesto como JSON; el tipo no basta |
 | `/index.html` responde 307 a `/` | Se precarga `/`: una respuesta redirigida no puede contestar una navegación |
-| Las respuestas de `preview` llevan `Vary: Origin` | La caché se consulta con `ignoreVary` |
+| Las respuestas de `preview` llevan `Vary: Origin` | Nada que cambiar: las copias se guardan y se buscan por su ruta, sin cabeceras, y `Vary` no las separa |
 | El bundle del cliente incluye `.assetsignore`, del plugin de Cloudflare | Los archivos ocultos no entran en la lista |
 | Manifiesto y service worker del mismo origen se registran sin avisos de CSP | No hacen falta `manifest-src` ni `worker-src`: heredan `'self'` |
 | Con el service worker activo, `page.route` sigue interceptando `/api`, pero no lo que el worker responde | Las demás pruebas bloquean el service worker |
@@ -126,7 +126,7 @@ Sin migraciones ni esquemas en `packages/contracts`. No se añaden carpetas a `a
 |---|---|
 | 9.1, arte | `art/app-icon.art.txt`, `scripts/art/`, `scripts/build-art.ts`, `public/icons/`, `src/app/install-icon-maps.ts` y `docs/art/hoja-de-contacto.png` |
 | 9.1, web | `public/manifest.webmanifest`, `public/_headers`, `index.html`, `styles.css`, `features/install/`, `features/me/`, `features/home/`, `features/entry/entry.tsx`, `app/sheet.tsx` y `main.tsx` |
-| 9.2 | `src/sw/sw.ts`, `scripts/sw/`, `app/register-sw.ts`, `app/reload-gate.ts`, `app/api-client.ts`, `main.tsx`, `vite.config.ts`, `package.json`, `tsconfig.json`, `biome.json`, bloque `/sw.js` de `_headers`, `features/entry/code-screen.tsx`, `features/home/home-screen.tsx`, `.github/workflows/ci.yml` y `apps/api/test/README.md` |
+| 9.2 | `src/sw/sw.ts`, `scripts/sw/`, `app/within.ts`, `features/entry/entry.tsx`, `packages/contracts/src/tolerant.ts` (fuera de `apps/web/`) y los módulos que lo usan, `app/notice-icon-maps.ts`, `app/icon.tsx`, `app/notice.tsx`, `app/register-sw.ts`, `app/reload-gate.ts`, `app/reload-rules.ts`, `features/install/`, `app/api-client.ts`, `main.tsx`, `vite.config.ts`, `package.json`, `tsconfig.json`, `biome.json`, bloque `/sw.js` de `_headers`, `features/entry/code-screen.tsx`, `features/home/home-screen.tsx`, `.github/workflows/ci.yml` y `apps/api/test/README.md` |
 
 Las rutas de la tabla son de `apps/web/`. **Choques** con otras épicas: `index.html`, `_headers`, `vite.config.ts`, `styles.css`, `features/me/`, Casa, `app/api-client.ts`, `.github/workflows/`, `e2e/playwright.config.ts` y el generador de E03.
 
@@ -146,13 +146,17 @@ Cada historia deja además `apps/api/test/CONTRACTS-9.1.md` o `CONTRACTS-9.2.md`
 
 **9.2**
 
-- `scripts/sw/list.ts` con la firma de `swBuild` y `PRECACHE_MAX_BYTES`, y `scripts/sw/plugin.ts`, que emite un `sw.js` sin escuchas: se instala y no responde a nada.
+Está hecho, en `CONTRACTS-9.2.md` (R482 a R526; los R527 a R544 son de la convergencia y de los arreglos, y el R545, de la comprobación en `preview`):
+
+- `scripts/sw/list.ts` con la firma de `swBuild`; `build-line.ts`, `compile.ts` y `plugin.ts`, completos, que emiten un `sw.js` sin escuchas: se instala y no responde a nada.
 - `src/sw/tsconfig.json`, `exclude` de `src/sw` en el de la web, los dos en `typecheck` y la excepción de `fetch` en `biome.json`.
 - Firmas de `register-sw.ts`, `reload-gate.ts` y `pendingPosts()`.
 - El formato de la primera línea de `sw.js` (`const BUILD = {…};`), que las pruebas reescriben para simular otra versión y el apagado.
 - El nombre de caché `caromagotchi-{version}`, la línea de «Código de Familia» en `labels.ts` y el archivo `service-worker.spec.ts` con sus saltos.
-- Qué permite recargar con una instalación en marcha. El `isFree` de Casa no mira `install.asking`: volver con el diálogo del navegador abierto podría recargar la página y perder la oferta. Hay que añadir `!install.asking` a lo que Casa da a `letReload`. Entre aceptar y `appinstalled`, `asking` ya es falso y la recarga perdería «¡Listo!»: el contrato dice si también espera. La hoja de pasos ya cuenta en `isFree`. Sale de la revisión de la 9.1.
-- Cómo tolera `register-sw.ts` un registro que no ocurre. Con `serviceWorkers: 'block'`, Playwright cambia `register` por una función que da `undefined` y escribe un aviso en la consola: el código no puede usar el resultado sin mirarlo, y las pruebas contra el build que prohíben mensajes en la consola tienen que admitir ese aviso. Sale de la revisión de la 9.1.
+- Qué permite recargar con una instalación en marcha (R506): la recarga espera con el diálogo del navegador abierto y, tras aceptar, hasta `appinstalled` o hasta 60 s, lo que llegue antes, porque algún navegador no lo envía nunca. Después espera a que «¡Listo!» se haya visto, como cualquier Objeto ganado.
+- Cómo tolera `register-sw.ts` un registro que no ocurre (R486): sin `serviceWorker`, con un rechazo o con `undefined`, que es lo que da Playwright con `serviceWorkers: 'block'`, el juego funciona igual y no dice nada.
+- La función pura `mayReload` de `app/reload-rules.ts`, con todas las condiciones de la recarga (R504).
+- El bloque `/sw.js` de `_headers` y `SW_DISABLED` en `ci.yml`, que son literales.
 
 ### Costuras de prueba
 
@@ -165,9 +169,10 @@ Cada historia deja además `apps/api/test/CONTRACTS-9.1.md` o `CONTRACTS-9.2.md`
 | Simular Android u ordenador instalados | `addInitScript` que sustituye `matchMedia` para `(display-mode: standalone)` |
 | Muesca | Sesión CDP con `Emulation.setSafeAreaInsetsOverride` (47 arriba y 34 abajo), en `install.spec.ts` |
 | Segundo día | `localStorage['install.openDays'] = '["2027-01-04"]'` con `addInitScript` |
-| Otra lista y apagado | La prueba sirve `apps/web/dist/client` con un `node:http` propio en `localhost` y cambia la primera línea de `sw.js`; después emite `visibilitychange`. Ese servidor reenvía `/api` o lo simula. Para el apagado, recarga, espera a que no haya ningún worker en `installing`, `waiting` ni `activating` y repite, hasta 5 veces, hasta ver 0 cachés y 0 registros |
+| Otra lista y apagado | La prueba pone delante del servidor real un `node:http` propio en `localhost`, que lo reenvía todo, cabeceras y `/api` incluidas, y solo cambia la primera línea de `sw.js` y una marca en la página (`deployments` de `e2e/support/service-worker.ts`); después emite `visibilitychange`. Para el apagado, recarga, espera a que no haya ningún worker en `installing`, `waiting` ni `activating` y repite, hasta 5 veces, hasta ver 0 cachés y 0 registros |
 | Volver a la página | Redefinir `document.visibilityState` y emitir `visibilitychange`; `/api` se simula con `page.route`, que intercepta lo que el worker deja pasar; un comando en curso es un `POST` retenido |
-| Navegación que no responde | El mismo servidor deja sin respuesta lo que llega con `sec-fetch-mode: navigate` |
+| Navegación que no responde | El mismo servidor deja sin respuesta lo que llega con `sec-fetch-mode: navigate`, y `/sprites/sprites.css` o todo lo demás según la prueba |
+| El service worker sin navegador | `startWorker` de `apps/api/test/node/install/worker-support.ts` ejecuta el código publicado con `self`, `caches` y `fetch` falsos |
 | Lista y estados sin navegador | `swBuild(files, code, disabled)` y `installModeOf(...)` son funciones puras |
 
 ## Data schema and migrations
@@ -261,9 +266,9 @@ Fuente única: `apps/web/art/app-icon.art.txt`, cabecera `# art v1 icon`, una se
 
 ### Service worker
 
-`/sw.js` necesita los nombres con hash, así que no puede vivir en `public/`. Un plugin local lee en `generateBundle` los archivos del build del cliente (`index.html` incluido) y los de `public/`, compila `src/sw/sw.ts` con `transformWithOxc` de Vite y antepone `const BUILD = …;` y emite `dist/client/sw.js`. No publica ningún manifest ni añade dependencias. El código de abajo pasa `tsc` en modo estricto y se ha probado en Chromium y en WebKit ([Codebase grounding](#codebase-grounding)).
+`/sw.js` necesita los nombres con hash, así que no puede vivir en `public/`. Un plugin local lee en `generateBundle` los archivos del build del cliente (`index.html` incluido) y los de `public/`, compila `src/sw/sw.ts` con `transformWithOxc` de Vite y antepone `const BUILD = …;` y emite `dist/client/sw.js`. No publica ningún manifest ni añade dependencias. La forma se probó en Chromium y en WebKit ([Codebase grounding](#codebase-grounding)).
 
-`apps/web/scripts/sw/list.ts`, puro y solo con `node:crypto`:
+`apps/web/scripts/sw/build-line.ts`, puro y sin imports, tiene lo que comparten el build y las pruebas: la interfaz, el máximo, la tabla de tipos `CONTENT_TYPES`, `cacheNameOf` y `writeWorker` y `readWorker`, que escriben y leen la primera línea. `list.ts`, puro y solo con `node:crypto`, tiene `swBuild`, y `compile.ts`, `workerCode()`, el código sin esa línea:
 
 ```ts
 export interface SwBuild { readonly version: string; readonly precache: readonly string[]; readonly disabled: boolean }
@@ -272,144 +277,21 @@ export const PRECACHE_MAX_BYTES = 768 * 1024;
 export function swBuild(files: ReadonlyMap<string, string | Uint8Array>, code: string, disabled: boolean): SwBuild;
 ```
 
-`swBuild` recorre los nombres ordenados, omite de la lista los que empiezan por `.`, `_headers` y `sw.js`, convierte `index.html` en `/` y los demás en `/nombre`, lanza si falta `/`, si la lista pasa del máximo o si un archivo tiene una extensión sin tipo en `sw.ts` y calcula `version` (ver «Nombre y limpieza»).
+`swBuild` recorre los nombres ordenados, omite de la lista los que empiezan por `.`, `_headers` y `sw.js`, convierte `index.html` en `/` y los demás en `/nombre`, lanza si falta `/`, si la lista pasa del máximo o si un archivo tiene una extensión que no está en `CONTENT_TYPES` y calcula `version` (ver «Nombre y limpieza»).
 
 `apps/web/scripts/sw/plugin.ts` exporta `serviceWorker(disabled: boolean): Plugin`, que `vite.config.ts` registra como `serviceWorker(process.env.SW_DISABLED === '1')`. Lleva `apply: 'build'`, `enforce: 'post'` (después de que Vite emita `index.html`) y `applyToEnvironment` solo para `client`. Lee `this.environment.config.publicDir`, emite `sw.js` como `asset` y nada más.
 
 `apps/web/src/sw/sw.ts`. Es un guion clásico, sin `import` ni `export`. Su `tsconfig.json` propio usa `lib: ["es2024", "webworker"]`; el de la web excluye `src/sw` y `typecheck` ejecuta los dos.
 
-```ts
-/** Injected by the build as the first line of `/sw.js` (AD-82). */
-declare const BUILD: { version: string; precache: readonly string[]; disabled: boolean };
-
-const sw = self as unknown as ServiceWorkerGlobalScope;
-const PREFIX = 'caromagotchi-';
-const CACHE = `${PREFIX}${BUILD.version}`;
-
-/** The `Content-Type` that each extension must come with. `/` is the only HTML. */
-const TYPES: Record<string, readonly string[]> = {
-  css: ['text/css'],
-  js: ['text/javascript', 'application/javascript'],
-  png: ['image/png'],
-  svg: ['image/svg+xml'],
-  webmanifest: ['application/manifest+json'],
-  woff: ['font/woff'],
-  woff2: ['font/woff2'],
-};
-const NAVIGATION_TIMEOUT_MS = 4000;
-
-/** Whether a response may be stored. The fallback of the single page is a 200 with HTML. */
-function storable(response: Response, path: string): boolean {
-  const type = response.headers.get('content-type')?.split(';')[0]?.trim() ?? '';
-  const expected = path === '/' ? ['text/html'] : TYPES[path.slice(path.lastIndexOf('.') + 1)];
-  return (
-    response.status === 200 &&
-    response.type === 'basic' &&
-    !response.redirected &&
-    (expected?.includes(type) ?? false)
-  );
-}
-
-async function precache(): Promise<void> {
-  const cache = await caches.open(CACHE);
-  await Promise.all(
-    BUILD.precache.map(async (path) => {
-      const response = await fetch(path, { cache: 'reload' });
-      if (!storable(response, path)) throw new Error(`precache ${path}`);
-      await cache.put(path, response);
-    }),
-  );
-  // A deploy half way through can give the page of one version and the list of another.
-  const page = await (await cache.match('/', { ignoreVary: true }))?.text();
-  const named = page?.match(/\/assets\/[^"' )]+/g) ?? [];
-  if (!page || named.some((path) => !BUILD.precache.includes(path))) throw new Error('precache /');
-}
-
-async function install(): Promise<void> {
-  if (!BUILD.disabled) {
-    try {
-      await precache();
-    } catch (error) {
-      await caches.delete(CACHE);
-      throw error;
-    }
-  }
-  await sw.skipWaiting();
-}
-
-async function activate(): Promise<void> {
-  const names = await caches.keys();
-  const old = names.filter((name) => BUILD.disabled || (name.startsWith(PREFIX) && name !== CACHE));
-  await Promise.all(old.map((name) => caches.delete(name)));
-  if (BUILD.disabled) await sw.registration.unregister();
-  else await sw.clients.claim();
-}
-
-async function fromCache(path: string): Promise<Response | undefined> {
-  const cache = await caches.open(CACHE);
-  return cache.match(path, { ignoreSearch: true, ignoreVary: true });
-}
-
-async function networkFirst(request: Request, path: string): Promise<Response> {
-  try {
-    return await fetch(request);
-  } catch {
-    return (await fromCache(path)) ?? Response.error();
-  }
-}
-
-/** The shell answers when the network fails or takes too long. Without a shell, only the network. */
-async function navigate(request: Request): Promise<Response> {
-  const network = fetch(request).catch(() => undefined);
-  const shell = await fromCache('/');
-  if (!shell) return (await network) ?? Response.error();
-  const late = new Promise<undefined>((resolve) => setTimeout(resolve, NAVIGATION_TIMEOUT_MS));
-  return (await Promise.race([network, late])) ?? shell;
-}
-
-async function cacheFirst(event: FetchEvent, path: string): Promise<Response> {
-  const hit = await fromCache(path);
-  if (hit) return hit;
-  const response = await fetch(event.request);
-  if (storable(response, path)) {
-    const copy = response.clone();
-    // A full disc must not spoil the answer.
-    event.waitUntil(
-      caches
-        .open(CACHE)
-        .then((cache) => cache.put(path, copy))
-        .catch(() => {}),
-    );
-  }
-  return response;
-}
-
-const NETWORK_FIRST = ['/manifest.webmanifest', '/sw.js'];
-
-sw.addEventListener('install', (event) => event.waitUntil(install()));
-sw.addEventListener('activate', (event) => event.waitUntil(activate()));
-sw.addEventListener('fetch', (event) => {
-  const { request } = event;
-  if (BUILD.disabled || request.method !== 'GET') return;
-  const url = new URL(request.url);
-  if (url.origin !== sw.location.origin) return;
-  const path = url.pathname;
-  if (path === '/api' || path.startsWith('/api/')) return;
-  if (request.mode === 'navigate') return event.respondWith(navigate(request));
-  if (path.startsWith('/assets/')) return event.respondWith(cacheFirst(event, path));
-  if (NETWORK_FIRST.includes(path) || path.startsWith('/icons/') || path.startsWith('/sprites/')) {
-    event.respondWith(networkFirst(request, path));
-  }
-});
-```
+El código no se repite aquí: es el de ese archivo y hace lo que dice el algoritmo.
 
 #### Algoritmo
 
-1. **`install`:** si `disabled`, pasa al paso 4. Abre la caché `caromagotchi-{version}` y pide cada ruta de la lista sin usar la caché HTTP (`cache: 'reload'`).
+1. **`install`:** si `disabled`, pasa al paso 4. Si `navigator.storage.estimate()` dice que quedan menos de 786 432 bytes, rechaza sin pedir nada. Abre la caché `caromagotchi-{version}` y pide, sin usar la caché HTTP (`cache: 'reload'`), primero `/` y después las demás rutas de la lista en grupos de seis, hasta el primer fallo.
 2. Cada respuesta debe ser 200, de tipo `basic`, sin redirección y con el `Content-Type` esperado para su extensión (HTML solo en `/`).
-3. Cada `/assets/…` que nombra la página guardada debe estar en la lista. Si falla el paso 2 o el 3, borra esa caché y rechaza: sigue el worker anterior y el navegador lo intentará en otra visita.
+3. La página debe nombrar algún `/assets/…`, y todos los que nombre deben estar en la lista. Al acabar, la caché debe seguir ahí: otra versión que tomara el control a la vez la habría borrado. Si falla algo de esto, borra esa caché y rechaza: sigue el worker anterior y el navegador lo intentará en otra visita.
 4. `skipWaiting()`.
-5. **`activate`:** borra las cachés `caromagotchi-*` distintas de la actual y llama a `clients.claim()`. Si `disabled`, borra **todas** las cachés y se da de baja.
+5. **`activate`:** borra las cachés `caromagotchi-*` distintas de la actual y llama a `clients.claim()`. Si `disabled`, se da de baja y, a la vez, borra **todas** las cachés. En los dos casos el borrado tiene 3 s como mucho: un almacén que falla o no contesta no retiene al worker.
 6. **`fetch`**, en este orden; «salir» es no llamar a `respondWith`: el navegador hace la petición como sin worker:
 
 | Orden | Condición | Resultado |
@@ -420,10 +302,12 @@ sw.addEventListener('fetch', (event) => {
 | 6.4 | Ruta `/api` o `/api/…` | Salir |
 | 6.5 | `mode: navigate` | Red; `/` de la caché si la petición falla o si hay armazón y no responde en 4 s. La respuesta de red no se guarda |
 | 6.6 | Ruta `/assets/…` | Caché; si falta, red y se guarda si pasa el paso 2 |
-| 6.7 | `/manifest.webmanifest`, `/sw.js`, `/icons/…` o `/sprites/…` | Red; si falla, caché sin mirar la consulta (`?v=`) |
+| 6.7 | `/manifest.webmanifest`, `/sw.js`, `/icons/…` o `/sprites/…` | Si la página que lo pide salió de la caché en 6.5, caché. Si no, o si falta, red; si falla o si hay copia y no responde en 4 s, caché sin mirar la consulta (`?v=`). La respuesta de red no se guarda |
 | 6.8 | Cualquier otra | Salir |
 
-Una respuesta de red con error HTTP (500, límite agotado) se entrega tal cual: solo un fallo de red, o una navegación sin respuesta en 4 s, lleva a la caché.
+Si falla el propio almacén de cachés al responder, cuenta como no tener copia y contesta la red. Una respuesta de red con error HTTP (500, límite agotado) se entrega tal cual: solo un fallo de red, o 4 s sin respuesta, lleva a la caché.
+
+**Una red que no contesta nunca.** `/sprites/sprites.css` no lleva hash y retiene todo lo que se pinta: sin ella, la página de la caché se queda en blanco. Por eso el worker recuerda en memoria qué páginas ha servido de la caché (`resultingClientId`) y les da de ahí también los archivos sin hash, al momento: se instalaron juntos y son de la misma versión. A una página que vino de la red se los sigue pidiendo a la red, porque puede ser de una versión más nueva que el worker y se vería con hojas antiguas (R530 y R545).
 
 Solo se guardan los archivos de la lista y los de `/assets/`, que llevan hash. Nada de `/api` ni de una petición que no sea `GET` se intercepta o se guarda y ningún `POST` se repite ni se encola: la web no reenvía entradas con PIN. La protección es por ruta, no por cabecera.
 
@@ -433,63 +317,19 @@ Solo se guardan los archivos de la lista y los de `/assets/`, que llevan hash. N
 
 ### Registro
 
-`apps/web/src/app/register-sw.ts`, llamado desde `main.tsx`:
+`registerServiceWorker(canReload)`, de `apps/web/src/app/register-sw.ts`, lo llama `main.tsx` antes de pintar, con `canReload` de `app/reload-gate.ts`:
 
-```ts
-/** `canReload` is that of `reload-gate.ts`: Casa on the screen with nothing open, sent or to be told. */
-export function registerServiceWorker(canReload: () => boolean): void {
-  // Not under `pnpm dev`. There is no `serviceWorker` outside a secure context.
-  if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-  const { serviceWorker } = navigator;
-  let controller = serviceWorker.controller;
-  let changed = false;
-  let registration: ServiceWorkerRegistration | undefined;
-  // The first worker to claim a page that had none is not an update.
-  serviceWorker.addEventListener('controllerchange', () => {
-    if (controller) changed = true;
-    controller = serviceWorker.controller;
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
-    if (changed && canReload()) return location.reload();
-    // Offline it rejects; the next return tries again.
-    registration?.update().catch(() => {});
-  });
-  const register = () => {
-    // Without it the game works the same; nothing is sent about the failure (INV-6).
-    serviceWorker
-      .register('/sw.js')
-      .then((result) => {
-        registration = result;
-      })
-      .catch(() => {});
-  };
-  if (document.readyState === 'complete') register();
-  else window.addEventListener('load', register, { once: true });
-}
-```
+1. Solo en el build (`import.meta.env.PROD`, cierto también en `preview`) y si existe `navigator.serviceWorker`. Registra `/sw.js` cuando la página ha cargado. Si el navegador lo rechaza, el juego funciona igual y no se dice nada.
+2. Hay versión nueva cuando el worker que controla la página (`controllerchange`) es otro que el que había. El primero de una página sin worker no cuenta; tras una recarga forzada, el que había es el activo del registro.
+3. Cada vez que la página vuelve a ser visible, si no hay versión nueva o no se puede recargar, llama a `update()`. No hay temporizador ni mensajes a la página (D-E09-04).
+4. Si hay versión nueva y `canReload()`, pide `/api/health` con `apiRefresh`. Solo sigue si contesta bien en 4 s, nadie ha tocado la página mientras tanto y `canReload()` sigue siendo cierto (D-E09-25). Si no, lo intenta en la vuelta siguiente.
+5. `freeze()`, de `reload-gate.ts`, deja la página `inert` y hace que `apiPost` falle sin enviar; después, `location.reload()`. Si en 8 s no ha llegado la página nueva, `window.stop()` y todo vuelve a como estaba (D-E09-26).
 
-`PROD` es cierto en el build y por tanto en `preview`. No hay temporizador ni mensajes a la página: la versión se busca al volver a ser visible y la recarga espera a la siguiente vuelta en Casa (D-E09-04). `main.tsx` le pasa `canReload` de `apps/web/src/app/reload-gate.ts`:
+`isReloading()` dice a la entrada si la página va a recargarse: «Mientras no estabas», que se abre solo al volver otro día, espera a saberlo.
 
-```ts
-import { pendingPosts } from './api-client';
+`mayReload`, en `app/reload-rules.ts` y sin imports, es la regla entera. Casa llama a `letReload` en un `useLayoutEffect`, igual que la entrada cuando su pantalla de carga ha fallado (D-E09-27), y da `free` (su `isFree` de siempre: ninguna hoja, acción ni premio), `retrying` («Reintentar» a la vista), `untold` (lo ganado por contar, «¡Listo!» incluido) e `installing` (`isInstalling()` de `install-store.ts`). Sin conexión no se recarga (D-E09-24). `apiPost` suma 1 al enviar y resta 1 cuando hay respuesta o fallo. Hace falta además de `free`, porque una acción de una Casa ya cerrada puede seguir en camino cuando se abre otra.
 
-let isFree: (() => boolean) | undefined;
-
-/** Casa says while it is on the screen how to know whether nothing would be lost. Gives how to stop. */
-export function letReload(free: () => boolean): () => void {
-  isFree = free;
-  return () => {
-    if (isFree === free) isFree = undefined;
-  };
-}
-
-export const canReload = (): boolean => !!isFree?.() && pendingPosts() === 0;
-```
-
-Casa lo llama en un `useLayoutEffect` con `isFree.current && !untold().length`: ninguna hoja, acción, premio ni Objeto ganado por contar. `apiPost` suma 1 al enviar y resta 1 en un `finally`. Hace falta además de `isFree`, porque una acción de una Casa ya cerrada puede seguir en camino cuando se abre otra.
-
-El aviso se registra en `main.tsx` antes de pintar, así que corre antes que los `useReturn` de la página. Las lecturas que estos lancen mientras se recarga se cortan sin efecto: ninguna escribe, y «Mientras no estabas» solo se marca con «¡Vale!».
+El aviso se registra en `main.tsx` antes de pintar, así que corre antes que los `useReturn` de la página. Las lecturas que estos lancen mientras tanto se cortan sin efecto si hay recarga: ninguna escribe, y «Mientras no estabas» solo se marca con «¡Vale!».
 
 La recarga pierde lo que solo vive en memoria: el Carogotchi elegido (D-E09-22), el punto de novedad de la Mochila, la capa de regalo y la posición del Muro. Es lo mismo que pierde cualquier apertura.
 
@@ -564,10 +404,13 @@ Ninguna usa guardas ni lotes: no hay filas que leer ni escribir.
 |---|---|---|
 | Dos pestañas durante una actualización | Un solo worker por origen; `skipWaiting` y `claim` lo cambian para ambas. Cada una se recarga la próxima vez que vuelve a ser visible en Casa sin nada en curso | Nada. Hasta entonces un archivo antiguo no cargado puede haber desaparecido (sin `import()` dinámico hoy no pasa) |
 | Actualización en mitad de un comando | El worker no responde a ningún `POST`, el cambio de worker no corta la petición y no se recarga con un `POST` en curso | Nada. Un fallo de red sigue el camino actual: «No ha podido ser» y el mismo `commandId` al reintentar |
-| Armazón antiguo contra una API más nueva | La navegación va primero a la red y, con la aplicación abierta, la versión se busca al volver. AD-19 y AD-44 garantizan un despliegue de compatibilidad. Las respuestas ignoran claves nuevas, salvo `Me`, que es estricta | Nada dentro de esa garantía; quien no pasa por Casa sigue con la versión antigua hasta recargar |
-| Recarga y «Mientras no estabas» en la misma vuelta | La recarga va antes; al abrir, la entrada vuelve a pedir el resumen | Nada: el resumen sale antes de Casa |
+| Armazón antiguo contra una API más nueva | La navegación va primero a la red y, con la aplicación abierta, la versión se busca al volver. AD-19 y AD-44 garantizan un despliegue de compatibilidad. La web deja fuera las claves que no conoce en todas las respuestas, también en `Me` (R537 de `CONTRACTS-9.2.md`) | Nada dentro de esa garantía; quien no pasa por Casa sigue con la versión antigua hasta recargar. Si no llega a saber quién está, la pantalla de carga también se recarga (D-E09-27) |
+| Recarga con una instalación en marcha | Espera al diálogo y a `appinstalled`, como mucho 60 s (R506 de `CONTRACTS-9.2.md`) | Nada; si el navegador tarda más, puede faltar «¡Listo!» |
+| Recarga y «Mientras no estabas» en la misma vuelta | El resumen espera a saber si hay recarga; si la hay, la entrada lo vuelve a pedir al abrir | Nada: el resumen sale antes de Casa |
 | La tarjeta aparece al volver el segundo día y «Mientras no estabas» se abre encima | D-E09-14 | La tarjeta sigue pendiente y se ve al volver a Casa |
 | Un despliegue de `preview` desde una rama anterior a la 9.2 | `/sw.js` responde HTML: el navegador rechaza la actualización y conserva el worker; las navegaciones van a la red | La web de esa rama, sin armazón nuevo sin conexión |
+| Se pulsa o se escribe con la recarga en marcha | Antes de decidirla, el toque la aplaza; después, la página antigua está `inert` y no envía nada (D-E09-26) | Nada se pierde; tras la recarga, Casa se ve ya puesta al día |
+| Dos despliegues separados por segundos | El que se está instalando comprueba al final que su caché sigue ahí (R541) | Casi nada: queda un instante en el que no abriría sin conexión hasta la versión siguiente |
 | Despliegue a medias durante `install` | Comprobaciones de los pasos 2 y 3 | Sigue la versión anterior hasta otra visita |
 | Primera apertura sin conexión | Sin worker instalado no hay armazón | Error del navegador. En iOS incluye la primera apertura de la aplicación instalada, con almacenamiento propio (A-E09-5) |
 | El navegador ofrece instalar dos veces | Se guarda solo el último evento; `prompt()` se usa una vez y el evento se descarta antes de esperar. Una oferta nueva con el diálogo abierto ocupa su lugar (R479) | Un segundo toque no hace nada |
@@ -750,6 +593,17 @@ Las tres siguientes son de producto. El orquestador ha tomado la recomendación 
 - **D-E09-22 – Tras la recarga sola se ve el primer Carogotchi (UXQ-163, opción A):** como en cualquier apertura. Alternativas: guardar en la pestaña el id del que se veía, un dato nuevo en el dispositivo. Motivo: pasa como mucho una vez por versión. Se fija en la 9.2. Decidido por el orquestador; pendiente de revisión del responsable de producto.
 - **D-E09-23 – Instalar se ofrece desde el primer día en `production` (UXQ-164, opción A):** ni la fila ni la tarjeta esperan a que el juego esté en uso. Alternativas: esconderlas hasta entonces, que pide otro despliegue. Motivo: es lo construido y la tarjeta ya espera al segundo día de cada dispositivo. El PRD dice otra cosa y no se ha cambiado: queda en «Desajustes encontrados». Decidido por el orquestador; pendiente de revisión del responsable de producto.
 
+Del commit de contratos de la 9.2:
+
+- **D-E09-24 – La recarga sola espera a la red y a «Reintentar»:** al volver a Casa sin conexión, o con «Reintentar» a la vista, no se recarga; se mira otra vez en la vuelta siguiente. Alternativas: recargar igualmente. Motivo: sin conexión, Casa se cambiaría por el huevo de «No hay conexión», y el botón desaparecería con la acción que repite. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+
+De la revisión y del recorrido en el navegador de la 9.2:
+
+- **D-E09-25 – Antes de recargar se comprueba que el servidor responde:** la página pide `/api/health` y solo se recarga si contesta bien en 4 s; si no, o si la persona toca algo mientras tanto, sigue como está y se mira otra vez en la vuelta siguiente. Lo que se abre solo sobre Casa («Mientras no estabas») espera a esa respuesta. Alternativas: fiarse de `navigator.onLine`, que también es cierto en una red sin internet. Motivo: es la intención de D-E09-24, que Casa no se cambie por el huevo, y la recarga no puede comerse un toque. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-26 – Decidida la recarga, la página antigua no acepta nada:** queda `inert` y ningún `POST` sale, sin que se vea nada, hasta que llega la nueva, unos 4 s como mucho si hay copia. Si en 8 s no ha llegado, deja de esperarla y vuelve a funcionar. Alternativas: un aviso o un indicador. Motivo: lo que se escribiera o se cuidara en ese rato se perdería o se vería atrasado. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-27 – La pantalla de carga que ha fallado también puede recargarse:** si no se ha podido saber quién está y hay versión nueva, al volver se recarga con las mismas condiciones, salvo que una entrada sin respuesta haya podido dejar una sesión abierta. Alternativas: solo Casa. Motivo: un juego instalado no tiene botón de recargar y una página antigua que no entiende la respuesta no llega nunca a Casa. Decidido por el orquestador; pendiente de revisión del responsable de producto.
+- **D-E09-28 – El «!» de los avisos es un icono de píxel:** un triángulo `warning` separado de las palabras, en los cuatro sitios en que se pintaba el carácter. Alternativas: seguir con el carácter. Motivo: delante de una frase en español parecía una exclamación que se abre y no se cierra. Decidido por el responsable de producto el 2027-01-01; el dibujo está pendiente de que lo apruebe.
+
 ## Desajustes encontrados
 
 Ninguno se ha resuelto cambiando un documento para que siga al código.
@@ -780,7 +634,7 @@ Las decisiones pendientes de revisión están en `D-E09-01` a `D-E09-08` y los r
 ## Assumptions
 
 - **A-E09-1 – Lista:** `index.html` se precarga como `/` y la constante `DISABLED` de la épica es `BUILD.disabled`.
-- **A-E09-2 – Tipos esperados:** la tabla `TYPES` de `sw.ts` fija el `Content-Type` por extensión; `swBuild` rompe el build ante una extensión sin tipo para que la instalación no falle en silencio en los dispositivos.
+- **A-E09-2 – Tipos esperados:** la tabla `CONTENT_TYPES` de `build-line.ts` fija el `Content-Type` por extensión; `sw.ts`, que no puede importar, lleva una copia y una prueba comprueba que coinciden; `swBuild` rompe el build ante una extensión sin tipo para que la instalación no falle en silencio en los dispositivos.
 - **A-E09-3 – Caché:** no se guardan las navegaciones e `install` valida la página.
 - **A-E09-4 – Acción en curso:** un `POST` sin respuesta o un `sheet` o diálogo abierto; la entrada con PIN no ocurre en Casa salvo en esos casos.
 - **A-E09-5 – Primera apertura sin red:** «nunca una página de error del navegador» vale tras una primera apertura con red en ese dispositivo y mientras el sistema no borre la caché.

@@ -111,4 +111,18 @@ describe('CI workflow', () => {
     expect(migrateAt, 'a migration step').toBeGreaterThan(-1);
     expect(migrateAt).toBeLessThan(text.search(DEPLOY));
   });
+
+  it('E09-REQ-44 (R516): the build of `preview` gets the switch-off from the repository, and comes before the deploy', () => {
+    const preview = jobs().find((job) => job.startsWith('  preview:')) ?? '';
+    const steps = preview.split(/^(?= {6}- )/m);
+    const building = steps.findIndex((step) => /\brun: pnpm build$/m.test(step));
+
+    expect(steps[building]).toMatch(/^ {8}env:\n {10}SW_DISABLED: \$\{\{ vars\.SW_DISABLED \}\}$/m);
+    const deploying = steps.findIndex((step) => DEPLOY.test(step));
+    expect(building).toBeGreaterThan(-1);
+    expect(deploying).toBeGreaterThan(building);
+    // No other build is switched off by it, nor is it a variable of the deploy.
+    expect(workflow().match(/SW_DISABLED:/g)).toHaveLength(1);
+    expect(steps[deploying]).not.toContain('SW_DISABLED');
+  });
 });

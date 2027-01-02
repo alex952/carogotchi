@@ -5,6 +5,7 @@ import {
 } from '@caromagotchi/contracts/auth';
 import { pinTemporaryDetailsSchema } from '@caromagotchi/contracts/clan';
 import { type ErrorCode, errorEnvelopeSchema } from '@caromagotchi/contracts/errors';
+import { tolerant } from '@caromagotchi/contracts/tolerant';
 
 export class ApiError extends Error {
   override readonly name = 'ApiError';
@@ -30,13 +31,31 @@ export function apiRefresh(path: ApiPath): Promise<unknown> {
 
 /** The only way the web sends a `POST`. */
 export function apiPost(path: ApiPath, body: unknown, signal?: AbortSignal): Promise<unknown> {
-  return send(path, {
+  if (isHeld) return Promise.reject(new Error('The page is reloading'));
+  const answer = send(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
     signal,
   });
+  posts += 1;
+  const settle = () => {
+    posts -= 1;
+  };
+  answer.then(settle, settle);
+  return answer;
 }
+
+let posts = 0;
+let isHeld = false;
+
+/** While they are held, each one fails without leaving. */
+export const holdPosts = (held: boolean): void => {
+  isHeld = held;
+};
+
+/** How many `POST` have left and have no answer yet, whichever screen sent them. */
+export const pendingPosts = (): number => posts;
 
 async function send(path: ApiPath, init?: RequestInit): Promise<unknown> {
   const response = await fetch(path, init);
@@ -61,16 +80,16 @@ export const isApiError = (error: unknown, ...codes: ErrorCode[]): boolean =>
 export const isSessionExpired = (error: unknown): boolean =>
   error instanceof ApiError &&
   error.code === 'unauthenticated' &&
-  unauthenticatedDetailsSchema.safeParse(error.details).success;
+  tolerant(unauthenticatedDetailsSchema).safeParse(error.details).success;
 
 /** Whether nobody can be named family admin yet: they have not chosen their PIN. */
 export const isPinTemporary = (error: unknown): boolean =>
   error instanceof ApiError &&
   error.code === 'state_changed' &&
-  pinTemporaryDetailsSchema.safeParse(error.details).success;
+  tolerant(pinTemporaryDetailsSchema).safeParse(error.details).success;
 
 /** The seconds to wait if the answer is a limit of requests. */
 export function rateLimitOf(error: unknown): number | undefined {
   if (!(error instanceof ApiError) || error.code !== 'rate_limited') return;
-  return rateLimitedDetailsSchema.parse(error.details).retryAfterSeconds;
+  return tolerant(rateLimitedDetailsSchema).parse(error.details).retryAfterSeconds;
 }

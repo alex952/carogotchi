@@ -24,15 +24,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const personal = [
-  'Leo-Inventado',
-  '4821',
-  'cookie-token-abc',
-  '203.0.113.9',
-  'AgenteDeLeo',
-  'member-77',
-];
-
 async function failingRequest() {
   const app = buildApp({
     routes: [
@@ -78,15 +69,20 @@ describe('request logs', () => {
   });
 
   it('E01-REQ-38: records nothing but those five fields and no personal data', async () => {
-    const { logs } = await failingRequest();
+    const { logs, requestId } = await failingRequest();
 
-    const allowed: string[] = Object.values(LOG_KEYS);
-    for (const record of logs.records()) {
-      expect(Object.keys(record).filter((k) => !allowed.includes(k))).toEqual([]);
-    }
-    const text = logs.text();
-    expect(text).not.toBe('');
-    for (const value of personal) expect(text).not.toContain(value);
+    // All that is written, compared whole: a random id can have any four figures, those of the PIN too.
+    expect(logs.lines).toEqual([
+      [
+        {
+          [LOG_KEYS.requestId]: requestId,
+          [LOG_KEYS.route]: '/api/test/members/:id',
+          [LOG_KEYS.status]: 422,
+          [LOG_KEYS.duration]: expect.any(Number),
+          [LOG_KEYS.errorCode]: 'validation_failed',
+        },
+      ],
+    ]);
   });
 
   it('E01-REQ-38, E01-REQ-152: the details of a refusal reach the answer and not the log', async () => {
@@ -138,10 +134,19 @@ describe('request logs', () => {
     });
     const logs = captureRequestLogs();
 
-    await app.request('/api/test/crash');
+    const response = await app.request('/api/test/crash');
 
-    expect(logs.records()).toHaveLength(1);
-    expect(logs.text()).not.toContain('Leo-Inventado');
-    expect(logs.text()).not.toContain('4821');
+    const { error } = (await response.json()) as { error: Record<string, unknown> };
+    expect(logs.lines).toEqual([
+      [
+        {
+          [LOG_KEYS.requestId]: error.requestId,
+          [LOG_KEYS.route]: '/api/test/crash',
+          [LOG_KEYS.status]: 500,
+          [LOG_KEYS.duration]: expect.any(Number),
+          [LOG_KEYS.errorCode]: 'internal',
+        },
+      ],
+    ]);
   });
 });
